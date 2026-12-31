@@ -77,14 +77,13 @@ partial class MuseumMatch {
     }
     PartyTable.View Render(){
         labels.Clear();actions.Clear();
+        var card=phase=="finished"?null:PrivatePass();
         var v=new PartyTable.View{title="THE GRAND CON   /   PLAYTEST",game="grand-con",actors=roster.Take(size).ToArray(),
             names=players.Select(p=>p.name+(p.known?" OUT":"")).ToArray(),phase=phase,poll=phase!="briefing"&&phase!="finished",
-            secret="Your role    /    "+me.role+(me.thief?"\nTeam: "+string.Join(", ",players.Where(p=>p.thief).Select(p=>p.name)):"")};
-        if(me.thief&&phase=="live")v.secret+="\nYour personal jobs are cover. They do not secure the museum.";
-        if(me.thief&&me.alive&&phase=="live")
-            v.secret+=sabotageReady>now?"\nTeam sabotage ready in "+SecondsLeft(sabotageReady)+"s":
-                "\nLights 20s    /    Door 12s    /    Shared cooldown 35s";
+            secret=card?.Text};
         if(phase=="briefing"){
+            v.activity=new MuseumBriefing{looks=players.Select(p=>p.look).ToArray(),card=card,
+                discussion=discussionSeconds,medic=medicEnabled};
             v.phase="Museum briefing    /    "+size+" players";
             v.detail="Check your private card. Staff must finish jobs or catch every thief. Thieves win at equal numbers.\nTap the floor or use WASD or arrows. Select an action on arrival. Ghost staff can finish their jobs.";
             Add("Enter museum",()=>{Spawn();lastMeeting=now;phase="live";});
@@ -112,6 +111,10 @@ partial class MuseumMatch {
             }else ShowBallots(v);
         }
         if(grip==null&&!me.alive&&!ghostOpen&&phase!="finished"&&phase!="briefing")Add("Ghost chat",()=>ghostOpen=true);
+        if(v.activity is MuseumFloor plan&&plan.grip==null){
+            plan.card=card;
+            v.refreshPrivate=true;
+        }
         v.options=labels.ToArray();return v;
     }
     void Live(PartyTable.View v){

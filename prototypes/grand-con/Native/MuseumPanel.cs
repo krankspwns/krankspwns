@@ -80,6 +80,12 @@ partial class PartyTable {
         }
     }
     partial void DrawMuseumTask(ref bool handled){
+        if(state.activity is MuseumBriefing briefing){
+            handled=true;DrawMuseumBriefing(briefing);return;
+        }
+        if(privateOpen&&state.activity is MuseumFloor plan&&plan.card!=null){
+            handled=true;DrawMuseumPass(plan.card);return;
+        }
         if(state.activity is MuseumFloor floor&&floor.grip!=null){
             handled=true;DrawStatue(floor.grip);return;
         }

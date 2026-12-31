@@ -8,6 +8,7 @@ partial class MuseumMatch {
     static void Emit(object data)=>Console.WriteLine(JsonSerializer.Serialize(data));
     public static void RunChecks(){
         InteractionChecks();
+        BriefingChecks();
         BallotChecks();
         CameraChecks();
         GuestChecks();
@@ -98,7 +99,7 @@ partial class MuseumMatch {
             }
             Click("Winners");Require(((MuseumFinale)v.activity).page==0,"Return to lineup");
             Click("Play again");
-            Require(m.phase=="briefing"&&m.Done==0&&m.bodies.Count==0&&v.champions==null&&v.activity==null&&m.history.Count==0,"Replay");
+            Require(m.phase=="briefing"&&m.Done==0&&m.bodies.Count==0&&v.champions==null&&v.activity is MuseumBriefing&&m.history.Count==0,"Replay");
         }
     }
 }
