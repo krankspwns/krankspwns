@@ -1,0 +1,79 @@
+using UnityEngine;
+using System.Collections.Generic;
+
+// Explicit Resources material on every primitive, including dynamically spawned bases.
+public sealed class PartyStage {
+ readonly Shader shader=Resources.Load<Shader>("StageMetal");
+ readonly Dictionary<Color,Material> finishes=new();
+ readonly List<Transform> details=new();
+ readonly Color brass=new Color(.98f,.67f,.24f),wood=new Color(.48f,.25f,.15f);
+ readonly Color dark=new Color(.09f,.11f,.18f),glass=new Color(.12f,.35f,.46f);
+ readonly bool train;
+ readonly Color accent;
+ readonly Transform set=new GameObject("Scenery").transform;
+ Transform Part(PrimitiveType type,Vector3 p,Vector3 size,Color c){
+    var o=GameObject.CreatePrimitive(type);
+    Object.Destroy(o.GetComponent<Collider>());
+    o.transform.SetParent(set,false);
+    o.transform.localPosition=p;
+    o.transform.localScale=size;
+    if(!finishes.TryGetValue(c,out var mat)){
+       mat=new Material(shader){color=c};
+       mat.SetFloat("_Polish",c==brass ? .87f : .12f);
+       finishes.Add(c,mat);
+    }
+    o.GetComponent<Renderer>().sharedMaterial=mat;
+    return o.transform;
+ }
+ Transform Panel(float x,float y,float z,float w,float h,Color c)=>
+    Part(PrimitiveType.Cube,new Vector3(x,y,z),new Vector3(w,h,.09f),c);
+ public PartyStage(string game){
+    if(!shader||!shader.isSupported)throw new System.InvalidOperationException("StageMetal unavailable");
+    train=game=="last-train";
+    accent=game switch {
+       "last-train"=>new Color(.09f,.32f,.31f),
+       "bridge"=>new Color(.09f,.35f,.26f),
+       "last-laugh"=>new Color(.5f,.15f,.33f),
+       "gallery"=>new Color(.36f,.17f,.15f),
+       "grand-con"=>new Color(.12f,.24f,.39f),
+       _=>new Color(.18f,.21f,.46f)
+    };
+    Panel(0,1,4,20,6,dark);
+    Panel(0,.22f,2.8f,20,.69f,train?wood:accent);
+    for(int i=-3;i<=3;i++){
+       float x=i*1.95f;
+       Panel(x,1.44f,3.6f,1.81f,1.94f,train?wood:accent);
+       Panel(x,1.44f,3.4f,1.68f,1.82f,train?glass:dark);
+       if(train){
+          Panel(x,1.28f,3.2f,1.65f,.04f,brass);
+          Panel(x,1.44f,3.2f,.04f,1.82f,brass);
+          Panel(x,.59f,2.6f,1.73f,.19f,wood);
+       }else{
+          var diamond=Panel(x,1.52f,3.1f,.88f,.88f,accent);
+          diamond.localRotation=Quaternion.Euler(0,0,45);
+          Panel(x,1.53f,3,.34f,.34f,brass).localRotation=diamond.localRotation;
+       }
+       float side=x+.975f;
+       Panel(side,1.48f,2.7f,.105f,2.02f,brass);
+       Panel(side,1.48f,2.5f,.054f,1.9f,wood);
+       details.Add(Part(PrimitiveType.Sphere,new Vector3(side,2.1f,2.3f),Vector3.one*.14f,brass));
+    }
+    Panel(0,2.45f,2.1f,20,.05f,brass);
+    Panel(0,.45f,2.1f,20,.05f,brass);
+ }
+ public void Base(Vector3 p){
+    var kind=train?PrimitiveType.Cube:PrimitiveType.Cylinder;
+    float h=train ? .085f : .045f;
+    Part(kind,p-Vector3.up*.05f,new Vector3(1.71f,h,1.48f),train?wood:brass);
+    Part(kind,p-Vector3.up*.118f,new Vector3(1.82f,h*.53f,1.55f),train?brass:accent);
+    Part(PrimitiveType.Sphere,p+Vector3.back*.04f,new Vector3(.94f,.035f,.54f),dark);
+ }
+ public void Animate(float time){
+    for(int i=0;i<details.Count;i++)
+       details[i].localScale=Vector3.one*(.15f+.012f*Mathf.Sin(time*2+i));
+ }
+ public void Dispose(){
+    Object.Destroy(set.gameObject);
+    foreach(var m in finishes.Values)Object.Destroy(m);
+ }
+}
