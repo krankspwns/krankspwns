@@ -656,6 +656,19 @@ public sealed partial class PartyTable {
                 Expect(museumGuests&&museumGuests.width==1024&&museumGuests.height==1024,"Guest sheet missing or rescaled");
                 Expect(museumExhibits&&normalSight&&limitedSight,"Missing exhibits or vision textures");
                 if(key.StartsWith("museum-statue-"))CheckStatue(key,pixels);
+                if(key=="museum-cooldown"){
+                    var display=Display();
+                    foreach(int left in new[]{30,885}){
+                        int ink=0,background=0;
+                        for(int y=222;y<252;y++)for(int x=left+4;x<left+361;x++){
+                            int row=Screen.height-1-(int)(display.y+y*display.scale);
+                            var p=pixels[row*Screen.width+(int)(display.x+x*display.scale)];
+                            if(p.r>185&&p.g>185&&p.b>185)ink++;
+                            if(left==30?p.r>p.g+30:p.g>p.r+20)background++;
+                        }
+                        Expect(ink>20&&background>5000,"Missing cooldown text or badge at "+left);
+                    }
+                }
                 if(key=="museum-signals"){
                     Expect(museumSignals&&museumSignalSample==(true,true),"Missing museum signals");
                     var display=Display();
