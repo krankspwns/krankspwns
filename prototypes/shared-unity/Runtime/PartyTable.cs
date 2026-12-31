@@ -368,6 +368,7 @@ public sealed partial class PartyTable : MonoBehaviour {
  partial void DrawGalleryPanel(ref bool handled);
  partial void DrawMuseumTask(ref bool handled);
  partial void DrawCardTable(ref bool handled);
+ partial void DrawBridgeReview(ref bool handled);
  void OnGUI(){
     var display=Display();
     if(privacy.Hidden){
