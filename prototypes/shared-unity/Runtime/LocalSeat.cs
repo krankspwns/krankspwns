@@ -11,6 +11,8 @@ internal sealed class LocalSeat : IDisposable {
     readonly object gate=new object();
     bool disposed;
     string resume;
+    // Read only after the request task completes. A poll has no move to confirm.
+    public bool UnconfirmedAction { get; private set; }
     readonly UnixDomainSocketEndPoint endpoint;
     readonly byte[] block=new byte[4096];
     static readonly Encoding utf8=new UTF8Encoding(false,true);
@@ -43,6 +45,7 @@ internal sealed class LocalSeat : IDisposable {
         resume=reply;
     }
     string SendOrResume(string line){
+        UnconfirmedAction=false;
         if(resume==null){
             Open("~open");
             return Exchange(line);
@@ -55,6 +58,7 @@ internal sealed class LocalSeat : IDisposable {
                 try{Open(resume);break;}
                 catch(EndOfStreamException) when(i<2){}
             }
+            UnconfirmedAction=line!="-2";
             return Exchange("-2");
         }
     }
