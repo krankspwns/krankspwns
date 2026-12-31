@@ -37,7 +37,8 @@ public sealed partial class PartyTable {
             strikeAge=((CrownShowdown)state.activity).cascade+(sample switch {
                 "swords-impact"=>1.87f,"hammer-charge"=>.78f,"hammer-rebound"=>1.68f,"hammer-crush"=>2.10f,
                 "ice-draw"=>.94f,"ice-frozen"=>2.24f,"ice-shatter"=>2.46f,
-                "cannon-fuse"=>.95f,"cannon-opening"=>1.27f,"cannon-final"=>1.71f,"cannon-impact"=>2.16f,_=>.61f
+                "cannon-fuse"=>.95f,"cannon-opening"=>1.27f,"cannon-final"=>1.71f,"cannon-impact"=>2.16f,
+                "saucer-scan"=>1.21f,"saucer-lift"=>2.39f,"saucer-impact"=>2.96f,_=>.61f
             });
             return;
         }
@@ -98,6 +99,8 @@ public sealed partial class PartyTable {
                 int barrels=key.StartsWith("cannon-")&&!reduce?2:0;
                 int shots=key=="cannon-opening"||key=="cannon-final"?2:0;
                 Expect(stage.VisibleArtillery()==(barrels,shots),"Unexpected cannon or shell count for "+key);
+                int fleetSize=key.StartsWith("saucer-")&&!reduce?3:0;
+                Expect(stage.VisibleFleet()==(fleetSize,key=="saucer-impact"?3:0),"Unexpected fleet or beams for "+key);
                 Expect(crownDamage&&crownGlow&&crownMark==((CrownShowdown)state.activity).mark,"Missing impact art for "+key);
                 state=savedCrown;savedCrown=null;reduce=savedMotion;
             }
@@ -138,6 +141,14 @@ public sealed partial class PartyTable {
 }
 
 public sealed partial class PartyStage {
+    internal (int ships,int beams) VisibleFleet(){
+        int count=0,beams=0;
+        foreach(var ship in ships)
+            if(ship!=null&&ship.hull.gameObject.activeInHierarchy&&ship.dome.isVisible)count++;
+        foreach(var ray in lances)
+            if(ray&&ray.gameObject.activeInHierarchy&&ray.GetComponent<Renderer>().isVisible)beams++;
+        return (count,beams);
+    }
     internal (int barrels,int shots) VisibleArtillery(){
         int barrels=0,shots=0;
         foreach(var gun in guns){

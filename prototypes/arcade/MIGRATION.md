@@ -12,6 +12,12 @@ No game has native player sign-off yet. Offline checks cover rules and menu rout
 | Gallery | C# practice for 4–12 seats with eight illustrated cases, rotating forgers, guided and timed turns, editable claims, private bot audits, verdicts, case files and team standings | Unity player checks, artwork and reveal animation review, live room timing and owner-authorized rooms |
 | Shared | 46 converted avatars with three fitting room clips each, prototype stages, private views, six practice guides, offline practice menu, native practice routing, desktop menu, character selector, shop previews, local room service and direct C# guest client | Native socket verification, legacy UI and animation parity, avatar equipment, accessibility, audio, interactive tutorials, languages, touch and mobile builds, guest/account access, inventory, progression, friends, invites, shops and room services |
 
+## Crown Clash orbital strike
+
+The saucer enters in 760 ms, scans for one second, then lifts the target cards for 1.1 seconds. The center beam lasts 300 ms and the two extra beams at tiers two and three last 280 ms. Tier three adds two escorts. The third target can take longer than ten seconds to settle. Reduced motion now bypasses the full sequence for every target.
+
+C# checks cover all three tiers, aim and fleet bounds at every seat for two through twelve players, the third target and reduced motion. All 2,360 row comparisons, 500 bot evaluations and 24 integrated scenarios passed. The player check schedules four additional frames for scanning, lifting, impact and reduced motion. Native framing and beam visibility remain unverified. Models and scanning light use procedural geometry. Particle effects, audio and camera motion remain open.
+
 ## Crown Clash cannon volleys
 
 One cannon fires from opposite the losing seat at tier one. Higher tiers fire from both sides. The guns roll in for 520 ms and charge for 580 ms. Tier three adds a 340 ms opening volley before the 540 ms final shot. Both hits trigger recoil. The final shot reveals the card damage. A nearby cannon sits higher to give edge seats clearance.
@@ -40,7 +46,7 @@ The C# checks cover three tiers with four losers, staggered arrival, impact at 1
 
 The practice call grid fits all eleven opponents and Skip on one page. It shows only the local predictions. Each revealed row displays the cards, joker substitutions, calls, leaders and penalties. Cards turn over at 90 ms intervals with a 700 ms cap on the stagger. Up to three losing seats receive animated strikes. All losses still count. Reduced motion shows the settled board immediately.
 
-The C# suite checked 2,360 rows and 500 bot evaluations, including 310 rows with jokers. It covered the 18 style selections and repeated deals, plus seat counts from two to twelve. The shared player check now selects an opponent, checks the public prediction and requests captures of calls and the reveal. The 34 overlay and glow PNGs match the legacy files byte for byte. Shark bites use a procedural edge. Styles other than Swords, Hammer, Ice and Cannon still use the shared strike. Themed figures, tie clashes, damage masks and native visual verification remain open.
+The C# suite checked 2,360 rows and 500 bot evaluations, including 310 rows with jokers. It covered the 18 style selections and repeated deals, plus seat counts from two to twelve. The shared player check now selects an opponent, checks the public prediction and requests captures of calls and the reveal. The 34 overlay and glow PNGs match the legacy files byte for byte. Shark bites use a procedural edge. Styles other than Swords, Hammer, Ice, Cannon and Saucer still use the shared strike. Themed figures, tie clashes, damage masks and native visual verification remain open.
 
 ## Gallery public claims
 
@@ -242,5 +248,5 @@ The expanded C# parity run matched 16,117 draws across 240 games. The legacy JS 
 
 ## Next work
 
-Implement the Crown Clash saucer attack and its tier-specific beam timing. Run the expanded 48-frame functional check when a licensed Unity environment is available. Gallery practice passed 180 headless matches, including 641 lot decisions and 53 tied votes. The claim editor counts 180 Unicode code points. Guided mode permits immediate edits, timed mode enforces the two-second delay. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
+Implement the Crown Clash comet, including twin cores and the supernova double impact. Run the expanded 52-frame functional check when a licensed Unity environment is available. Gallery practice passed 180 headless matches, including 641 lot decisions and 53 tied votes. The claim editor counts 180 Unicode code points. Guided mode permits immediate edits, timed mode enforces the two-second delay. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
 Crown Clash matched 2,360 rows and 500 bot evaluations. Hidden Alliance matched 5,539 legal action sets and bot decisions over 120 deals. Use the same test commands as Last Laugh in crown-clash and bridge.
