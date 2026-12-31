@@ -78,6 +78,7 @@ public sealed class LastLaugh {
     JokerBook book;
     int selected=-1;
     string notice="",pairRank;
+    bool expiredDraw;
     int previousSource=-1,previousTarget=-1;
     readonly Func<long> clock;
     long deadline;
@@ -99,13 +100,13 @@ public sealed class LastLaugh {
         if(round.Taker>=0)history.Enqueue("First draw    "+names[round.Taker]);
         arrangeCount=0;moveFrom=-1;
         previousSource=previousTarget=-1;pairRank=null;
-        selected=-1;notice="Opening pairs cleared";
+        expiredDraw=false;selected=-1;notice="Opening pairs cleared";
         SetDeadline();
     }
     void Take(int index){
         slide=null;
         int from=round.Source,to=round.Taker;
-        previousSource=from;previousTarget=to;
+        expiredDraw=false;previousSource=from;previousTarget=to;
         var pair=pairRank=round.Draw(index);
         selected=-1;
         notice=names[to]+" drew from "+names[from]+(pair==null?"":"   •   Paired "+pair);
@@ -129,7 +130,7 @@ public sealed class LastLaugh {
         if(round!=null&&round.Loser<0&&clock()>=deadline){
             bool timeout=round.Taker==0;
             Take(timeout?random.Next(round.Hands[round.Source].Count):round.BotPick());
-            if(timeout)notice="Time up   •   "+notice;
+            if(timeout){expiredDraw=true;notice="Time up   •   "+notice;}
         }else if(index==JokerMove.Commit){
             if(move!=null&&move.to>=0){
                 if(arrangeCount>0){
@@ -199,14 +200,17 @@ public sealed class LastLaugh {
             Add("Rearrange",EditSeats);
         }else{
             var hands=round.Hands;
-            var local=new JokerLocalTable(round,book){slide=slide};
+            var local=new JokerLocalTable(round,book){slide=slide,expired=expiredDraw};
             view.activity=local;
             view.phase="Turn "+(round.Turn+1)+"   /   "+names[round.Taker]+" draw from "+names[round.Source];
             view.active=round.Taker;
             view.cards=hands[0].Select(c=>c=="JK"?c:c.Substring(1)+c[0]).ToArray();
             view.poll=true;
             view.detail=notice;
-            if(round.Taker==0)view.detail+="   •   "+Math.Max(0,(deadline-clock()+999)/1000)+"s left";
+            if(round.Taker==0){
+                local.remaining=Math.Max(0,(deadline-clock()+999)/1000);
+                view.detail+="   •   "+local.remaining+"s left";
+            }
             if(round.Taker==0){
                 view.hiddenCount=hands[round.Source].Count;
                 local.pick=new JokerMove(view.hiddenCount,0);
@@ -305,6 +309,36 @@ sealed class JokerFinal {
 sealed class JokerLocalTable : JokerCircle {
     public JokerMove move;
     public JokerSlide slide;
+    public long remaining=-1;
+    public bool expired;
+    // Use public seat indices and discarded ranks only. Never interpolate a drawn card.
+    public (string title,string notice,string hint) TurnCopy(PartyTable.View view,int lang){
+        string T(string en,string zh,string tw)=>lang==1?zh:lang==2?tw:en;
+        string Who(int seat)=>seat==0&&lang!=0?"你":view.names[seat];
+        string Draw(int to,int from,bool past){
+            if(lang==0)return (to==0?"Draw from ":Who(to)+" draws from ")+Who(from);
+            return Who(to)+T(""," 从 "," 從 ")+Who(from)+(past?T(""," 抽了一张牌"," 抽了一張牌"):" 抽牌");
+        }
+        string title=(lang==0?"Turn "+(view.drawNumber+1):"第 "+(view.drawNumber+1)+" 回合")+"   /   "+Draw(taker,source,false);
+        string last=view.drawNotice??"";
+        if(lang!=0){
+            if(view.drawNumber==0)last=T("","起手对子已移除","起手對子已移除");
+            else if(view.targetSeat>=0&&view.sourceSeat>=0){
+                last=(expired?T("","时间到   •   ","時間到   •   "):"")+Draw(view.targetSeat,view.sourceSeat,true);
+                if(view.pairRank!=null)last+=T("","   •   配成一对 ","   •   配成一對 ")+view.pairRank;
+            }
+        }
+        string hint=view.hiddenCount>0?last:"";
+        if(view.hiddenCount>0&&remaining>=0)
+            hint+="   •   "+(lang==0?remaining+"s left":T("","剩余 ","剩餘 ")+remaining+" 秒");
+        string action="";
+        if(move!=null)action=view.selected<0?
+            T("Drag a card or tap to move it","拖动或点选手牌来换位","拖動或點選手牌來換位"):
+            T("Tap its destination or tap again to cancel","点选目标位置，再点原牌取消","點選目標位置，再點原牌取消");
+        else if(source==0)action=T("Your hand is locked for this draw","本次抽牌期间手牌已锁定","本次抽牌期間手牌已鎖定");
+        if(action!="")hint=hint==""?action:hint+"   •   "+action;
+        return (title,last,hint);
+    }
     public readonly (string card,int other,bool received)? last;
     public readonly int startSlot=-1,startCount,arrival=-1;
     public readonly (int seat,string[] hand)[] watch;

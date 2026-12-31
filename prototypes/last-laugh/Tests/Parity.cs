@@ -298,6 +298,16 @@ class Parity {
                     Check(!v.drawNotice.Contains("JK"));
                     if(v.pairRank!=null)Check(v.drawNotice.Contains("Paired "+v.pairRank));
                 }
+                var en=circle.TurnCopy(v,0);
+                Check(en.notice==v.drawNotice&&en.hint==(v.hiddenCount>0?v.detail:v.detail.Substring(v.drawNotice.Length).Trim(' ','•')));
+                foreach(int lang in new[]{1,2}){
+                    var copy=circle.TurnCopy(v,lang);
+                    Check(copy.title.StartsWith("第 "+(n+1)+" 回合")&&!copy.notice.Contains("JK"));
+                    Check(copy.hint.Contains(" 秒")== (circle.taker==0));
+                    Check(copy.notice.Contains(lang==1?"时间到":"時間到")==v.drawNotice.StartsWith("Time up"));
+                    if(circle.source==0)Check(copy.hint.Contains(lang==1?"锁定":"鎖定"));
+                    if(v.pairRank!=null)Check(copy.notice.EndsWith(v.pairRank));
+                }
                 bool human=v.active==0;
                 Check((circle.pick?.count??0)==v.hiddenCount);
                 if(human&&i%3==1){
