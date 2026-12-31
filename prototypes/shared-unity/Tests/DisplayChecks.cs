@@ -32,6 +32,10 @@ static class DisplayChecks {
             Check(soundOn.Cards(hand,setup,false)==None);
         }
         Check(soundOn.Cards(bridge,Hand("bridge",12),false)==Slide);
+        bridge.handActions=new[]{-1,-1};
+        Check(soundOn.Cards(bridge,Hand("bridge",-1),false)==None);
+        bridge.handActions[1]=0;
+        Check(soundOn.Cards(bridge,Hand("bridge",-1),false)==Slide);
         Check(soundOn.Cards(joker,Hand("last-laugh",5,1),false)==Slide);
         Check(soundOn.Cards(joker,Hand("last-laugh",-1,1),false)==Slide);
         Check(soundOn.Cards(joker,Hand("last-laugh",5,1),true)==None);
