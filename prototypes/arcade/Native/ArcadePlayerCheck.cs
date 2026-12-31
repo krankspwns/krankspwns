@@ -762,6 +762,16 @@ public sealed partial class PartyTable {
                     Expect(gold>180,"Missing displaced thumb stick");
                     museumTouch.Clear(true);
                 }
+                if(key=="museum-carry"){
+                    var display=Display();
+                    int warm=0;
+                    for(int y=221;y<244;y++)for(int x=618;x<662;x++){
+                        int row=Screen.height-1-(int)(display.y+y*display.scale);
+                        var pixel=pixels[row*Screen.width+(int)(display.x+x*display.scale)];
+                        if(pixel.r>pixel.g+5&&pixel.g>pixel.b+8)warm++;
+                    }
+                    Expect(warm>850,"Carried exhibit missing or obscured");
+                }
                 if(key=="museum-cooldown"){
                     var display=Display();
                     foreach(int left in new[]{30,885}){
@@ -985,7 +995,12 @@ public sealed partial class PartyStage {
     internal bool CheckInterior(MuseumFloor floor){
         if(floor.grip!=null||floor.feed!=null)return !eye||!eye.isActiveAndEnabled;
         if(!eye||!eye.isActiveAndEnabled||!interior.GetComponent<MuseumCanvas>().Ready())return false;
-        if(Vector3.Distance(eye.transform.localPosition,InteriorPoint(floor.center.x,33.5,floor.center.y))>.001f)return false;
+        var own=floor.guests.FirstOrDefault(g=>g.own&&!g.down&&!g.ghost);
+        if((handRoot&&handRoot.gameObject.activeInHierarchy)!=own.own)return false;
+        if(own.own&&(sleeveLook!=own.look||heldExhibit.gameObject.activeInHierarchy!=own.bag||
+            palms.Any(p=>!p||!p.gameObject.activeInHierarchy)))return false;
+        if(Math.Abs(handsPose.Bob)>.06||Vector3.Distance(eye.transform.localPosition,
+            InteriorPoint(floor.center.x,33.5+handsPose.Bob*10,floor.center.y))>.001f)return false;
         for(int i=0;i<gates.Length;i++)if(gates[i].gameObject.activeSelf!=(floor.shutter==MuseumWorld.Doors[i]))return false;
         int count=0;
         foreach(var visitor in visitors)if(visitor.gameObject.activeInHierarchy)count++;
