@@ -79,6 +79,10 @@ public sealed partial class PartyTable {
     bool savedInside;
     int languageBefore;
     void StagePose(string sample){
+        if(sample.StartsWith("ballot-")){
+            SetLanguage(sample=="ballot-zh"?1:2,false);
+            return;
+        }
         if(sample.StartsWith("floor-")){
             SetLanguage(sample=="floor-zh"?1:2,false);
             return;
@@ -308,6 +312,17 @@ public sealed partial class PartyTable {
             frame.ReadPixels(new Rect(0,0,Screen.width,Screen.height),0,0);
             frame.Apply();
             var pixels=frame.GetPixels32();
+            if(key.StartsWith("ballot-")){
+                Expect(key=="ballot-"+language.Code&&tableFont&&!privateOpen,"Missing localized ballot");
+                var ballot=(GalleryExhibit)state.activity;
+                Expect(ballot.selection==0&&ballot.locked!=null&&!ballot.locked[0],"Ballot changed");
+                foreach(string option in state.options){
+                    string label=GalleryLabel(option);
+                    Expect(label!=option,"Missing ballot label for "+option);
+                    foreach(char ch in label)if(ch>127)Expect(tableFont.HasCharacter(ch),"Missing ballot glyph");
+                }
+                SetLanguage(0,false);
+            }
             if(key.StartsWith("floor-")){
                 Expect(key=="floor-"+language.Code&&tableFont&&state.activity is MuseumFloor,"Missing localized floor");
                 var live=(MuseumFloor)state.activity;

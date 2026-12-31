@@ -583,6 +583,11 @@ public sealed partial class PartyTable {
                     Expect(!Read().options.Contains("Confirm FAKE")&&Read().activity is GalleryExhibit previewBallot&&
                         previewBallot.locked.Length==12&&!previewBallot.locked.Any(x=>x),"Early vote");
                     capture("gallery-ballot");
+                    foreach(string locale in new[]{"ballot-zh","ballot-zht"}){
+                        pose(locale);
+                        yield return FrameOnly;
+                        capture(locale);
+                    }
                     yield return Choose("Confirm REAL");
                     Expect(Read().detail.Contains("Original evidence")&&Read().activity is GalleryExhibit reveal&&reveal.verdict!=null,"No reveal");
                     capture(route);
