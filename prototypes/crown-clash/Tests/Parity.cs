@@ -24,6 +24,7 @@ partial class Parity {
         CheckThunder();
         CheckEagle();
         CheckDragon();
+        CheckClash();
         CheckSharks();
         CrownMatch.CheckDoubleHit();
         CrownMatch.CheckSession();

@@ -141,6 +141,8 @@ public sealed partial class PartyTable {
         float age=Time.time-changed;
         SampleCrownTime(ref age);
         age=CrownShowdown.BoardAge(age,reduce);
+        float duelTime=age-show.cascade-CrownClash.Lead;
+        bool duel=show.clash!=null&&!reduce&&!privacy.Hidden&&skippedClash!=changed&&duelTime<CrownClash.End;
         if(Event.current.type==EventType.Repaint){sharkSample=default;splitHands=0;}
         int columnsPerRow=Math.Min(4,show.cards.Length);
         float pitch=1188f/columnsPerRow;
@@ -169,6 +171,7 @@ public sealed partial class PartyTable {
                     shade=1-pose.opacity;
                 }
             }
+            if(duel)HighlightClash(tile,show.clash.Highlight(i,duelTime));
             Box(tile,bg);
             string[] hand=show.cards[i];
             int shark=show.style=="shark"?Array.IndexOf(show.targets,i):-1;
@@ -217,7 +220,7 @@ public sealed partial class PartyTable {
             if(flip<.5f){GUI.matrix=matrix;continue;}
             float left=x+145,w=pitch-162;
             Label(new Rect(left,y+4,w,29),state.names[i],18,Color.white);
-            Label(new Rect(left,y+33,w,31),hit?"LOST   +"+show.penalty:lead?"LEAD":show.tier==0?"DRAW":"",17,Gold);
+            Label(new Rect(left,y+33,w,31),hit?"LOST   +"+show.penalty:lead?"LEAD":show.tier==0&&!duel?"DRAW":"",17,Gold);
             Label(new Rect(left,y+65,w,32),"Call   "+show.predictions[i],15,Color.white);
             Label(new Rect(x+4,y+72,138,29),show.labels[i],14,Color.white);
             if(shade>0)Box(tile,new Color(.02f,0,.06f,shade));
@@ -230,6 +233,8 @@ public sealed partial class PartyTable {
             bladeSample=default;
             eagleSample=default;
             dragonSample=default;
+            clashSample=default;
+            if(duel)DrawClash(show.clash,duelTime);
             if(show.dragon!=null&&!reduce&&!privacy.Hidden)DrawDragons(show.dragon,age-show.cascade);
             if(show.eagle!=null&&!reduce&&!privacy.Hidden)DrawEagles(show.eagle,age-show.cascade);
             thunderSample=default;
@@ -252,6 +257,11 @@ public sealed partial class PartyTable {
                 DrawSharks(show,age-show.cascade,columnsPerRow,pitch);
             if(show.style=="meteors"&&!reduce&&!privacy.Hidden)
                 DrawMeteors(show,age-show.cascade,columnsPerRow,pitch);
+        }
+        if(duel){
+            Label(new Rect(53,714,682,59),"CLASH",23,Gold);
+            if(Button(new Rect(756,714,462,59),"Skip clash",true))skippedClash=changed;
+            return;
         }
         Label(new Rect(53,714,682,59),show.tier==0?"Draw   /   No penalty":(show.style=="fist"?"HAMMER":show.style.ToUpperInvariant())+"    /    Tier "+show.tier,23,Gold);
         if(Button(new Rect(756,714,462,59),state.options[0],true)&&!waiting)Send(0);
