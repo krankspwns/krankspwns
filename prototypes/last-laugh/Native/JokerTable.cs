@@ -194,6 +194,17 @@ public sealed partial class PartyTable {
         float pitch=Mathf.Min(96,636f/count);
         return new Rect(915+(i-count*.5f)*pitch+3,598-(state.selected==i?14:0),pitch-6,111);
     }
+    static int? JokerContact(out bool interrupted){
+        interrupted=Input.touchCount>1;
+        if(Input.touchCount!=1)return null;
+        var touch=Input.GetTouch(0);
+        interrupted=touch.phase==TouchPhase.Canceled;
+        return touch.fingerId;
+    }
+    void ReleaseJoker(){
+        if(GUIUtility.hotControl==jokerControl)GUIUtility.hotControl=0;
+        heldJoker.Cancel();heldJoker=null;jokerControl=0;
+    }
     int JokerPointer(JokerMove move,bool seating){
         if(move==null||waiting)return -1;
         int id=GUIUtility.GetControlID(FocusType.Passive);
@@ -205,12 +216,18 @@ public sealed partial class PartyTable {
             if(!seating){r.xMin-=3;r.xMax+=3;}
             if(r.Contains(p)){hit=i;break;}
         }
-        if(e.type==EventType.MouseDown&&e.button==0&&GUIUtility.hotControl==0&&move.Begin(hit,p.x,p.y)){
+        var contact=JokerContact(out bool interrupted);
+        if(e.type==EventType.MouseDown&&e.button==0&&GUIUtility.hotControl==0&&!interrupted&&move.Begin(hit,p.x,p.y,contact)){
             heldJoker=move;
             GUIUtility.hotControl=jokerControl=id;
             e.Use();
         }else if(heldJoker==move&&GUIUtility.hotControl==jokerControl){
-            if(e.type==EventType.MouseDrag||e.type==EventType.MouseUp){
+            if(!move.Retain(contact,interrupted)){
+                ReleaseJoker();
+                if(e.isMouse)e.Use();
+                return -1;
+            }
+            if(e.button==0&&(e.type==EventType.MouseDrag||e.type==EventType.MouseUp)){
                 move.Track(p.x,p.y);
                 if(e.type==EventType.MouseUp){
                     GUIUtility.hotControl=jokerControl=0;heldJoker=null;
@@ -220,7 +237,7 @@ public sealed partial class PartyTable {
                 }
                 e.Use();
             }else if(e.type==EventType.Ignore||e.type==EventType.KeyDown&&e.keyCode==KeyCode.Escape){
-                move.Cancel();heldJoker=null;GUIUtility.hotControl=jokerControl=0;
+                ReleaseJoker();
             }
         }
         return move.dragging?hit:-1;
@@ -289,10 +306,9 @@ public sealed partial class PartyTable {
     }
     partial void DrawCardTable(ref bool handled){
         var move=state.activity as JokerMove??(state.activity as JokerLocalTable)?.move;
-        if(heldJoker!=null&&(move!=heldJoker||GUIUtility.hotControl!=jokerControl)){
-            if(GUIUtility.hotControl==jokerControl)GUIUtility.hotControl=0;
-            heldJoker.Cancel();heldJoker=null;jokerControl=0;
-        }
+        if(heldJoker!=null&&(move!=heldJoker||privateOpen||waiting||GUIUtility.hotControl!=jokerControl||
+            (!Input.GetMouseButton(0)&&!Input.GetMouseButtonUp(0)&&Input.touchCount==0)))
+            ReleaseJoker();
         if(state.game!="last-laugh"||privateOpen)return;
         if(state.activity is JokerMove seating){handled=true;DrawJokerSeats(seating);return;}
         if(state.drawNotice==null)return;

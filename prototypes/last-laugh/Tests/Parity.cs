@@ -153,6 +153,15 @@ class Parity {
         gesture.Track(28,10);Check(gesture.dragging);
         gesture.Cancel();Check(!gesture.Drop(1));
         Check(gesture.Begin(2,0,0));gesture.Track(8,0);Check(!gesture.Drop(-1));
+        foreach(var next in new (int? id,bool interrupted)[]{(7,true),(null,false),(8,false),(null,true)}){
+            Check(gesture.Begin(1,10,10,7)&&gesture.Retain(7,false));
+            gesture.Track(10,40);
+            Check(!gesture.Retain(next.id,next.interrupted)&&!gesture.dragging&&gesture.from==-1);
+            Check(!gesture.Retain(7,false)&&!gesture.Drop(2));
+        }
+        Check(gesture.Begin(1,0,0,0)&&gesture.Retain(0,false));
+        gesture.Track(40,0);Check(gesture.Drop(2));
+        Check(gesture.Begin(1,0,0)&&gesture.Retain(null,false)&&!gesture.Retain(0,false));
         Check(!gesture.Nudge(0,-1)&&!gesture.Nudge(3,1)&&!gesture.Nudge(1,2));
         for(int i=0;i<80;i++){
             v=table.Step(8);
@@ -165,6 +174,11 @@ class Parity {
             var order=v.names.ToArray();
             var actors=v.actors.ToArray();
             int end=order.Length-1;
+            Check(seats.Begin(1,0,0,5));seats.Track(10,0);
+            Check(!seats.Retain(5,true)&&!seats.Drop(end));
+            v=table.Step(JokerMove.Commit);
+            Check(v.names.SequenceEqual(order)&&v.actors.SequenceEqual(actors));
+            seats=(JokerMove)v.activity;
             Check(seats.Begin(1,0,0));seats.Track(10,0);Check(seats.Drop(end));
             v=table.Step(JokerMove.Commit);
             Check(v.names[end]==order[1]&&v.names[1]==order[end]&&v.names[0]==order[0]);
@@ -207,6 +221,11 @@ class Parity {
                 Check(v.phase==before);
                 if(v.handActions!=null){
                     var old=v.cards;
+                    var canceled=((JokerLocalTable)v.activity).move;
+                    Check(canceled.Begin(0,0,0,11));canceled.Track(16,0);
+                    Check(!canceled.Retain(12,false)&&!canceled.Drop(1));
+                    v=table.Step(JokerMove.Commit);
+                    Check(v.cards.SequenceEqual(old)&&v.selected<0);
                     v=table.Step(v.handActions[0]);
                     Check(v.selected==0);
                     v=table.Step(v.handActions.Last());
