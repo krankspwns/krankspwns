@@ -8,14 +8,18 @@ const games=[
 ];
 function arcade(){
  const wallet=catalog.emptyWallet();
- let play,game,ui,preview=0,category;
+ let play,game,ui,preview=0,category,room;
  function home(){
    play=null;
    const v={title:'THE GAME ROOM',phase:'Practice tables',game:'arcade',active:0,
      actors:[wallet.eq.av||'fox','panda','rabbit','ninja'],names:['You','Mochi','Pip','Kira'],
      detail:'Local practice    /    Select a table to begin\nChoose Games to return here. Arrows change pages. Keys 1–9 and 0 select actions.',
-     options:[...games.map(g=>g[0]),'Characters','Shop','Royal Shop']};
+     options:[...games.map(g=>g[0]),'Characters','Shop','Royal Shop',...(process.env.PARTY_SOCKET?['Local rooms']:[])]};
    ui=i=>{
+     if(i===9){
+       room=require('./local.cjs').connect(process.env.PARTY_SOCKET);
+       return inRoom();
+     }
      if(i<games.length){
        game=games[i][1];play=require('../'+game+'/game.cjs')();
        return turn();
@@ -47,7 +51,12 @@ function arcade(){
    };
    return v;
  }
- return i=>i===undefined||i===-3?home():play?turn(i):ui(i);
+ async function inRoom(i){
+   if(i===-3){room(-3);room=null;return home();}
+   try{return {...await room(i),arcade:true};}
+   catch{room=null;return {...home(),detail:'Room service closed. Reopen the session to reconnect.'};}
+ }
+ return i=>room?inRoom(i):i===undefined||i===-3?home():play?turn(i):ui(i);
 }
 module.exports=arcade;
 if(require.main===module)require('../shared-unity/pipe.cjs')(arcade());
