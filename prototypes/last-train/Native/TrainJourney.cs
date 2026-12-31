@@ -10,7 +10,7 @@ sealed partial class TrainJourney {
     readonly List<Action> actions=new();
     readonly List<string> reports=new(),log=new();
     int size=8,round,leader,proposed;
-    int[] rotation,candidates,last,sights,known;
+    int[] rotation,candidates,last,sights;
     bool[] alive,spent;
     bool healed,poisoned,runoff;
     string[] roles;
@@ -51,7 +51,7 @@ sealed partial class TrainJourney {
         roles=team.Take(1).Concat(team.Skip(1).OrderBy(_=>random.Next())).ToArray();
         ResetGuess();ResetEvents();ResetSpirit();
         alive=Enumerable.Repeat(true,size).ToArray();
-        last=Enumerable.Repeat(-1,size).ToArray();known=last.ToArray();
+        last=Enumerable.Repeat(-1,size).ToArray();ResetEvidence();
         sights=new int[size];spent=new bool[size];
         log.Clear();reports.Clear();winner=null;round=0;leader=-1;
         healed=poisoned=false;phase="briefing";
@@ -82,9 +82,12 @@ sealed partial class TrainJourney {
         night=new TrainNight(roles,Live);
         rotation=Live.Where(i=>Bad(roles[i])).OrderBy(i=>(i-leader-1+size)%size).ToArray();
         leader=rotation[0];
-        int proposal=Pick(Live.Where(i=>!Bad(roles[i])));
+        int proposal=-1;
         foreach(int i in Live.Where(i=>i!=0)){
-            if(Bad(roles[i]))night.moves[i].attack=random.Next(4)==0?Pick(Live.Where(j=>!Bad(roles[j]))):proposal;
+            if(Bad(roles[i])){
+                if(proposal<0)proposal=Suspect(i);
+                night.moves[i].attack=proposal;
+            }
             Bot(i,false);
         }
     }
@@ -119,18 +122,6 @@ sealed partial class TrainJourney {
         if(op=="watch"||op=="glimpse")sights[i]++;
         if(op=="lock"||op=="cover"||op=="signal"||Special.Contains(roles[i])&&op!="pass")spent[i]=true;
     }
-    void Bot(int i,bool response){
-        var options=Options(i,response).ToArray();
-        if(options.Length==0)return;
-        if(roles[i]=="medic"){
-            if(options[0].power=="heal"&&random.Next(4)!=0)Commit(i,"heal",night.attack);
-            else if(!poisoned&&random.Next(8)==0)Commit(i,"poison",Pick(Live.Where(j=>j!=i)));
-            return;
-        }
-        var pool=options.Where(o=>!Bad(roles[i])||o.target<0||o.power=="disguise"||!Bad(roles[o.target])).ToArray();
-        if(pool.Length==0||random.Next(4)==0)return;
-        var choice=pool[random.Next(pool.Length)];Commit(i,choice.power,choice.target);
-    }
     void Settle(){
         FinishSearch(timed?Math.Min(now(),deadline):now());
         arriveAt=0;
@@ -148,7 +139,7 @@ sealed partial class TrainJourney {
                 if(i==0)reports.Add(night.sleep==0?"You slept through the night.":"Your power was blocked.");
                 continue;
             }
-            if(m.power=="check"&&night.Suspicious(m.target))known[i]=m.target;
+            if(m.power=="check")checks[i].Add((m.target,night.Suspicious(m.target),round));
             if(i!=0)continue;
             string clue=m.power switch{
                 "check"=>Name(m.target)+(night.Suspicious(m.target)?" read as bad":" read as good"),

@@ -4,16 +4,18 @@ using System.Linq;
 using static TrainNight;
 
 sealed partial class TrainJourney {
-    int Suspect(int i,IEnumerable<int> pool){
-        var options=pool.Where(j=>j!=i&&(!Bad(roles[i])||!Bad(roles[j]))).ToArray();
-        if(options.Contains(known[i]))return known[i];
-        return Pick(options);
-    }
     void Debate(int accused,string speech=null){
         candidates=Live;
+        speeches.RemoveAll(s=>s.round<round-1);
+        if(alive[0]&&night.gag!=0&&speech!=null)speeches.Add((round,speech));
         ledger=string.Join("\n",Live.Select(i=>{
             if(i==night.gag)return Name(i)+" is silenced";
-            int suspect=i==0?accused:Suspect(i,Live);
+            if(i!=0&&roles[i]=="inspector"){
+                string claim=InspectorClaim(i);
+                speeches.Add((round,claim));
+                return Name(i)+"    "+claim;
+            }
+            int suspect=i==0?accused:Suspect(i);
             if(i==0&&speech!=null)return "You    "+speech;
             if(i==0)return suspect<0?"You pass":"You suspect "+Name(suspect);
             return Name(i)+(suspect<0?" passes":" suspects "+Name(suspect));
@@ -21,12 +23,13 @@ sealed partial class TrainJourney {
         log.Add("Lounge "+round+"\n"+ledger);
         OpenVote();
     }
+    bool DoubleBallot(int i,int choice,bool requested)=>choice>=0&&roles[i]=="speaker"&&!spent[i]&&(i!=0||requested);
     void Ballot(int target,bool doubleVote){
         var lines=new List<string>();
         var tally=new int[size];
         foreach(int i in Live){
-            int choice=i==0?target:Suspect(i,candidates);
-            bool boost=choice>=0&&roles[i]=="speaker"&&!spent[i]&&(i==0?doubleVote:random.Next(3)==0);
+            int choice=i==0?target:BotVote(i);
+            bool boost=DoubleBallot(i,choice,doubleVote);
             if(boost)spent[i]=true;
             if(choice>=0)tally[choice]+=boost?2:1;
             lines.Add(Name(i)+"    "+(choice<0?"Skip":Name(choice))+(boost?" ×2":""));
