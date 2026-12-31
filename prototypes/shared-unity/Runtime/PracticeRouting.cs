@@ -26,6 +26,7 @@ public sealed partial class PartyTable {
     public int[] hits;
     public string[] options,actors,names,cards,routes;
     public int[] handActions;
+    public int fitting;
     public int hiddenCount,drawNumber,shuffleAction=-1,sourceSeat=-1,targetSeat=-1;
     public string pairRank,drawNotice;
     public int selected=-1;
