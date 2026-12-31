@@ -6,6 +6,10 @@ partial class PartyTable {
     partial void DrawFloorPlan(ref bool drawn){
         if(!(state.activity is MuseumFloor f))return;
         drawn=true;
+        if(f.grip!=null){
+            DrawStatue(f.grip);
+            return;
+        }
         const float left=60,top=364,sx=.265f,sy=.176f;
         var bounds=new Rect(left,top,Width*sx,Height*sy);
         var e=Event.current;
@@ -33,6 +37,25 @@ partial class PartyTable {
         }
         Label(new Rect(527,365,680,26),"Tap to walk    /    WASD or arrows    /    E job    /    R report",17,Gold);
         Label(new Rect(527,392,680,164),state.detail,18,Color.white);
+    }
+    void DrawStatue(MuseumGrip g){
+        var e=Event.current;
+        var track=new Rect(230,477,820,54);
+        if(!waiting&&!privateOpen&&e.type==EventType.MouseDown&&e.button==0&&track.Contains(e.mousePosition))
+            g.dragging=true;
+        if(g.dragging&&(e.type==EventType.MouseDown||e.type==EventType.MouseDrag)){
+            g.pull=Mathf.Clamp01((e.mousePosition.x-track.x)/track.width);
+            e.Use();
+        }
+        if(e.rawType==EventType.MouseUp)g.Release();
+        Label(new Rect(230,365,820,30),"MOVE STATUE    /    "+Room(Statues[g.statue].at),22,Gold);
+        Label(new Rect(230,400,820,28),g.helpers+" pulling    /    "+(g.progress/1000f).ToString("0.0")+" of 6 seconds",19,Color.white);
+        Box(new Rect(230,437,820,10),new Color(.17f,.27f,.32f));
+        Box(new Rect(230,437,820*g.progress/6000f,10),Gold);
+        Box(track,new Color(.12f,.23f,.3f));
+        Box(new Rect(track.x+track.width*.8f,track.y,track.width*.2f,track.height),new Color(.12f,.54f,.39f));
+        Box(new Rect(track.x+g.pull*track.width-12,track.y-4,24,62),Gold);
+        Label(new Rect(230,540,820,28),"Drag into green or hold Space. Two players must pull together.",18,Color.white);
     }
 }
 #endif
