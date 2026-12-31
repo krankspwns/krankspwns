@@ -12,6 +12,14 @@ No game has native player sign-off yet. Offline checks cover rules and menu rout
 | Gallery | C# practice for 4–12 seats with eight illustrated cases, opening artwork and seller statements, rotating forgers, guided and timed turns, editable claims, private bot audits, animated verdicts and clue reveals, case files and team standings with confetti | Unity player checks, artwork and reveal animation review, live room timing and owner-authorized rooms |
 | Shared | 46 converted avatars with four fitting room clips each, 14 priced accessories with animated try-on and simulated owned equipment, prototype stages, private views, six practice guides with 18 interactive examples and optional turn hints, saved motion and effects choices, privacy muting, English and Chinese practice menus, native practice routing, desktop menu, character selector, shop previews, local room service and direct C# guest client | Native socket verification, legacy UI and animation parity, avatar equipment, accessibility, audio, guided turns on the table, per-game translations, touch and mobile builds, guest/account access, inventory, progression, friends, invites, shops and room services |
 
+## Crown Clash guest reveals and scoring
+
+Crown `f0b39bf` displays public predictions by active seat with pending, hit, miss, tie and skip states. An unanswered row displays a dash. Penalty totals include every late player. Local room text now shows face-up cards as soon as a player reveals them, before the row settles.
+
+Two socket clients checked that predictions stayed private until close, that each seat saw the same losses in its own display order and that final penalties matched the public sheet. A partial three-card fixture checked that hidden values never entered shared text. C# checks covered spectator offsets, shared losses, ties, multiple late penalties and invalid packets. Crown parity passed 2,360 rows and 500 bot comparisons. All 24 arcade practice scenarios passed with 3,543 actions. Asset, room, launch and rules checks passed. Unity reference compilation returned 16 warnings and no errors.
+
+The guest reveal still uses text for card faces. Animated room reveals, native layout, reconnect and touch checks remain open. Next, compare guest card presentation with the practice table. No performance handoff.
+
 ## Crown Clash private guest predictions
 
 Crown `9fe0786` brings the four-row practice grid into local guest rooms. The room controls the deadline and early close. Each player sees their own choices and an aggregate completion count. Chat and numbered shortcuts remain available. Spectators cannot submit predictions.

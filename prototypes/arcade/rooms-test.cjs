@@ -29,6 +29,18 @@ function checkPredictionRoster(){
  assert(!spectator.v.prediction&&!spectator.v.secret&&!spectator.actions.length);
 }
 checkPredictionRoster();
+// Even the owner's full local board must not leak hidden values into the public row.
+{
+ const players=['A','B'].map(name=>({id:name,name,ready:true,
+   board:Array.from({length:7},()=>({c:'PRIVATE',up:false}))}));
+ players[0].board[4]={c:'AS',up:true};
+ players[1].board[6]={c:'KD',up:true};
+ const s={phase:'dealt',round:2,players,meId:'A',settings:{},latePen:{A:1,B:1},rowResults:[],currentRow:3};
+ const room=require('./crown-room.cjs').crownRoom(),view={};
+ room.draw(s,view,()=>{},null,null,players);
+ assert(view.detail.includes('AS — —')&&view.detail.includes('— — KD'));
+ assert(!JSON.stringify(view).includes('PRIVATE'));
+}
 const clock=Date.now;
 let elapsed=0;
 Date.now=()=>clock()+elapsed;
@@ -166,7 +178,7 @@ process.env.PARTY_SOCKET=path;
      for(let row=1;row<=4;row++){
        v=await a(-2);peer=await b(-2);
        for(const view of [v,peer])assert(view.phase.endsWith('Row '+row),JSON.stringify(view));
-       assert(!v.options.includes('Table predictions')&&!peer.options.includes('Table predictions'));
+       assert(!v.publicCalls&&!peer.publicCalls&&!v.options.includes('Table predictions')&&!peer.options.includes('Table predictions'));
        v=await a(0);
        if(row===1){
          await host('Edit row 1');
@@ -187,8 +199,15 @@ process.env.PARTY_SOCKET=path;
      for(let row=1;row<=4;row++){
        v=await a(-2);
        if(row===1){
-         assert(!v.prediction);await host('Table predictions');assert(v.detail.includes('Skip'));await host('Back to table');
+         assert(!v.prediction);await host('Table predictions');assert(v.detail.includes('Skip'));
+         assert.deepEqual(v.publicCalls.targets,[-1,1,1,1,0,0,0,0]);
+         assert.deepEqual(v.publicCalls.penalties,[]);
+         assert.deepEqual(v.publicCalls.late,[0,1]);
+         assert(!v.cards&&!v.crown&&!v.prediction);
+         await host('Back to table');
          await host('Reveal my row');peer=await b(-2);
+         assert(peer.detail.includes('Face up')&&peer.detail.includes(arranged[0]));
+         for(const hidden of arranged.slice(1).concat(other))assert(!peer.detail.split('\n')[0].split(' ').includes(hidden));
          assert(!peer.detail.includes('Row 1')&&!peer.options.includes('Reveal next'));
        }
        assert(v.options.includes('Reveal next'),JSON.stringify(v));
@@ -198,6 +217,20 @@ process.env.PARTY_SOCKET=path;
        elapsed+=3000;
      }
      assert(v.detail.includes('Penalty totals')&&v.detail===peer.detail);
+     const finalText=v.detail;
+     await host('Table predictions');
+     const report=v.publicCalls;
+     assert.equal(report.penalties.length,4);
+     for(let i=0;i<2;i++){
+       const score=report.penalties.reduce((n,p,r)=>n+((report.lossMasks[r]&(1<<i))?p:0),report.late[i]);
+       assert(finalText.split('\n')[0].includes(v.names[i]+' '+score));
+     }
+     peer=await b(peer.options.indexOf('Table predictions'));
+     assert.deepEqual(peer.publicCalls.late,[1,0]);
+     assert.deepEqual(peer.publicCalls.targets,[1,1,1,1,-1,0,0,0]);
+     assert.deepEqual(peer.publicCalls.lossMasks,report.lossMasks.map(mask=>((mask&1)<<1)|(mask>>1)));
+     peer=await b(peer.options.indexOf('Back to table'));
+     await host('Back to table');
      await host('Session standings');assert(v.detail.includes('wins in 1 round'),v.detail);
      await host('Back to table');await host('Ready again');
      peer=await b(-2);assert(peer.detail.includes('1 of 2 ready'),peer.detail);

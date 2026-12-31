@@ -142,6 +142,22 @@ function crownRoom(){
    }
    if(s.allCalls&&panel==='Calls'){
      v.phase='Table predictions';
+     // Use public rows only. An expired blank and a deliberate skip are distinct.
+     const roster=visible.filter(p=>!p.spectator);
+     if(roster.length===active.length&&s.rowResults.every((r,i)=>r.row===i)){
+       const index=new Map(roster.map((p,i)=>[p.id,i]));
+       v.publicCalls={
+         seats:roster.map(p=>visible.indexOf(p)),
+         targets:roster.flatMap(p=>rows.map((_,r)=>{
+           const id=s.allCalls[p.id]?.[r];
+           return id==='-'?-1:index.get(id)??-2;
+         })),
+         late:roster.map(p=>s.latePen[p.id]||0),
+         lossMasks:s.rowResults.map(r=>r.tie?0:roster.reduce((mask,p,i)=>
+           r.losers.includes(p.id)?mask|(1<<i):mask,0)),
+         penalties:s.rowResults.map(r=>r.penalty)
+       };
+     }
      v.detail=active.map(p=>p.name+'   /   '+(s.allCalls[p.id]||[]).map(id=>!id?'—':id==='-'?'Skip':name(id)).join('    ')).join('\n');
      add('Back to table',()=>{panel=null;});
      return true;
@@ -152,6 +168,15 @@ function crownRoom(){
      (r.hitIds?.length?'\nCorrect calls   /   '+r.hitIds.map(name).join(', '):''));
    if(!done){
      v.phase='Reveal   /   '+rows[s.currentRow];
+     // The owner also receives face-down values. Never copy those into shared text.
+     const edges=[0,1,2,4,7];
+     const revealed=active.flatMap(p=>{
+       const cards=p.board.slice(edges[s.currentRow],edges[s.currentRow+1]);
+       if(!cards.some(c=>c?.up))return [];
+       return [p.name+' '+cards.map(c=>c?.up?c.c:'—').join(' ')];
+     });
+     if(revealed.length)lines.unshift('Face up   /   '+revealed.join('    '));
+     lines.push('Penalty totals   /   '+totals(s).map(t=>t.name+' '+t.total).join('    '));
      if(host)act('Reveal next','flipRowAll',{row:s.currentRow,up:true});
      if(!me.spectator)act('Reveal my row','flipRow',{row:s.currentRow,up:true});
    }else{

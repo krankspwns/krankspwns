@@ -3,6 +3,28 @@ using System;
 public sealed partial class PartyTable {
     static void CheckRoomChallenges(){
         var table=new PartyTable();
+        View PublicSheet(){
+            return new View{game="crown-clash",phase="Table predictions",localRoom=true,
+                options=new[]{"Back to table"},names=new[]{"Spectator","A","B","C"},
+                publicCalls=new PublicCallsPacket{seats=new[]{1,2,3},late=new[]{1,0,1},
+                    targets=new[]{1,2,-1,-2, 0,-1,2,0, -2,0,1,-1},
+                    lossMasks=new[]{6,0},penalties=new[]{4,0}}};
+        }
+        var publicView=PublicSheet();
+        table.BindCrownRoom(publicView);
+        var sheet=(CrownCallSheet)publicView.activity;
+        Expect(sheet.Seat(0)==1&&sheet.Seat(2)==3&&sheet.Count==3,"Spectator counted in results");
+        Expect(sheet.Points(0,true)==1&&sheet.Points(1,true)==4&&sheet.Points(2,true)==5,"Multiple late seats or shared loss");
+        Expect(sheet.Target(0,2)==CrownCalls.Skip&&sheet.Target(0,3)==CrownCalls.Blank&&
+            sheet.Result(0,0,true)==CrownCallSheet.Outcome.Hit&&sheet.Result(1,0,true)==CrownCallSheet.Outcome.Miss&&
+            sheet.Result(0,1,true)==CrownCallSheet.Outcome.Tie&&sheet.Result(1,2,true)==CrownCallSheet.Outcome.Pending,
+            "Wrong public call status");
+        foreach(var corrupt in new Action<View>[]{
+            x=>x.phase="dealt",x=>x.publicCalls.targets[0]=0,x=>x.publicCalls.lossMasks[0]=8,
+            x=>x.publicCalls.late[1]=2,x=>x.publicCalls.seats[0]=2,x=>x.publicCalls.penalties[1]=1}){
+            var badSheet=PublicSheet();corrupt(badSheet);table.BindCrownRoom(badSheet);
+            Expect(badSheet.activity==null,"Unsafe public call packet");
+        }
         View Predictions(int size){
             var seats=new int[size];
             for(int i=1;i<size;i++)seats[i]=i+12-size;
