@@ -12,6 +12,12 @@ No game has native player sign-off yet. Offline checks cover rules and menu rout
 | Gallery | C# practice for 4–12 seats with eight illustrated cases, opening artwork and seller statements, rotating forgers, guided and timed turns, editable claims, private bot audits, animated verdicts and clue reveals, case files and team standings with confetti | Unity player checks, artwork and reveal animation review, live room timing and owner-authorized rooms |
 | Shared | 46 converted avatars with four fitting room clips each, 14 priced accessories with animated try-on and simulated owned equipment, prototype stages, private views, six practice guides with 18 interactive examples and optional turn hints, saved motion and effects choices, privacy muting, English and Chinese practice menus, native practice routing, desktop menu, character selector, shop previews, local room service and direct C# guest client | Native socket verification, legacy UI and animation parity, avatar equipment, accessibility, audio, guided turns on the table, per-game translations, touch and mobile builds, guest/account access, inventory, progression, friends, invites, shops and room services |
 
+## Hidden Alliance public notices
+
+Hidden Alliance `4097814` adds 1.5-second notices over player seats for passes, bids, the contract, a revealed partner or solo player, open trumps and trick wins. The called card creates no partner notice until played. Reduced motion keeps the text stationary. A new deal clears the notices.
+
+The tests checked timing, simultaneous events, hidden partners, both reveal types and trick winners. They passed 60 table deals with 208 collections and 589 hidden partner views, plus 5,539 actions across 120 reference deals. The arcade scenarios, asset, launch, room and rules suites passed. The room run observed discussion and whispers but did not exercise last words. Unity reference compilation produced 16 warnings and no errors. Native seat alignment, text overlap, translation and touch still need review. Next, compare Last Laugh draw feedback with the browser game. Performance remains on hold.
+
 ## Gallery private countdown
 
 Gallery `c058de7` shows the legacy minutes and seconds clock and final ten-second warning on the phase rail and inside the private card, independent of practice hints. Dossier tests cover rounding at 10.001 seconds, the warning boundary, the last millisecond, the two-minute discussion, an expired private check, a missed ballot and clearing the timer at reveal.
