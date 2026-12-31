@@ -39,12 +39,16 @@ readonly struct TrainBay {
 public sealed partial class PartyStage {
     Transform hall,compartment;
     Camera hallCamera;
+    TrainSteps footsteps;
+    internal float PatrolYaw=>look;
+    internal void QuietPatrol(){if(footsteps)footsteps.Silence();}
     readonly Transform[] walls=new Transform[7],backs=new Transform[7],shadows=new Transform[12];
     int lastDoor=-1,direction;
     float crossed,look,fromLook,arm=1.6f;
     void BuildHall(){
         hall=TrainGroup("Sleeper corridor");
         hall.position=new Vector3(0,500,0);
+        footsteps=hall.gameObject.AddComponent<TrainSteps>();
         hallCamera=TrainGroup("Patrol camera").gameObject.AddComponent<Camera>();
         hallCamera.transform.SetParent(hall,false);
         hallCamera.nearClipPlane=.04f;hallCamera.farClipPlane=22;
@@ -92,7 +96,7 @@ public sealed partial class PartyStage {
         Prop(compartment,sphere,2.41f,.82f,-.86f,.72f,.31f,1.2f,cream);
         Prop(compartment,cube,1.02f,.74f,-.86f,1.92f,.12f,1.35f,accent);
     }
-    internal void Patrol(TrainPatrol p,AvatarRig[] seats,float scale,bool calm,Rect viewport,float depth,float turn,TrainWalk walk,bool confirmed){
+    internal void Patrol(TrainPatrol p,AvatarRig[] seats,float scale,bool calm,Rect viewport,float depth,float turn,TrainWalk walk,bool confirmed,bool muted){
         if(p==null){
             if(lastDoor>=0){
                 hall.gameObject.SetActive(false);
@@ -125,8 +129,9 @@ public sealed partial class PartyStage {
             var f=p.figures[i];
             shadows[i].position=walls[3+f.offset].TransformPoint(new Vector3(f.dir*.41f,0,-1.55f));
         }
-        look=Mathf.Clamp(look+turn,-56,56);
+        look=Mathf.Clamp(look+turn,-110,110);
         float u=calm||direction==0||p.hidden||p.inside?1:Mathf.SmoothStep(0,1,(Time.unscaledTime-crossed)/.2f);
+        footsteps.Tick(p,walk,look,muted,u<1);
         var past=walls[3-direction];
         var local=p.inside?(0d,-.87):walk.Position;
         var origin=Vector3.Lerp(past.TransformPoint(new Vector3(0,0,-.87f)),
