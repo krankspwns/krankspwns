@@ -28,14 +28,38 @@ public sealed partial class BridgeMatch {
         demo.Start(2);
         foreach(var bid in new[]{"3N","P","P","P"})demo.Move(bid);
         string called=demo.d.Hands[0][6];
-        demo.Move(called);demo.Move(called);
+        Check(demo.bubbles.Last().text=="Contract 3NT"&&demo.bubbles.Last().seat==0,"Contract seat");
+        var pass=demo.bubbles[1];
+        Check(pass.seat==1&&pass.text=="Pass"&&pass.Frame(time,false).alpha==0&&
+            pass.Frame(time+225,false).scale>1&&pass.Frame(time+375,false).scale==1&&
+            pass.Frame(time+1350,false).alpha==.5f&&pass.Frame(time+1500,false).alpha==0&&
+            pass.Frame(time,true)==(1f,1f,0f),"Call timing");
+        demo.Move(called);
+        Check(demo.bubbles.Count==5,"Private holder leaked");
+        time+=1500;
+        demo.Move(called);
         var lead=(BridgeTable)demo.Step(-2).activity;
+        Check(lead.bubbles.Single().text=="Solo"&&lead.bubbles[0].seat==0,"Solo reveal");
         Check(lead.flights.Single().x==436&&lead.partner==0&&lead.counts[0]==12,"Own source");
         time+=210;
         float mid=lead.flights[0].Progress(time,false);
         Check(mid>.8f&&mid<1&&((BridgeTable)demo.Step(-2).activity).flights[0].Progress(time,false)==mid,"Poll restarted motion");
         for(int j=1;j<4;j++)demo.Move(demo.d.Options()[0]);
         var end=(BridgeTable)demo.Step(-2).activity;
+        Check(end.bubbles.Last().seat==demo.d.Winner&&end.bubbles.Last().text=="Wins the trick!"&&
+            lead.bubbles.Length==1,"Winner feedback");
+        demo.Start(2);
+        Check(demo.bubbles.Count==0,"Stale notices");
+        foreach(var bid in new[]{"1S","P","P","P"})demo.Move(bid);
+        string trump=demo.d.Hands[1].First(c=>c[0]=='S');
+        demo.Move(trump);
+        Check(!demo.d.Revealed&&demo.bubbles.Count==5,"Early reveal");
+        while(!demo.d.Revealed&&demo.d.Phase=="playing"){
+            string[] legal=demo.d.Options();
+            demo.Move(legal.Contains(trump)?trump:legal[0]);
+        }
+        Check(demo.bubbles.Count(b=>b.text=="Partner revealed!"&&b.seat==1)==1&&
+            demo.bubbles.Count(b=>b.text=="Trumps are open!")==1,"Public partner and trump");
         Check(end.flights.Length==4&&lead.flights.Length==1&&end.flights[3].x==1083&&
             end.flights[3].Progress(time,false)==0&&end.flights[3].Progress(time+950,false)==1,"Fourth card collection");
         // Three passes then every ascending bid forces the scrolling window.

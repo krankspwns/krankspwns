@@ -28,3 +28,28 @@ readonly struct BridgeFlight {
     public float Progress(long now,bool calm)=>calm||y==0?1:Ease(now-start,.25f,.8f,.3f);
     public static float Deal(long elapsed,int index,bool calm)=>calm?1:Ease(elapsed-index*55,.2f,.8f,.2f);
 }
+
+// Only public transitions become captions. A poll reuses the original start time.
+readonly struct BridgeBubble {
+    public readonly int seat;
+    public readonly string text;
+    public readonly long start;
+    public BridgeBubble(int seat,string text,long start){
+        this.seat=seat;this.text=text;this.start=start;
+    }
+    public (float alpha,float scale,float lift) Frame(long time,bool reduce){
+        long age=time-start;
+        if(age<0||age>=1500)return (0,1,0);
+        if(reduce)return (1,1,0);
+        if(age<225){
+            float f=age/225f;
+            return (f,.6f+.55f*f,16*f);
+        }
+        if(age<375){
+            float f=(age-225)/150f;
+            return (1,1.15f-.15f*f,16-2*f);
+        }
+        float fade=Math.Max(0,age-1200)/300f;
+        return (1-fade,1,14+20*fade);
+    }
+}
