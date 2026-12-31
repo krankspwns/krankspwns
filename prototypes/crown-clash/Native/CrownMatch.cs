@@ -46,6 +46,10 @@ public sealed partial class CrownMatch {
         var watch=System.Diagnostics.Stopwatch.StartNew();
         now=clock??(()=>watch.ElapsedMilliseconds);
         PracticeSeats.Equip(actors,avatar);
+#if UNITY_5_3_OR_NEWER || ARCADE_TESTS
+        chosen=avatar??actors[0];
+        web=clock==null?RoomLink.Open?.Invoke("game"):null;
+#endif
         rng=random??new Random();ResetSession();
     }
     void Deal(){
@@ -61,7 +65,19 @@ public sealed partial class CrownMatch {
         pocket.Clear();pocket.AddRange(cards[0]);Array.Clear(cards[0],0,7);
         row=selected=-1;picks=0;StartClock();
     }
+#if UNITY_5_3_OR_NEWER || ARCADE_TESTS
+    CrownWebRoom online;
+    RoomLink web;
+    string chosen;
+#endif
     public PartyTable.View Step(int action){
+#if UNITY_5_3_OR_NEWER || ARCADE_TESTS
+        if(online!=null)return online.Step(action);
+        if(setup&&action==7&&web!=null){
+            online=new CrownWebRoom(web,RoomLink.SavedName(),chosen,now,()=>online=null);
+            return online.Step(-2);
+        }
+#endif
         var hand=arrangement;
         if(action!=-2||hand?.submitted==true)arrangement=null;
         var input=callBoard;callBoard=null;
@@ -80,6 +96,10 @@ public sealed partial class CrownMatch {
             v.detail=$"{count} players including you     /     Jokers {(jokers?"on":"off")}     /     Penalty ×{factors[mult]}";
             v.options=new[]{"Fewer players","More players","Toggle jokers","Change penalty","Deal new hand",
                 timers[pace]==0?"Arrange untimed":"Arrange "+timers[pace]+"s","Calls "+windows[window]+"s"};
+#if UNITY_5_3_OR_NEWER || ARCADE_TESTS
+            // Web rooms appear only when the player has a room service address.
+            if(web!=null)v.options=v.options.Append("Online room").ToArray();
+#endif
         }else if(row<0){
             v.phase="Arrange seven cards";
             v.detail="1   High      2   Low      3–4   Closest to 10.5      5–7   Strongest pattern";
