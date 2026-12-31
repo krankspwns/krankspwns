@@ -6,7 +6,9 @@ using UnityEngine;
 
 // Never retain a live BridgeDeal or read a later board's hands from the table.
 sealed class BridgeRecord {
-    public readonly int number,dealer;
+    public readonly int number,dealer,target,made,remaining;
+    public readonly string contract;
+    public readonly bool success;
     public readonly string summary,detail,called;
     public readonly string[][] hands;
     public readonly string[] roles,bids;
@@ -14,6 +16,10 @@ sealed class BridgeRecord {
     public BridgeRecord(BridgeDeal deal,int board,string heading,string report){
         if(deal.Phase!="reveal")throw new InvalidOperationException("Deal still in play");
         number=board;dealer=(board-1)%4;summary=heading;detail=report;called=deal.Called;
+        contract=deal.Contract?.Replace("N","NT");
+        if(contract!=null){
+            target=deal.Target;made=deal.SideTricks;remaining=13-deal.Tricks.Sum();success=deal.Made;
+        }
         hands=deal.Original.Select(h=>h.ToArray()).ToArray();
         tricks=deal.Tricks.ToArray();delta=deal.Delta.ToArray();
         roles=Enumerable.Range(0,4).Select(i=>deal.Contract==null?"Player":
@@ -50,6 +56,9 @@ sealed class BridgeReview {
 public sealed partial class PartyTable {
     BridgeReview openBridgeReview;
     partial void DrawBridgeReview(ref bool handled){
+        if(state.activity is BridgeResults result){
+            handled=true;DrawBridgeResults(result);return;
+        }
         var live=state.activity as BridgeTable;
         var book=state.activity as BridgeReview;
         if(!privateOpen)openBridgeReview=null;

@@ -147,6 +147,16 @@ public sealed partial class BridgeMatch {
                     deals++;completed++;
                     var score=m.scores.ToArray();
                     v=m.Step(-2);
+                    var result=(BridgeResults)v.activity;
+                    Check(!result.final&&result.last==(completed==count)&&result.deal.number==completed,"Deal stage");
+                    Check(result.order.Select(i=>result.scores[i]).SequenceEqual(score.OrderByDescending(x=>x)),"Score order");
+                    for(int player=0;player<4;player++){
+                        Check(result.Winner(player)==(d.Contract!=null&&((player==d.Declarer||player==d.Partner)==d.Made)),"Deal side");
+                        Check(result.rank[player]==1+score.Count(points=>points>score[player]),"Place");
+                    }
+                    if(d.Contract!=null)Check(result.deal.target==d.Target&&result.deal.made==d.SideTricks&&
+                        result.deal.remaining==13-d.Tricks.Sum()&&result.deal.success==d.Made,"Contract summary");
+                    for(int n=1;n<=completed;n++)Check(v.options[result.ReviewAction(n)]=="Review deal "+n,"Deal nav");
                     Click("Review deal "+completed);
                     var book=(BridgeReview)v.activity;
                     Check(book.Count==completed&&book.Current.number==completed&&book.Current.called==d.Called,"Review identity");
@@ -196,6 +206,10 @@ public sealed partial class BridgeMatch {
             Check(m.finished&&completed==count,"Complete match");
             foreach(int j in Enumerable.Range(0,4))
                 Check(v.phase.Contains(m.names[j])==(m.scores[j]==m.scores.Max()),"Shared place");
+            var finale=(BridgeResults)v.activity;
+            Check(finale.final&&finale.last&&v.options[1]=="Rematch","Finale actions");
+            for(int n=1;n<=count;n++)Check(v.options[finale.ReviewAction(n)]=="Review deal "+n,"Final nav");
+            for(int player=0;player<4;player++)Check(finale.Winner(player)==(m.scores[player]==m.scores.Max()),"Final winner");
             Click("Review deal 1");Click("Back");Click("New match");
             Check(m.history.Count==0&&m.scores.Sum()==0,"Reset");
         }
