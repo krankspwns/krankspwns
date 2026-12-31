@@ -503,7 +503,15 @@ public sealed partial class PartyTable {
             Expect(Read()==v,"Cancelling leave changed the practice view");
             switch(route){
                 case "crown-clash":
-                    var dealtCards=Read().cards;
+                    var dealtCards=((CrownArrange)Read().activity).pocket;
+                    Expect(dealtCards.Length==7&&Read().cards.All(c=>c==null),"Expected a separate unplaced hand");
+                    capture("crown-pocket");
+                    for(int i=0;i<7;i++){
+                        var tap=(CrownArrange)Read().activity;
+                        Expect(tap.Begin(7,262,605,0,21)&&tap.Point(7,262,605,.1f,21,true),"Cannot tap hand");
+                        yield return -2;
+                        Expect(Read().cards[i]==dealtCards[i],"Placement skipped an empty slot");
+                    }
                     for(int repeat=0;repeat<2;repeat++){
                         var gesture=(CrownArrange)Read().activity;
                         Expect(gesture.Begin(0,199,450,0,21),"Cannot press high card");

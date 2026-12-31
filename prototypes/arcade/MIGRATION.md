@@ -12,6 +12,14 @@ No game has native player sign-off yet. Offline checks cover rules and menu rout
 | Gallery | C# practice for 4–12 seats with eight illustrated cases, opening artwork and seller statements, rotating forgers, guided and timed turns, editable claims, private bot audits, animated verdicts and clue reveals, case files and team standings with confetti | Unity player checks, artwork and reveal animation review, live room timing and owner-authorized rooms |
 | Shared | 46 converted avatars with four fitting room clips each, 14 priced accessories with animated try-on and simulated owned equipment, prototype stages, private views, six practice guides with 18 interactive examples and optional turn hints, saved motion and effects choices, privacy muting, English and Chinese practice menus, native practice routing, desktop menu, character selector, shop previews, local room service and direct C# guest client | Native socket verification, legacy UI and animation parity, avatar equipment, accessibility, audio, guided turns on the table, per-game translations, touch and mobile builds, guest/account access, inventory, progression, friends, invites, shops and room services |
 
+## Crown Clash practice placement
+
+Crown `113dc26` starts practice with seven unplaced cards. Tap to fill the first gap or return a placed card. Drag to place, replace, move, swap or return. Replacement appends the displaced card to the hand. Manual locking requires a full board. Expiry fills gaps in hand order. Shared `5530c4b` updates the three language guides.
+
+Placement tests covered conservation, replacement order, incomplete locking, timeout during a drag and auto arrangement. The Crown suite passed 2,360 rows, 500 bot comparisons, 18 attack styles and 12,320 public call cells. All 24 arcade practice scenarios, local rooms, asset checks and launch paths passed. Unity reference compilation produced 16 warnings and no errors.
+
+The 302-frame player check now includes face coverage for all seven unplaced cards. Rendering and touch delivery await native verification. Local room placement and drag controls remain separate work. No performance request.
+
 ## Last Train guest notebooks
 
 Train commit `089e0e0` connects the practice notebook to local guest journeys. Notes, marks and sketches remain in memory on the device. Each poll replaces the report history from the current seat's private view. Anonymous passenger slots preserve notes after a departure.
@@ -82,7 +90,7 @@ Crown commits `9bfa0d3` and `9384c47` add drag swaps to the seven practice slots
 
 All 49 slot pairs, tap selection, early touch movement, interruption, selection replacement and deadline checks passed. The Crown suite passed 12,320 call cells, 2,360 rows, 500 bot cases and 18 styles. Arcade passed 24 scenarios with 3,411 actions, six launch paths, local room and rule checks. Unity reference compilation passed with 16 warnings. The existing player frame now checks all seven card faces.
 
-Native pointer delivery and the rendered frame remain unverified. Practice still starts with filled slots. The web game's separate unplaced hand and return-to-hand interaction remain open, as does room drag support. Next, compare Gallery's live auction presentation with the web version.
+Native pointer delivery and the rendered frame remain unverified. The later placement update supersedes this initial filled-board implementation. Room drag support remains open. Next, compare Gallery's live auction presentation with the web version.
 
 ## Fitting room rotation and input
 
@@ -890,5 +898,5 @@ The expanded C# parity run matched 16,117 draws across 240 games. The legacy JS 
 
 ## Next work
 
-Continue The Grand Con guest presentation and shared flows. Run the expanded 301-frame functional check when a licensed Unity environment is available. Gallery practice passed 180 headless matches, including 641 lot decisions and 53 tied votes. The claim editor counts 180 Unicode code points. Guided mode permits immediate edits, timed mode enforces the two-second delay. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
+Continue The Grand Con guest presentation and shared flows. Run the expanded 302-frame functional check when a licensed Unity environment is available. Gallery practice passed 180 headless matches, including 641 lot decisions and 53 tied votes. The claim editor counts 180 Unicode code points. Guided mode permits immediate edits, timed mode enforces the two-second delay. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
 Crown Clash matched 2,360 rows and 500 bot evaluations. Hidden Alliance matched 5,539 legal action sets and bot decisions over 120 deals. Use the same test commands as Last Laugh in crown-clash and bridge.
