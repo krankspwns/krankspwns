@@ -13,6 +13,8 @@ Development build only. The legacy web client and production routing stay intact
 
 The arcade branch assembles these six branches and the avatars branch. Shared artwork lives in ../shared-unity, including the 46 converted characters. Characters equips free looks for the current practice session. Both shops provide previews only. Keep this build private because it contains development practice for restricted titles.
 
+In Crown Clash the four groups from left to right score high card, low card, closest to 10.5 and strongest pattern. Tap two faces to swap them. In all three card games the Joker, when present, uses JK and a crown. Each standard suit has a distinct shape.
+
 ## Reproduce
 
 Use a clean checkout of prototypes/unity6-arcade with Node 22.18+ and locked dependencies. From the repository root run

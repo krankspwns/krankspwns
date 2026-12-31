@@ -12,6 +12,10 @@ No game has native player sign-off yet. Offline checks cover rules and menu rout
 | Gallery | C# practice for 4–12 seats with eight illustrated cases, rotating forgers, guided and timed turns, editable claims, audits, verdicts and case files | Unity player checks, artwork and reveal animation review, bot parity and owner-authorized rooms |
 | Shared | 46 converted avatars, prototype stages, private views, offline practice menu, native practice routing, desktop menu, character selector, shop previews, local room service | Standalone room clients, legacy UI and animation parity, avatar equipment, accessibility, audio, help, languages, touch and mobile builds, guest/account access, inventory, progression, friends, invites, shops and room services |
 
+## Card presentation
+
+Crown Clash now separates the seven slots into four scoring rows. Hidden Alliance uses the same rank and suit art for hand and trick cards. Last Laugh keeps opponent draws concealed and reserves room for Shuffle during the opening deal. Shared checks cover both deck encodings, all 52 faces plus Joker, five distinct symmetric masks, 1–14 card spacing and Crown row breaks. These tests check data and geometry. In Unity, inspect actual letter sizes, mark contrast, selected and disabled states, deal motion and touch accuracy on small screens.
+
 ## Practice checks
 
 Crown Clash desktop rooms now expose host settings, hand unlock, editable private calls, shared predictions after the window, individual and table reveals, chat, reactions, standings and ready votes. Twelve two-client socket runs covered two scored deals each, including a host redeal, shared readiness, penalty acknowledgement and matching totals. These are local protocol tests using simulated time. Unity presentation, reconnection and a standalone multiplayer client remain open.
@@ -66,5 +70,5 @@ The expanded C# parity run matched 16,117 draws across 240 games. The legacy JS 
 
 ## Next work
 
-Improve shared table presentation and card legibility for the arcade and run the functional player check when a licensed Unity environment is available. Gallery practice passed 180 headless matches, including 657 lot decisions and 73 tied votes. The claim editor counts 180 Unicode code points. Guided mode permits immediate edits, timed mode enforces the two-second delay. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
+Add game-specific help accessible during practice and run the functional player check when a licensed Unity environment is available. Gallery practice passed 180 headless matches, including 657 lot decisions and 73 tied votes. The claim editor counts 180 Unicode code points. Guided mode permits immediate edits, timed mode enforces the two-second delay. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
 Crown Clash matched 2,360 rows and 500 bot evaluations. Hidden Alliance matched 5,331 actions over 120 deals. Use the same test commands as Last Laugh in crown-clash and bridge.
