@@ -6,7 +6,18 @@ public sealed partial class PartyTable {
     static void Expect(bool ok,string message){
         if(!ok)throw new InvalidOperationException(message);
     }
-    static bool IsGallerySample(string key)=>key=="gallery-before"||key=="gallery-calm"||
+    static View GalleryCardFixture(View live){
+        var note=new GalleryQuestion();
+        note.Write("Which stamp identifies the maker?");
+        var exhibit=new GalleryExhibit(0,"PRACTICE"){
+            question=note,card=new GalleryDossier(false,Enumerable.Range(1,11).ToArray(),new string[12])
+        };
+        exhibit.card.Select(11);
+        return new View{game="gallery",title="GALLERY    /    SAMPLE",phase="Sample dossier",refreshPrivate=true,
+            activity=exhibit,actors=live.actors,names=live.names,options=Array.Empty<string>(),
+            secret="Sample clue    /    Workshop ledger\nThe maker recorded two deliveries in April."};
+    }
+    static bool IsGallerySample(string key)=>key=="gallery-dossier"||key=="gallery-before"||key=="gallery-calm"||
         key=="gallery-quiet"||key=="gallery-paper";
     static int FlightTime(string key)=>key switch{
         "train-walk"=>1450,"train-load"=>2850,"train-fuse"=>4200,"train-fire"=>4800,
@@ -511,6 +522,9 @@ public sealed partial class PartyTable {
                     if(Read().draft==null)yield return Forge();
                     Expect(Read().draft!=null&&Read().countCodePoints,"Missing claims board");
                     Expect(Read().activity is GalleryExhibit lot&&lot.tile>=0&&lot.tile<8&&lot.verdict==null,"Premature verdict");
+                    pose("gallery-dossier");
+                    yield return FrameOnly;
+                    capture("gallery-dossier");
                     Read().draft="Check the seal";
                     var check=((GalleryExhibit)Read().activity).card;
                     Expect(check!=null&&!check.forging&&check.Select(1)&&check.Confirm(),"Missing private check");

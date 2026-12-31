@@ -34,12 +34,26 @@ public sealed partial class PartyTable {
     View savedMuseum;
     bool savedInspect;
     int savedDirections;
+    View savedGallery;
     float galleryAge=-1;
     Color32[] galleryBaseline;
     partial void SampleGalleryTime(ref float age){
         if(galleryAge>=0)age=galleryAge;
     }
     void CheckGallery(string key,Color32[] pixels){
+        if(key=="gallery-dossier"){
+            Expect(privateOpen&&galleryCardVisible&&state.secret.StartsWith("Sample clue")&&savedGallery!=null,"Missing sample dossier");
+            var screen=Display();
+            int mint=0;
+            for(int x=90;x<675;x++)for(int y=141;y<153;y++){
+                int row=Screen.height-1-(int)(screen.y+y*screen.scale);
+                var pixel=pixels[row*Screen.width+(int)(screen.x+x*screen.scale)];
+                if(pixel.g>150&&pixel.g>pixel.r+25&&pixel.b>110)mint++;
+            }
+            Expect(mint>150,"Missing team stripe");
+            state=savedGallery;savedGallery=null;privateOpen=false;reduce=savedMotion;
+            return;
+        }
         bool final=key=="gallery-quiet"||key=="gallery-paper";
         Expect(!privateOpen&&state.activity is GalleryExhibit exhibit&&exhibit.card==null,"Private card at reveal");
         Expect(final?trophy&&trophy.width==trophy.height:exhibits&&exhibits.width==2*exhibits.height,"Gallery art missing");
@@ -62,6 +76,10 @@ public sealed partial class PartyTable {
     void StagePose(string sample){
         if(IsGallerySample(sample)){
             savedMotion=reduce;
+            if(sample=="gallery-dossier"){
+                savedGallery=state;state=GalleryCardFixture(state);
+                privateOpen=reduce=true;privateScroll=Vector2.zero;return;
+            }
             reduce=sample=="gallery-calm"||sample=="gallery-quiet";
             galleryAge=sample=="gallery-before"||sample=="gallery-calm"?0:1.05f;
             return;
@@ -234,6 +252,7 @@ public sealed partial class PartyTable {
             frame.ReadPixels(new Rect(0,0,Screen.width,Screen.height),0,0);
             frame.Apply();
             var pixels=frame.GetPixels32();
+            if(key=="gallery-claims")Expect(!privateOpen&&!galleryCardVisible&&savedGallery==null,"Dossier remained visible");
             if(IsGallerySample(key))CheckGallery(key,pixels);
             if(key=="last-train")Expect(stage.PatrolClosed()&&Mathf.Abs(seats[0].root.position.y-.42f)<.01f,"Patrol did not release the table");
             if(key=="train-aisle"||key=="train-cabin"){

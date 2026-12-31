@@ -12,6 +12,12 @@ No game has native player sign-off yet. Offline checks cover rules and menu rout
 | Gallery | C# practice for 4–12 seats with eight illustrated cases, rotating forgers, guided and timed turns, editable claims, private bot audits, animated verdicts and clue reveals, case files and team standings with confetti | Unity player checks, artwork and reveal animation review, live room timing and owner-authorized rooms |
 | Shared | 46 converted avatars with three fitting room clips each, prototype stages, private views, six practice guides, offline practice menu, native practice routing, desktop menu, character selector, shop previews, local room service and direct C# guest client | Native socket verification, legacy UI and animation parity, avatar equipment, accessibility, audio, interactive tutorials, languages, touch and mobile builds, guest/account access, inventory, progression, friends, invites, shops and room services |
 
+## Gallery private questions and team cards
+
+Gallery `e4facd6` adds a 180-character private question during clue changes. Guided players who skip that turn can write during discussion. The private card keeps the question through voting and resets it at the next lot. It stays in memory and is excluded from public posts, saved cases and bot input. The team banner and clue text open over 320 ms with a motion-off option. Selecting a clue scrolls to the preview.
+
+Tests passed across 180 guided and 36 timed matches, including draft separation, Unicode limits, sealed notes, expiry and archive privacy. All 24 integrated runs passed across 2,983 actions. The Unity reference build had 16 warnings and zero errors. Roster, launch, local room and rules checks passed. The native check uses a fictional dossier and checks that the card closes before the public claims capture. Native rendering, long-text scrolling, keyboard focus and touch still need verification.
+
 ## Gallery verdict and finale
 
 Gallery `8ea37fa` adds the angled verdict stamp, point emphasis, delayed clue reveal and 16 staggered pieces of confetti using the web timings. Case history and reduced motion show the settled verdict. The Unity invitation, lot atlas and trophy PNGs had zero differing pixels against the three decoded WebP sources using ImageMagick AE. All eight case IDs matched the web atlas order. This checks source images only.
@@ -552,5 +558,5 @@ The expanded C# parity run matched 16,117 draws across 240 games. The legacy JS 
 
 ## Next work
 
-Continue Gallery private dossier and discussion presentation. Run the expanded 190-frame functional check when a licensed Unity environment is available. Gallery practice passed 180 headless matches, including 641 lot decisions and 53 tied votes. The claim editor counts 180 Unicode code points. Guided mode permits immediate edits, timed mode enforces the two-second delay. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
+Continue The Grand Con museum presentation and shared flows. Run the expanded 191-frame functional check when a licensed Unity environment is available. Gallery practice passed 180 headless matches, including 641 lot decisions and 53 tied votes. The claim editor counts 180 Unicode code points. Guided mode permits immediate edits, timed mode enforces the two-second delay. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
 Crown Clash matched 2,360 rows and 500 bot evaluations. Hidden Alliance matched 5,539 legal action sets and bot decisions over 120 deals. Use the same test commands as Last Laugh in crown-clash and bridge.
