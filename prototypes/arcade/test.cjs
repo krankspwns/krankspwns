@@ -2,6 +2,18 @@ const assert=require('node:assert/strict'),arcade=require('./game.cjs')();
 const {spawnSync}=require('node:child_process');
 const {join}=require('node:path');
 const games=['crown-clash','last-train','bridge','last-laugh','grand-con','gallery'];
+for(let j=0;j<20;j++){
+ const table=require('./game.cjs')();
+ table();let preview=table(6);
+ for(let k=0;k<j;k++)preview=table(1);
+ const id=preview.actors[0];
+ function unique(view){
+   assert.equal(view.actors[0],id);
+   assert.equal(new Set(view.actors).size,view.actors.length,view.game+' '+id);
+ }
+ unique(table(2));
+ for(let k=0;k<games.length;k++){unique(table(k));unique(table(-3));}
+}
 const avatars=new Set();
 let v=arcade();
 assert.deepEqual(v.routes,games);

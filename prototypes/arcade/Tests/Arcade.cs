@@ -14,6 +14,7 @@ public sealed partial class PartyTable {
             foreach(var method in type.GetMethods(BindingFlags.NonPublic|BindingFlags.Static))
                 if(method.IsDefined(typeof(UnityEngine.RuntimeInitializeOnLoadMethodAttribute)))
                     method.Invoke(null,null);
+        CheckSeats();
         int actions=0;
         for(int repeat=0;repeat<24;repeat++){
             var table=new PartyTable();

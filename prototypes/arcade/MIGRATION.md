@@ -14,6 +14,8 @@ No game has native player sign-off yet. Offline checks cover rules and menu rout
 
 ## Practice checks
 
+All 20 free characters passed offline selection, full-size seating and return to the menu in each of the six C# games, including both Last Train modes. The desktop prototype also passed 120 character and table launches. Selecting a bot’s character moves the displaced default to that bot. Shop items remain preview-only. These checks cover local practice, with network equipment and native rendering still open.
+
 The shared collection test also exercises focus and pause in both orders, manual reveal and 1,000 randomized inset viewports for camera and seat alignment. These are state and geometry checks only. Device safe areas, physical taps, background snapshots and small-screen legibility need native checks.
 
 The integrated .NET scenario passed 24 six-game runs including offline registration, character selection, shop restrictions, gameplay actions and returns. The same scenario has an opt-in Unity player check with seven frame captures. No native run or visual sign-off is recorded here. See README.md for both commands.

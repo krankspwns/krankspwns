@@ -9,10 +9,19 @@ const games=[
 function arcade(){
  const wallet=catalog.emptyWallet();
  let play,game,ui,preview=0,category,room;
+ function seated(defaults){
+   const actors=defaults.slice(),selected=wallet.eq.av;
+   if(selected){
+     const bot=actors.indexOf(selected);
+     if(bot>0)actors[bot]=actors[0];
+     actors[0]=selected;
+   }
+   return actors;
+ }
  function home(){
    play=null;
    const v={title:'THE GAME ROOM',phase:'Practice tables',game:'arcade',active:0,
-     routes:games.map(([,id])=>id),actors:[wallet.eq.av||'fox','panda','rabbit','ninja'],names:['You','Mochi','Pip','Kira'],
+     routes:games.map(([,id])=>id),actors:seated(['fox','panda','rabbit','ninja']),names:['You','Mochi','Pip','Kira'],
      detail:'Local practice    /    Select a table to begin\nChoose Games to return here. Arrows change pages. Keys 1–9 and 0 select actions.',
      options:[...games.map(g=>g[0]),'Characters','Shop','Royal Shop',...(process.env.PARTY_SOCKET?['Local rooms']:[])]};
    ui=i=>{
@@ -31,8 +40,7 @@ function arcade(){
  }
  function turn(i){
    const v=play(i);
-   const actors=v.actors.slice();
-   if(wallet.eq.av)actors[0]=wallet.eq.av;
+   const actors=seated(v.actors);
    return {...v,game,actors,arcade:true};
  }
  function collection(){
