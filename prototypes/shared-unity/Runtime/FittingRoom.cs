@@ -4,7 +4,7 @@ partial class PartyTable {
     bool compareLooks,closeLook,turning;
     float turnAngle,previewAge;
     int previewClip;
-    static readonly string[] previewLabels={"Idle","Walk","Celebrate"};
+    static readonly string[] previewLabels={"Idle","Walk","Celebrate","Jump"};
     readonly Texture2D[] photos=new Texture2D[2];
     void ClearPhotos(){
         for(int i=0;i<photos.Length;i++){
@@ -47,7 +47,7 @@ partial class PartyTable {
             if(e.rawType==EventType.MouseUp)turning=false;
             Label(new Rect(23,548,278,50),Caption(reduce?"Motion off • Drag to turn":"Drag to turn"),18,Gold);
             for(int i=0;i<previewLabels.Length;i++)
-                if(Button(new Rect(304+i*190,550,180,44),Caption(previewLabels[i]),previewClip==i)){
+                if(Button(new Rect(304+i*144,550,135,44),Caption(previewLabels[i]),previewClip==i)){
                     previewClip=i;previewAge=0;
                 }
         }

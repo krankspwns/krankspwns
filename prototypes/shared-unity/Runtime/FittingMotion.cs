@@ -33,7 +33,16 @@ public partial class AvatarRig {
             bone.localRotation=Quaternion.Inverse(axes[i]);
         }
     }
+    public void Preview(ref int clip,ref float age,float delta,bool reduced){
+        motion.Advance(ref clip,ref age,delta);
+        Preview(clip,reduced?0:age);
+    }
     public void Preview(int clip,float seconds){
+        if(lastClip!=clip){
+            bool jump=clip==RosterMotion.Jump;
+            root.localScale=Vector3.one*(jump?motion.jumpScale:motion.scale);
+            root.position=new Vector3(TableDisplay.FittingX,jump?motion.jumpY:motion.baseY,0);
+        }
         if(lastClip!=clip&&lastClip>=0){
             foreach(var track in motion.clips[lastClip]){
                 int i=track.node;

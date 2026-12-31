@@ -17,6 +17,15 @@ static class MotionChecks {
             var data=File.ReadAllBytes(Path.Combine(root,"Motion",Path.GetFileName(file)));
             var motion=new RosterMotion(data,nodes.GetArrayLength());
             Check(motion.scale>0&&motion.scale<=TableDisplay.FittingScale);
+            Check(motion.clips.Length==4&&motion.jumpScale>0&&motion.jumpScale<=TableDisplay.FittingScale);
+            for(int i=0;i<4;i++){
+                int selected=i;
+                float age=motion.duration[i]-.01f;
+                motion.Advance(ref selected,ref age,0);
+                Check(selected==i&&age<motion.duration[i]);
+                motion.Advance(ref selected,ref age,.5f);
+                Check(selected==(i>=2?0:i)&&Math.Abs(age-.05f)<.0001f);
+            }
             var axes=new float[nodes.GetArrayLength()][];
             foreach(var clip in motion.clips){
                 Check(clip.Select(t=>t.node).Distinct().Count()==clip.Length);
@@ -39,7 +48,7 @@ static class MotionChecks {
             }
             models++;
         }
-        Check(models==46&&tracks==1156);
-        Console.WriteLine($"{models*3} preview clips and {tracks} tracks passed");
+        Check(models==46&&tracks==1498);
+        Console.WriteLine($"{models*4} preview clips and {tracks} tracks passed");
     }
 }
