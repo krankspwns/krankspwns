@@ -51,11 +51,20 @@ sealed class TrainWalk {
         }
         return room;
     }
+    // Screen right and back projected onto the current bay's axes.
+    public static (double along,double away) Steering(double right,double back,double heading){
+        double c=Math.Cos(heading),s=Math.Sin(heading);
+        return (right*c-back*s,right*s+back*c);
+    }
+    public static double Straighten(double yaw,double dt){
+        double target=Math.Sign(yaw)*(Math.PI/2-.1);
+        return Math.Abs(target-yaw)<.75?yaw+(target-yaw)*(1-Math.Exp(-2.6*dt)):yaw;
+    }
     public int Move(double dt,double horizontal,double away,bool hidden){
         if(Request!=0)return 0;
         if(hidden){
             Center();
-            Request=Math.Sign(horizontal);
+            Request=Math.Abs(horizontal)>.15?Math.Sign(horizontal):0;
             return Request;
         }
         dt=Math.Clamp(dt,0,.05);

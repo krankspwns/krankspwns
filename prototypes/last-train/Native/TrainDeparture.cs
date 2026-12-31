@@ -27,6 +27,7 @@ sealed class TrainDeparture {
 public sealed partial class PartyTable {
     readonly TrainWalk hallWalk=new TrainWalk();
     int patrolFinger=-1;
+    bool mutePatrol;
     Vector2 patrolStart;
     partial void AnimateTrain(){
         if(state.game!="last-train"){hallWalk.Clear();return;}
@@ -57,7 +58,11 @@ public sealed partial class PartyTable {
                     stick=drag.magnitude<.12f?Vector2.zero:Vector2.ClampMagnitude(new Vector2(drag.x,-drag.y),1);
                 }else if(area.Contains(t.position)&&t.position.x>=area.center.x)turn-=t.deltaPosition.x*.2f/d.scale;
             }
-            int crossing=waiting?0:hallWalk.Move(Time.unscaledDeltaTime,stick.x,stick.y,patrol.hidden);
+            float yaw=stage.PatrolYaw;
+            if(!reduce&&turn==0&&stick.y<-.3f&&Mathf.Abs(stick.x)<.3f)
+                turn=(float)TrainWalk.Straighten(yaw*Mathf.Deg2Rad,Time.unscaledDeltaTime)*Mathf.Rad2Deg-yaw;
+            var axes=TrainWalk.Steering(stick.x,stick.y,Mathf.Clamp(yaw+turn,-110,110)*Mathf.Deg2Rad);
+            int crossing=waiting?0:hallWalk.Move(Time.unscaledDeltaTime,axes.along,axes.away,patrol.hidden);
             if(crossing!=0){
                 string label=state.roomActivity=="patrol"?(crossing<0?"Left":"Right"):(crossing<0?"Step left":"Step right");
                 int step=Array.IndexOf(state.options,label);
@@ -66,7 +71,7 @@ public sealed partial class PartyTable {
             }
             if(!waiting&&state.poll&&Input.touchCount>0&&Time.realtimeSinceStartup-lastPoll>.1f)Send(-2);
         }
-        stage.Patrol(patrol,seats,SeatScale,reduce,area,cam.depth,turn,hallWalk,confirmed);
+        stage.Patrol(patrol,seats,SeatScale,reduce,area,cam.depth,turn,hallWalk,confirmed,mutePatrol);
         stage.Departure(state.activity as TrainBallot,seats,SeatScale,reduce);
     }
 }

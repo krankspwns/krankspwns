@@ -14,7 +14,7 @@ sealed partial class TrainJourney {
                     request=w.Move(dt,dir,i%2==0?.65:-.65,false);
                     var p=w.Position;
                     Check(w.Open(p.x,p.z),"Traveller left the corridor");
-                    if(j%6==0)for(int k=-56;k<=56;k+=14){
+                    if(j%6==0)for(int k=-110;k<=110;k+=11){
                         double yaw=new TrainBay(n,at,w.Bay).yaw+k*Math.PI/180;
                         double room=w.Clearance(p.x,p.z,yaw);
                         Check(room>=.1&&room<=3.31,"Camera reach");
