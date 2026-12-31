@@ -8,7 +8,7 @@ Development build only. The legacy web client and production routing stay intact
 | Last Train | train | Shared nights with 19 roles and 5–12 seats, sequential practice with 14 selectable roles, reports, discussion, weighted votes, ghost guesses, whispers and a journey log |
 | Hidden Alliance | bridge | Bidding, partner calls, trick collection, timers, standings and deal reviews |
 | Last Laugh | last-laugh | 3–10 seats, opponent swaps, draws, pairs, Joker elimination and draw history |
-| The Grand Con | grand-con | Museum floor travel by tap, WASD or arrows, E for a nearby job, R to report, tasks, bots and 45/60/90-second discussions. Practice messages stay local. Ghost messages are excluded from the final meeting record. |
+| The Grand Con | grand-con | Museum floor travel by tap, WASD or arrows, E for a nearby job, R to report, cooperative statues, tasks, bots and 45/60/90-second discussions. Practice messages stay local. Ghost messages are excluded from the final meeting record. |
 | Grand Con Gallery | gallery | 4–12 seats, illustrated lots, rotating forgers, original-clue checks, editable claims, timed votes and case files |
 
 The arcade branch assembles these six branches and the avatars branch. Shared artwork lives in ../shared-unity, including the 46 converted characters. Characters equips free looks for the current practice session. Both shops provide previews only. Keep this build private because it contains development practice for restricted titles.
@@ -69,6 +69,8 @@ In local Last Train rooms, eligible travellers can choose Listen at door during 
 Eliminated travellers can choose Ghost climb. Starting closes the unused whisper option. Use WASD or arrows to move, Space to jump and Q or E to turn. Gold platforms save checkpoints. Back returns to the table and Resume climb restores the current attempt in the same session. At the peak, choose one role to reveal on the private card.
 
 In Last Train local rooms, choose Reactions during social phases. Suspicion pins shows public totals. Your private card identifies your own pin and personal quest. After the journey, choose Journey summary for roles, awards, quests, weighted ballots, night actions and session standings.
+
+In The Grand Con, approach a statue and select its action. Drag the handle into green or hold Space. Two players must pull together for six seconds. If your helper leaves, keep pulling to preserve progress. Select Leave statue to return to the floor.
 
 Opening the built arcade player without the launcher selects offline practice. All six practice tables run in C#. Characters, Shop and Royal Shop work offline with session-only free equipment and preview-only paid items. Use the launcher for local rooms. The Grand Con is a playtest with 5–12 seats including bots. In the museum briefing choose Practice tasks to rehearse or Enter museum to play. At meetings, compare witness accounts and alibis. Bots can skip a vote, and a thief can bluff about checking an exhibit. Click a room on the map or choose its name from the actions. The build script uses Node for validation. The original JS version remains available for comparison. The tests exercise the data exchanged with Unity. They do not run the Unity player.
 
