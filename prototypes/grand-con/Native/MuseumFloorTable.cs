@@ -35,8 +35,28 @@ partial class PartyTable {
             Box(new Rect(x-4,y-4,9,9),color);
             Label(new Rect(x-40,y>533?y-22:y+3,80,20),m.label,13,color);
         }
+        if(f.feed!=null){DrawCameras(f);return;}
         Label(new Rect(527,365,680,26),"Tap to walk    /    WASD or arrows    /    E job    /    R report",17,Gold);
         Label(new Rect(527,392,680,164),state.detail,18,Color.white);
+    }
+    void DrawCameras(MuseumFloor f){
+        Label(new Rect(527,358,680,26),f.cameraStatus,17,Gold);
+        for(int i=0;i<Rooms.Length;i++){
+            var room=Rooms[i];
+            float x=527+228*(i%3),y=386+88*(i/3);
+            Box(new Rect(x,y,224,84),new Color(.05f,.16f,.19f));
+            Box(new Rect(x+4,y+5,80,74),new Color(.12f,.32f,.34f));
+            string names="";
+            foreach(var person in f.feed){
+                if(!room.Has(person.pos))continue;
+                float px=x+4+80*(float)(person.pos.x-room.at.x)/room.w;
+                float py=y+5+74*(float)(person.pos.y-room.at.y)/room.h;
+                Box(new Rect(px-3,py-3,6,6),person.bag?Gold:Color.cyan);
+                names+=(names.Length==0?"":" ")+person.name+(person.bag?"+":"");
+            }
+            Label(new Rect(x+85,y,138,22),room.name,15,Gold);
+            Label(new Rect(x+85,y+22,138,60),names,names.Length>38?11:14,Color.white);
+        }
     }
     void DrawStatue(MuseumGrip g){
         var e=Event.current;

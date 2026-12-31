@@ -1,0 +1,43 @@
+using System;
+using System.Linq;
+using static MuseumWorld;
+
+partial class MuseumMatch {
+    static void CameraChecks(){
+        long time=100000;
+        var m=new MuseumMatch("cat",()=>time,new Random(12));
+        var v=m.Step(-1);
+        v=m.Step(Array.IndexOf(v.options,"Enter museum"));
+        var p=m.players;
+        foreach(var q in p){q.think=time+100000;q.role=q.id==1?"thief":"staff";}
+        p[0].role="medic";p[0].pos=Controls[1].at;
+        p[1].pos=new Point(240,240);
+        p[2].pos=new Point(245,240);
+        p[3].pos=new Point(560,260);
+        p[4].pos=new Point(640,240);p[4].bag=new Job(Crates[0]);
+        p[5].pos=p[0].pos.Offset(32,0);
+        v=m.Step(-2);
+        Require(((MuseumFloor)v.activity).feed==null,"Passive CCTV");
+        v=m.Step(Array.IndexOf(v.options,"CCTV"));
+        Require(p[0].camera==time+25000&&p[0].cameraReady==time+33000,"Camera timers");
+        m.Knock(p[1],p[2]);
+        Require(m.witnessedUntil==time+5000&&p[0].suspect==1,"Remote witness");
+        foreach(int ms in new[]{0,24999,25000,32999,33000}){
+            m.now=time+ms;
+            v=m.Render();
+            Require(!v.options.Any(s=>s.Contains("Report ")||s.Contains("Revive ")),"Remote body actions");
+            var f=(MuseumFloor)v.activity;
+            Emit(new{cameraCase=ms,players=p.Select(q=>new{id=q.name,q.alive,pos=new{q.pos.x,q.pos.y},bag=q.bag!=null}),
+                nearby=v.map.Where(a=>a.w==0&&a.label!="You").Select(a=>a.label),
+                feed=f.feed?.Select(a=>new{id=a.name,a.bag}),ready=v.options.Contains("CCTV")});
+        }
+        m.now=time;
+        m.Go(p[0],p[5].pos);
+        Require(p[0].camera==0&&((MuseumFloor)m.Render().activity).feed==null,"Walking left CCTV active");
+        // A nearby hallway and a distant room cannot form one witnessed attack.
+        p[0].pos=new Point(290,260);p[0].camera=time+1;
+        Require(m.Sees(p[0],p[3].pos)==false,"Distant hallway");
+        p[0].pos=new Point(360,260);
+        Require(m.Sees(p[0],p[3].pos)&&!m.Witnesses(p[0],p[3].pos,p[4].pos),"Mixed sight lines");
+    }
+}
