@@ -4,7 +4,7 @@ using UnityEngine;
 #endif
 
 // Translate trusted control captions at draw time. Leave the action protocol in English.
-readonly struct TableLanguage {
+readonly partial struct TableLanguage {
     public readonly int index;
     public TableLanguage(int value){index=value==1||value==2?value:0;}
     public string Code=>index==1?"zh":index==2?"zht":"en";
@@ -125,7 +125,7 @@ public sealed partial class PartyTable {
         SetLanguage(PlayerPrefs.GetInt(LanguageKey,system),false);
     }
     void DrawLanguage(){
-        if(HomeScreen&&Button(new Rect(1000,10,235,42),language.Pick("Language   EN","语言   简体中文","語言   繁體中文")))
+        if((HomeScreen||guide.Open)&&Button(new Rect(1000,10,235,42),language.Pick("Language   EN","语言   简体中文","語言   繁體中文")))
             SetLanguage(language.Next.index,true);
     }
 }

@@ -61,6 +61,17 @@ static class DisplayChecks {
         Check(PracticeGuide.Hint("gallery",null,null,false,false,true).Contains("claim"));
         Check(PracticeGuide.Hint("bridge",null,new[]{"AS"},false,true,false).Contains("suit"));
         Check(PracticeGuide.Hint("grand-con",null,null,true,false,false).Contains("destination"));
+        void Translated(string text){
+            Check(new TableLanguage(0).Guide(text)==text);
+            for(int i=1;i<=2;i++){
+                string value=new TableLanguage(i).Guide(text);
+                Check(!string.IsNullOrEmpty(value)&&value!=text);
+            }
+        }
+        Translated(Hint("last-train","Morning roll call"));
+        Translated(Hint("gallery","Lot 3","Confirm FAKE"));
+        Check(new TableLanguage(2).Guide("Grand Con Gallery")=="驚天騙局 · 畫廊");
+        Check(new TableLanguage(1).Guide("Grand Con Gallery")=="惊天骗局 · 画廊");
         var guide=new PracticeGuide();
         Check(!guide.Open);
         var titles=new System.Collections.Generic.HashSet<string>();
@@ -68,6 +79,8 @@ static class DisplayChecks {
             guide.Show(id);
             var page=guide.Current;
             Check(guide.Open&&titles.Add(page.title)&&page.goal.Length<=100&&page.steps.Length==3);
+            Translated(page.title);Translated(page.goal);
+            foreach(var step in page.steps){Translated(step.heading);Translated(step.text);}
             foreach(var step in page.steps)
                 Check(step.heading.Length<=28&&step.text.Length>0&&step.text.Length<=180);
             Check(guide.Active==null&&guide.Index==-1&&guide.Solved==0);
@@ -83,6 +96,14 @@ static class DisplayChecks {
                 int wrong=(ex.correct+1)%3;
                 guide.Choose(wrong);
                 Check(guide.Solved==index&&guide.Answer==wrong);
+                Translated(ex.prompt);Translated(ex.reason);
+                foreach(var choice in ex.choices)Translated(choice);
+                for(int code=1;code<=2;code++){
+                    var lang=new TableLanguage(code);
+                    var choices=new System.Collections.Generic.HashSet<string>();
+                    foreach(var choice in ex.choices)Check(choices.Add(lang.Guide(choice)));
+                    Check(guide.Answer==wrong&&guide.Index==index&&guide.Active==ex);
+                }
                 guide.Go(-1);guide.Go(index);
                 Check(guide.Answer==wrong);
                 guide.Choose(ex.correct);guide.Choose(wrong);
