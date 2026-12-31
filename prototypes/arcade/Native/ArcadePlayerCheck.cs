@@ -471,6 +471,13 @@ public sealed partial class PartyStage {
     internal bool PatrolVisible(TrainPatrol patrol,AvatarRig traveller){
         if(patrol==null||!hallCamera||!hallCamera.isActiveAndEnabled||lastDoor!=patrol.door)return false;
         int count=0;
+        if(!footsteps||!footsteps.isActiveAndEnabled)return false;
+        var sources=footsteps.GetComponents<AudioSource>();
+        if(sources.Length!=2||!UnityEngine.Object.FindAnyObjectByType<AudioListener>())return false;
+        foreach(var source in sources){
+            if(!source.clip||source.clip.frequency!=TrainFootfalls.Rate||source.clip.samples!=2160)return false;
+            if(patrol.inside&&source.isPlaying)return false;
+        }
         foreach(var shadow in shadows)if(shadow.gameObject.activeInHierarchy)count++;
         if(count!=(patrol.inside?0:patrol.figures.Length))return false;
         var point=hallCamera.WorldToViewportPoint(traveller.root.position+Vector3.up);

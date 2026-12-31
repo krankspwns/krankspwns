@@ -50,7 +50,7 @@ The functional run starts one visible player. Leave it in the foreground. It wri
 
 Use Games to return, number keys or buttons to act and arrows to page. While editing a claim, use buttons to choose actions. Hide covers the table. Focus loss or a pause also covers the screen until you choose Show table after returning. Turn timers keep running. Test app-switcher previews on actual devices because the operating system may take a snapshot before Unity receives a focus event.
 
-In Last Train shared night practice, select Walk every visit and Walk corridor. Use Step left or Step right to move a whole bay. For continuous movement, use A and D along the hall and W and S toward or away from the cabins. Turn with Q or E. On touchscreens drag on the left half of the upper scene to move and on the right to turn. The lower strip shows nearby figures and the remaining patrol time. Entering a cabin removes aisle sightings.
+In Last Train shared night practice, select Walk every visit and Walk corridor. Use Step left or Step right to move a whole bay. For continuous movement, use WASD relative to the camera. W walks toward the center of the view. Turn with Q or E. On touchscreens drag on the left half of the upper scene to move and on the right to turn. The lower strip shows nearby figures and the remaining patrol time. Nearby strangers trigger directional footsteps. Select Steps on to mute both your own steps and warnings. Entering a cabin removes aisle sightings and silences footsteps.
 
 In sequential Last Train practice, the Inspector checks new cabins first. Ghost whispers arrive at dawn and stay private to the recipient. A whisper cannot force a bot to vote for a named traveller.
 
