@@ -42,7 +42,45 @@ partial class MuseumMatch {
         t+=8000;
         Require(Read().cameraWait==0&&m.labels.Contains("CCTV"),"Camera expiry");
     }
+    static void CheckTouch(){
+        var pad=new MuseumTouch();
+        const int x=MuseumTouch.X,y=MuseumTouch.Y;
+        pad.BeginFrame();
+        pad.Pointer(4,x+11,y,true,true);
+        pad.Pointer(7,500,160,true,true);
+        pad.EndFrame();
+        Require(pad.Active&&pad.knob.x>0&&pad.stick.x==0&&pad.turn==0,"Thumb dead zone");
+        pad.BeginFrame();
+        pad.Pointer(7,520,130,false,true);
+        pad.Pointer(4,x,y-120,false,true);
+        pad.Pointer(8,x+60,y,true,true);
+        pad.EndFrame();
+        Require(pad.stick.y==-1&&pad.stick.x==0&&Math.Abs(pad.turn-.13)<1e-6&&Math.Abs(pad.pitch+.15)<1e-6,"Independent walk and look");
+        var move=MuseumFloor.Relative(pad.stick.x,pad.stick.y,Math.PI/2);
+        Require(move.Distance(new Point(1,0))<1e-6,"Touch follows camera");
+        pad.BeginFrame();
+        pad.Pointer(7,520,500,false,true);
+        pad.EndFrame();
+        Require(pad.stick.y==0&&pad.pitch==.7&&pad.turn==0,"Lift walking finger while looking");
+        pad.BeginFrame();
+        pad.Pointer(7,520,-200,false,true);
+        pad.EndFrame();
+        Require(pad.pitch==-.7,"Pitch bound");
+        pad.Clear();
+        pad.BeginFrame();pad.Pointer(7,660,160,false,true);pad.EndFrame();
+        Require(!pad.Active&&pad.pitch==-.7&&pad.turn==0,"No recapture after cover");
+        pad.Clear(true);
+        pad.BeginFrame();pad.Pointer(0,300,400,true,true);pad.EndFrame();
+        pad.BeginFrame();pad.Pointer(0,320,120,false,true);pad.EndFrame();
+        Require(!pad.Active&&pad.pitch==0&&pad.turn==0,"Floor plan drag stays outside camera");
+        pad.BeginFrame();pad.Pointer(-1,x,y,true,false);pad.EndFrame();
+        pad.BeginFrame();pad.Pointer(-1,x+20,y,false,false);pad.EndFrame();
+        Require(pad.stick.x==0&&pad.turn>0,"Mouse uses full view");
+        pad.BeginFrame();pad.EndFrame();
+        Require(!pad.Active&&pad.turn==0,"Pointer loss");
+    }
     static void InteractionChecks(){
+        CheckTouch();
         CheckCooldowns();
         long t=0;
         var m=new MuseumMatch("cat",()=>t,new Random(71));
@@ -69,6 +107,10 @@ partial class MuseumMatch {
         t+=100;v=m.Step(-2);
         Require(hero.path==null&&Math.Abs(hero.pos.Distance(new Point(240,240))-10.5)<.001,"Diagonal speed and route cancel");
         var stopped=hero.pos;t+=100;v=m.Step(-2);Require(hero.pos.Distance(stopped)==0,"Key release");
+        ((MuseumFloor)v.activity).dx=.5;t+=100;v=m.Step(-2);
+        Require(Math.Abs(hero.pos.Distance(stopped)-5.25)<.001,"Half stick travel");
+        stopped=hero.pos;((MuseumFloor)v.activity).dx=.04;t+=100;v=m.Step(-2);
+        Require(hero.pos.Distance(stopped)==0,"Combined input noise");
         hero.pos=new Point(175,190);((MuseumFloor)v.activity).dx=1;t+=100;v=m.Step(-2);
         Require(hero.pos.x==175,"Walk through obstacle");
         hero.pos=new Point(515,260);m.world.closed=Doors[0];m.sabotageEnd=t+200;

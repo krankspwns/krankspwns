@@ -47,6 +47,7 @@ partial class PartyTable {
         if(f.feed==null&&!privateOpen){
             if(f.vision==110)Box(new Rect(0,63,1280,197),new Color(.04f,.025f,.13f,.58f));
             DrawGuestLabels(f);
+            DrawMuseumStick();
             if(f.attackWait>0){
                 var badge=new Rect(30,219,365,36);
                 Box(badge,new Color(.38f,.08f,.12f,.95f));
@@ -58,7 +59,7 @@ partial class PartyTable {
                 Label(badge,MuseumWords.Cooldown("CCTV",f.cameraWait),17,Color.white);
             }
             Box(new Rect(415,219,450,36),new Color(.03f,.06f,.12f,.86f));
-            Label(new Rect(415,219,450,36),MuseumLabel("Look    Q / T or drag     •     Walk    WASD"),17,Color.white);
+            Label(new Rect(415,219,450,36),ShowMuseumStick?language.Pick("Drag to look    •    Stick to walk","拖动观察    •    摇杆移动","拖動觀察    •    搖桿移動"):MuseumLabel("Look    Q / T or drag     •     Walk    WASD"),17,Color.white);
         }
         if(directionsPage<0&&!privateOpen&&f.feed==null&&Button(new Rect(524,364,138,32),inspectFloor?MuseumLabel("Full map"):MuseumLabel("Inspect")))
             inspectFloor=!inspectFloor;

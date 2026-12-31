@@ -60,12 +60,12 @@ partial class MuseumMatch {
     void MoveOnFloor(long elapsed){
         var input=floor;floor=null;
         if(input==null||phase!="live"||puzzle!=null)return;
-        if(input.dx!=0||input.dy!=0){
+        double magnitude=Math.Sqrt(input.dx*input.dx+input.dy*input.dy);
+        if(magnitude>=.05){
             me.path=null;me.camera=0;me.hold=-1;me.working=null;
-            var delta=new Point(input.dx,input.dy);
             double distance=Speed*Math.Clamp(elapsed,0L,150L)/1000d;
-            double scale=distance/Math.Sqrt(delta.x*delta.x+delta.y*delta.y);
-            var end=world.ManualStep(me.pos,delta.x*scale,delta.y*scale);
+            double scale=distance/Math.Max(1,magnitude);
+            var end=world.ManualStep(me.pos,input.dx*scale,input.dy*scale);
             walked=me.pos.Distance(end)>.0001;me.pos=end;
         }
     }
@@ -73,31 +73,37 @@ partial class MuseumMatch {
 #if UNITY_5_3_OR_NEWER
 partial class PartyTable {
     partial void ClearFloorKeys(){
+        museumTouch.Clear();
         if(state?.activity is MuseumTasks task)task.ReleaseScanner();
         if(state?.activity is MuseumFloor f){f.dx=f.dy=0;f.grip?.Release();}
     }
     partial void ReadFloorKeys(ref bool ownsArrows){
         if(!(state.activity is MuseumFloor f))return;
         ownsArrows=true;
+        if(!state.poll)return;
         if(f.report>=0&&UnityEngine.Input.GetKeyDown(UnityEngine.KeyCode.R)){Send(f.report);return;}
         if(f.use>=0&&UnityEngine.Input.GetKeyDown(UnityEngine.KeyCode.E)){Send(f.use);return;}
         if(f.grip!=null){
-            if(!state.poll)return;
             var g=f.grip;
             if(!UnityEngine.Input.GetMouseButton(0)&&g.dragging)g.Release();
             g.Keys(UnityEngine.Input.GetKey(UnityEngine.KeyCode.Space),UnityEngine.Input.GetKey(UnityEngine.KeyCode.RightArrow));
             if(UnityEngine.Time.realtimeSinceStartup-lastPoll>.1f)Send(-2);
             return;
         }
+        if(f.feed==null)ReadMuseumPointers();
+        else museumTouch.Clear(true);
         int Held(UnityEngine.KeyCode a)=>
             UnityEngine.Input.GetKey(a)?1:0;
         int x=Held(UnityEngine.KeyCode.RightArrow)-Held(UnityEngine.KeyCode.LeftArrow);
         int y=Held(UnityEngine.KeyCode.DownArrow)-Held(UnityEngine.KeyCode.UpArrow);
         var move=x!=0||y!=0?new Point(x,y):MuseumFloor.Relative(
-            Held(UnityEngine.KeyCode.D)-Held(UnityEngine.KeyCode.A),
-            Held(UnityEngine.KeyCode.S)-Held(UnityEngine.KeyCode.W),
+            Held(UnityEngine.KeyCode.D)-Held(UnityEngine.KeyCode.A)+museumTouch.stick.x,
+            Held(UnityEngine.KeyCode.S)-Held(UnityEngine.KeyCode.W)+museumTouch.stick.y,
             museumYaw*UnityEngine.Mathf.Deg2Rad);
         f.dx=move.x;f.dy=move.y;
+        // Shared polling pauses while the primary mouse button is held.
+        // Touch can emulate that button throughout an entire walk.
+        if(museumTouch.Active&&UnityEngine.Time.realtimeSinceStartup-lastPoll>.1f)Send(-2);
     }
 }
 #endif
