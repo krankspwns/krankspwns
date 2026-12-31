@@ -1,0 +1,51 @@
+#if UNITY_5_3_OR_NEWER
+using UnityEngine;
+#endif
+
+// A public projection only. The verdict is attached after the vote closes.
+sealed class GalleryExhibit {
+    public readonly int tile;
+    public readonly string caption;
+    public readonly bool? verdict;
+    public GalleryExhibit(int tile,string caption,bool? verdict=null){
+        this.tile=tile;this.caption=caption;this.verdict=verdict;
+    }
+}
+
+#if UNITY_5_3_OR_NEWER
+public sealed partial class PartyTable {
+    Texture2D exhibits,invitation,trophy;
+    partial void DrawIllustration(ref float inset){
+        if(!(state.activity is GalleryExhibit exhibit))return;
+        if(!exhibits){
+            exhibits=Resources.Load<Texture2D>("Gallery/lots");
+            invitation=Resources.Load<Texture2D>("Gallery/gallery");
+            trophy=Resources.Load<Texture2D>("Gallery/trophy");
+        }
+        int i=exhibit.tile;
+        Texture2D image=i==-1?invitation:i==-2?trophy:exhibits;
+        if(!image)return;
+        float size=state.draft==null?146:93;
+        float width=i==-1?size*1.77f:size;
+        inset=width+38;
+        float progress=reduce?1:Mathf.SmoothStep(0,1,Mathf.Clamp01((Time.time-changed)/.42f));
+        float w=width*(.86f+.14f*progress);
+        float left=64+(width-w)*.5f;
+        Color trim=exhibit.verdict==null?Gold:exhibit.verdict.Value?new Color(.37f,.92f,.77f):new Color(1,.49f,.4f);
+        Box(new Rect(left-5,366,w+10,size+10),trim);
+        Box(new Rect(left-3,368,w+6,size+6),Ink);
+        // Unity texture coordinates start at the lower left. The web atlas starts at the top.
+        Rect uv=i<0?new Rect(0,0,1,1):new Rect(i%4*.25f,(1-i/4)*.5f,.25f,.5f);
+        GUI.color=Color.white;
+        GUI.DrawTextureWithTexCoords(new Rect(left,371,w,size),image,uv);
+        if(exhibit.verdict!=null){
+            float scale=reduce?1:Mathf.Clamp01((progress-.55f)/.45f);
+            if(scale>0){
+                Box(new Rect(64,371+size-32,width,32),Ink);
+                Label(new Rect(64,371+size-32,width,32),exhibit.verdict.Value?"REAL":"FAKE",Mathf.RoundToInt(21*scale)+1,trim);
+            }
+        }
+        Label(new Rect(47,378+size,width+34,26),exhibit.caption,15,trim);
+    }
+}
+#endif

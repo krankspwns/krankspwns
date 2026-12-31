@@ -3,6 +3,7 @@ using System.Linq;
 using System.Text.Json;
 public sealed partial class GalleryMatch {
     static void Main(){
+        TimedChecks();
         var rng=new Random(918);
         var m=new GalleryMatch("fox",rng);
         var v=m.Step(-1);
