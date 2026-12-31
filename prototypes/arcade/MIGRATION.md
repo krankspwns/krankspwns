@@ -16,7 +16,7 @@ No game has native player sign-off yet. Offline checks cover rules and menu rout
 
 In native practice and museum jobs, players can connect six wire pairs in any order, replay seven memory flashes, drag a scanner over five marks or use the arrow keys, and rotate a two-row circuit. Incorrect wire matches retain prior connections. The memory sequence uses 400 ms flashes at 600 ms intervals. Watch again clears input without extending the deadline.
 
-The .NET test exercised 400 timed attempts and checked the resulting answers against the legacy validator, including actual scanner hit coordinates. All 4,096 circuit states matched. Sixteen repair scenarios and 48 seeded matches passed. The integrated scenario visited each puzzle in 24 runs. The optional player check requests four additional frames for visual review. It has not run here. Native pointer capture, keyboard response, flash cadence and presentation still need verification. Finish remains a manual action after calibration.
+The .NET test exercised 400 timed attempts and checked the resulting answers against the legacy validator, including actual scanner hit coordinates. All 4,096 circuit states matched. Sixteen repair scenarios and 48 seeded matches passed. The integrated scenario visited each puzzle in 24 runs. The optional player check requests four additional frames for visual review. It has not run here. Native pointer capture, keyboard response, flash cadence and presentation still need verification. The player submits solved tasks automatically after calibration. Native submission timing remains unverified.
 
 ## The Grand Con nearby actions
 
