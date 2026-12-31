@@ -8,6 +8,12 @@ static class MotionChecks {
     static void Check(bool ok){if(!ok)throw new Exception("Invalid fitting room motion");}
     public static void Run(){
         string root=Path.GetFullPath("../../../../Runtime/Resources",AppContext.BaseDirectory);
+        var gear=GearCatalog.Items;
+        Check(gear.Length==14&&gear.Select(a=>a.id).Distinct().Count()==14);
+        for(int i=0;i<gear.Length;i++){
+            Check(File.Exists(Path.Combine(root,"Gear",gear[i].id+".bytes")));
+            Check(GearCatalog.Wrap(i-14)==i&&GearCatalog.Wrap(i+14)==i);
+        }
         int models=0,tracks=0;
         foreach(string file in Directory.GetFiles(Path.Combine(root,"Roster"),"*.bytes")){
             using var input=new GZipStream(File.OpenRead(file),CompressionMode.Decompress);
