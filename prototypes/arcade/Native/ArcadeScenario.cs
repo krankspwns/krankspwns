@@ -414,6 +414,15 @@ public sealed partial class PartyTable {
                 capture(key);
                 Expect(Read()==fitting&&Read().actors[0]==id,"Accessory changed character");
             }
+            foreach(string item in id=="cat"?new[]{"hat"}:id=="ghost"?new[]{"shades","firewing"}:new[]{"halo"}){
+                if(item=="firewing")yield return Choose("Dragon");
+                var currentFit=Read();
+                string key="wear-"+currentFit.actors[0]+"-"+item;
+                pose(key);
+                yield return FrameOnly;
+                capture(key);
+                Expect(Read()==currentFit,"Try-on changed character");
+            }
             yield return -3;
             Expect(Read().actors[0]==first.actors[0],"Preview equipped "+id);
         }

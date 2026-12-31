@@ -270,6 +270,12 @@ public sealed partial class PartyTable {
             });
             return;
         }
+        if(sample.StartsWith("wear-")){
+            int index=Array.FindIndex(GearCatalog.Items,g=>sample=="wear-"+state.actors[0]+"-"+g.id);
+            Expect(index>=0&&state.fitting>0,"Invalid try-on");
+            InspectGear(index,true);
+            return;
+        }
         if(sample.StartsWith("gear-")){
             int index=Array.FindIndex(GearCatalog.Items,g=>sample=="gear-"+g.id);
             Expect(index>=0&&state.fitting>0,"Invalid accessory preview");
@@ -716,6 +722,18 @@ public sealed partial class PartyTable {
                     if(pixel.r>180&&pixel.g>180&&pixel.b>180)bright++;
                 }
                 Expect(bright>30,"Missing pair counter in "+key);
+            }
+            if(key.StartsWith("wear-")){
+                var actor=seats[0];
+                var fit=fits.Find(state.actors[0],GearCatalog.Items[gearIndex].id);
+                var hat=actor.Joint("Headpiece");
+                Expect(tryingOn&&gearMount.parent==actor.Joint(fit.socket)&&gear.root.parent==gearMount&&
+                    actor.root.gameObject.activeSelf,"Wrong accessory socket");
+                Expect(!fit.hide||(hat&&!hat.gameObject.activeSelf),"Conflicting headpiece");
+                var visible=gear.root.GetComponentsInChildren<Renderer>();
+                Expect(visible.Length>0&&visible.All(r=>r.isVisible&&r.sharedMaterial.shader.isSupported),"Missing worn item");
+                CloseGear();
+                Expect(!tryingOn&&gear==null&&(!fit.hide||hat.gameObject.activeSelf),"Failed to restore headpiece");
             }
             if(key.StartsWith("gear-")){
                 Expect(gear!=null&&key=="gear-"+GearCatalog.Items[gearIndex].id&&!seats[0].root.gameObject.activeSelf,

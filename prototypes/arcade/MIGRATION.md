@@ -10,7 +10,15 @@ No game has native player sign-off yet. Offline checks cover rules and menu rout
 | Hidden Alliance | C# seat-aligned bidding with level and suit controls, public scores and tricks, partner card grid, confirmed plays, 2–8 deal sets, optional turn clocks, paced bots, seat shuffling, staggered dealing, played card motion, public hand counts and role labels, trick collection, standings, original hands, rematches and bot decisions compared with the legacy game | Player and touch checks, presentation parity and owner-authorized rooms |
 | The Grand Con | C# 5–12 seat playtest with a guest roster, private role cards, first-person interior with visible hands and carried exhibits, analog touch movement, two-axis look and floor plan, four interactive puzzle panels, transport, statues, six CCTV feeds, theft, rescues, sabotage, optional medic, local meeting and ghost messages, individual bot testimony, sealed ballots, verdicts, team results, meeting history and replay | Live group timing, network chat, detailed museum scenes, native input checks, real group tests and owner-authorized rooms |
 | Gallery | C# practice for 4–12 seats with eight illustrated cases, rotating forgers, guided and timed turns, editable claims, private bot audits, animated verdicts and clue reveals, case files and team standings with confetti | Unity player checks, artwork and reveal animation review, live room timing and owner-authorized rooms |
-| Shared | 46 converted avatars with four fitting room clips each, 14 inspectable accessory models, prototype stages, private views, six practice guides with 18 interactive examples and optional turn hints, saved motion and effects choices, privacy muting, English and Chinese practice menus, native practice routing, desktop menu, character selector, shop previews, local room service and direct C# guest client | Native socket verification, legacy UI and animation parity, avatar equipment, accessibility, audio, guided turns on the table, per-game translations, touch and mobile builds, guest/account access, inventory, progression, friends, invites, shops and room services |
+| Shared | 46 converted avatars with four fitting room clips each, 14 accessories with character try-on, prototype stages, private views, six practice guides with 18 interactive examples and optional turn hints, saved motion and effects choices, privacy muting, English and Chinese practice menus, native practice routing, desktop menu, character selector, shop previews, local room service and direct C# guest client | Native socket verification, legacy UI and animation parity, avatar equipment, accessibility, audio, guided turns on the table, per-game translations, touch and mobile builds, guest/account access, inventory, progression, friends, invites, shops and room services |
+
+## Shared accessory try-on
+
+Shared commit `6dd5673` adds Try on and Item only in the accessory viewer. Try-on uses the selected character’s rest pose, preserves the previous fitting room clip and temporarily hides conflicting headpieces. Browsing changes only the preview. Inventory, balances and room messages stay unchanged.
+
+The Chromium export check compared 1,116,052 vertex positions across 644 character and item combinations with the legacy fitting function. Maximum position error was below 0.000001 units. Keeping two transforms preserves the rotation of Flame Wings on Dragon’s nonuniform socket. C# checks covered socket names, 208 headpiece replacements, transform values and all 184 preview clips.
+
+The integrated run passed 24 scenarios with 3,296 actions and all local room checks. Unity reference compilation reported 16 warnings and no errors. Player fixtures cover Cat, Ghost, Dragon and Star Witch. Native rendering, touch, clipping and animated try-on remain open. Next, check fitting room input and pose transitions against the legacy viewer.
 
 ## Shared accessory inspection
 
@@ -18,7 +26,7 @@ Shared commit `c9bf0fd` adds a 3D accessory viewer under Characters, Shop and Ro
 
 Chromium reproduced all 14 models from the legacy accessory GLBs with `export.cjs --gear --check`. Validation checked triangle counts, bounds, textures and indices. Shared tests passed for 46 characters, 184 clips and 1,498 tracks. The integrated run passed 24 scenarios with 3,277 actions and local room checks. Unity reference compilation had 16 warnings and no errors.
 
-The player check now includes 14 accessory captures. Native rendering and touch verification remain open. Next, compare accessory socket transforms with the legacy viewer for character try-on. Actual ownership and equipment changes require authorized inventory support.
+The player check now includes 14 accessory captures. Native rendering and touch verification remain open. Actual ownership and equipment changes require authorized inventory support.
 
 ## The Grand Con first-person hands
 
@@ -794,5 +802,5 @@ The expanded C# parity run matched 16,117 draws across 240 games. The legacy JS 
 
 ## Next work
 
-Continue The Grand Con guest presentation and shared flows. Run the expanded 284-frame functional check when a licensed Unity environment is available. Gallery practice passed 180 headless matches, including 641 lot decisions and 53 tied votes. The claim editor counts 180 Unicode code points. Guided mode permits immediate edits, timed mode enforces the two-second delay. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
+Continue The Grand Con guest presentation and shared flows. Run the expanded 288-frame functional check when a licensed Unity environment is available. Gallery practice passed 180 headless matches, including 641 lot decisions and 53 tied votes. The claim editor counts 180 Unicode code points. Guided mode permits immediate edits, timed mode enforces the two-second delay. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
 Crown Clash matched 2,360 rows and 500 bot evaluations. Hidden Alliance matched 5,539 legal action sets and bot decisions over 120 deals. Use the same test commands as Last Laugh in crown-clash and bridge.
