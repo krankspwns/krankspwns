@@ -297,7 +297,7 @@ public sealed partial class PartyTable {
         pad.Pointer(1,MuseumTouch.X+32,MuseumTouch.Y-32,false,true);
         pad.EndFrame();
     }
-    static bool IsFloorSample(string key)=>key=="museum-carry"||(key=="museum-guests"||key=="museum-close")||key.StartsWith("museum-statue-")||key=="museum-touch"||key=="museum-cooldown"||key=="museum-signals"||key=="museum-jobs"||key=="museum-guide"||key=="museum-lit"||key=="museum-blackout"||key=="museum-exhibit"||key=="museum-inspect"||key=="museum-ghost"||key=="museum-cctv";
+    static bool IsFloorSample(string key)=>key=="museum-markers"||key=="museum-carry"||(key=="museum-guests"||key=="museum-close")||key.StartsWith("museum-statue-")||key=="museum-touch"||key=="museum-cooldown"||key=="museum-signals"||key=="museum-jobs"||key=="museum-guide"||key=="museum-lit"||key=="museum-blackout"||key=="museum-exhibit"||key=="museum-inspect"||key=="museum-ghost"||key=="museum-cctv";
     static View FloorFixture(View live,string key){
         if(key.StartsWith("museum-statue-")){
             bool pulling=key=="museum-statue-pulling";
@@ -334,6 +334,13 @@ public sealed partial class PartyTable {
             floor.guests=new[]{new MuseumFloor.Guest(floor.center,"You",4,!wall,own:true)};
             floor.jobs=wall?new[]{(MuseumWorld.Stations[0].at,"!")}:
                 new[]{(MuseumWorld.Stations[6].at,"!"),(MuseumWorld.Crates[0].at,"Deliver")};
+        }else if(key=="museum-markers"){
+            floor.center=new MuseumWorld.Point(260,150);
+            floor.vision=260;
+            floor.guests=new[]{new MuseumFloor.Guest(floor.center,"You",4,false,own:true)};
+            floor.jobs=new[]{(MuseumWorld.Stations[0].at,"!")};
+            floor.route=Array.Empty<MuseumWorld.Point>();
+            floor.prints=Array.Empty<(MuseumWorld.Point,float)>();
         }else if(key=="museum-cooldown"){
             floor.center=MuseumWorld.Controls[1].at;
             floor.coolingTarget="Gallery";
@@ -791,7 +798,7 @@ public sealed partial class PartyTable {
                     }
                     foreach(string sample in new[]{"museum-discussion","museum-ghost-chat","museum-voting",
                         "museum-verdict","museum-tie","museum-skip","museum-winners","museum-roles","museum-history","museum-history-zh","museum-history-zht",
-                        "museum-inspect","museum-statue-wait","museum-statue-pulling","museum-signals","museum-touch","museum-cooldown","museum-guests","museum-close","museum-carry","museum-ghost","museum-cctv","museum-exhibit","museum-lit","museum-blackout"}){
+                        "museum-inspect","museum-statue-wait","museum-statue-pulling","museum-signals","museum-touch","museum-cooldown","museum-guests","museum-close","museum-carry","museum-ghost","museum-cctv","museum-exhibit","museum-markers","museum-lit","museum-blackout"}){
                         pose(sample);
                         yield return FrameOnly;
                         capture(sample);

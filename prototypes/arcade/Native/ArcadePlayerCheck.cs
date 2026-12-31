@@ -250,6 +250,7 @@ public sealed partial class PartyTable {
                 StageTouch(museumTouch);
                 inMuseum=true;museumYaw=(float)museumTouch.turn*Mathf.Rad2Deg;
             }
+            if(sample=="museum-markers"){inMuseum=true;museumYaw=-90;}
             if(sample=="museum-signals"){inMuseum=true;museumYaw=90;}
             if(sample=="museum-guests"||sample=="museum-close"){inMuseum=true;museumYaw=0;}
             savedDirections=directionsPage;
@@ -904,6 +905,19 @@ public sealed partial class PartyTable {
                     Expect(pink>=6&&gold>=4,"Missing knockout arc or tap ring at left map edge");
                 }
                 if(key=="museum-guests")Expect(!stage.ImpactVisible,"Stale impact after witness event");
+                if(key=="museum-markers"){
+                    Expect(stage.VisibleMuseumMarkers==1&&markerLabelCount==1,"Missing nearby job or label");
+                    var area=Display();
+                    int goldPixels=0;
+                    for(int y=228;y<259;y++)for(int x=593;x<687;x++){
+                        int row=Screen.height-1-(int)(area.y+y*area.scale);
+                        var px=pixels[row*Screen.width+(int)(area.x+x*area.scale)];
+                        if(px.r>175&&px.g>145&&px.g>px.b+25)goldPixels++;
+                    }
+                    Expect(goldPixels>=6,"Missing station ring in front of guest");
+                }
+                if(key=="museum-lit"||key=="museum-blackout")
+                    Expect(stage.VisibleMuseumMarkers==(key=="museum-lit"?2:0),"Delivery marker visibility");
                 CheckMuseumLight(key,pixels);
                 state=savedMuseum;savedMuseum=null;
                 inspectFloor=savedInspect;directionsPage=savedDirections;
