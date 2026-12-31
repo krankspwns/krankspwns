@@ -16,10 +16,10 @@ public class PartyTable {
     public class View {
         public MapItem[] map;
         public string game,title,phase,detail,secret;
-        public bool poll,train;
+        public bool poll,train,arcade;
         public int hiddenCount,drawNumber,shuffleAction=-1,sourceSeat=-1,targetSeat=-1;
         public string pairRank,drawNotice;
-        public string[] actors,names,cards,options;
+        public string[] actors,names,cards,options,routes;
         public int active=-1,selected=-1;
         public int[] handActions,hits;
     }

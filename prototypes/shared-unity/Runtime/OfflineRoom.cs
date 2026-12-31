@@ -1,0 +1,51 @@
+using System;
+using System.Linq;
+
+// Equipment applies only to this local practice session.
+partial class OfflineRoom {
+    class Item {
+        public readonly string id,name,tier,price;
+        public readonly int group;
+        public Item(string id,string name,string tier,string price,int group){
+            this.id=id;this.name=name;this.tier=tier;this.price=price;this.group=group;
+        }
+    }
+    static readonly string[] Sections={"Characters","Shop","Royal Shop"};
+    static readonly string[] Games={"Crown Clash","Last Train","Hidden Alliance","Last Laugh","The Grand Con","Gallery"};
+    static readonly string[] Routes={"crown-clash","last-train","bridge","last-laugh","grand-con","gallery"};
+    int section=-1,index;
+    Item[] pool;
+    Item selected=Roster.Single(a=>a.id=="fox"&&a.group==0);
+    PartyTable.View Home(){
+        section=-1;
+        return new PartyTable.View{
+            title="THE GAME ROOM",game="arcade",phase="Offline practice",
+            detail="Playing as "+selected.name+". Choose a table or browse the collection.\nUse the desktop launcher for local rooms.",
+            actors=new[]{selected.id,"panda","rabbit","ninja"},names=new[]{"You","Mochi","Pip","Kira"},
+            options=Games.Concat(Sections).ToArray(),routes=Routes,active=0
+        };
+    }
+    public PartyTable.View Step(int action){
+        if(action<0)return Home();
+        if(section<0){
+            int choice=action-Games.Length;
+            if(choice<0||choice>=Sections.Length)return Home();
+            section=choice;
+            pool=Roster.Where(a=>a.group==section).ToArray();
+            index=section==0?Array.IndexOf(pool,selected):0;
+        }else if(action==0||action==1){
+            index=(index+pool.Length+(action==0?-1:1))%pool.Length;
+        }else{
+            if(action==2&&pool[index].group==0)selected=pool[index];
+            return Home();
+        }
+        var item=pool[index];
+        return new PartyTable.View{
+            game="arcade",title=Sections[section].ToUpperInvariant(),phase=item.name+"    /    "+item.tier.ToUpperInvariant(),
+            actors=new[]{item.id},names=new[]{item.name},active=0,arcade=true,
+            detail=item.price+"    /    "+(index+1)+" of "+pool.Length+"\n"+
+                (item.group==0?(selected==item?"Currently equipped":"Equip for this practice session"):"Preview only. Your balance and inventory stay unchanged."),
+            options=item.group==0?new[]{"Previous","Next","Equip","Games"}:new[]{"Previous","Next","Games"}
+        };
+    }
+}
