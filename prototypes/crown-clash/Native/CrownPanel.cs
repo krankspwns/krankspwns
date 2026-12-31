@@ -1,0 +1,85 @@
+#if UNITY_5_3_OR_NEWER
+using System;
+using UnityEngine;
+
+public sealed partial class PartyTable {
+    string crownMark;
+    Texture2D crownDamage,crownGlow;
+    static readonly Color crownFelt=new Color(.08f,.18f,.25f),crownLoss=new Color(.46f,.11f,.16f);
+    partial void PrepareShowdown(ref int[] targets,ref float elapsed){
+        if(!(state.activity is CrownShowdown show))return;
+        targets=show.targets;
+        elapsed-=show.cascade;
+    }
+    partial void DrawCrownPanel(ref bool handled){
+        if(privateOpen)return;
+        if(state.activity is CrownCalls calls){
+            handled=true;
+            for(int i=0;i<4;i++){
+                float x=48+297*i;
+                Box(new Rect(x,372,286,95),i==calls.current?Gold:crownFelt);
+                Color tint=i==calls.current?Ink:Color.white;
+                Label(new Rect(x,377,286,35),calls.rows[i],19,tint);
+                Label(new Rect(x,413,286,45),calls.predictions[i],23,tint);
+            }
+            Label(new Rect(55,471,1170,40),state.detail.Split('\n')[0],19,Gold);
+            for(int i=0;i<state.options.Length;i++){
+                int columns=Math.Min(4,state.options.Length);
+                float step=1188f/columns;
+                if(Button(new Rect(48+i%columns*step,519+i/columns*83,step-10,72),state.options[i],
+                    calls.current==4?i==0:i==state.options.Length-1)&&!waiting)Send(i);
+            }
+            return;
+        }
+        if(!(state.activity is CrownShowdown show))return;
+        handled=true;
+        if(Button(new Rect(1000,16,235,49),"Row details")&&!waiting){privateScroll=Vector2.zero;privateOpen=true;return;}
+        if(crownMark!=show.mark){
+            crownMark=show.mark;
+            bool layers=crownMark!=null&&crownMark!="bitten";
+            crownDamage=layers?Resources.Load<Texture2D>("Crown/"+crownMark+"-ov"):null;
+            crownGlow=layers?Resources.Load<Texture2D>("Crown/"+crownMark+"-gl"):null;
+        }
+        float age=reduce?10:Time.time-changed;
+        int columnsPerRow=Math.Min(4,show.cards.Length);
+        float pitch=1188f/columnsPerRow;
+        for(int i=0;i<show.cards.Length;i++){
+            float x=48+i%columnsPerRow*pitch,y=368+i/columnsPerRow*112;
+            float flip=Mathf.Clamp01((age-show.Delay(i))/.16f);
+            bool hit=Array.IndexOf(state.hits,i)>=0&&age>=show.cascade+.395f;
+            bool lead=Array.IndexOf(state.champions,i)>=0;
+            Color bg=hit?crownLoss:crownFelt;
+            Box(new Rect(x,y,pitch-9,104),bg);
+            string[] hand=show.cards[i];
+            for(int j=0;j<hand.Length;j++){
+                float width=42*Mathf.Abs(Mathf.Cos(flip*Mathf.PI));
+                var rect=new Rect(x+29+44*j-width/2,y+8,width,61);
+                if(flip<.5f){Box(rect,Gold);continue;}
+                if(width<18)continue;
+                DrawFace(rect,hand[j],Gold,Color.white);
+                if(!hit)continue;
+                if(crownMark=="bitten"){
+                    for(int k=0;k<5;k++){
+                        float bite=4+Mathf.Sin(k*Mathf.PI/4)*9;
+                        Box(new Rect(rect.xMax-bite,rect.y+21+k*7,bite+1,6),bg);
+                    }
+                }else{
+                    if(crownDamage)GUI.DrawTexture(rect,crownDamage);
+                    if(crownGlow){
+                        GUI.color=new Color(1,1,1,reduce?.55f:.55f+.45f*Mathf.Cos(8*(age-show.cascade-.395f)));
+                        GUI.DrawTexture(rect,crownGlow);GUI.color=Color.white;
+                    }
+                }
+            }
+            if(flip<.5f)continue;
+            float left=x+145,w=pitch-162;
+            Label(new Rect(left,y+4,w,29),state.names[i],18,Color.white);
+            Label(new Rect(left,y+33,w,31),hit?"LOST   +"+show.penalty:lead?"LEAD":show.tier==0?"DRAW":"",17,Gold);
+            Label(new Rect(left,y+65,w,32),"Call   "+show.predictions[i],15,Color.white);
+            Label(new Rect(x+4,y+72,138,29),show.labels[i],14,Color.white);
+        }
+        Label(new Rect(53,714,682,59),show.tier==0?"Draw   /   No penalty":show.style.ToUpperInvariant()+"    /    Tier "+show.tier,23,Gold);
+        if(Button(new Rect(756,714,462,59),state.options[0],true)&&!waiting)Send(0);
+    }
+}
+#endif

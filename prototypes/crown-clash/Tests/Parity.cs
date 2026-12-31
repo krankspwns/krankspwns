@@ -11,7 +11,10 @@ class Parity {
         var rng=new Random(20);
         void Test(int row,string[][] hands){
             var r=Evaluate(row,hands);
-            Console.WriteLine(JsonSerializer.Serialize(new {row,hands,r.losers,r.effective,r.penalty,r.champions,r.Tier}));
+            var show=new CrownShowdown(1,row,r,hands,new string[hands.Length]);
+            Check(show.targets.SequenceEqual(r.losers.Take(3))&&!show.targets.Intersect(r.champions).Any());
+            Check(show.Delay(0)==0&&Math.Abs(show.Delay(hands.Length-1)-Math.Min(.7,.09*(hands.Length-1)))<.00001);
+            Console.WriteLine(JsonSerializer.Serialize(new {show.style,show.mark,row,hands,r.losers,r.effective,r.penalty,r.champions,r.Tier}));
         }
         Test(3,new[]{"AS 2S 3S","10C JC QC","5S 5C 5D","2D 4S 6C"}.Select(s=>s.Split(' ')).ToArray());
         Test(2,new[]{"10S 4H","9C 5C","8H 6H","7S 8S"}.Select(s=>s.Split(' ')).ToArray());
@@ -42,7 +45,8 @@ class Parity {
             var hand=table.Step(4);
             Check(hand.actors.Length==size&&hand.cards.Length==7&&(wild||!hand.cards.Contains("JK")));
             var phase=table.Step(7);
-            for(int j=0;j<4;j++){Check(phase.options.Length==size);phase=table.Step(size-1);}
+            for(int j=0;j<4;j++){Check(phase.options.Length==size&&phase.activity is CrownCalls c&&c.current==j&&
+                    c.predictions[j]=="Choose"&&phase.options.Take(size-1).SequenceEqual(phase.names.Skip(1)));phase=table.Step(size-1);}
             phase=table.Step(0);
             for(int j=0;j<4;j++){Check(phase.detail.Split('\n').Length==size);phase=table.Step(0);}
             Check(phase.detail.Split('\n').Length==size&&table.Step(1).phase=="Practice settings");
@@ -64,6 +68,9 @@ class Parity {
             v=match.Step(0);
             int correct=0;
             for(int j=0;j<4;j++){
+                var show=(CrownShowdown)v.activity;
+                Check(show.predictions[0]==(j==3?"Skip":v.names[j+1]));
+                Console.WriteLine(JsonSerializer.Serialize(new {showdown=true,round=n+1,row=j,v.hits,show.style,show.mark,show.tier,v.champions}));
                 if(v.hits.Contains(j+1))correct++;
                 v=match.Step(0);
             }
