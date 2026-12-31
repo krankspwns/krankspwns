@@ -18,6 +18,39 @@ The [local hand](../bridge/Native/BridgeTable.cs) outlines the called card in vi
 
 [Seat and role checks](../bridge/Tests/MatchChecks.cs) covered 60 table deals, 208 trick collections and 589 hidden partner views. Legacy comparisons passed 5,539 moves across 120 deals. Integration passed 24 scenarios with 3,606 actions, shared asset checks and both isolated C# room clients. Unity reference compilation produced 16 warnings and zero errors. Native outline visibility, text fit, touch and owner-authorized Hidden Alliance rooms remain unverified.
 
+## Independent parity audit (1 January)
+
+Compared against the legacy clients (public/hot-joker.js, public/bridge.js, src/ for Crown Clash, public/last-train*.js), their room handlers in api/ and lib/room-api.js. Rule and bot parity is strong. The largest remaining gaps are multiplayer transport, shared platform services and any native evidence. Completion is below the informal 50% estimate when weighted by these gaps, because no game or flow has native verification yet.
+
+| Area | Done in source with tests | Missing against legacy |
+|---|---|---|
+| Last Laugh | Practice rules, bots, seating, draws, pairs, history, standings. Web room seat through the real protocol (below) | Native render and touch checks of the room table, room screen translations, emotes and gifts, results payouts, deal and pair animation timing on device |
+| Hidden Alliance | Practice rules, bots, auction, partner call, tricks, results, review. Web room seat through the real protocol (below) | Native checks, room deal and play flight animation (room table draws without deal motion), room screen translations, emotes and gifts, payouts |
+| Crown Clash | Practice and desktop local rooms through the Node helper, predictions, reveals, standings, 15 strike effects | Direct C# web room client (still needs the desktop Node helper, so no mobile rooms), attack cinematics and camera work from src/showdown.js and src/attack-*.js, arena and stage art, gifts and shop in rooms, voice |
+| Last Train | Practice for both modes, 19 roles, events, quests, notebooks, ballots, corridor, climb, local rooms through the Node helper | Direct C# web room client, full environment art (station, carriage, hall, procession, ending, moon scenes), voice, real team coordination in live rooms |
+| Shared | 46 avatars, 14 accessories, menus, routing, guides, preferences, languages, guest character, web room client for the two card games | Accounts and sign-in, inventory and purchases, WP progression and payouts, friends, invites and room finder, party switching between games, emotes and gifts, voice, accessibility audit, audio parity, mobile builds, safe areas and touch on devices |
+
+Rooms for Hidden Alliance and Last Laugh are owner-only in production (lib/game-access.js). The Unity client keeps that: it only reaches a service address the player configures, and the production check is unchanged. A live connection would need the owner's signed-in session, which this work does not use.
+
+## Mac 001 shader fix review
+
+The Mac 001 builds (tested `3a6537e`) created seat bases with `GameObject.CreatePrimitive` and set `material.color`, which uses Unity's default material. A player built from script carries no scene that references that shader, so it was most likely stripped, which shows as magenta. `242f77d` and later draw every stage part, base and Crown or Train effect primitive with `Resources/StageMetal.shader`. Resources shaders are always included in a build, and `PartyStage` refuses to start if the shader is unsupported. A search of the four games and the shared runtime found no other runtime primitive or renderer left on a default material. This is source review, not native proof. The capture check added in `f84431e` flags magenta coverage in the next native run.
+
+## Web rooms for Last Laugh and Hidden Alliance
+
+[RoomLink](../shared-unity/Runtime/RoomLink.cs) speaks the same HTTP protocol as public/table-kit.js: create, join, rejoin code, state polls at the legacy cadence, host settings and game actions carrying match, board and deal step. A lost action reply is retried once with the same request ID, which the room receipts make idempotent. A second loss flags the interrupted move and the next poll shows what was saved. [RoomWeb](../shared-unity/Runtime/RoomWeb.cs) sends it with UnityWebRequest, so rooms need no Node helper and can run on mobile. It contacts nothing unless `PARTY_ROOMS_URL` or a saved address is set, and accepts only https or loopback http. Joining wears the player's chosen character through the legacy equip action.
+
+[Last Laugh](../last-laugh/Native/JokerRoom.cs) and [Hidden Alliance](../bridge/Native/BridgeRoom.cs) turn the room view into the practice tables, standings and deal review. Hidden hands are placeholders. Only the local hand, a safe player's watch view and a partner's own role reach the table. Both practice lobbies show Online room only when a service address exists.
+
+[web-rooms.cjs](../shared-unity/web-rooms.cjs) hosts the unchanged api/ handlers on loopback with in-memory storage and refuses to start with storage, voice or account settings in the environment. The two private titles stay closed unless `--owner-fixture` is given for local tests.
+
+- [Protocol checks](../shared-unity/web-rooms-test.cjs) confirmed both private titles stay closed by default, then finished a three-seat Last Laugh game with a replayed take and a rejoin, and two Hidden Alliance deals.
+- [Last Laugh room checks](../last-laugh/RoomTests/RoomChecks.cs) passed 10 of 10 repeated runs. Two C# seats and a bot covered the code editor, host-only controls, turn time, own-seat swaps, the chosen character, picks, hand moves, a replayed lost reply, an interrupted pick, rejoin by code with the old token refused, standings, history, a second deal and leaving.
+- [Hidden Alliance room checks](../bridge/RoomTests/RoomChecks.cs) passed 5 of 5 repeated runs. Two seats and two bots covered host settings, bidding, the partner call, plays with replayed and interrupted replies, the hidden partner, results buttons in renderer order, review of all original hands, a host-only rematch and leaving.
+- Practice parity still passed for both games, plus Crown Clash and Last Train builds, the shared collection, the six-game .NET scenario (24 runs, 3,611 actions), local rooms, letters, native socket rooms and test_rules.js.
+
+RoomWeb.cs is Unity-only and was not compiled here, because no Unity reference assemblies are available in this environment. Native rendering, input and real network timing of both room tables are unverified. Room screens are English only. Crown Clash and Last Train rooms still use the Node helper.
+
 ## Last Laugh setup and draw history
 
 [Setup and history](../last-laugh/Native/LastLaugh.cs) now use the selected English, Simplified Chinese or Traditional Chinese display language. The newest 60 entries preserve the names from the finished deal even after editing the next lineup. Draw entries contain only turn, players and any publicly discarded pair rank. Opening history clears the separate last-draw banner.
