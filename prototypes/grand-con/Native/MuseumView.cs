@@ -21,7 +21,12 @@ partial class MuseumMatch {
         string previous=phase;
         bool inPuzzle=puzzle!=null;
         string chosen=index>=0&&index<labels.Count?labels[index]:null;
+        var target=index==-2?floor?.target:null;
+        if(index==-2&&target==null)MoveOnFloor(elapsed);else floor=null;
         if(!practice)Tick(elapsed);
+        if(target is Point destination&&phase=="live"&&previous=="live"&&puzzle==null){
+            notice=null;Go(me,destination);
+        }
         if(previous!=phase||inPuzzle!=(puzzle!=null))index=-2;
         if(puzzle!=null){
             if(current!=null&&!StaffJobs.Contains(current)&&!me.jobs.Contains(current)&&sabotageEnd==0)puzzle=null;
@@ -58,7 +63,7 @@ partial class MuseumMatch {
             secret="Your role    /    "+me.role+(me.thief?"\nTeam: "+string.Join(", ",players.Where(p=>p.thief).Select(p=>p.name)):"")};
         if(phase=="briefing"){
             v.phase="Museum briefing    /    "+size+" players";
-            v.detail="Check your private card. Staff must finish jobs or catch every thief. Thieves win at equal numbers.\nChoose a destination, then select the action on arrival. Ghost staff can finish their jobs.";
+            v.detail="Check your private card. Staff must finish jobs or catch every thief. Thieves win at equal numbers.\nTap the floor or use WASD or arrows. Select an action on arrival. Ghost staff can finish their jobs.";
             Add("Enter museum",()=>{Spawn();lastMeeting=now;phase="live";});
             Add("Practice tasks",()=>{practice=true;current=null;puzzle=new MuseumTasks(roster[0],()=>now,random);});
             if(size>5)Add("Fewer players",()=>{size--;Start();});
@@ -127,7 +132,10 @@ partial class MuseumMatch {
             }
         }
         v.map=tiles.ToArray();
+        v.activity=floor=new MuseumFloor{route=me.path?.ToArray()??Array.Empty<Point>()};
+        floor.report=labels.FindIndex(s=>s.StartsWith("Report ",StringComparison.Ordinal));
         if(!me.alive&&me.thief)return;
+        int firstJob=labels.Count;
         if(me.bag!=null)Route("Deliver",me.bag.dest.at,()=>Deliver(me));
         foreach(var j in me.jobs.Concat(recovery.Where(j=>!j.done).Take(1)).Where(j=>!j.done)){
             var site=j.site;
@@ -147,5 +155,6 @@ partial class MuseumMatch {
                 Route("Restore door",pt,()=>Open(new Job(new Spot(0,0,0,0,"Door",3))));
             }
         }
+        floor.use=labels.FindIndex(firstJob,s=>!s.StartsWith("Go: ",StringComparison.Ordinal));
     }
 }

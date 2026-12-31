@@ -115,17 +115,19 @@ public sealed partial class PartyTable : MonoBehaviour {
        stage.Base(actor.root.position,SeatScale);
     }
  }
+ partial void ReadFloorKeys(ref bool ownsArrows);
  void Update(){
     if(error!=null)return;
     if(cam)FitCamera();
     if(Input.GetKeyDown(KeyCode.Escape))privateOpen=false;
     if(!privacy.Hidden&&!waiting&&!privateOpen&&state!=null){
+       bool ownsArrows=false;ReadFloorKeys(ref ownsArrows);
        if(state.draft==null)for(int k=0;k<10;k++){
           int slot=page*10+k;
           if(slot<state.options.Length&&Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha0+(k+1)%10))){Send(slot);break;}
        }
-       if(state.draft==null&&page>0&&Input.GetKeyDown(KeyCode.LeftArrow))page--;
-       if(state.draft==null&&(page+1)*10<state.options.Length&&Input.GetKeyDown(KeyCode.RightArrow))page++;
+       if(!ownsArrows&&state.draft==null&&page>0&&Input.GetKeyDown(KeyCode.LeftArrow))page--;
+       if(!ownsArrows&&state.draft==null&&(page+1)*10<state.options.Length&&Input.GetKeyDown(KeyCode.RightArrow))page++;
     }
     if(pending==null&&inbox.TryDequeue(out var line))pending=JsonUtility.FromJson<View>(line);
     if(pending!=null){
@@ -142,7 +144,7 @@ public sealed partial class PartyTable : MonoBehaviour {
     if(waiting&&Time.realtimeSinceStartup-sent>10)error="Rules process timed out. Check the player log.";
     UpdateActivity(state?.activity,!privacy.Hidden&&!waiting&&!privateOpen);
     if(seats==null)return;
-    if(state.poll&&!waiting&&!privateOpen&&!Input.GetMouseButton(0)&&Time.realtimeSinceStartup-lastPoll>.5f)Send(-2);
+    if(state.poll&&!waiting&&!privateOpen&&!Input.GetMouseButton(0)&&Time.realtimeSinceStartup-lastPoll>(state.map!=null&&state.map.Length>0?.1f:.5f))Send(-2);
     stage.Animate(reduce?0:Time.time);
     float phaseTime=Mathf.Clamp01((Time.time-changed)/.84f);
     stage.Strike(reduce?null:state.hits,state.champions,seats,phaseTime,SeatScale);
@@ -200,7 +202,9 @@ public sealed partial class PartyTable : MonoBehaviour {
     }
     Label(new Rect(40,510,1200,46),state.detail,18,Color.white);
  }
+ partial void DrawFloorPlan(ref bool drawn);
  void DrawMap(){
+    bool drawn=false;DrawFloorPlan(ref drawn);if(drawn)return;
     foreach(var q in state.map){
        float x=66+q.x*.245f,y=365+q.y*.176f;
        if(q.w>0){

@@ -21,9 +21,23 @@ partial class MuseumMatch {
         var hero=m.me;
         hero.role="medic";
         foreach(var q in m.players.Skip(1)){q.think=100000;q.role=q.id==1?"thief":"staff";q.attack=100000;}
+        hero.pos=new Point(240,240);
+        var plan=(MuseumFloor)v.activity;
+        plan.target=new Point(300,240);v=m.Step(-2);
+        Require(hero.path.Last().x==300,"Exact floor destination");
+        plan=(MuseumFloor)v.activity;plan.dx=plan.dy=1;
+        t+=100;v=m.Step(-2);
+        Require(hero.path==null&&Math.Abs(hero.pos.Distance(new Point(240,240))-10.5)<.001,"Diagonal speed and route cancel");
+        var stopped=hero.pos;t+=100;v=m.Step(-2);Require(hero.pos.Distance(stopped)==0,"Key release");
+        hero.pos=new Point(175,190);((MuseumFloor)v.activity).dx=1;t+=100;v=m.Step(-2);
+        Require(hero.pos.x==175,"Walk through obstacle");
+        hero.pos=new Point(515,260);m.world.closed=Doors[0];m.sabotageEnd=t+200;
+        ((MuseumFloor)v.activity).dx=1;t+=100;v=m.Step(-2);Require(hero.pos.x==515,"Closed door");
+        m.ClearSabotage();
         hero.jobs[0]=new Job(Stations[2]);
         hero.pos=Stations[2].at;
         v=m.Step(-2);
+        Require(((MuseumFloor)v.activity).use==Array.IndexOf(v.options,"Fix Alarm / Vault"),"Nearby job shortcut");
         Click("Fix Alarm / Vault");
         foreach(var c in m.puzzle.WireSolution())Click(c);
         t+=6000;v=m.Step(-2);Click("Finish");
