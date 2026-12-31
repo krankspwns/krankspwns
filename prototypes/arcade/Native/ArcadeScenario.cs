@@ -170,13 +170,19 @@ public sealed partial class PartyTable {
                     yield return -2;
                     Expect(Read().secret.Contains("Original clue")&&Read().draft=="Check the seal"&&
                         ((GalleryExhibit)Read().activity).card==null,"Lost private report or claim draft");
-                    yield return Choose("Claim REAL.");
+                    yield return Choose("REAL");
+                    Expect(Read().draft=="Check the seal"&&((GalleryExhibit)Read().activity).posts.Length==11,"Early publication");
+                    yield return Choose("Share claim");
+                    Expect(Read().draft==""&&((GalleryExhibit)Read().activity).posts.Last().opinion=="REAL","Missing opinion");
+                    capture("gallery-claims");
+                    yield return Choose("Start vote");
                     Expect(Read().detail.Contains("Check the seal"),"Lost claim");
                     yield return Choose("Vote FAKE");
                     Expect(Read().options.Contains("Confirm FAKE"),"No ballot preview");
                     yield return Choose("Vote REAL");
                     Expect(!Read().options.Contains("Confirm FAKE")&&Read().activity is GalleryExhibit previewBallot&&
                         previewBallot.locked.Length==12&&!previewBallot.locked.Any(x=>x),"Early vote");
+                    capture("gallery-ballot");
                     yield return Choose("Confirm REAL");
                     Expect(Read().detail.Contains("Original evidence")&&Read().activity is GalleryExhibit reveal&&reveal.verdict!=null,"No reveal");
                     capture(route);
@@ -187,7 +193,8 @@ public sealed partial class PartyTable {
                         Expect(++lotCount<=5,"Gallery failed to settle");
                         yield return Choose("Next lot");
                         if(Read().draft==null)yield return Forge();
-                        yield return Choose("Claim Unsure");
+                        yield return Choose("Start vote");
+                        Expect(((GalleryExhibit)Read().activity).posts.All(post=>post.seat!=0),"Unexpected claim");
                         yield return Choose("Vote FAKE");
                         yield return Choose("Confirm FAKE");
                         Expect(Read().champions==null&&((GalleryExhibit)Read().activity).lieTeam==null,"Early team reveal");
