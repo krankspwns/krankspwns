@@ -18,13 +18,19 @@ The six-seat game now shares evidence ranking with Shared night. An Inspector ch
 
 The Last Train test harness compared 800 scripted decisions with the legacy bot using matching private reports, public claims and random choices. These covered 200 attack targets, 200 checks, 200 votes and 200 medicine decisions (107 heals, 19 poison choices and 74 passes). All eight whisper words were included. The tests also check that private evidence resets on a new journey. These comparisons do not cover every conversation or complete journey with identical randomness.
 
+## Last Train corridor scouting
+
+Local scouts now use the web game's seat stagger, alternating directions, 1.25-second movement stages and return time. Aisle sightings show movement direction and preserve stranger anonymity. Saboteurs see allied positions on their private card.
+
+The C# traces matched 1,692 snapshots and 2,189 visible figures against the legacy bot tick and corridor view at 250 ms intervals. Fixtures covered five, eight and twelve seats, normal and quick schedules, the first two nights, hidden observers and cabin interiors. The harness isolates scouting from role powers and samples the full schedule even beyond quick expiry. Separate checks cover ally identification and visibility from home. Irregular server ticks, action visits, receiver logs and native visuals still need comparison.
+
 ## Last Train shared-night targeting
 
 The private card shows pending and submitted team choices. A human proposal takes priority over bot votes. Walking allies retain their destination on a target change but can cancel before submitting. The C# harness matched 648 attack decisions against the web bot across 108 direct choices, 285 waiting, 66 walking and 189 committed cases. Tests inject proposals and simulated patrol times, including a scout selection without physical navigation. Separate assertions check privacy, power preservation, arrival and Full Moon expiry. Guided early settlement still resolves planned moves on a simplified schedule.
 
 Each seat remembers its own Inspector readings. Public accusations from this round and the previous round can affect targeting. The Inspector can announce a current check unless silenced. Medic bots prioritize a heal and require evidence before poisoning. Speaker bots use their remaining double vote on a valid choice.
 
-The Last Train parity harness compared 400 ballots including 86 doubled votes, 705 night choices and 80 Medic decisions with the legacy bot using matched views and random choices. Tests cover cleared suspects, allied seats, restricted ballots, other seats’ private reports, stale claims, silence and match reset. These are selected decisions. Live corridor timing and dialogue for other roles still need comparison. The sequential game uses separate bot logic.
+The Last Train parity harness compared 400 ballots including 86 doubled votes, 705 night choices and 80 Medic decisions with the legacy bot using matched views and random choices. Tests cover cleared suspects, allied seats, restricted ballots, other seats’ private reports, stale claims, silence and match reset. These are selected decisions. Live room timing and dialogue for other roles still need comparison. The sequential game uses separate bot logic.
 
 ## Museum bot perception and meetings
 
@@ -110,5 +116,5 @@ The expanded C# parity run matched 16,117 draws across 240 games. The legacy JS 
 
 ## Next work
 
-Compare shared-night corridor movement and visibility with the web rules and run the functional player check when a licensed Unity environment is available. Gallery practice passed 180 headless matches, including 641 lot decisions and 53 tied votes. The claim editor counts 180 Unicode code points. Guided mode permits immediate edits, timed mode enforces the two-second delay. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
+Compare Grand Con bot routes and puzzle timing with the legacy game and run the functional player check when a licensed Unity environment is available. Gallery practice passed 180 headless matches, including 641 lot decisions and 53 tied votes. The claim editor counts 180 Unicode code points. Guided mode permits immediate edits, timed mode enforces the two-second delay. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
 Crown Clash matched 2,360 rows and 500 bot evaluations. Hidden Alliance matched 5,539 legal action sets and bot decisions over 120 deals. Use the same test commands as Last Laugh in crown-clash and bridge.
