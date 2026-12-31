@@ -57,7 +57,29 @@ static class DisplayChecks {
             Check(guide.Open&&titles.Add(page.title)&&page.goal.Length<=100&&page.steps.Length==3);
             foreach(var step in page.steps)
                 Check(step.heading.Length<=28&&step.text.Length>0&&step.text.Length<=180);
+            Check(guide.Active==null&&guide.Index==-1&&guide.Solved==0);
+            guide.Go(3);Check(guide.Index==-1);
+            var keys=new System.Collections.Generic.HashSet<int>();
+            for(int index=0;index<3;index++){
+                guide.Go(index);
+                var ex=guide.Active;
+                Check(ex.prompt.Length<=140&&ex.reason.Length<=150&&keys.Add(ex.correct));
+                Check(ex.choices.Length==3&&ex.correct>=0&&ex.correct<3);
+                foreach(var choice in ex.choices)Check(choice.Length<=35);
+                guide.Choose(-1);guide.Choose(3);Check(guide.Answer==-1);
+                int wrong=(ex.correct+1)%3;
+                guide.Choose(wrong);
+                Check(guide.Solved==index&&guide.Answer==wrong);
+                guide.Go(-1);guide.Go(index);
+                Check(guide.Answer==wrong);
+                guide.Choose(ex.correct);guide.Choose(wrong);
+                Check(guide.Solved==index+1&&guide.Answer==ex.correct);
+            }
+            guide.Show(id);guide.Go(0);
+            Check(guide.Answer==-1&&guide.Solved==0);
             guide.Close();
+            guide.Go(0);guide.Choose(0);
+            Check(guide.Active==null&&guide.Solved==0);
             Check(!guide.Open);
         }
         foreach(string id in new string[]{null,"arcade","unknown"}){
