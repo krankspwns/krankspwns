@@ -62,6 +62,7 @@ sealed partial class TrainJourney {
         return card+"\n"+string.Join("\n",reports);
     }
     public PartyTable.View Step(int index){
+        if(walking&&now()>=until){Home();index=-2;}
         if(index>=0)actions[index]();
         labels.Clear();actions.Clear();
         if(Exit)return null;
@@ -87,13 +88,15 @@ sealed partial class TrainJourney {
                 case "briefing":
                     v.phase="Boarding";
                     v.detail="Check your private card. Everyone chooses moves before the response phase. Use the lounge and ballots to identify Saboteurs.";
-                    Add("Depart",Begin);break;
+                    v.detail+=" Depart for shortcuts or walk to each target with 15 seconds per patrol.";
+                    Add("Depart",()=>{physical=false;Begin();});
+                    Add("Walk every visit",()=>{physical=true;Begin();});break;
                 case "moves":
                     v.phase="Night "+round+"    /    Moves";
                     v.detail="Choose a cabin action. Skipping saves unused powers.";
                     if(alive[0]&&Bad(roles[0])){
                         v.detail="Choose your attack vote. The team's most popular target wins. Ties are broken at random.";
-                        foreach(int j in Live.Where(j=>!Bad(roles[j])))Add("Attack "+Name(j),()=>{proposed=j;phase="special";});
+                        if(!physical)foreach(int j in Live.Where(j=>!Bad(roles[j])))Add("Attack "+Name(j),()=>{proposed=j;phase="special";});
                         Add("No attack",()=>{proposed=-1;phase="special";});
                     }else NightActions(false);
                     if(alive[0]&&!Bad(roles[0]))Add(roles[0]=="passenger"?"Search cabin":"Listen",()=>listeningMenu=true);
@@ -103,7 +106,7 @@ sealed partial class TrainJourney {
                     v.detail="Proposed target: "+Name(proposed)+". Choose your additional power or save it.";
                     night.moves[0].attack=proposed;
                     NightActions(false);
-                    Add("Change target",()=>phase="moves");break;
+                    if(!committed)Add("Change target",()=>phase="moves");break;
                 case "responses":
                     v.phase="Night "+round+"    /    Responses";
                     v.detail="Movements are locked. Check your private card before responding.";
@@ -138,12 +141,14 @@ sealed partial class TrainJourney {
             }
         }
         if(listeningMenu)Listening(v);
+        else if(phase=="moves"||phase=="responses")Corridor(v);
         if(roles!=null&&!alive[0]&&winner==null&&!locked&&(phase=="morning"||phase=="result"||phase=="lounge"))
             Add("Ghost guess",OpenGuess);
         v.options=labels.ToArray();return v;
     }
     void NightActions(bool response){
         if(alive[0])foreach(var action in Options(0,response)){
+            if(physical&&action.target>=0&&Job(0)!=null&&Job(0)!="scout")continue;
             string label=Title(action.power)+(action.target>=0?" "+Name(action.target):"");
             Add(label,()=>{
                 Commit(0,action.power,action.target);
