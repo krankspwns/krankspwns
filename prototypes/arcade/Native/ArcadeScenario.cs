@@ -145,7 +145,7 @@ public sealed partial class PartyTable {
                 age<0?null:new TrainDeparture(1,()=>age,0)),
             options=new[]{"Continue","React","Write letter"}};
     }
-    static bool IsJokerPrivateSample(string key)=>key=="joker-landing"||key=="joker-watch"||key=="joker-got"||key=="joker-lost"||key=="joker-flip"||key=="joker-calm";
+    static bool IsJokerPrivateSample(string key)=>key=="joker-slide"||key=="joker-landing"||key=="joker-watch"||key=="joker-got"||key=="joker-lost"||key=="joker-flip"||key=="joker-calm";
     static bool IsJokerSample(string key)=>key=="joker-final"||key=="joker-pairs"||key=="joker-recent"||IsJokerPrivateSample(key);
     // Only simulated deals can populate the private screenshot fixtures.
     static View JokerPrivateFixture(View live,string key){
@@ -155,13 +155,21 @@ public sealed partial class PartyTable {
                 var rank=round.Draw(round.BotPick());
                 if(round.Loser>=0)break;
                 if(key=="joker-landing"&&rank==null)continue;
-                if(key=="joker-watch"){
+                JokerSlide slide=null;
+                if(key=="joker-slide"){
+                    if(round.LocalDraw.HasValue||!round.CanMove||round.Hands[0].Count!=3)continue;
+                    long ms=0;
+                    var before=round.Hands[0].ToArray();
+                    round.Move(0,2);
+                    slide=new JokerSlide(before,round.Hands[0],()=>ms,null);
+                    ms=77;
+                }else if(key=="joker-watch"){
                     if(round.Hands[0].Count!=0||round.Hands.Count(h=>h.Count>0)<=JokerLocalTable.Rows)continue;
                 }else if(round.Hands[0].Count==0||!round.LocalDraw.HasValue||
                     round.LocalDraw.Value.received!=(key!="joker-lost"))continue;
                 if((key=="joker-flip"||key=="joker-calm")&&!round.Hands[0].Contains(round.LocalDraw.Value.card))continue;
                 return new View{game=live.game,title=live.title,phase="Practice",detail="",names=live.names,
-                    actors=live.actors,active=round.Taker,activity=new JokerLocalTable(round),
+                    actors=live.actors,active=round.Taker,activity=new JokerLocalTable(round){slide=slide},
                     drawNotice="Practice draw",drawNumber=round.Turn,sourceSeat=-1,targetSeat=key=="joker-landing"?0:-1,
                     pairRank=key=="joker-landing"?rank:null,
                     hiddenCount=round.Taker==0?round.Hands[round.Source].Count:0,
@@ -759,7 +767,7 @@ public sealed partial class PartyTable {
                             circle.source!=circle.taker&&circle.counts[circle.source]>0,"Last Laugh circle counts");
                         capture(size==3?"last-laugh-three":route);
                     }
-                    foreach(string sample in new[]{"joker-landing","joker-flip","joker-calm","joker-got","joker-lost","joker-watch","joker-final","joker-pairs","joker-recent"}){
+                    foreach(string sample in new[]{"joker-slide","joker-landing","joker-flip","joker-calm","joker-got","joker-lost","joker-watch","joker-final","joker-pairs","joker-recent"}){
                         pose(sample);
                         yield return FrameOnly;
                         capture(sample);

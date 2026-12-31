@@ -818,6 +818,7 @@ public sealed partial class PartyTable {
                 int paper=0;
                 (int left,int top,int right,int bottom,int minimum)=key switch {
                     "joker-watch"=>(716,393,1235,690,500),
+                    "joker-slide"=>(934,605,1010,697,800),
                     "joker-landing"=>(553,480,602,545,260),
                     "joker-flip"=>(590,376,1238,502,400),
                     "joker-recent"=>(447,363,549,711,300),
@@ -831,6 +832,12 @@ public sealed partial class PartyTable {
                     if(pixel.r>200&&pixel.g>200&&pixel.b>180)paper++;
                 }
                 Expect(paper>minimum,"Missing card faces for "+key);
+                if(key=="joker-slide"){
+                    // At 77 ms the right card ends at x=1018, not its resting x=1056.
+                    var edge=pixels[(Screen.height-1-(int)(display.y+640*display.scale))*Screen.width+
+                        (int)(display.x+1036*display.scale)];
+                    Expect(edge.g<150,"Reordered hand jumped to its final position");
+                }
                 if(key=="joker-flip"||key=="joker-calm"){
                     var draw=(JokerLocalTable)state.activity;
                     Expect(draw.arrival>=0&&draw.last.Value.received&&reduce==(key=="joker-calm"),"Wrong private draw");
