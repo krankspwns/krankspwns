@@ -68,7 +68,7 @@ public sealed partial class TrainMatch {
     void Remove(params int[] outIds){
         foreach(int i in outIds)if(i>=0)alive[i]=false;
         if(alive[0]&&roles[0]==13&&outIds.Any(i=>i>=0&&roles[i]==1)){
-            promoted=round;roles[0]=1;clues.Add("You inherited the Medic role.");
+            promoted=round;roles[0]=1;clues.Add(TrainNotebook.Promotion("Medic",false,healed,poisoned));
             book.Record(round,"promotion",clues[clues.Count-1]);
         }
         if(!alive[Find(2)])result="Travellers win";

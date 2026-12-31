@@ -67,15 +67,15 @@ sealed partial class TrainJourney {
         }
         if(atNight&&size==5&&round==1&&!Live.Any(i=>Crew.Contains(roles[i]))){
             var heirs=Live.Where(i=>!Bad(roles[i])).ToArray();
-            if(heirs.Length>=2)Promote(Pick(heirs),roles[outs.First(i=>Crew.Contains(roles[i]))]);
+            if(heirs.Length>=2)Promote(Pick(heirs),roles[outs.First(i=>Crew.Contains(roles[i]))],true);
         }
         if(!Live.Any(i=>Bad(roles[i])))winner="Travellers win";
         else if(!Live.Any(i=>Crew.Contains(roles[i]))||!Live.Any(i=>!Crew.Contains(roles[i])&&!Bad(roles[i])))winner="Saboteurs win";
     }
-    void Promote(int seat,string role){
+    void Promote(int seat,string role,bool backup=false){
         roles[seat]=role;spent[seat]=false;
         log.Add(Name(seat)+" took over as "+Title(role));
-        if(seat==0)PrivateReport("promotion","Your new role is "+Title(role));
+        if(seat==0)PrivateReport("promotion",TrainNotebook.Promotion(Title(role),backup,healed,poisoned));
     }
     void Begin(){
         publicVotes=null;ballotText=outcome=null;

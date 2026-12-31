@@ -4,6 +4,11 @@ using UnityEngine;
 #endif
 
 sealed partial class TrainNotebook {
+    public static string Promotion(string role,bool backup,bool healed,bool poisoned){
+        string source=backup?"Five-player backup. You lose your previous power. ":"Trainee promotion. ";
+        string supplies=role=="Medic"?" Heal "+(healed?"used":"available")+". Poison "+(poisoned?"used":"available")+".":"";
+        return source+"You inherited the "+role+" role. Your new power starts next night."+supplies;
+    }
     public readonly struct Report {
         public readonly int night;
         public readonly string kind,message;

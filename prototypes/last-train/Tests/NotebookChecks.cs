@@ -72,6 +72,21 @@ partial class TrainJourney {
     internal static void CheckNotebook(){
         long t=5000;
         var m=new TrainJourney("fox",new Random(300)){now=()=>t};
+        foreach(bool heal in new[]{false,true})foreach(bool poison in new[]{false,true}){
+            m.size=5;m.Start("passenger");m.round=1;
+            m.healed=heal;m.poisoned=poison;
+            m.Promote(0,"medic",true);
+            string report=m.book.Reports[0].message;
+            if(!report.Contains("Five-player backup")||!report.Contains("next night")||
+               !report.Contains(heal?"Heal used":"Heal available")||!report.Contains(poison?"Poison used":"Poison available"))
+                throw new Exception("Incomplete backup information");
+            m.Start("passenger");
+            m.Promote(1,"inspector");
+            if(m.book.Reports.Count!=0||m.reports.Count!=0)throw new Exception("Another seat's promotion leaked");
+            m.Promote(0,"inspector");
+            if(!m.book.Reports[0].message.Contains("Trainee promotion")||m.book.Reports[0].message.Contains("Heal"))
+                throw new Exception("Wrong promotion type");
+        }
         for(int count=5;count<=12;count++){
             m.size=count;m.Start("inspector");
             var b=m.book;
