@@ -46,6 +46,7 @@ partial class PartyTable {
         drawn=true;
         if(f.feed==null&&!privateOpen){
             if(f.vision==110)Box(new Rect(0,63,1280,197),new Color(.04f,.025f,.13f,.58f));
+            DrawGuestLabels(f);
             Box(new Rect(415,219,450,36),new Color(.03f,.06f,.12f,.86f));
             Label(new Rect(415,219,450,36),"Look    Q / T or drag     •     Walk    WASD",17,Color.white);
         }

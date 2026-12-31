@@ -42,8 +42,14 @@ partial class MuseumMatch {
         var f=new MuseumFloor{center=new Point(200,200)};
         var g=new MuseumFloor.Guest(new Point(320,200),"Guest",1,false);
         Require(f.ShowVisitor(g)&&!f.ShowVisitor(new MuseumFloor.Guest(g.pos,"You",1,false,true)),"Visitor projection");
+        MuseumFloor.Guest At(double d,bool down=false)=>new MuseumFloor.Guest(f.center.Offset(d,0),"Walk",2,false,down:down);
+        Require(f.Opacity(At(7))==0&&f.Opacity(At(8))==.12&&f.Opacity(At(25))==.5&&f.Opacity(At(37))==1,"Visitor fade");
+        Require(!f.Named(At(30))&&f.Named(At(31))&&!f.Named(At(40,true))&&f.Opacity(At(12,true))==1,"Visitor labels");
+        Require(MuseumFloor.Tag(.5,.5,9,out float x,out float y)&&x==640&&y==161.5,"Label anchor");
+        Require(!MuseumFloor.Tag(.5,.5,-1,out _,out _)&&!MuseumFloor.Tag(.5,.1,1,out _,out _)&&!MuseumFloor.Tag(-.1,.6,1,out _,out _),"Offscreen label");
         f.vision=110;
         Require(!f.ShowVisitor(g),"Blackout leaked guest");
+        Require(f.Opacity(g)==0&&!f.Named(g),"Blackout label");
         Console.Error.WriteLine($"Museum interior: {checks} boundary samples, {walls.Length} walls, {Doors.Length} closures");
     }
 }

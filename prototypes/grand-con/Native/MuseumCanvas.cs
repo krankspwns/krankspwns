@@ -21,6 +21,17 @@ public sealed class MuseumCanvas : MonoBehaviour {
         foreach(var print in prints)if(!print||!print.mainTexture)return false;
         return true;
     }
-    void OnDestroy(){foreach(var print in prints)if(print)Destroy(print);}
+    readonly System.Collections.Generic.Dictionary<Color,Material> clay=new();
+    public Material VisitorFinish(Shader shader,Color tint){
+        if(!clay.TryGetValue(tint,out var material)){
+            material=new Material(shader){color=tint};
+            clay.Add(tint,material);
+        }
+        return material;
+    }
+    void OnDestroy(){
+        foreach(var print in prints)if(print)Destroy(print);
+        foreach(var finish in clay.Values)if(finish)Destroy(finish);
+    }
 }
 #endif
