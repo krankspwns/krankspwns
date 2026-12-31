@@ -14,6 +14,9 @@ sealed class BridgeTable {
     public readonly int winner,dealer;
     public readonly int[] tricks,scores;
     public readonly string[] auction;
+    // A player holding the called card can see totals on their private card only.
+    public readonly int target,remaining;
+    public readonly int? declarerWon,defendersWon;
     // Keep whole rounds aligned with the seats, even when the dealer rotates.
     static string[] RecentCalls(BridgeDeal deal,int dealer){
         int next=dealer+deal.Calls.Count;
@@ -42,6 +45,12 @@ sealed class BridgeTable {
         winner=collecting?deal.Winner:-1;
         collectedAt=collectUntil-1600;
         if(deal.Phase=="playing"||collecting){
+            target=deal.Target;
+            remaining=13-tricks.Sum();
+            if(deal.Revealed){
+                declarerWon=deal.SideTricks;
+                defendersWon=13-remaining-declarerWon;
+            }
             int number=deal.Tricks.Sum()+(collecting?0:1);
             string trump=deal.Contract[1]=='N'?"No trump":deal.Broken?"Trump open":"Trump closed";
             caption=$"Trick {number}    /    {trump}    /    Target {deal.Target}";

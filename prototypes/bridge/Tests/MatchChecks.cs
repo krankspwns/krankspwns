@@ -23,6 +23,7 @@ public sealed partial class BridgeMatch {
             var bids=deal.Options().Skip(1).ToArray();
             foreach(string op in Enumerable.Repeat("P",3).Concat(bids).Concat(Enumerable.Repeat("P",3)).Append("end")){
                 var grid=new BridgeTable(deal,0,"",0,false,()=>0,new int[4],null);
+                Check(grid.target==0&&grid.declarerWon==null&&grid.defendersWon==null,"Auction progress");
                 Check(grid.dealer==dealer&&grid.auction.Length<=16&&grid.auction.Length%4==0,"Auction bounds");
                 var expected=Enumerable.Repeat<string>(null,dealer).Concat(deal.Calls.Select(c=>Bid(c.call))).ToList();
                 if(deal.Phase=="bidding")expected.Add("...");
@@ -52,6 +53,9 @@ public sealed partial class BridgeMatch {
                 if(time<m.collectUntil){
                     Check(v.poll&&v.options.Length==0&&m.collectUntil-time==1600,"Collect lock");
                     var collection=(BridgeTable)v.activity;
+                    Check(collection.remaining==13-d.Tricks.Sum()&&collection.target==d.Target&&
+                        collection.declarerWon==(d.Revealed?(int?)d.SideTricks:null)&&
+                        collection.defendersWon==(d.Revealed?(int?)(d.Tricks.Sum()-d.SideTricks):null),"Collection progress privacy");
                     Check(collection.tricks.SequenceEqual(d.Tricks)&&collection.auction==null,"Won trick counts");
                     for(int k=0;k<4;k++)Check(collection.scores[k]==m.scores[k]-(d.Phase=="reveal"?d.Delta[k]:0),"Early result");
                     Check(collection.choice==null&&Enumerable.Range(0,4).All(k=>v.secret.Contains(m.names[k]+" "+collection.scores[k])),"Early private score");
@@ -82,6 +86,9 @@ public sealed partial class BridgeMatch {
                 Check(table.hand.SequenceEqual(d.Hands[m.seat])&&table.cards.SequenceEqual(d.Trick),"Rendered cards");
                 Check(!v.options.Any(s=>s.StartsWith("Review deal")),"Live history");
                 if(d.Phase=="playing"){
+                    Check(table.remaining==13-d.Tricks.Sum()&&table.target==d.Target,"Contract goal");
+                    if(d.Revealed)Check(table.declarerWon==d.SideTricks&&table.defendersWon==d.Tricks.Sum()-d.SideTricks,"Team trick totals");
+                    else Check(table.declarerWon==null&&table.defendersWon==null,"Hidden team progress leaked");
                     bool known=d.Revealed||m.seat==d.Partner;
                     Check(v.secret.Contains("Declarer side")==known,"Team count privacy");
                     if(!d.Revealed){Check(v.phase.Contains("Partner hidden"),"Hidden partner");hidden++;}
