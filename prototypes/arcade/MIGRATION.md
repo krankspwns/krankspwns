@@ -118,6 +118,14 @@ With Playwright and ImageMagick available, run `CHROMIUM_PATH=/usr/bin/chromium 
 
 Six scripted player frames check draw counts, including both twin hits and reduced motion. They have not run in Unity. Verify texture import, readability and framing on a native player. Scatter is deterministic. Sparks and rings approximate the web effects. Sound, camera shake and hit pauses remain open.
 
+## The Grand Con cooperative statue panel
+
+Grand Con commit `331a0ff` isolates the handle from unrelated room actions, restores the rook and progress gradient and shows when a partner joins. The slider uses integer percentages. Releasing the handle or leaving the panel ends local input. The last pull expires after 1.5 seconds. The floor now clears the holding label at expiry.
+
+Chromium 156 reproduced the artwork with `CHROMIUM_PATH=/usr/bin/chromium node prototypes/grand-con/export-statue.cjs --check`. The simulation matched all 36 legacy samples. Tests covered the 80% threshold, irregular polling, keyboard and pointer release, leaving and returning, and completing the job with a bot. All 48 matches finished with 156 meetings.
+
+All 24 integrated practice checks passed across 2,557 actions. The Unity reference build reported 16 warnings and no errors. Scripted native captures for a waiting helper and two helpers at half progress check the rook, fill and handle positions. Touch and keyboard interaction and group timing still require native verification.
+
 ## The Grand Con puzzle presentation and input
 
 Grand Con commit `8543880` adds the legacy crown artwork, numbered scanner marks, reticle, curved connections, memory progress indicators and rotating gold circuit tracks. The scanner accepts drags that start inside the pad, clamps coordinates during the drag and releases on mouse-up, focus loss or opening the guide. Arrow keys remain available.
@@ -300,7 +308,7 @@ Sixteen comparisons with the legacy rules covered both sides of all seven doors 
 
 ## Museum statue handles and shared jobs
 
-Select a statue and hold the handle at 80% or higher or hold Space. The local simulation samples the handle at intervals of at least 550 ms. Two active helpers move the statue over six seconds. One preserves progress and zero resets it. Helpers expire 1.5 seconds after their last pull. A meeting closes the handle and cancels puzzles. A reset job closes if another player finishes it first.
+Select a statue and hold the handle at 80% or higher, or hold Space or Right Arrow. The local simulation follows a 550 ms schedule and skips missed samples. Two active helpers move the statue over six seconds. One preserves progress and zero resets it. Helpers expire 1.5 seconds after their last pull. A meeting closes the handle and cancels puzzles. A reset job closes if another player finishes it first.
 
 The C# simulation matched 36 legacy hold and progress samples across both statues, including ghost staff, eliminated thieves, the distance limit, staggered joins, expiry and the one-second progress cap. Separate C# checks cover 79% and 80% input, release, meetings and a contested display reset. All 48 simulated matches completed with 147 meetings. The slider, Space key, touch release and real group timing still need Unity player checks.
 
@@ -412,5 +420,5 @@ The expanded C# parity run matched 16,117 draws across 240 games. The legacy JS 
 
 ## Next work
 
-Continue Grand Con presentation. Run the expanded 150-frame functional check when a licensed Unity environment is available. Gallery practice passed 180 headless matches, including 641 lot decisions and 53 tied votes. The claim editor counts 180 Unicode code points. Guided mode permits immediate edits, timed mode enforces the two-second delay. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
+Continue Grand Con presentation. Run the expanded 152-frame functional check when a licensed Unity environment is available. Gallery practice passed 180 headless matches, including 641 lot decisions and 53 tied votes. The claim editor counts 180 Unicode code points. Guided mode permits immediate edits, timed mode enforces the two-second delay. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
 Crown Clash matched 2,360 rows and 500 bot evaluations. Hidden Alliance matched 5,539 legal action sets and bot decisions over 120 deals. Use the same test commands as Last Laugh in crown-clash and bridge.

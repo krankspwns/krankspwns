@@ -143,6 +143,20 @@ public sealed partial class PartyTable {
                 Expect(Count(495+i%2*290,232+i/2*208,6,p=>p.r>90&&p.g>100&&p.b>75)>5,"Missing memory pad "+i);
         }
     }
+    void CheckStatue(string key,Color32[] pixels){
+        Expect(museumStatue&&museumStatue.width==256&&museumStatue.height==256,"Missing statue texture");
+        var d=Display();
+        Color32 At(int x,int y){
+            int row=Screen.height-1-(int)(d.y+y*d.scale);
+            return pixels[row*Screen.width+(int)(d.x+x*d.scale)];
+        }
+        bool pulling=key=="museum-statue-pulling";
+        var rook=At(640,265);
+        Expect(rook.r>160&&rook.g>145&&rook.r>rook.b+35,"Missing gold rook");
+        Expect((At(434,363).g>120)==pulling&&At(842,363).g<100,"Wrong statue progress");
+        var handle=At(pulling?1009:927,515);
+        Expect(handle.r>150&&handle.g>120&&handle.r>handle.b+25,"Missing statue handle");
+    }
     void CheckMuseumLight(string key,Color32[] pixels){
         if(key!="museum-lit"&&key!="museum-blackout")return;
         var d=Display();
@@ -176,6 +190,7 @@ public sealed partial class PartyTable {
                 Expect(museumFloorArt&&savedMuseum!=null,"Missing museum floor art or live table");
                 Expect(museumGuests&&museumGuests.width==1024&&museumGuests.height==1024,"Guest sheet missing or rescaled");
                 Expect(museumExhibits&&normalSight&&limitedSight,"Missing exhibits or vision textures");
+                if(key.StartsWith("museum-statue-"))CheckStatue(key,pixels);
                 if(key=="museum-signals"){
                     Expect(museumSignals&&museumSignalSample==(true,true),"Missing museum signals");
                     var display=Display();

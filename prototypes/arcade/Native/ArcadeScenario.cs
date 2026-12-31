@@ -64,8 +64,15 @@ public sealed partial class PartyTable {
             names=live.names,actors=live.actors,activity=show,hits=result.losers,champions=result.champions,
             active=3,options=new[]{"Reveal next row"}};
     }
-    static bool IsFloorSample(string key)=>key=="museum-signals"||key=="museum-jobs"||key=="museum-guide"||key=="museum-lit"||key=="museum-blackout"||key=="museum-exhibit"||key=="museum-inspect"||key=="museum-ghost"||key=="museum-cctv";
+    static bool IsFloorSample(string key)=>key.StartsWith("museum-statue-")||key=="museum-signals"||key=="museum-jobs"||key=="museum-guide"||key=="museum-lit"||key=="museum-blackout"||key=="museum-exhibit"||key=="museum-inspect"||key=="museum-ghost"||key=="museum-cctv";
     static View FloorFixture(View live,string key){
+        if(key.StartsWith("museum-statue-")){
+            bool pulling=key=="museum-statue-pulling";
+            var handle=new MuseumGrip{statue=pulling?1:0,helpers=pulling?2:1,progress=pulling?3000:0};
+            handle.Drag(pulling?.95f:.85f,true);
+            return new View{game=live.game,title=live.title,phase="Move Statue Together",
+                activity=new MuseumFloor{grip=handle,use=0},actors=live.actors,names=live.names,options=new[]{"Leave statue"}};
+        }
         var source=(MuseumFloor)live.activity;
         var floor=new MuseumFloor{vision=source.vision,guests=source.guests,center=source.center,route=source.route,jobs=source.jobs,prints=source.prints};
         if(key=="museum-guide"||key=="museum-jobs"){
@@ -303,7 +310,7 @@ public sealed partial class PartyTable {
                     Expect(gallery==Choose("Gallery"),"Map route mismatch");
                     yield return gallery;
                     capture(route);
-                    foreach(string sample in new[]{"museum-inspect","museum-signals","museum-ghost","museum-cctv","museum-exhibit","museum-lit","museum-blackout"}){
+                    foreach(string sample in new[]{"museum-inspect","museum-statue-wait","museum-statue-pulling","museum-signals","museum-ghost","museum-cctv","museum-exhibit","museum-lit","museum-blackout"}){
                         pose(sample);
                         yield return FrameOnly;
                         capture(sample);
