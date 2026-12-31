@@ -42,7 +42,7 @@ The functional run starts one visible player. Leave it in the foreground. It wri
 
 Use Games to return, number keys or buttons to act and arrows to page. While editing a claim, use buttons to choose actions. Hide covers the table. Focus loss or a pause also covers the screen until you choose Show table after returning. Turn timers keep running. Test app-switcher previews on actual devices because the operating system may take a snapshot before Unity receives a focus event.
 
-In Last Train practice, choose Next on the role menu, then Shared night. Choose a table size and role. Confirm moves first, then responses. Each stage advances locally with bots. A ghost can guess surviving Saboteurs or, on the opposing team, identify the remaining travellers with powers.
+In Last Train practice, choose Next on the role menu, then Shared night. Choose a table size and role. Confirm moves first, then responses. Each stage advances locally with bots. During moves, a Passenger can search the five cabin areas for two receiver parts. Other good roles can flip for a listening clue. After heads, hold the button or Space to keep the needle centered. Check your private card at dawn. A ghost can guess surviving Saboteurs or, on the opposing team, identify the remaining travellers with powers.
 
 For local multiplayer choose Local rooms in both windows, create in one and join the matching code in the other. Add four bots for a six-seat Train journey. The private socket and in-memory room service last only for this session.
 
