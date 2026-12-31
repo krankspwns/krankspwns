@@ -84,15 +84,17 @@ public sealed class BridgeDeal {
             for(int i=0;i<4;i++)if((i==Partner||i==Declarer)==Made)Delta[i]=points;
         }
     }
-    bool Chance(double p)=>rng.NextDouble()<p;
-    string Pick(string[] cards)=>cards[rng.Next(cards.Length)];
+    // Use the same million discrete outcomes as the web bot for all decisions.
+    double Roll()=>rng.Next(1000000)/1000000d;
+    bool Chance(double p)=>Roll()<p;
+    string Pick(string[] cards)=>cards[(int)(Roll()*cards.Length)];
     public string Bot(){
         var hand=Hands[Turn];
         var legal=Options();
         if(Phase=="bidding"){
             var suits=hand.GroupBy(c=>c[0]).OrderByDescending(g=>g.Count()).ThenByDescending(g=>g.Sum(High))
                 .ThenByDescending(g=>Suits.IndexOf(g.Key)).First();
-            double feel=Points(hand)+Math.Max(0,suits.Count()-4)+hand.Count(c=>c[1]=='A')*.5+rng.NextDouble()*3-1.5;
+            double feel=Points(hand)+Math.Max(0,suits.Count()-4)+hand.Count(c=>c[1]=='A')*.5+(Roll()*3-1.5);
             if(feel<10)return "P";
             int cap=Math.Min(5,1+(int)((feel-10)/3))+(Chance(.08)?1:0);
             char preferred=suits.Count()<5&&Points(hand)>=14&&Chance(.6)?'N':suits.Key;
@@ -101,10 +103,12 @@ public sealed class BridgeDeal {
         if(Phase=="calling"){
             var missing=Deck.Except(hand).OrderByDescending(Rank).ToArray();
             var top=missing.Where(c=>c[1]==missing[0][1]).ToArray();
+            if(top[0][1]!='A'&&top[0][1]!='K')return top[0];
             string trump=Trump.ToString()+top[0][1];
             return top.Contains(trump)&&Chance(top[0][1]=='A'?.75:.7)?trump:Pick(top);
         }
-        if(legal.Length==1||Chance(.08))return Pick(legal);
+        if(legal.Length==1)return legal[0];
+        if(Chance(.08))return Pick(legal);
         bool hidden=Turn!=Declarer&&!Revealed&&hand.Contains(Called);
         if(hidden&&legal.Contains(Called)&&Chance(.4))return Called;
         var low=legal.OrderBy(c=>c[0]==Trump).ThenBy(Rank).ToArray();
@@ -122,6 +126,6 @@ public sealed class BridgeDeal {
         var wins=low.Where(c=>Beats(c,best.card)).ToArray();
         if(!friend&&wins.Length>0)return Trick.Count<3&&wins.Length>1&&wins[0][0]!=Trump&&Chance(.2)?
             wins.Last(c=>c[0]!=Trump):wins[0];
-        return hidden&&low[0]==Called&&Chance(.7)?low[1]:low[0];
+        return hidden&&Chance(.7)&&low[0]==Called?low[1]:low[0];
     }
 }
