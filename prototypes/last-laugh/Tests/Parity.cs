@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Collections.Generic;
 using System.Text.Json;
 
 class Parity {
@@ -103,9 +104,47 @@ class Parity {
         }
         Check(observed>0&&received>0&&lost>0&&hidden>0&&matched>0&&multiple>0);
         Console.Error.WriteLine($"{observed} observer views ({multiple} paged), {received} received, {lost} lost, {matched} paired, {hidden} withheld");
+        for(int count=3;count<=10;count++){
+            var deck=JokerRound.Cards();
+            var baseline=new JokerRound(count,new Random(11),deck);
+            for(int j=0;j<count;j++){
+                var point=JokerMove.SeatCenter(j,count);
+                Check(point.y>=111&&point.y<=631&&point.x>=106&&point.x<=1174);
+                for(int k=0;k<j;k++){
+                    var other=JokerMove.SeatCenter(k,count);
+                    Check(Math.Abs(point.x-other.x)>=180||Math.Abs(point.y-other.y)>=87);
+                }
+                int first=(count-j)%count;
+                var shifted=new JokerRound(count,new Random(11),deck,first);
+                for(int seat=0;seat<count;seat++){
+                    int physical=(seat+j)%count;
+                    Check(shifted.Hands[seat].SequenceEqual(baseline.Hands[physical]));
+                    Check(shifted.Pairs[seat]==baseline.Pairs[physical]);
+                }
+                var lobby=new LastLaugh("fox");
+                lobby.Step(-1);
+                var before=lobby.Step(count-3);
+                var pointer=(JokerMove)before.activity;
+                Check(pointer.Begin(j,0,0));pointer.Track(100,0);
+                Check(pointer.Drop(0)==(j!=0));
+                var after=lobby.Step(JokerMove.Commit);
+                var layout=(JokerMove)after.activity;
+                Check(layout.home==j&&after.actors[0]=="fox");
+                for(int i=0;i<count;i++){
+                    int physical=layout.SeatNumber(i)-1;
+                    int original=physical==0?j:physical==j?0:physical;
+                    Check(after.names[i]==before.names[original]&&after.actors[i]==before.actors[original]);
+                }
+                var pick=lobby.Step(Array.IndexOf(after.options,"You"));
+                Check(pick.selected==0);
+                var undo=lobby.Step(Array.IndexOf(pick.options,after.names[first]));
+                Check(undo.names.SequenceEqual(before.names)&&undo.actors.SequenceEqual(before.actors)&&undo.selected==-1);
+            }
+        }
         long now=0;
         var table=new LastLaugh("fox",()=>now);
         var v=table.Step(-1);
+        var held=new System.Collections.Generic.Dictionary<string,int>();
         int moves=0,expired=0;
         var gesture=new JokerMove(4,0);
         Check(!gesture.Begin(-1,0,0)&&!gesture.Begin(4,0,0));
@@ -121,8 +160,8 @@ class Parity {
             Check(v.phase.Contains(seconds+"s per turn"));
             v=table.Step(i%8);
             var seats=(JokerMove)v.activity;
-            Check(!seats.Begin(0,0,0)&&!seats.Nudge(1,1));
-            Check(seats.Begin(1,0,0));seats.Track(20,10);Check(!seats.Drop(0));
+            Check(seats.Begin(0,0,0)&&!seats.Nudge(1,1));
+            Check(seats.Begin(1,0,0));seats.Track(20,10);Check(!seats.Drop(-1));
             var order=v.names.ToArray();
             var actors=v.actors.ToArray();
             int end=order.Length-1;
@@ -201,6 +240,9 @@ class Parity {
             }
             Check(v.phase.EndsWith("held the Joker"));
             var result=(JokerFinal)v.activity;
+            string loser=v.names[v.active];
+            held[loser]=held.GetValueOrDefault(loser)+1;
+            for(int seat=0;seat<v.names.Length;seat++)Check(result.losses[seat]==held.GetValueOrDefault(v.names[seat]));
             Check(result.order.Last()==v.active&&result.losses[v.active]>0&&result.order.Distinct().Count()==3+i%8);
             Check(result.book.page==-1&&result.book.total==26);
             var gone=result.book.rows.SelectMany(row=>row.cards).SelectMany(pair=>pair).ToArray();
@@ -210,7 +252,12 @@ class Parity {
             v=table.Step(2);
             Check(v.phase.StartsWith("Draw history")&&!v.detail.Contains("JK")&&v.detail.Split('\n').Length<=60);
             v=table.Step(0);
-            v=table.Step(0);
+            v=table.Step(3);
+            Check(v.activity is JokerMove);
+            v=table.Step(Array.IndexOf(v.options,"You"));
+            v=table.Step(Array.IndexOf(v.options,v.names[1]));
+            Check(v.names[0]=="You"&&v.actors[0]=="fox");
+            v=table.Step(Array.IndexOf(v.options,"Back"));
         }
         Check(moves>0&&expired>0);
         Console.Error.WriteLine($"{moves} hand moves and {expired} expired drops");

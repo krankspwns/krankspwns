@@ -17,7 +17,23 @@ public sealed class LastLaugh {
         (actors[i],actors[j])=(actors[j],actors[i]);
         (losses[i],losses[j])=(losses[j],losses[i]);
     }
+    // The hand renderer always reads seat zero. Keep the physical seat number
+    // separately so rotating the view does not also rotate who is dealt first.
+    int home;
+    void Exchange(int i,int j){
+        Swap(i,j);
+        if(i!=0&&j!=0)return;
+        int offset=i+j;
+        home=(home+offset)%arrangeCount;
+        void Rotate<T>(T[] values){
+            Array.Reverse(values,0,offset);
+            Array.Reverse(values,offset,arrangeCount-offset);
+            Array.Reverse(values,0,arrangeCount);
+        }
+        Rotate(names);Rotate(actors);Rotate(losses);
+    }
     void ShuffleSeats(int count){
+        home=random.Next(count);
         for(int i=count-1;i>1;i--)Swap(i,random.Next(1,i+1));
     }
     readonly Random random=new();
@@ -41,7 +57,7 @@ public sealed class LastLaugh {
         deadline=clock()+(round.Taker==0?seconds*1000:random.Next(900,2700));
     }
     void Deal(int count){
-        round=new JokerRound(count,random);
+        round=new JokerRound(count,random,firstSeat:(count-home)%count);
         book=new JokerBook();
         history.Clear();showHistory=false;
         if(round.Taker>=0)history.Enqueue("First draw    "+names[round.Taker]);
@@ -74,7 +90,7 @@ public sealed class LastLaugh {
         }else if(index==JokerMove.Commit){
             if(move!=null&&move.to>=0){
                 if(round==null&&arrangeCount>0){
-                    Swap(move.from,move.to);moveFrom=-1;
+                    Exchange(move.from,move.to);moveFrom=-1;
                 }else if(round!=null&&round.CanMove){
                     round.Move(move.from,move.to);
                     selected=move.keep?move.to:-1;
@@ -95,23 +111,23 @@ public sealed class LastLaugh {
             view.sourceSeat=previousSource;view.targetSeat=previousTarget;
         }
         if(arrangeCount>0){
-            view.activity=move=new JokerMove(count,1);
+            view.activity=move=new JokerMove(count,0,home);
             view.selected=moveFrom;
             view.phase=moveFrom<0?"Seating order":"Swap "+names[moveFrom]+" with another seat";
-            view.detail="You sit first. Select two other travellers to exchange seats. Losses stay with each traveller.\n"+string.Join("    •    ",names.Take(count));
+            view.detail="Select any two players to exchange seats. Losses stay with each traveller.\n"+string.Join("    •    ",names.Take(count));
             if(moveFrom<0){
                 Add("Deal",()=>Deal(count));
                 Add("Shuffle",()=>ShuffleSeats(count));
                 Add("Back",()=>arrangeCount=0);
             }else Add("Cancel",()=>moveFrom=-1);
-            foreach(int i in Enumerable.Range(1,count-1))Add(names[i],()=>{
+            foreach(int i in Enumerable.Range(1,count-1).Append(0))Add(names[i],()=>{
                 if(moveFrom<0)moveFrom=i;
-                else{Swap(i,moveFrom);moveFrom=-1;}
+                else{Exchange(i,moveFrom);moveFrom=-1;}
             });
         }else if(round==null){
             view.phase="Pass the Joker   /   "+seconds+"s per turn";
             view.detail="Draw a hidden card from your neighbour. Matching ranks leave the table. Whoever holds the Joker at the end loses.";
-            foreach(int n in Enumerable.Range(3,8))Add(n+" players",()=>arrangeCount=n);
+            foreach(int n in Enumerable.Range(3,8))Add(n+" players",()=>{home=0;arrangeCount=n;});
             Add("Turn time: "+seconds+"s",()=>seconds=seconds==60?20:seconds+20);
         }else if(showHistory){
             view.phase="Draw history   /   "+round.Turn+" turns";
@@ -247,7 +263,13 @@ sealed class JokerMove {
     public bool keep {get;private set;}
     public bool dragging {get;private set;}
     float startX,startY;
-    public JokerMove(int count,int first){this.count=count;this.first=first;}
+    public readonly int home;
+    public JokerMove(int count,int first,int home=-1){this.count=count;this.first=first;this.home=home;}
+    public int SeatNumber(int i)=>(i+home)%count+1;
+    public static (float x,float y) SeatCenter(int i,int count){
+        double a=2*Math.PI*i/count;
+        return (640-465*(float)Math.Sin(a),365+237*(float)Math.Cos(a));
+    }
     public bool Valid(int slot)=>slot>=first&&slot<count;
     public bool Begin(int slot,float x,float y){
         Cancel();
@@ -266,7 +288,7 @@ sealed class JokerMove {
     }
     public bool Nudge(int selected,int delta){
         Cancel();
-        if(first!=0||!Valid(selected)||(delta!=-1&&delta!=1)||!Valid(selected+delta))return false;
+        if(home>=0||first!=0||!Valid(selected)||(delta!=-1&&delta!=1)||!Valid(selected+delta))return false;
         from=selected;to=selected+delta;keep=true;
         return true;
     }

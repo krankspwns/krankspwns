@@ -25,7 +25,8 @@ public sealed class JokerRound {
     public static string[] Cards() =>
         "SHDC".SelectMany(s=>ranks.Select(r=>s+r)).Concat(new[]{"JK"}).ToArray();
 
-    public JokerRound(int count, Random rng, string[] deck=null){
+    public JokerRound(int count, Random rng, string[] deck=null,int firstSeat=0){
+        if(firstSeat<0||firstSeat>=count)throw new ArgumentOutOfRangeException(nameof(firstSeat));
         if(count<3||count>10)throw new ArgumentOutOfRangeException(nameof(count));
         random=rng;
         if(deck==null){
@@ -37,8 +38,8 @@ public sealed class JokerRound {
         Pairs=new int[count];
         Discards=Enumerable.Range(0,count).Select(_=>new List<string[]>()).ToArray();
         Hands=Enumerable.Range(0,count).Select(_=>new List<string>()).ToArray();
-        for(int i=0;i<deck.Length;i++)Hands[i%count].Add(deck[i]);
-        for(int i=0;i<count;i++){ClearPairs(i);Place(i);}
+        for(int i=0;i<deck.Length;i++)Hands[(firstSeat+i)%count].Add(deck[i]);
+        for(int i=0;i<count;i++){int seat=(firstSeat+i)%count;ClearPairs(seat);Place(seat);}
         var live=Enumerable.Range(0,count).Where(i=>Hands[i].Count>0).ToArray();
         Taker=live[random.Next(live.Length)];
         FinishIfLast();
