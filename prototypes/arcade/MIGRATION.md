@@ -12,6 +12,12 @@ No game has native player sign-off yet. Offline checks cover rules and menu rout
 | Gallery | C# practice for 4–12 seats with eight illustrated cases, rotating forgers, guided and timed turns, editable claims, private bot audits, verdicts, case files and team standings | Unity player checks, artwork and reveal animation review, live room timing and owner-authorized rooms |
 | Shared | 46 converted avatars with three fitting room clips each, prototype stages, private views, six practice guides, offline practice menu, native practice routing, desktop menu, character selector, shop previews, local room service and direct C# guest client | Native socket verification, legacy UI and animation parity, avatar equipment, accessibility, audio, interactive tutorials, languages, touch and mobile builds, guest/account access, inventory, progression, friends, invites, shops and room services |
 
+## Crown Clash calls and row reveals
+
+The practice call grid fits all eleven opponents and Skip on one page. It shows only the local predictions. Each revealed row displays the cards, joker substitutions, calls, leaders and penalties. Cards turn over at 90 ms intervals with a 700 ms cap on the stagger. Up to three losing seats receive animated strikes. All losses still count. Reduced motion shows the settled board immediately.
+
+The C# suite checked 2,360 rows and 500 bot evaluations, including 310 rows with jokers. It covered the 18 style selections and repeated deals, plus seat counts from two to twelve. The shared player check now selects an opponent, checks the public prediction and requests captures of calls and the reveal. The 34 overlay and glow PNGs match the legacy files byte for byte. Shark bites use a procedural edge. The shared 3D strike still uses a generic sword. Themed figures, tie clashes, damage masks and native visual verification remain open.
+
 ## Gallery public claims
 
 The discussion board shows each player’s public opinion and text in publication order. Choosing an opinion preserves the draft. Sharing or updating requires text and resets the editor on success. A rejected edit preserves both the draft and the published claim. Discussion can end without a claim. Voting keeps the board readable and closes editing.
@@ -212,5 +218,5 @@ The expanded C# parity run matched 16,117 draws across 240 games. The legacy JS 
 
 ## Next work
 
-Compare the Crown Clash attack presentation and player targeting controls with the legacy game. Run the expanded 30-frame functional check when a licensed Unity environment is available. Gallery practice passed 180 headless matches, including 641 lot decisions and 53 tied votes. The claim editor counts 180 Unicode code points. Guided mode permits immediate edits, timed mode enforces the two-second delay. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
+Implement the tiered Crown Clash sword volley and verify its timing and motion controls. Run the expanded 32-frame functional check when a licensed Unity environment is available. Gallery practice passed 180 headless matches, including 641 lot decisions and 53 tied votes. The claim editor counts 180 Unicode code points. Guided mode permits immediate edits, timed mode enforces the two-second delay. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
 Crown Clash matched 2,360 rows and 500 bot evaluations. Hidden Alliance matched 5,539 legal action sets and bot decisions over 120 deals. Use the same test commands as Last Laugh in crown-clash and bridge.

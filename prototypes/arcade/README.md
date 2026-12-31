@@ -46,7 +46,7 @@ LOCAL_SEATS=2 bash prototypes/shared-unity/play.sh arcade
 NATIVE_ROOMS=1 LOCAL_SEATS=2 bash prototypes/shared-unity/play.sh arcade
 ```
 
-The functional run starts one visible player. Leave it in the foreground. It writes 30 PNGs and a player log to a fresh check directory in `prototypes/arcade/BenchRuns/Unity6/Output`. Seven show the launcher and games. Three show Gallery claims, a ballot and standings at a 12-player table. Four show the museum puzzles after a wire connection, memory replay, scan and tile rotation. Sixteen cover Cat, Ghost and Star Witch at idle, two points in a walk and celebration, plus full and close outfit comparisons for Cat and Ghost. It exits on routing errors, missing actors, unsupported visible materials in the fitting room, missing comparison photos, flat captures or insufficient change between paired samples. The scripted poses bypass button input. Review the captures for legibility and the log for shader issues. This check dispatches option indices and cannot validate physical input, layout quality or multiplayer. It collects no performance metrics.
+The functional run starts one visible player. Leave it in the foreground. It writes 32 PNGs and a player log to a fresh check directory in `prototypes/arcade/BenchRuns/Unity6/Output`. Seven show the launcher and games. Two show Crown Clash calls and the first reveal. Three show Gallery claims, a ballot and standings at a 12-player table. Four show the museum puzzles after a wire connection, memory replay, scan and tile rotation. Sixteen cover Cat, Ghost and Star Witch at idle, two points in a walk and celebration, plus full and close outfit comparisons for Cat and Ghost. It exits on routing errors, missing actors, unsupported visible materials in the fitting room, missing comparison photos, flat captures or insufficient change between paired samples. The scripted poses bypass button input. Review the captures for legibility and the log for shader issues. This check dispatches option indices and cannot validate physical input, layout quality or multiplayer. It collects no performance metrics.
 
 Use Games to return, number keys or buttons to act and arrows to page. While editing a claim, use buttons to choose actions. Hide covers the table. Focus loss or a pause also covers the screen until you choose Show table after returning. Turn timers keep running. Test app-switcher previews on actual devices because the operating system may take a snapshot before Unity receives a focus event.
 
@@ -106,7 +106,7 @@ After four rows, the table shows penalty totals including late points. Session s
 
 Settings lets you set the arrangement clock and the time shared by all four calls. Deal new hand resets the session. Deal again preserves wins and streaks. The last player ready takes one extra point. When the clock expires the game locks your current arrangement. After locking, the cards stay hidden until their row opens.
 
-You can edit a completed call before the window closes or choose Reveal now. Unanswered calls count as skips. The private card shows the attack leaders on each reveal and the session record at standings. Motion off suppresses strikes and recoil.
+Choose a player or skip each call. You can edit a completed call before the window closes or choose Reveal now. Unanswered calls count as skips. Each reveal shows the row cards, calls and penalties. Open Row details for attack leaders or the private card at standings for the session record. Motion off shows settled results immediately.
 
 
 ## Gallery practice

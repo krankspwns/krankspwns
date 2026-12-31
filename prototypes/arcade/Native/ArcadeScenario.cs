@@ -78,9 +78,15 @@ public sealed partial class PartyTable {
                     Expect(Read().cards?.Length==7,"Incomplete deal");
                     capture(route);
                     yield return Choose("Lock hand");
-                    for(int i=0;i<4;i++)yield return Choose("Skip call");
+                    Expect(Read().activity is CrownCalls calls&&calls.current==0&&Read().hits==null,"Calls exposed results");
+                    capture("crown-calls");
+                    yield return Choose(Read().names[1]);
+                    for(int i=1;i<4;i++)yield return Choose("Skip call");
                     if(Read().options.Contains("Reveal now"))yield return Choose("Reveal now");
                     Expect(Read().hits!=null&&Read().champions!=null,"Crown reveal missing");
+                    Expect(Read().activity is CrownShowdown show&&show.targets.SequenceEqual(Read().hits.Take(3))&&
+                        show.predictions[0]==Read().names[1],"Wrong call or strike targets");
+                    capture("crown-showdown");
                     for(int i=0;i<3;i++)yield return Choose("Reveal next row");
                     yield return Choose("Standings");
                     yield return Choose("Deal again");
