@@ -12,6 +12,7 @@ partial class Parity {
         CheckIce();
         CheckCannons();
         CheckSaucer();
+        CheckComet();
         CrownMatch.CheckDoubleHit();
         CrownMatch.CheckSession();
         var rng=new Random(20);

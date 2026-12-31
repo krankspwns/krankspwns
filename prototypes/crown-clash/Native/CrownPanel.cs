@@ -15,6 +15,7 @@ public sealed partial class PartyTable {
         if(show?.style!="ice")stage.ClearIce();
         if(show?.style!="cannon")stage.ClearCannons();
         if(show?.style!="ufo")stage.ClearSaucer();
+        if(show?.style!="comet")stage.ClearComets();
         if(show==null)return;
         SampleCrownTime(ref elapsed);
         targets=show.targets;
@@ -22,7 +23,20 @@ public sealed partial class PartyTable {
         customStrike=true;
         bool hidden=reduce||privacy.Hidden;
         float sinceHit;
-        if(show.style=="ufo"){
+        if(show.style=="comet"){
+            // The 420 ms recoil fits inside the 450 ms stagger.
+            sinceHit=-1;
+            for(int i=0;i<3;i++){
+                var c=new CrownComet(elapsed,show.tier,i,targets.Length,hidden);
+                if(!c.Visible){stage.HideComet(i);continue;}
+                stage.DrawComet(i,c,seats[targets[i]].root.position,SeatScale);
+                if(c.sinceHit>=0&&c.sinceHit<.42f){
+                    strikeTarget[0]=targets[i];
+                    sinceHit=c.sinceHit;
+                }
+            }
+            if(sinceHit<0){targets=null;elapsed=-1;return;}
+        }else if(show.style=="ufo"){
             var saucer=new CrownSaucer(elapsed,show.tier,targets.Length,hidden);
             if(!saucer.Visible){stage.ClearSaucer();targets=null;elapsed=-1;return;}
             strikeTarget[0]=targets[saucer.index];
