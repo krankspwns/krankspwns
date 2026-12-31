@@ -9,8 +9,26 @@ using UnityEngine.Rendering.Universal;
 // The HD map is what players see. `-classicMap`, or VAULT_MAP=classic, keeps the older scenery for comparisons.
 public partial class Encounter
 {
-    static readonly bool HdWanted=!Arg("-classicMap")&&Environment.GetEnvironmentVariable("VAULT_MAP")!="classic";
+    // A launch flag decides for test runs. Otherwise the player's last pick, kept on this device as the web keeps vr-options.
+    static readonly bool MapForced=Arg("-classicMap")||Environment.GetEnvironmentVariable("VAULT_MAP")=="classic";
+    static bool? hdChoice;
+    static bool HdWanted=>!MapForced&&(hdChoice??=PlayerPrefs.GetString("vr-map","hd")!="classic");
     public static bool HdOn=>Refined&&HdWanted;
+    // The room link and entry fields, kept across the reload a map switch needs.
+    static VaultLink carried; static string carriedGuest,carriedCode;
+
+    // Each look is built once, so switching reloads the scene. A seat in a room is kept, as on the web.
+    void SwitchMap(bool toHd){
+        hdChoice=toHd;PlayerPrefs.SetString("vr-map",toHd?"hd":"classic");PlayerPrefs.Save();
+        carried=link;link=null;carriedGuest=guest;carriedCode=joinCode;
+        Cursor.lockState=CursorLockMode.None;
+        UnityEngine.SceneManagement.SceneManager.LoadScene(0);
+    }
+    // The web's Map · Classic / Map · HD button. Off when a launch flag or the Classic lighting fixes the map.
+    void MapButton(float x,float y,float w,float h){
+        bool fixedMap=MapForced||!Refined;
+        if(Press("note",(HdOn?"Map · HD":"Map · Classic")+(fixedMap?"":"  ↔"),x,y,w,h,13,fixedMap))SwitchMap(!HdOn);
+    }
     HdMap hd;
     readonly List<Vector3> crowd=new();
     int chased=-1; // the frame the follow camera last ran

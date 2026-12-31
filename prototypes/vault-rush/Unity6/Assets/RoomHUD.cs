@@ -499,12 +499,13 @@ public partial class Encounter {
         paint.Text("VAULT",36,32,32,White,0,2);paint.Text("RUSH",36+paint.Width("VAULT ",32,2),32,32,Hex(0xffc24a),0,2);
         if(link==null){
             // The web's entry card: what the game is, your name, and create or join.
-            paint.Sheet("panel",22,92,302,240,24);
+            paint.Sheet("panel",22,92,302,282,24);
             paint.Text("SKY VAULTS · 1–12 PLAYERS",38,114,12.5f,Hex(0xffdf8c),0);
             paint.Text("Five minutes. Bank treasure. Earn 150 gold per KO.",38,134,11,Hex(0xc8def6),0,0);
             paint.Pill("lob_roomCode",35,154,275,44,1,.5f,true);paint.Text("Name",54,176,11,Hex(0xacc2e0),0);paint.Move(nameBox,104,156,190,40);
             paint.Pill("lob_roomCode",35,206,275,44,1,.5f,true);paint.Text("Room",54,228,11,Hex(0xacc2e0),0);paint.Move(codeBox,104,208,190,40);
             if(Press("lob_start",joinCode==""?"Create room":"Join room",35,270,267,41,18))ConnectRoom();
+            MapButton(35,324,267,34);
             return;
         }
         Lobby(mid);

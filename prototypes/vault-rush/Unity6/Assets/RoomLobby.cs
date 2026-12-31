@@ -110,7 +110,7 @@ public partial class Encounter
 
         inert=covered;
         float x=24,y=92,w=286,inner=w-26,left=x+13,row=36,gap=8;
-        float tall=14+20+gap+row+gap+row+gap+(host?row-2+gap:0)+18+gap+44+14;
+        float tall=14+20+gap+row+gap+row+gap+row-2+gap+18+gap+44+14;
         paint.Sheet("panel",x,y,w,tall,24);
         float at=y+14;
         paint.Text("RAID PARTY · "+Count(people.Count)+"/12",left,at+8,12.5f,Hex(0xffdf8c),0);
@@ -137,10 +137,16 @@ public partial class Encounter
         if(host){
             string mode=team?"Teams":people.Count==1?"Solo run":"Free-for-all";
             bool canSwitch=team||even;
-            if(Press(canSwitch?"lob_invite":"note",mode+(canSwitch?"  ↔":""),left,at,inner,row-2,14,!canSwitch))Order(new JObject{["action"]="teams",["team"]=!team});
+            // Mode and map share a row, as on the web.
+            float halfRow=(inner-gap)/2;
+            if(Press(canSwitch?"lob_invite":"note",mode+(canSwitch?"  ↔":""),left,at,halfRow,row-2,13,!canSwitch))Order(new JObject{["action"]="teams",["team"]=!team});
+            MapButton(left+halfRow+gap,at,halfRow,row-2);
             at+=row-2+gap;
             desc=team?"Assign teams in Players.":even?"Tap to switch to teams.":"Teams require an even party.";
-        }else desc=team&&me!=null?"Your team · "+(Num(me,"side")==1?"Coral":"Jade"):"Waiting for the host to start the run.";
+        }else{
+            MapButton(left,at,inner,row-2);at+=row-2+gap;
+            desc=team&&me!=null?"Your team · "+(Num(me,"side")==1?"Coral":"Jade"):"Waiting for the host to start the run.";
+        }
         paint.Text(desc,x+w/2,at+8,11.5f,Hex(0xc0d3e7),1,0);
         at+=18+gap;
 

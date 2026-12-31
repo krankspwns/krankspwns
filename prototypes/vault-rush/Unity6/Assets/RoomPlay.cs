@@ -34,13 +34,19 @@ public partial class Encounter {
         view.fieldOfView=56;
         view.transform.position=new Vector3(0,4,-10);
         view.transform.LookAt(Vector3.up);
+        if(carried!=null){
+            // Back from a map switch: pick up the same seat and fields.
+            link=carried;carried=null;guest=carriedGuest??guest;joinCode=carriedCode??"";carriedGuest=carriedCode=null;
+            return;
+        }
+        if(carriedGuest!=null){guest=carriedGuest;joinCode=carriedCode??"";carriedGuest=carriedCode=null;}
         if(automation!=""){
             // hd-play-003: both windowed pilots stalled on the locked Mac waiting on vsync. Players with
             // vsync off kept going. A mitigation, as Lab does, not a proven cause.
             QualitySettings.vSyncCount=0;Application.targetFrameRate=60;
             guest=automation;joinCode=Flag("-join");
             ConnectRoom();
-        }else joinCode=Flag("-join").Trim().ToUpperInvariant(); // an invite's code, ready to join
+        }else if(joinCode=="")joinCode=Flag("-join").Trim().ToUpperInvariant(); // an invite's code, ready to join
     }
     // Authenticated launchers may supply their own authorized HTTP session.
     public void ConnectRoom(VaultLink authorized=null){
