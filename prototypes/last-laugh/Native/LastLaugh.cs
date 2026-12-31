@@ -32,7 +32,7 @@ public sealed class LastLaugh {
     public LastLaugh(string avatar,Func<long> now=null){
         var watch=System.Diagnostics.Stopwatch.StartNew();
         clock=now??(()=>watch.ElapsedMilliseconds);
-        if(!string.IsNullOrEmpty(avatar))actors[0]=avatar;
+        PracticeSeats.Equip(actors,avatar);
     }
     void SetDeadline(){
         if(round.Loser>=0){losses[round.Loser]++;return;}
