@@ -21,6 +21,7 @@ sealed class CrownShowdown {
         int index=Array.IndexOf(targets,seat);
         if(index<0)index=targets.Length-1;
         return cascade+(style switch {
+            "ufo"=>CrownSaucer.Impact+index*CrownSaucer.Interval,
             "ice"=>CrownIce.Start(index)+CrownIce.Shatter(index),
             "fist"=>CrownHammer.Final(tier)+index*CrownHammer.Interval(tier),
             "swords"=>CrownVolley.Impact+index*CrownVolley.Interval,
@@ -28,6 +29,7 @@ sealed class CrownShowdown {
             _=>.395f
         });
     }
+    public static float BoardAge(float elapsed,bool reducedMode)=>reducedMode?float.MaxValue:elapsed;
     public float Delay(int seat)=>cascade*seat/(cards.Length-1);
     public CrownShowdown(int round,int row,CrownRules.Result result,string[][] shown,string[] calls){
         cards=shown;predictions=calls;penalty=result.penalty;
