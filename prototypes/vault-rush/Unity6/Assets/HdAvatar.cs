@@ -176,7 +176,8 @@ public partial class VaultModel
     sealed class Accessory { public Mesh[] shapes; public Material[] looks; public bool[] clear; }
     static readonly Dictionary<string,Accessory> rack=new();
     // Loads an accessory before it is first worn, so the frame that shows it doesn't pay for it.
-    public static void Ready(string name)=>Take(name);
+    // The runner shaders first: Take builds the accessory's materials from them (hd-play-004).
+    public static void Ready(string name){LoadCloth();Take(name);}
     static Accessory Take(string name)
     {
         if(rack.TryGetValue(name,out var a))return a;
