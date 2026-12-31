@@ -12,6 +12,14 @@ No game has native player sign-off yet. Offline checks cover rules and menu rout
 | Gallery | C# practice for 4–12 seats with eight illustrated cases, rotating forgers, guided and timed turns, editable claims, private bot audits, verdicts, case files and team standings | Unity player checks, artwork and reveal animation review, live room timing and owner-authorized rooms |
 | Shared | 46 converted avatars with three fitting room clips each, prototype stages, private views, six practice guides, offline practice menu, native practice routing, desktop menu, character selector, shop previews, local room service and direct C# guest client | Native socket verification, legacy UI and animation parity, avatar equipment, accessibility, audio, interactive tutorials, languages, touch and mobile builds, guest/account access, inventory, progression, friends, invites, shops and room services |
 
+## Crown Clash shark attack
+
+Crown branch `251e566` adds the illustrated shark in three tiers, with one to three fins, a breach, sequential card bites and a dive. Up to three sharks start 450 ms apart. The first bite lands after 3.11 seconds. Each bite pauses for 120 ms and the following speed ramp uses the continuous integral of the legacy curve. Bite marks appear one by one from the approach side. The penalty is still scored once at reveal.
+
+With Playwright and ImageMagick available, run `CHROMIUM_PATH=/usr/bin/chromium node prototypes/crown-clash/export-shark.cjs --check`. Chromium 156 reproduced all 96 poses from the legacy illustrated renderer. Tests covered both directions, one through three cards, all tiers, jaw alignment, release timing, overlapping targets and single scoring. All 2,360 row comparisons, 500 bot comparisons and 24 integrated scenario runs passed. Unity reference compilation passed with 16 serialization warnings.
+
+Seven scripted frames use a three-card losing hand. They have not run on a Unity player. Check the mirrored pose, fin visibility, per-card cuts and reduced motion. The articulated 3D shark, detailed water, torn edges, sound and camera effects still need work. Simultaneous attacks use independent clocks, so pauses can differ from the shared web animation clock.
+
 ## Crown Clash meteor showers
 
 Crown branch `21222ad` draws the original eight rotating meteor frames over the targeted hands. The tiers launch 13, 20 or 28 small meteors. Tier two adds twin impacts at 1.88 and 1.96 seconds. Other tiers land the final meteor at two seconds. Each of up to three targets starts 450 ms apart. The final hit reveals the cracked overlay. Scores change once on row reveal. Motion off settles immediately.
@@ -98,7 +106,7 @@ The C# checks cover three tiers with four losers, staggered arrival, impact at 1
 
 The practice call grid fits all eleven opponents and Skip on one page. It shows only the local predictions. Each revealed row displays the cards, joker substitutions, calls, leaders and penalties. Cards turn over at 90 ms intervals with a 700 ms cap on the stagger. Up to three losing seats receive animated strikes. All losses still count. Reduced motion shows the settled board immediately.
 
-The C# suite checked 2,360 rows and 500 bot evaluations, including 310 rows with jokers. It covered the 18 style selections and repeated deals, plus seat counts from two to twelve. The shared player check now selects an opponent, checks the public prediction and requests captures of calls and the reveal. The 34 overlay and glow PNGs match the legacy files byte for byte. Shark bites use a procedural edge. Styles other than Swords, Hammer, Ice, Cannon, Saucer, Comet and Meteors still use the shared strike. Themed figures, tie clashes, damage masks and native visual verification remain open.
+The C# suite checked 2,360 rows and 500 bot evaluations, including 310 rows with jokers. It covered the 18 style selections and repeated deals, plus seat counts from two to twelve. The shared player check now selects an opponent, checks the public prediction and requests captures of calls and the reveal. The 34 overlay and glow PNGs match the legacy files byte for byte. Shark bites use a procedural edge. Styles other than Swords, Hammer, Ice, Cannon, Saucer, Comet, Meteors and Shark still use the shared strike. Themed figures, tie clashes, damage masks and native visual verification remain open.
 
 ## Gallery public claims
 
@@ -300,5 +308,5 @@ The expanded C# parity run matched 16,117 draws across 240 games. The legacy JS 
 
 ## Next work
 
-Continue the Crown Clash shark attack. Run the expanded 70-frame functional check when a licensed Unity environment is available. Gallery practice passed 180 headless matches, including 641 lot decisions and 53 tied votes. The claim editor counts 180 Unicode code points. Guided mode permits immediate edits, timed mode enforces the two-second delay. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
+Continue the Crown Clash ninja attack. Run the expanded 77-frame functional check when a licensed Unity environment is available. Gallery practice passed 180 headless matches, including 641 lot decisions and 53 tied votes. The claim editor counts 180 Unicode code points. Guided mode permits immediate edits, timed mode enforces the two-second delay. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
 Crown Clash matched 2,360 rows and 500 bot evaluations. Hidden Alliance matched 5,539 legal action sets and bot decisions over 120 deals. Use the same test commands as Last Laugh in crown-clash and bridge.

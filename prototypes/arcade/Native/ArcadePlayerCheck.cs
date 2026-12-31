@@ -51,6 +51,8 @@ public sealed partial class PartyTable {
                 "swords-impact"=>1.87f,"hammer-charge"=>.78f,"hammer-rebound"=>1.68f,"hammer-crush"=>2.10f,
                 "ice-draw"=>.94f,"ice-frozen"=>2.24f,"ice-shatter"=>2.46f,
                 "cannon-fuse"=>.95f,"cannon-opening"=>1.27f,"cannon-final"=>1.71f,"cannon-impact"=>2.16f,
+                "shark-fins"=>.58f,"shark-breach"=>2.48f,"shark-first"=>3.17f,"shark-second"=>3.84f,
+                "shark-last"=>4.49f,"shark-dive"=>5.49f,
                 "meteors-shower"=>.96f,"meteors-twins"=>1.76f,"meteors-first"=>1.92f,
                 "meteors-second"=>2.04f,"meteors-impact"=>2.10f,
                 "comet-approach"=>1.23f,"comet-first"=>1.9f,"comet-blast"=>2.14f,
@@ -154,7 +156,16 @@ public sealed partial class PartyTable {
                 Expect(stage.VisibleComets()==stars,"Unexpected comet or explosion count for "+key);
                 int fleetSize=key.StartsWith("saucer-")&&!reduce?3:0;
                 Expect(stage.VisibleFleet()==(fleetSize,key=="saucer-impact"?3:0),"Unexpected fleet or beams for "+key);
-                Expect(crownDamage&&crownGlow&&crownMark==((CrownShowdown)state.activity).mark,"Missing impact art for "+key);
+                var bites=key switch {
+                    "shark-fins"=>(3,0,0),"shark-breach"=>(0,1,0),"shark-first"=>(0,1,1),
+                    "shark-second"=>(0,1,2),"shark-last"=>(0,1,3),"shark-dive"=>(0,1,3),
+                    "shark-reduced"=>(0,0,3),_=>(0,0,0)
+                };
+                Expect(sharkSample==bites,"Unexpected shark pose for "+key+" "+sharkSample);
+                Expect(crownMark==((CrownShowdown)state.activity).mark,"Incorrect mark for "+key);
+                if(key.StartsWith("shark-"))
+                    Expect(crownMark=="bitten"&&sharkAtlas&&sharkAtlas.width==2048&&sharkAtlas.height==2048,"Missing shark sheet");
+                else Expect(crownDamage&&crownGlow,"Missing impact art for "+key);
                 state=savedCrown;savedCrown=null;reduce=savedMotion;
             }
             int light=0,dark=0;
