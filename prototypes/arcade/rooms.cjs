@@ -18,6 +18,7 @@ async function request(n,action,args){
 }
 function roomSeat(user){
  const activities=require('./activities.cjs')();
+ const social=require('./train-social.cjs').social();
  const ghost=require("./ghost.cjs")();
  let whispering=false,showFloor=false,box=false,recipient=null,serial=0,page=0;
  function closeBox(){
@@ -34,7 +35,7 @@ function roomSeat(user){
    }
    if(next.tok)seat={tok:next.tok,pid:next.meId,code:next.code};
    if(s?.phase!==next.phase||s?.match!==next.match||s?.round!==next.round||s?.step!==next.step||s?.paused!==next.paused){
-     whispering=false;showFloor=false;closeBox();ghost.reset();
+     whispering=false;showFloor=false;closeBox();ghost.reset();social.reset();
    }
    s=next;
    const key=n+'-'+seat.code;
@@ -68,7 +69,10 @@ function roomSeat(user){
      });
      v.submitPlusOne=v.options.length;
    }
-   if(n===1)activities.sync(s,v);
+   if(n===1){
+     activities.sync(s,v);
+     if(social.draw(s,v,add,send))return v;
+   }
    const letters=n===1?s.me.letters||[]:[];
    function mailButton(){
      const unread=letters.filter(m=>!m.read).length;
@@ -132,7 +136,7 @@ function roomSeat(user){
        }
        for(const q of peers.filter(p=>!p.bot))doIt('Remove '+q.name,'kick',{target:q.id,targetId:q.id});
      }
-     if(n===1)mailButton();
+     if(n===1){mailButton();social.attach(s,v,add);}
      doIt('Leave','leave');return v;
    }
    if(n===0){
@@ -160,6 +164,8 @@ function roomSeat(user){
      if(s.winners)v.phase=s.winners.map(name).join(', ')||'Draw';
    }else if(n===1){
      v.secret=require('./night.cjs').reports(s);
+     const quest=s.me.quest;
+     if(quest)v.secret+="\n"+quest.name+"    "+quest.n+"/"+quest.target+"\n"+quest.goal;
      if(s.paused){
        v.phase='Paused';
        v.detail='Journey paused    /    '+s.phase;
@@ -218,6 +224,7 @@ function roomSeat(user){
      if(s.phase==='morning'&&s.canChooseTime)require('./lounge.cjs')(s,v,doIt);
      if(s.remainingMs!=null)v.detail=Math.ceil(s.remainingMs/1000)+'s left\n'+v.detail;
      if(host)doIt('Pause','pause');
+     social.attach(s,v,add);
      mailButton();
      if(host&&(!s.openFloor||s.phase==='voteResult'&&(s.revealed||!s.history.at(-1)?.outs.length))&&['morning','voteResult'].includes(s.phase))doIt('Continue','advance');
    }

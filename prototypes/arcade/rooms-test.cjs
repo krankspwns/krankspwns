@@ -13,6 +13,7 @@ process.env.PARTY_SOCKET=path;
  await once(server,'listening');
  await require('./ghost-test.cjs')();
  await require('./activities-test.cjs')();
+ await require('./social-test.cjs')();
  for(const game of [0,1]){
    const a=require('./game.cjs')(),b=require('./game.cjs')();
    a();b();await a(9);let v=await a(game);
@@ -27,6 +28,11 @@ process.env.PARTY_SOCKET=path;
      v=await a(slot);
    }
    if(game){
+     await host('Reactions');
+     assert.equal(v.options.length,19);
+     await host('Well played');
+     peer=await b(-2);assert(peer.detail.includes('Well played'),peer.detail);
+     elapsed+=8500;peer=await b(-2);assert(!peer.detail.includes('Well played'));
      for(let i=0;i<10;i++)await host('Add bot');
      peer=await b(-2);
      for(const view of [v,peer]){
@@ -112,6 +118,23 @@ process.env.PARTY_SOCKET=path;
            break;
          }
        }
+       if(v.phase==='night'){
+         assert(!v.options.includes('Reactions')&&!v.options.includes('Suspicion pins'));
+         assert(!v.options.includes('Journey summary'));
+       }
+       if(v.phase==='morning'&&v.options.includes('Suspicion pins')){
+         await host('Suspicion pins');
+         const pin=v.options.find(o=>o.startsWith('Pin '));
+         if(pin){
+           await host(pin);
+           peer=await b(-2);
+           assert(peer.detail.includes(pin.slice(4)+' ×'),peer.detail);
+           assert(!peer.secret?.includes('You pinned'));
+           await host('Suspicion pins');
+           assert.equal(v.secret,'You pinned '+pin.slice(4));
+           await host('Clear pin');
+         }else await host('Back to table');
+       }
        if(v.phase==='morning'&&v.map){
          const tile=v.map.find(t=>t.label==='3 minutes');
          v=await a(tile.actionPlusOne-1);
@@ -146,6 +169,15 @@ process.env.PARTY_SOCKET=path;
        }
        if(v.phase==='voting')for(const [client,view] of [[a,v],[b,peer]])if(view.options.includes('Skip'))await client(0);
      }
+     await host('Journey summary');
+     assert.equal(v.phase,'Results');assert(v.detail.includes('Best bluff'));
+     peer=await b(-2);assert.equal(peer.phase,'finished');
+     for(const [tab,expected] of [['Ballots','Vote 1'],['Nights','Night 1'],['Session','wins in']]){
+       await host(tab);
+       assert(v.detail.includes(expected),v.detail);
+       assert(!/undefined|tokenHash|recoveryCode|[a-f0-9]{8}-[a-f0-9]{4}-/.test(v.detail));
+     }
+     await host('Back to table');assert.equal(v.phase,'finished');
      console.log("Message paths",{whispered,lastWords,discussion});
      for(const phase of ['night','morning','discussion','voting','finished'])assert(phases.has(phase),JSON.stringify([...phases]));
    }
