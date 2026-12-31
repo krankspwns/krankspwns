@@ -234,6 +234,17 @@ class Parity {
         Check(gesture.Begin(1,0,0,0)&&gesture.Retain(0,false));
         gesture.Track(40,0);Check(gesture.Drop(2));
         Check(gesture.Begin(1,0,0)&&gesture.Retain(null,false)&&!gesture.Retain(0,false));
+        foreach(var contact in new int?[]{null,0,13}){
+            Check(gesture.Begin(1,10,10,contact));
+            gesture.Track(14,13);
+            Check(gesture.Retain(contact,false)&&gesture.FinishPick(1)&&!gesture.FinishPick(1));
+            Check(gesture.Begin(2,10,10,contact)&&!gesture.FinishPick(3));
+            Check(gesture.Begin(2,10,10,contact)&&!gesture.FinishPick(-1));
+            Check(gesture.Begin(2,10,10,contact));
+            gesture.Track(18,10);gesture.Track(10,10);
+            Check(!gesture.FinishPick(2));
+            Check(gesture.Begin(2,10,10,contact)&&!gesture.Retain(contact,true)&&!gesture.FinishPick(2));
+        }
         Check(!gesture.Nudge(0,-1)&&!gesture.Nudge(3,1)&&!gesture.Nudge(1,2));
         for(int i=0;i<80;i++){
             v=table.Step(8);
@@ -288,7 +299,12 @@ class Parity {
                     if(v.pairRank!=null)Check(v.drawNotice.Contains("Paired "+v.pairRank));
                 }
                 bool human=v.active==0;
-                if(human&&i%3==1){v=table.Step(0);Check(!v.detail.Contains("Time up"));continue;}
+                Check((circle.pick?.count??0)==v.hiddenCount);
+                if(human&&i%3==1){
+                    Check(circle.pick.Begin(0,0,0,4)&&!circle.pick.Retain(5,false)&&!circle.pick.FinishPick(0));
+                    Check(circle.pick.Begin(0,0,0,4)&&circle.pick.Retain(4,false)&&circle.pick.FinishPick(0));
+                    v=table.Step(0);Check(!v.detail.Contains("Time up"));continue;
+                }
                 string before=v.phase;
                 now+=human?seconds*1000-1:899;
                 v=table.Step(-2);

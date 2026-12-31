@@ -229,7 +229,7 @@ public sealed partial class PartyTable {
         if(progress<1)rect.x+=(slide.Slot(index,progress)-index)*(rect.width+6);
         return rect;
     }
-    int JokerPointer(JokerMove move,bool seating,JokerSlide slide=null,float progress=1){
+    int JokerPointer(JokerMove move,bool seating,JokerSlide slide=null,float progress=1,bool picking=false){
         if(move==null||waiting)return -1;
         int id=GUIUtility.GetControlID(FocusType.Passive);
         var e=Event.current;
@@ -238,8 +238,8 @@ public sealed partial class PartyTable {
         // Later cards are painted on top while two cards cross.
         for(int k=move.first;k<move.count;k++){
             int i=seating?k:move.count-1-k;
-            var r=seating?JokerSlot(i,move.count,true):HandSlot(i,move.count,slide,progress);
-            if(!seating&&progress>=1){r.xMin-=3;r.xMax+=3;}
+            var r=picking?PickSlot(i,move.count):seating?JokerSlot(i,move.count,true):HandSlot(i,move.count,slide,progress);
+            if(!picking&&!seating&&progress>=1){r.xMin-=3;r.xMax+=3;}
             if(r.Contains(p)){hit=i;break;}
         }
         var contact=JokerContact(out bool interrupted);
@@ -258,6 +258,11 @@ public sealed partial class PartyTable {
                 move.Track(p.x,p.y);
                 if(e.type==EventType.MouseUp){
                     GUIUtility.hotControl=jokerControl=0;heldJoker=null;
+                    if(picking){
+                        if(move.FinishPick(hit))Send(hit);
+                        e.Use();
+                        return -1;
+                    }
                     // Keep a stationary tap on the card pressed even if it slides away.
                     if(pressedSlidingCard&&!move.dragging)hit=move.from;
                     bool tap=!move.dragging&&hit==move.from;
@@ -339,7 +344,8 @@ public sealed partial class PartyTable {
     }
     partial void DrawCardTable(ref bool handled){
         var move=state.activity as JokerMove??(state.activity as JokerLocalTable)?.move;
-        if(heldJoker!=null&&(move!=heldJoker||privateOpen||waiting||GUIUtility.hotControl!=jokerControl||
+        var pick=(state.activity as JokerCircle)?.pick;
+        if(heldJoker!=null&&((move!=heldJoker&&pick!=heldJoker)||privateOpen||waiting||GUIUtility.hotControl!=jokerControl||
             (!Input.GetMouseButton(0)&&!Input.GetMouseButtonUp(0)&&Input.touchCount==0)))
             ReleaseJoker();
         if(state.game!="last-laugh"||privateOpen)return;
@@ -387,13 +393,13 @@ public sealed partial class PartyTable {
         Box(new Rect(589,368,652,148),Velvet);
         if(state.hiddenCount>0){
             int count=state.hiddenCount;
+            JokerPointer(circle.pick,false,picking:true);
             for(int i=0;i<count;i++){
                 var r=PickSlot(i,count);
                 bool hot=r.Contains(Event.current.mousePosition);
                 var draw=r;
                 if(hot&&!reduce)draw.y-=8;
                 Back(draw,(i+1).ToString(),hot);
-                if(GUI.Button(r,GUIContent.none,GUIStyle.none)&&!waiting)Send(i);
             }
         }else if(circle is JokerLocalTable pick&&pick.HoldPickRow(flight)){
             // Display only. These slots must never send an action on the next turn.
