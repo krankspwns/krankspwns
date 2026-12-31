@@ -12,6 +12,9 @@ sealed class TrainNotebook {
         public string text {get;private set;}="";
         public void Write(string value)=>text=Trim(value.Replace("\r"," ").Replace("\n"," "),80);
     }
+    TrainSketch drawing;
+    public TrainSketch Sketch=>drawing??=new TrainSketch();
+    public void FinishSketch()=>drawing?.Finish();
     readonly Entry[] people;
     public string text {get;private set;}="";
     public TrainNotebook(int seats){
@@ -50,10 +53,10 @@ public sealed partial class PartyTable {
     Vector2 bookScroll;
     void CloseBook(){
         if(openBook==null)return;
-        openBook=null;releaseInput=true;
+        ReleasePaper();openBook=null;releaseInput=true;
     }
     void BookPage(int page){
-        bookPage=page;bookScroll=Vector2.zero;GUI.FocusControl(null);
+        ReleasePaper();bookPage=page;bookScroll=Vector2.zero;GUI.FocusControl(null);
     }
     void DrawBook(TrainNotebook book){
         if(openBook!=book){
@@ -67,13 +70,14 @@ public sealed partial class PartyTable {
         if(Button(new Rect(1060,22,177,50),T("Close","关闭","關閉"),true)){
             privateOpen=false;CloseBook();return;
         }
-        string[] tabs={Caption("Private card"),T("People","旅客","旅客"),T("Notes","笔记","筆記")};
+        string[] tabs={Caption("Private card"),T("People","旅客","旅客"),T("Notes","笔记","筆記"),T("Draw","绘图","繪圖")};
         for(int i=0;i<tabs.Length;i++)
-            if(Button(new Rect(58+i*393,100,380,56),tabs[i],bookPage==i))BookPage(i);
+            if(Button(new Rect(58+i*294,100,282,56),tabs[i],bookPage==i))BookPage(i);
         var style=new GUIStyle(bookPage==0?GUI.skin.label:GUI.skin.textArea){
             fontSize=22,wordWrap=true,richText=false,alignment=TextAnchor.UpperLeft};
         if(tableFont)style.font=tableFont;
-        if(bookPage==1){
+        if(bookPage==3)DrawSketch(book.Sketch);
+        else if(bookPage==1){
             for(int i=1;i<state.names.Length;i++){
                 if(Button(new Rect(58,177+(i-1)*49,282,43),state.names[i],bookSeat==i)){
                     bookSeat=i;GUI.FocusControl(null);
