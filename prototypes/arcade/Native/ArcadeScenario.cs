@@ -258,7 +258,9 @@ public sealed partial class PartyTable {
                             Expect(panel.answers.Count(i=>i>=0)==1,"Failed wire connection");
                         }else if(task=="Scan"){
                             var mark=MuseumTasks.Spots[panel.target[0]];
-                            panel.Scan(mark.x,mark.y);
+                            Expect(!panel.DragScanner(-1,.4,true)&&!panel.DragScanner(mark.x,mark.y,false),"Scanner accepted external drag");
+                            Expect(panel.DragScanner(.5,.5,true)&&panel.DragScanner(mark.x,mark.y,false),"Scanner missed drag");
+                            panel.ReleaseScanner();
                             yield return -2;
                             Expect(panel.hits.Count==1,"Missing scan");
                         }else if(task=="Circuit"){

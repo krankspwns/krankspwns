@@ -70,6 +70,8 @@ Eliminated travellers can choose Ghost climb. Starting closes the unused whisper
 
 In Last Train local rooms, choose Reactions during social phases. Suspicion pins shows public totals. Your private card identifies your own pin and personal quest. After the journey, choose Journey summary for roles, awards, quests, weighted ballots, night actions and session standings.
 
+In The Grand Con, start scanner drags inside the pad or use the arrow keys. Scan all five numbered marks in any order. Watch again clears the memory sequence input and leaves the deadline unchanged.
+
 In The Grand Con, Inspect follows you and stops at the floor edges. A gold ring marks a tap, even when the route is blocked. A pink arc marks a knockout you witnessed or experienced. Follow the gold dots to your nearest unfinished job or the delivery point for a carried exhibit. Cyan squares mark the route you are walking. Choose Guide below the floor details to see jobs and rooms. Next changes pages. Completed jobs stay visible and cannot be selected. Numbered resets identify separate stolen displays in the Vault. Choose a destination to change the gold line without moving. Choose Automatic to resume suggestions. Motion off keeps the dots still.
 
 In The Grand Con, discussion lasts 45, 60 or 90 seconds. You can start voting after the first ten seconds. Choose a player or Skip, then select Seal vote to confirm. You can change the selection before sealing. An unsealed vote counts as Skip after 25 seconds. A tie removes nobody. The verdict shows the ballots for eight seconds. After the match, select All roles to reveal the roster or Meeting history to review reports, discussion and ballots. Play again clears the previous match.

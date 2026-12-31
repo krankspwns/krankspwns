@@ -118,6 +118,14 @@ With Playwright and ImageMagick available, run `CHROMIUM_PATH=/usr/bin/chromium 
 
 Six scripted player frames check draw counts, including both twin hits and reduced motion. They have not run in Unity. Verify texture import, readability and framing on a native player. Scatter is deterministic. Sparks and rings approximate the web effects. Sound, camera shake and hit pauses remain open.
 
+## The Grand Con puzzle presentation and input
+
+Grand Con commit `8543880` adds the legacy crown artwork, numbered scanner marks, reticle, curved connections, memory progress indicators and rotating gold circuit tracks. The scanner accepts drags that start inside the pad, clamps coordinates during the drag and releases on mouse-up, focus loss or opening the guide. Arrow keys remain available.
+
+Chromium 156 reproduced the sheet pixel for pixel with `CHROMIUM_PATH=/usr/bin/chromium node prototypes/grand-con/export-puzzles.cjs --check`. The C# checks cover all 36 wire routes, scan drag boundaries and replay after a mistake. Legacy comparisons passed 400 puzzles, 4,096 circuit layouts and 48 matches. All 24 integrated practice checks passed across 2,549 actions. The Unity reference build reported 16 warnings and no errors. Local room and launcher tests passed.
+
+The four existing player captures now check pixels for the connected wire, scanned mark, memory pad borders and circuit tracks. Native validation of these checks, pointer behavior, scaling and animation timing remains open. The controls use the Unity table layout.
+
 ## The Grand Con movement and knockout feedback
 
 Grand Con commit `aa79689` keeps Inspect within the museum, smooths tracking at the legacy 60 Hz rate and maps taps through the displayed camera. A tap shows a gold ring for 600 ms. A knockout shows a pink arc for 1.2 seconds and text for five seconds. The attacker now sees the same event as in the web game. Witness eligibility is captured at the time of the attack. Reduced motion fixes marker sizes and snaps the camera.

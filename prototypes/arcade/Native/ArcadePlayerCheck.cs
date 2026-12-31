@@ -116,6 +116,33 @@ public sealed partial class PartyTable {
         }
     }
     int litFloor;
+    void CheckMuseumPuzzle(string key,Color32[] pixels){
+        if(!(state.activity is MuseumTasks task))return;
+        Expect(museumPuzzles&&museumPuzzles.width==1024&&museumPuzzles.height==1024,"Missing puzzle atlas");
+        var d=Display();
+        int Count(float x,float y,int radius,Func<Color32,bool> match){
+            int count=0;
+            for(int j=-radius;j<=radius;j++)for(int i=-radius;i<=radius;i++){
+                int row=Screen.height-1-(int)(d.y+(y+j)*d.scale);
+                if(match(pixels[row*Screen.width+(int)(d.x+(x+i)*d.scale)]))count++;
+            }
+            return count;
+        }
+        if(key=="museum-wires"){
+            int left=Array.IndexOf(task.target,0),right=task.answers[left];
+            Expect(right>=0&&Count(640,247+(left+right)*38,10,p=>p.r>170&&p.g>85&&p.b>95)>12,"Missing center of Diamond wire");
+        }else if(key=="museum-scan"){
+            var spot=MuseumTasks.Spots[task.target[0]];
+            float x=296+(float)spot.x*688,y=212+(float)spot.y*458;
+            Expect(Count(x,y,23,p=>p.g>100&&p.g>p.r+45&&p.b>65)>100,"Missing scanned mark");
+        }else if(key=="museum-circuit"){
+            for(int i=0;i<6;i++)
+                Expect(Count(420+i%3*220,330+i/3*220,8,p=>p.r>155&&p.g>125&&p.r>p.b+45)>30,"Missing circuit tile "+i);
+        }else if(key=="museum-memory"){
+            for(int i=0;i<4;i++)
+                Expect(Count(495+i%2*290,232+i/2*208,6,p=>p.r>90&&p.g>100&&p.b>75)>5,"Missing memory pad "+i);
+        }
+    }
     void CheckMuseumLight(string key,Color32[] pixels){
         if(key!="museum-lit"&&key!="museum-blackout")return;
         var d=Display();
@@ -144,6 +171,7 @@ public sealed partial class PartyTable {
             frame.Apply();
             var pixels=frame.GetPixels32();
             if(key.StartsWith("fitting-"))CheckPreview(key,pixels);
+            if(key.StartsWith("museum-"))CheckMuseumPuzzle(key,pixels);
             if(IsFloorSample(key)){
                 Expect(museumFloorArt&&savedMuseum!=null,"Missing museum floor art or live table");
                 Expect(museumGuests&&museumGuests.width==1024&&museumGuests.height==1024,"Guest sheet missing or rescaled");
