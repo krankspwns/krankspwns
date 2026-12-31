@@ -36,9 +36,10 @@ public sealed partial class PartyTable {
             savedMuseum=state;
             savedInspect=inspectFloor;
             savedDirections=directionsPage;
-            directionsPage=sample=="museum-guide"?0:-1;
-            inspectFloor=sample!="museum-cctv"&&sample!="museum-guide";
             state=FloorFixture(state,sample);
+            directionsPage=sample=="museum-guide"?(((MuseumFloor)state.activity).selected-1)/6:
+                sample=="museum-jobs"?0:-1;
+            inspectFloor=sample!="museum-cctv"&&directionsPage<0;
             return;
         }
         if(IsStrike(sample)){

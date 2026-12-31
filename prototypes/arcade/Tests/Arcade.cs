@@ -56,6 +56,10 @@ public sealed partial class PartyTable {
                     Expect(!visual.poll&&floor!=table.pending.activity&&((MuseumFloor)table.pending.activity).feed==null,"Fixture leaked");
                     if(sample=="museum-guide"){
                         Expect(floor.manual&&floor.guidePath.Length>0&&floor.choices.Length>=7,"Guide picker missing");
+                        Expect(floor.choices[floor.selected].site==MuseumWorld.Rooms[2],"Selected room missing");
+                    }else if(sample=="museum-jobs"){
+                        Expect(floor.choices[1].complete&&!floor.choices[2].complete,"Mixed tray states missing");
+                        Expect(floor.choices[5].title=="Move Exhibit"&&floor.choices[6].title=="Move Statue","Job order");
                     }else if(sample=="museum-cctv"){
                         Expect(floor.feed.Length==6&&floor.feed[1].bag,"Camera count or carried exhibit");
                         for(int i=0;i<6;i++)Expect(MuseumWorld.Rooms[i].Has(floor.feed[i].pos),"Wrong camera");
@@ -80,7 +84,7 @@ public sealed partial class PartyTable {
                 Expect(table.Dispatch(table.pending,action),"Unexpected desktop fallback");
                 actions++;
             }
-            Expect(seen.Count==63&&seen.Contains("crown-calls")&&seen.Contains("crown-showdown")&&seen.Contains("gallery-claims")&&seen.Contains("gallery-ballot")&&staged==null,"Missing capture");
+            Expect(seen.Count==64&&seen.Contains("crown-calls")&&seen.Contains("crown-showdown")&&seen.Contains("gallery-claims")&&seen.Contains("gallery-ballot")&&staged==null,"Missing capture");
         }
         Console.WriteLine("24 six-game practice checks passed with "+actions+" actions");
     }

@@ -37,12 +37,20 @@ public sealed partial class PartyTable {
             names=live.names,actors=live.actors,activity=show,hits=result.losers,champions=result.champions,
             active=3,options=new[]{"Reveal next row"}};
     }
-    static bool IsFloorSample(string key)=>key=="museum-guide"||key=="museum-lit"||key=="museum-blackout"||key=="museum-exhibit"||key=="museum-inspect"||key=="museum-ghost"||key=="museum-cctv";
+    static bool IsFloorSample(string key)=>key=="museum-jobs"||key=="museum-guide"||key=="museum-lit"||key=="museum-blackout"||key=="museum-exhibit"||key=="museum-inspect"||key=="museum-ghost"||key=="museum-cctv";
     static View FloorFixture(View live,string key){
         var source=(MuseumFloor)live.activity;
         var floor=new MuseumFloor{vision=source.vision,guests=source.guests,center=source.center,route=source.route,jobs=source.jobs,prints=source.prints};
-        if(key=="museum-guide"){
+        if(key=="museum-guide"||key=="museum-jobs"){
             floor.choices=source.choices;
+            floor.selected=source.selected;
+            if(key=="museum-jobs"){
+                // Stage one completed station without mutating the practice match.
+                floor.choices=(MuseumFloor.Destination[])source.choices.Clone();
+                var job=floor.choices[1];
+                floor.choices[1]=new MuseumFloor.Destination(job.site,true,job.key,job.title);
+                floor.jobs=source.jobs.Where(j=>!j.at.Equals(job.at)).ToArray();
+            }
             floor.guidePath=source.guidePath;
             floor.guidance=source.guidance;
             floor.manual=source.manual;
@@ -227,6 +235,10 @@ public sealed partial class PartyTable {
                     pose("museum-guide");
                     yield return FrameOnly;
                     capture("museum-guide");
+                    pose("museum-jobs");
+                    yield return FrameOnly;
+                    capture("museum-jobs");
+                    Expect(!((MuseumFloor)Read().activity).choices[1].complete,"Fixture completed a live job");
                     ((MuseumFloor)Read().activity).requestGuide=0;
                     yield return -2;
                     Expect(!((MuseumFloor)Read().activity).manual,"Guide reset failed");
