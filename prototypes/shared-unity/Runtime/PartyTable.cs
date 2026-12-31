@@ -79,9 +79,11 @@ public sealed partial class PartyTable : MonoBehaviour {
  readonly TablePrivacy privacy=new();
  readonly PracticeGuide guide=new();
  bool CanGuide=>local!=null&&!privateOpen&&PracticeGuide.Find(state?.game)!=null;
+ partial void ClearFloorKeys();
  void OpenGuide(){
     if(!CanGuide)return;
     guide.Show(state.game);
+    ClearFloorKeys();
     releaseInput=true;
  }
  void DrawGuide(){
@@ -105,6 +107,7 @@ public sealed partial class PartyTable : MonoBehaviour {
     privateOpen=false;
     guide.Close();
     privacy.Cover();
+    ClearFloorKeys();
     releaseInput=true;
  }
  void OnApplicationFocus(bool focus){
