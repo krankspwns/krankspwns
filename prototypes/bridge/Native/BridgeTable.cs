@@ -34,18 +34,10 @@ namespace HiddenAllianceRendering {
     }
 }
 public sealed partial class PartyTable {
-    static void BridgeFace(Rect r,string card,bool highlight,bool dim){
-        var accent=card[0]=='H'||card[0]=='D'?HiddenAllianceRendering.Palette.Red:Ink;
-        string rank=card[1]=='T'?"10":card[1].ToString();
-        string suit=card[0] switch{'D'=>"Diam",'H'=>"Heart",'C'=>"Club",_=>"Spade"};
+    void BridgeFace(Rect r,string card,bool highlight,bool dim){
         var paper=HiddenAllianceRendering.Palette.Paper;
         if(dim)paper=Color.Lerp(paper,HiddenAllianceRendering.Palette.Felt,.52f);
-        Box(new Rect(r.x+2,r.y+4,r.width,r.height),Ink);
-        Box(r,highlight?Gold:paper);
-        Box(new Rect(r.x+3,r.y+3,r.width-6,r.height-6),paper);
-        Label(new Rect(r.x,r.y+4,r.width,40),rank,29,accent);
-        Label(new Rect(r.x,r.y+43,r.width,23),suit,14,accent);
-        Box(new Rect(r.x+8,r.y+r.height-10,r.width-16,3),accent);
+        DrawFace(r,card,highlight?Gold:Ink,paper,true);
     }
     partial void DrawBridgeHand(ref bool drawn){
         if(!(state.activity is BridgeTable table)||privateOpen)return;
