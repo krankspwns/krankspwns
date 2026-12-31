@@ -51,6 +51,7 @@ public sealed partial class PartyTable {
                 "swords-impact"=>1.87f,"hammer-charge"=>.78f,"hammer-rebound"=>1.68f,"hammer-crush"=>2.10f,
                 "ice-draw"=>.94f,"ice-frozen"=>2.24f,"ice-shatter"=>2.46f,
                 "cannon-fuse"=>.95f,"cannon-opening"=>1.27f,"cannon-final"=>1.71f,"cannon-impact"=>2.16f,
+                "ninja-cast"=>.835f,"ninja-lock"=>1.9f,"ninja-cross"=>2.86f,"ninja-slash"=>3.39f,
                 "shark-fins"=>.58f,"shark-breach"=>2.48f,"shark-first"=>3.17f,"shark-second"=>3.84f,
                 "shark-last"=>4.49f,"shark-dive"=>5.49f,
                 "meteors-shower"=>.96f,"meteors-twins"=>1.76f,"meteors-first"=>1.92f,
@@ -162,6 +163,13 @@ public sealed partial class PartyTable {
                     "shark-reduced"=>(0,0,3),_=>(0,0,0)
                 };
                 Expect(sharkSample==bites,"Unexpected shark pose for "+key+" "+sharkSample);
+                var blades=key switch {
+                    "ninja-cast"=>(1,11,0,0),"ninja-lock"=>(0,22,0,0),
+                    "ninja-cross"=>(0,22,2,0),"ninja-slash"=>(0,22,0,7),_=>(0,0,0,0)
+                };
+                Expect(ninjaSample==blades,"Unexpected ninja draws for "+key+" "+ninjaSample);
+                if(key.StartsWith("ninja-")&&!reduce)
+                    Expect(ninjaSheet&&ninjaSheet.width==2048&&ninjaSheet.height==2048,"Missing ninja sheet");
                 Expect(crownMark==((CrownShowdown)state.activity).mark,"Incorrect mark for "+key);
                 if(key.StartsWith("shark-"))
                     Expect(crownMark=="bitten"&&sharkAtlas&&sharkAtlas.width==2048&&sharkAtlas.height==2048,"Missing shark sheet");
