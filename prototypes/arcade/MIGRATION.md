@@ -6,11 +6,19 @@ No game has native player sign-off yet. Offline checks cover rules and menu rout
 |---|---|---|
 | Last Laugh | C# practice for 3–10 seats, clockwise draw circle, safe placements, spectator hands after going out, private draw notices, paged pair cards, final Joker reveal, opponent seating, the last 60 draw records, drag or tap to swap seats and move cards, left and right controls, shuffle, locked hands, edge-biased bots, 20/40/60 second turns, timed bot draws, pair removal, placements, rematch and loss counts. Both standalone and arcade route to the native module. Covered draw choices, tap-to-move hand, staggered dealing, face-down handoff and rank-only pair reveal are implemented with reduced motion. | Unity visual and interaction checks, native touch cancellation and owner-authorized rooms |
 | Crown Clash | C# 2–12 seat practice with timed arrangement and calls, wildcards, leader-directed strikes, session standings and replay plus isolated guest room tests through predictions, reveals and redeal | Unity player checks, multiplayer recovery, themed attacks and stage parity |
-| Last Train | C# shared night practice with 19 roles for 5–12 seats, standard and quick clocks, nine optional events, pins, text speeches, last words, practice letters and reactions, timed corridor visits, receiver searches, coin and balance activities, sequential practice with 14 roles, ghost guesses, seeded 3D climbing, role reveals, whispers, ballot predictions, confirmed votes and runoffs, public and sealed result panels, delayed alignment reveal, a journey log and local guest room journey tests | Bot dialogue and team coordination, native room verification, complete role and event coverage, cabin and corridor scenes, lounge, ghost presentation and voice |
+| Last Train | C# shared night practice with 19 roles for 5–12 seats, standard and quick clocks, nine optional events, pins, text speeches, last words, practice letters and reactions, timed corridor visits, receiver searches, coin and balance activities, sequential practice with 14 roles, ghost guesses, seeded 3D climbing, role reveals, whispers, ballot predictions, confirmed votes and runoffs, public and sealed result panels, timed 3D carriage exit and moon reveal, a journey log and local guest room journey tests | Bot dialogue and team coordination, native room verification, complete role and event coverage, cabin and corridor scenes, lounge, ghost presentation and voice |
 | Hidden Alliance | C# seat-aligned bidding with level and suit controls, public scores and tricks, partner card grid, confirmed plays, 2–8 deal sets, optional turn clocks, paced bots, seat shuffling, trick collection, standings, original hands, rematches and bot decisions compared with the legacy game | Player and touch checks, presentation parity and owner-authorized rooms |
 | The Grand Con | C# 5–12 seat playtest with a guest roster, private role cards, movement, four interactive puzzle panels, transport, statues, six CCTV feeds, theft, rescues, sabotage, optional medic, local meeting and ghost messages, individual bot testimony, sealed ballots, verdicts, team results, meeting history and replay | Live group timing, network chat, detailed museum scenes, native input checks, real group tests and owner-authorized rooms |
 | Gallery | C# practice for 4–12 seats with eight illustrated cases, rotating forgers, guided and timed turns, editable claims, private bot audits, verdicts, case files and team standings | Unity player checks, artwork and reveal animation review, live room timing and owner-authorized rooms |
 | Shared | 46 converted avatars with three fitting room clips each, prototype stages, private views, six practice guides, offline practice menu, native practice routing, desktop menu, character selector, shop previews, local room service and direct C# guest client | Native socket verification, legacy UI and animation parity, avatar equipment, accessibility, audio, interactive tutorials, languages, touch and mobile builds, guest/account access, inventory, progression, friends, invites, shops and room services |
+
+## Last Train shared night departure
+
+Train commits `b3d8db7` and `c4eb234` use the shared pose hook in `2fdef49`. The removed traveller walks to the carriage door, jumps into the cannon, launches at 4.7 seconds and reaches space at 5.75 seconds. Smoke, recoil and the moon use stage-owned objects. The moon changes color only once the public ballot supplies the alignment. Reduced motion skips the launch and uses a stationary pose. A result with no removal leaves the group in place.
+
+The Train suite checked the exponential flight curve at 1,050 millisecond offsets, the walk and jump windows, and the journey clock across refreshes for 415 departures. All 24 integrated runs passed across 2,895 actions. Unity reference compilation reported 16 warnings and zero errors. The arcade test now permits a shared empty array for empty Last Laugh hands and checks populated spectator hands for isolation.
+
+Eight scripted player poses cover the walk through the reveal and reduced motion. No native screenshots have been validated. The fixed table camera, moon shading and traveller reactions still need comparison with the web sequence. Check avatar clearance, visibility of the door behind the lineup, and restoration after advancing. This sequence is limited to shared night practice.
 
 ## Last Train voting controls
 
@@ -18,7 +26,7 @@ Train commit `c3b414c` uses shared runtime hook `ee67ce1` for shared night and s
 
 The 512 ballot simulations exercised selection and confirmation, including 81 runoffs. Tests covered an expired double vote, spectator eligibility, changes of target and both practice modes' different action orders. The Train suite passed 441 shared journeys and 420 sequential games. All 24 integrated runs passed across 2,904 actions. Unity reference compilation reported 16 warnings and zero errors.
 
-The player script adds two synthetic screens for a selected twelfth seat and a runoff skip. Native checks remain for tapping nameplates, confirming choices, timer transitions and the private card overlay. Carriage scenery and the ejection sequence remain open.
+The player script adds two synthetic screens for a selected twelfth seat and a runoff skip. Native checks remain for tapping nameplates, confirming choices, timer transitions and the private card overlay. See the departure section for the current scene.
 
 ## Last Train shared night ballot results
 
@@ -26,7 +34,7 @@ Train commit `fe30fd5` and shared runtime commit `9ff3004` add a ballot panel be
 
 Across 512 simulated votes at 5–12 seats, the suite checked 81 runoffs, 97 Signal Stops and 415 departures at 6,999 and 7,000 milliseconds. It checked 296 open and 297 sealed views including runoff attempts, Speaker use and the end log. The broader Train tests passed 441 shared journeys and 420 sequential games. All 24 integrated practice runs passed across 2,938 actions. Unity reference compilation reported 16 warnings and zero errors.
 
-The two scripted native examples use synthetic ballots. Check the full 12-seat ledger, event text and alignment timing in Unity. The carriage, cannon and space sequence still need visual work.
+The two scripted native examples use synthetic ballots. Check the full 12-seat ledger, event text and alignment timing in Unity.
 
 ## Last Laugh seating and hand controls
 
@@ -508,5 +516,5 @@ The expanded C# parity run matched 16,117 draws across 240 games. The legacy JS 
 
 ## Next work
 
-Continue Last Train carriage presentation and the ejection sequence. Run the expanded 176-frame functional check when a licensed Unity environment is available. Gallery practice passed 180 headless matches, including 641 lot decisions and 53 tied votes. The claim editor counts 180 Unicode code points. Guided mode permits immediate edits, timed mode enforces the two-second delay. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
+Continue Last Train cabin and corridor presentation. Run the expanded 184-frame functional check when a licensed Unity environment is available. Gallery practice passed 180 headless matches, including 641 lot decisions and 53 tied votes. The claim editor counts 180 Unicode code points. Guided mode permits immediate edits, timed mode enforces the two-second delay. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
 Crown Clash matched 2,360 rows and 500 bot evaluations. Hidden Alliance matched 5,539 legal action sets and bot decisions over 120 deals. Use the same test commands as Last Laugh in crown-clash and bridge.
