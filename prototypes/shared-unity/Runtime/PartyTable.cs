@@ -70,6 +70,7 @@ public sealed partial class PartyTable : MonoBehaviour {
     catch(Exception e){error=e.Message;}
  }
  void OnDestroy(){
+    foreach(var mark in marks)if(mark)Destroy(mark);
     UpdateActivity(null,false);
     stage?.Dispose();
     if(seats!=null)foreach(var seat in seats)seat?.Dispose();
@@ -196,20 +197,14 @@ public sealed partial class PartyTable : MonoBehaviour {
     float progress=reduce?1:Mathf.Clamp01((Time.time-changed)*3);
     for(int i=0;i<n;i++){
        string code=state.cards[i];
-       bool joker=code=="JK";
-       string suit=joker?"Joker":code.Substring(code.Length-1);
-       string face=joker?"J":code.Substring(0,code.Length-1);
-       string mark=suit switch{"S"=>"Spades","D"=>"Diamonds","C"=>"Clubs","H"=>"Hearts",_=>suit};
-       var tint=(suit=="D"||suit=="H")?new Color(.73f,.1f,.18f):Ink;
-       float x=640+(i-n*.5f)*pitch;
-       float y=386+(1-progress)*32-(state.selected==i?14:0);
-       Box(new Rect(x+3,y+5,pitch-9,113),Color.black);
-       Box(new Rect(x,y,pitch-9,113),state.selected==i?Gold:Color.white);
-       Label(new Rect(x,y+10,pitch-9,56),face,35,tint);
-       Label(new Rect(x,y+64,pitch-9,24),mark,15,tint);
+       bool selected=state.selected==i;
+       float x=CardArt.Center(i,n,pitch)-(pitch-9)/2;
+       float y=386+(1-progress)*6-(selected?14:0);
+       var slot=new Rect(x,y,pitch-9,113);
+       DrawFace(slot,code,selected?Gold:Ink,selected?Color.Lerp(Color.white,Gold,.28f):Color.white);
        int action=state.handActions!=null&&i<state.handActions.Length?state.handActions[i]:
            (state.game??Application.productName)=="crown-clash"&&state.options.Length>=n?i:-1;
-       if(!waiting&&!privateOpen&&action>=0&&action<state.options.Length&&GUI.Button(new Rect(x,y,pitch-9,113),GUIContent.none,GUIStyle.none))Send(action);
+       if(!waiting&&!privateOpen&&action>=0&&action<state.options.Length&&GUI.Button(slot,GUIContent.none,GUIStyle.none))Send(action);
     }
     Label(new Rect(40,510,1200,46),state.detail,18,Color.white);
  }
