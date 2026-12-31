@@ -12,6 +12,14 @@ No game has native player sign-off yet. Offline checks cover rules and menu rout
 | Gallery | C# practice for 4–12 seats with eight illustrated cases, opening artwork and seller statements, rotating forgers, guided and timed turns, editable claims, private bot audits, animated verdicts and clue reveals, case files and team standings with confetti | Unity player checks, artwork and reveal animation review, live room timing and owner-authorized rooms |
 | Shared | 46 converted avatars with four fitting room clips each, 14 priced accessories with animated try-on and simulated owned equipment, prototype stages, private views, six practice guides with 18 interactive examples and optional turn hints, saved motion and effects choices, privacy muting, English and Chinese practice menus, native practice routing, desktop menu, character selector, shop previews, local room service and direct C# guest client | Native socket verification, legacy UI and animation parity, avatar equipment, accessibility, audio, guided turns on the table, per-game translations, touch and mobile builds, guest/account access, inventory, progression, friends, invites, shops and room services |
 
+## The Grand Con meeting deadlines
+
+Grand Con `2845a33` resolves an expired vote before bots can act. The regression test reproduced late bot votes after a gap in polling. Sealed votes now count and all missing ballots become skips. Discussion shows the countdown to the host's early voting control. Ghost chat shows the remaining public phase time without receiving meeting messages or individual votes.
+
+All 18 delayed cases matched the legacy heist rules across 45, 60 and 90 second discussions, 5, 8 and 12 players, and both empty and partly submitted votes. The suite also passed 500 vote comparisons, 48 matches with 156 meetings and localized countdown checks. All 24 arcade scenarios passed with 3,552 actions. Launch, asset, rules and room tests passed. Unity reference compilation produced 16 warnings and no errors.
+
+Actual player suspension, text layout and networked group timing still need verification. Next, compare The Grand Con museum task controls and visual feedback with the legacy client. No performance handoff.
+
 ## Crown Clash guest strikes
 
 Crown `c0109d1` reuses practice effects for newly settled public rows. The guest checks the public cards against the room's losers, uses the room penalty and preserves table order across different seat views. Late arrivals at 1.5 seconds or more, reduced motion, inconsistent results and tables with spectators keep the card grid. Back to table skips only the local effect.

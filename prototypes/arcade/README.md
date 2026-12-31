@@ -82,6 +82,8 @@ Eliminated travellers can choose Ghost climb. Starting closes the unused whisper
 
 In Last Train local rooms, choose Reactions during social phases. Suspicion pins shows public totals. Your private card identifies your own pin and personal quest. After the journey, choose Journey summary for roles, awards, quests, weighted ballots, night actions and session standings.
 
+In The Grand Con, the host can start voting after ten seconds of discussion. Seal your vote within 25 seconds. Unsealed choices count as skips, including when play resumes after the deadline. The verdict lasts eight seconds.
+
 In The Grand Con, start scanner drags inside the pad or use the arrow keys. Scan all five numbered marks in any order. Watch again clears the memory sequence input and leaves the deadline unchanged.
 
 In The Grand Con, drag the upper view horizontally and vertically to look around. On touch devices, hold the circular stick on the left to walk. Move it partway to slow down. A second finger can turn the camera while you walk. Release the stick to stop.
