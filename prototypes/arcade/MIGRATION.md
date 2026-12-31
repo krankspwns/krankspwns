@@ -32,11 +32,21 @@ Compared against the legacy clients (public/hot-joker.js, public/bridge.js, src/
 |---|---|---|
 | Last Laugh | Practice rules, bots, seating, draws, pairs, history, standings. Web room seat through the real protocol (below) | Native render and touch checks of the room table, room screen translations, emotes and gifts, results payouts, deal and pair animation timing on device |
 | Hidden Alliance | Practice rules, bots, auction, partner call, tricks, results, review. Web room seat through the real protocol (below) | Native checks, room deal and play flight animation (room table draws without deal motion), room screen translations, emotes and gifts, payouts |
-| Crown Clash | Practice and desktop local rooms through the Node helper, predictions, reveals, standings, 15 strike effects | Direct C# web room client (still needs the desktop Node helper, so no mobile rooms), attack cinematics and camera work from src/showdown.js and src/attack-*.js, arena and stage art, gifts and shop in rooms, voice |
-| Last Train | Practice for both modes, 19 roles, events, quests, notebooks, ballots, corridor, climb, local rooms through the Node helper | Direct C# web room client, full environment art (station, carriage, hall, procession, ending, moon scenes), voice, real team coordination in live rooms |
+| Crown Clash | Practice, predictions, reveals, standings, 15 strike effects. Web room seat with no Node helper (below) | Native checks of the room table, attack cinematics and camera work from src/showdown.js and src/attack-*.js, arena and stage art, gifts and shop in rooms, voice |
+| Last Train | Practice for both modes, 19 roles, events, quests, notebooks, ballots, corridor, climb. Web room seat with no Node helper (below) | Native checks of the room table, voice and lounge chat timing on devices, full environment art (station, carriage, hall, procession, ending, moon scenes), voice, real team coordination in live rooms |
 | Shared | 46 avatars, 14 accessories, menus, routing, guides, preferences, languages, guest character, web room client for the two card games | Accounts and sign-in, inventory and purchases, WP progression and payouts, friends, invites and room finder, party switching between games, emotes and gifts, voice, accessibility audit, audio parity, mobile builds, safe areas and touch on devices |
 
 Rooms for Hidden Alliance and Last Laugh are owner-only in production (lib/game-access.js). The Unity client keeps that: it only reaches a service address the player configures, and the production check is unchanged. A live connection would need the owner's signed-in session, which this work does not use.
+
+## Web rooms for Crown Clash and Last Train
+
+[CrownWebRoom](../crown-clash/Native/CrownWebRoom.cs) and [TrainWebRoom](../last-train/Native/TrainWebRoom.cs) port the desktop room adapters ([rooms.cjs](rooms.cjs), [crown-room.cjs](crown-room.cjs), [night.cjs](night.cjs), [activities.cjs](activities.cjs), [ghost.cjs](ghost.cjs), [lounge.cjs](lounge.cjs), [train-social.cjs](train-social.cjs)) to C# on the shared RoomLink. The table therefore receives the same arrangement, call grid, reveal, prediction sheet, patrol, journal, map and quest packets as a desktop local room, straight from the unchanged api/game.js and api/last-train.js handlers, with no Node helper. Crown practice settings and the Last Train menu show Online room only when a service address exists. All four practice entries now open the room on the same press.
+
+- [Crown Clash room checks](../crown-clash/RoomTests/RoomChecks.cs) passed 5 of 5 repeated runs and once more on the final tree. Two seats and a bot covered settings, a replayed lost placement, card placement and a drag swap, hand locks, predictions for every row, host reveals, strike packets, results, the prediction sheet, chat with a reaction, a second deal and leaving. The player's own packet binding accepted every arrangement, call grid, reveal and prediction sheet view.
+- [Last Train room checks](../last-train/RoomTests/RoomChecks.cs) passed 3 of 3 repeated runs and once more on the final tree, with the loopback host's test clock moving phase timers. Two seats and four bots covered a letter before boarding, quick play, briefing, night choices, corridor walks, discussion, votes, the journey's end, every summary tab and leaving. Each view went through the player's own room binding, and each private card matched only the local seat's role.
+- Practice parity still passed for all four games.
+
+The Unity-only transport is still uncompiled here, and the room tables have no native evidence. Room screens are English only, as in the desktop local rooms. Voice, buying and gifting are not offered in these rooms.
 
 ## Mac 001 shader fix review
 
@@ -53,7 +63,7 @@ The Mac 001 builds (tested `3a6537e`) created seat bases with `GameObject.Create
 - [Protocol checks](../shared-unity/web-rooms-test.cjs) confirmed both private titles stay closed by default, then finished a three-seat Last Laugh game with a replayed take and a rejoin, and two Hidden Alliance deals.
 - [Last Laugh room checks](../last-laugh/RoomTests/RoomChecks.cs) passed 10 of 10 repeated runs. Two C# seats and a bot covered the code editor, host-only controls, turn time, own-seat swaps, the chosen character, picks, hand moves, a replayed lost reply, an interrupted pick, rejoin by code with the old token refused, standings, history, a second deal and leaving.
 - [Hidden Alliance room checks](../bridge/RoomTests/RoomChecks.cs) passed 5 of 5 repeated runs. Two seats and two bots covered host settings, bidding, the partner call, plays with replayed and interrupted replies, the hidden partner, results buttons in renderer order, review of all original hands, a host-only rematch and leaving.
-- Practice parity still passed for both games, plus Crown Clash and Last Train builds, the shared collection, the six-game .NET scenario (24 runs, 3,611 actions), local rooms, letters, native socket rooms and test_rules.js.
+- Practice parity still passed for both games, plus Crown Clash and Last Train builds, the shared collection, the six-game .NET scenario (24 runs, 3,611 actions; 3,610 on the latest tree), local rooms, letters, native socket rooms and test_rules.js.
 
 RoomWeb.cs is Unity-only and was not compiled here, because no Unity reference assemblies are available in this environment. Native rendering, input and real network timing of both room tables are unverified. Room screens are English only. Crown Clash and Last Train rooms still use the Node helper.
 

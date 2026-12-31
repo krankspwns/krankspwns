@@ -12,7 +12,7 @@ WEB_ROOMS=1 LOCAL_SEATS=2 bash prototypes/shared-unity/play.sh arcade
 ```
 
 1. Functional check: record whether ARCADE_CHECK_PASS appears and the ARCADE_MAGENTA lines for crown-clash and last-train. Inspect the Crown Clash and Last Train captures and confirm the seat bases are gold or wood, not magenta.
-2. Web rooms, two windows: in Last Laugh choose Online room, create a room in one window and join with its code in the other. Add a bot, start, draw, drag a card in your hand, play to the end and deal again. Repeat in Hidden Alliance with two bots through one deal, including a bid, the partner call, a played card and the results screen. Confirm each window shows only its own hand.
+2. Web rooms, two windows: in Last Laugh choose Online room, create a room in one window and join with its code in the other. Add a bot, start, draw, drag a card in your hand, play to the end and deal again. Repeat in Hidden Alliance with two bots through one deal, including a bid, the partner call, a played card and the results screen. In Crown Clash (Settings, then Online room) play one deal with a bot, including a drag in the hand, a call and the reveals. In Last Train (Online room) ride one journey with four bots in quick play. Confirm each window shows only its own hand and private card.
 3. Note any build errors, shader warnings in the player log, unreadable text, misplaced buttons or input that did not respond.
 
 Record the tested SHA, Unity version, pass or fail, issues and up to 12 screenshots under prototypes/arcade/Reports/002 on prototypes/unity6-arcade only. Keep BenchRuns, caches, players, full logs and credentials out of Git. Skip if a 002 report already exists.
