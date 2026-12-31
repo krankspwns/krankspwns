@@ -82,6 +82,35 @@ public sealed partial class PartyTable {
         }
         if(Button(new Rect(460,710,360,60),CallText("Back to table","返回牌桌","返回牌桌"),true))privateOpen=false;
     }
+    string CrownTitle(string key)=>key switch {
+        "fire"=>CallText("On Fire","连胜中","連勝中"),
+        "sniper"=>CallText("Sharpshooter","神枪手","神槍手"),
+        "clean"=>CallText("Untouchable","金刚不坏","金剛不壞"),
+        _=>""
+    };
+    void DrawDealStandings(CrownBoard.DealEntry[] rows){
+        // The bottom controls remain visible even at the twelve-seat limit.
+        float pitch=Mathf.Min(48,301f/rows.Length);
+        int font=rows.Length>9?16:18;
+        void Row(float y,float height,Color ink,string place,string player,string total,
+                string lost,string late,string calls,string wins,string title){
+            void Cell(float x,float w,string label)=>Label(new Rect(x,y,w,height),label,font,ink);
+            Cell(55,78,place);Cell(133,176,player);Cell(309,136,total);Cell(445,143,lost);
+            Cell(588,134,late);Cell(722,140,calls);Cell(862,126,wins);Cell(988,234,title);
+        }
+        Row(363,30,Gold,"#",CallText("Player","玩家","玩家"),CallText("Penalty","总罚分","總罰分"),
+            CallText("Rows lost","输掉行数","輸掉行數"),CallText("Late","迟到罚分","遲到罰分"),
+            CallText("Calls","猜中","猜中"),CallText("Wins","胜场","勝場"),CallText("Title","称号","稱號"));
+        for(int i=0;i<rows.Length;i++){
+            var entry=rows[i];
+            float y=394+i*pitch;
+            Box(new Rect(55,y,1167,pitch-2),entry.seat==0?new Color(.11f,.27f,.36f):crownFelt);
+            if(entry.rank==1)Box(new Rect(55,y,5,pitch-2),Gold);
+            Row(y,pitch-2,entry.rank==1?Gold:Color.white,entry.rank==0?"—":entry.rank.ToString(),
+                state.names[entry.seat],entry.points.ToString(),entry.rows.ToString(),entry.late?"+1":"—",
+                entry.hits+"/"+entry.calls,entry.wins.ToString(),CrownTitle(entry.title));
+        }
+    }
     bool DrawCallSheet(){
         var show=state.activity as CrownShowdown;
         var sheet=show?.sheet??state.activity as CrownCallSheet;
@@ -93,10 +122,7 @@ public sealed partial class PartyTable {
             if(sheet.board!=null){
                 if(Button(new Rect(1000,12,235,48),CallText("Scoreboard","积分榜","積分榜"))&&!waiting)privateOpen=true;
                 if(privateOpen)return true;
-                float height=Mathf.Max(318,32*state.names.Length);
-                scroll=GUI.BeginScrollView(new Rect(54,368,1172,318),scroll,new Rect(0,0,1140,height));
-                Label(new Rect(0,0,1140,height),state.detail,21,Color.white);
-                GUI.EndScrollView();
+                DrawDealStandings(sheet.board.latest);
                 if(Button(new Rect(158,705,470,60),CallText("Deal again","再发一局","再發一局"),true)&&!waiting)Send(0);
                 if(Button(new Rect(652,705,470,60),CallText("Settings","设置","設定"))&&!waiting)Send(1);
                 return true;
