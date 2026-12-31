@@ -66,7 +66,8 @@ public sealed partial class PartyTable {
         if(socketPath==null||current?.routes==null||index!=current.options.Length-1)return false;
         try{seat=new LocalSeat(socketPath);}
         catch(Exception){ExitSeat(true);return true;}
-        index=-1;
+        seat.Send(offline.RoomHello);
+        return true;
     }
     if(index==-3)ExitSeat(false);
     else seat.Send(encode(index));
