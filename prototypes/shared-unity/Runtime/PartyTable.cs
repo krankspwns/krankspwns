@@ -24,6 +24,7 @@ public sealed partial class PartyTable : MonoBehaviour {
  partial void StartChecks();
  void Start(){
     Application.targetFrameRate=60;
+    InitOptions();
     try{
        if(nativeGames.TryGetValue(Application.productName,out var factory)){
           local=factory(null);
@@ -73,6 +74,7 @@ public sealed partial class PartyTable : MonoBehaviour {
     catch(Exception e){error=e.Message;}
  }
  void OnDestroy(){
+    DisposeOptions();
     ClearPhotos();
     seat?.Dispose();
     foreach(var mark in marks)if(mark)Destroy(mark);
@@ -113,6 +115,7 @@ public sealed partial class PartyTable : MonoBehaviour {
     privateOpen=false;
     guide.Close();
     privacy.Cover();
+    ApplySound();
     ClearFloorKeys();
     releaseInput=true;
  }
@@ -248,14 +251,16 @@ public sealed partial class PartyTable : MonoBehaviour {
     var s=new GUIStyle(GUI.skin.label){fontSize=size,alignment=TextAnchor.MiddleCenter,wordWrap=true,richText=false};
     s.normal.textColor=c;GUI.Label(rect,text,s);
  }
- static bool Button(Rect rect,string text,bool accent=false){
+ bool Button(Rect rect,string text,bool accent=false){
     var fill=accent?Gold:new Color(.13f,.26f,.39f);
     if(rect.Contains(Event.current.mousePosition))fill=Color.Lerp(fill,Color.white,.13f);
     Box(new Rect(rect.x,rect.y+3,rect.width,rect.height),Color.black);
     Box(rect,fill);
     Box(new Rect(rect.x+2,rect.y,rect.width-4,2),Color.Lerp(fill,Color.white,.32f));
     Label(rect,text,19,accent?Ink:Color.white);
-    return GUI.Button(rect,GUIContent.none,GUIStyle.none);
+    if(!GUI.Button(rect,GUIContent.none,GUIStyle.none))return false;
+    Tap();
+    return true;
  }
  void DrawHand(){
     bool drawn=false;DrawBridgeHand(ref drawn);if(drawn)return;
@@ -320,15 +325,15 @@ public sealed partial class PartyTable : MonoBehaviour {
     if(privacy.Hidden){
        Label(new Rect(220,270,840,90),"Table hidden",38,Gold);
        Label(new Rect(220,360,840,60),"Turn timers keep running.",22,Color.white);
-       if(privacy.CanReveal&&Button(new Rect(465,460,350,76),"Show table",true))privacy.Reveal();
+       if(privacy.CanReveal&&Button(new Rect(465,460,350,76),"Show table",true)){privacy.Reveal();ApplySound();}
        return;
     }
     if(error!=null||state==null){GUI.Label(new Rect(20,20,900,90),error??"Setting the table...");return;}
     if(guide.Open){DrawGuide();return;}
     bool playing=false;DrawActivity(ref playing);if(playing)return;
     Box(new Rect(0,0,1280,63),Ink);
-    if(Button(new Rect(18,10,176,42),reduce?"Motion off":"Motion on"))reduce=!reduce;
-    Label(new Rect(324,8,CanGuide?436:552,55),state.title,CanGuide?23:27,Gold);
+    DrawOptions();
+    Label(new Rect(396,8,CanGuide?364:480,55),state.title,CanGuide?23:27,Gold);
     if(CanGuide&&Button(new Rect(766,10,106,42),"Rules")){OpenGuide();return;}
     if(Button(new Rect(880,10,108,42),"Hide")){CoverTable();return;}
     if(state.fitting>0){DrawFitting();return;}
@@ -339,7 +344,7 @@ public sealed partial class PartyTable : MonoBehaviour {
     }
     Box(new Rect(18,305,1244,483),Ink);
     Label(new Rect(40,315,1200,50),state.phase,28,Gold);
-    if(state.arcade&&!privateOpen&&Button(new Rect(202,10,120,42),menu!=null&&menu.game!="arcade"?"Back":"Games")&&!waiting)Send(-3);
+    if(state.arcade&&!privateOpen&&Button(new Rect(284,10,106,42),menu!=null&&menu.game!="arcade"?"Back":"Games")&&!waiting)Send(-3);
     bool handled=false;
     DrawCrownPanel(ref handled);if(handled)return;
     DrawGalleryPanel(ref handled);if(handled)return;
