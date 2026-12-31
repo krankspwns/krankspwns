@@ -6,8 +6,31 @@ public sealed partial class PartyTable {
     static void Expect(bool ok,string message){
         if(!ok)throw new InvalidOperationException(message);
     }
-    static bool IsJokerSample(string key)=>key=="joker-final"||key=="joker-pairs";
+    static bool IsJokerPrivateSample(string key)=>key=="joker-watch"||key=="joker-got"||key=="joker-lost";
+    static bool IsJokerSample(string key)=>key=="joker-final"||key=="joker-pairs"||IsJokerPrivateSample(key);
+    // Only simulated deals can populate the private screenshot fixtures.
+    static View JokerPrivateFixture(View live,string key){
+        for(int seed=0;seed<32;seed++){
+            var round=new JokerRound(live.names.Length,new System.Random(201+seed));
+            while(round.Loser<0&&round.Turn<500){
+                round.Draw(round.BotPick());
+                if(round.Loser>=0)break;
+                if(key=="joker-watch"){
+                    if(round.Hands[0].Count!=0||round.Hands.Count(h=>h.Count>0)<=JokerLocalTable.Rows)continue;
+                }else if(round.Hands[0].Count==0||!round.LocalDraw.HasValue||
+                    round.LocalDraw.Value.received!=(key=="joker-got"))continue;
+                return new View{game=live.game,title=live.title,phase="Practice",detail="",names=live.names,
+                    actors=live.actors,active=round.Taker,activity=new JokerLocalTable(round),
+                    drawNotice="Practice draw",drawNumber=round.Turn,sourceSeat=-1,targetSeat=-1,
+                    hiddenCount=round.Taker==0?round.Hands[round.Source].Count:0,
+                    cards=round.Hands[0].Select(c=>c=="JK"?c:c.Substring(1)+c[0]).ToArray(),
+                    options=Array.Empty<string>(),selected=-1,shuffleAction=-1};
+            }
+        }
+        throw new InvalidOperationException("Missing Last Laugh privacy sample");
+    }
     static View JokerFixture(View live,string key){
+        if(IsJokerPrivateSample(key))return JokerPrivateFixture(live,key);
         var round=new JokerRound(live.names.Length,new System.Random(723));
         while(round.Loser<0&&round.Turn<2000)round.Draw(round.BotPick());
         Expect(round.Loser>=0,"Joker fixture did not finish");
@@ -346,7 +369,7 @@ public sealed partial class PartyTable {
                             circle.source!=circle.taker&&circle.counts[circle.source]>0,"Last Laugh circle counts");
                         capture(size==3?"last-laugh-three":route);
                     }
-                    foreach(string sample in new[]{"joker-final","joker-pairs"}){
+                    foreach(string sample in new[]{"joker-got","joker-lost","joker-watch","joker-final","joker-pairs"}){
                         pose(sample);
                         yield return FrameOnly;
                         capture(sample);

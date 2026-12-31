@@ -29,11 +29,13 @@ public sealed partial class PartyTable {
         if(savedCrown!=null)age=strikeAge;
     }
     View savedJoker;
+    int savedWatchPage;
     View savedMuseum;
     bool savedInspect;
     int savedDirections;
     void StagePose(string sample){
         if(IsJokerSample(sample)){
+            savedWatchPage=jokerWatchPage;jokerWatchPage=0;
             savedJoker=state;state=JokerFixture(state,sample);
             return;
         }
@@ -197,12 +199,19 @@ public sealed partial class PartyTable {
             if(IsJokerSample(key)){
                 var display=Display();
                 int paper=0;
-                for(int y=380;y<600;y+=2)for(int x=150;x<545;x+=2){
+                (int left,int top,int right,int bottom,int minimum)=key switch {
+                    "joker-watch"=>(716,393,1235,690,500),
+                    "joker-got" or "joker-lost"=>(599,720,640,778,120),
+                    "joker-final"=>(150,380,545,600,3000),
+                    _=>(150,380,545,600,400)
+                };
+                for(int y=top;y<bottom;y+=2)for(int x=left;x<right;x+=2){
                     int row=Screen.height-1-(int)(display.y+y*display.scale);
                     var pixel=pixels[row*Screen.width+(int)(display.x+x*display.scale)];
                     if(pixel.r>200&&pixel.g>200&&pixel.b>180)paper++;
                 }
-                Expect(paper>(key=="joker-final"?3000:400),"Missing Joker or pair cards");
+                Expect(paper>minimum,"Missing card faces for "+key);
+                jokerWatchPage=savedWatchPage;
                 state=savedJoker;savedJoker=null;
             }
             if(key=="last-laugh"||key=="last-laugh-three"){
