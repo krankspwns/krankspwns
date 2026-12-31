@@ -240,6 +240,9 @@ sealed class JokerLocalTable : JokerCircle {
     public readonly (string card,int other,bool received)? last;
     public readonly int startSlot=-1,startCount,arrival=-1;
     public readonly (int seat,string[] hand)[] watch;
+    // Retain only the numbered backs around a local pick until it lands.
+    public bool HoldPickRow(JokerFlight flight)=>flight.active&&last?.received==true&&
+        watch==null&&taker!=0&&startSlot>=0&&startSlot<startCount;
     public const int Rows=3;
     public JokerLocalTable(JokerRound round,JokerBook book=null):base(round,book){
         if(round.Loser>=0)return;

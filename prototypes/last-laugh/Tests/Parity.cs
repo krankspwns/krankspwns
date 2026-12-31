@@ -94,6 +94,11 @@ class Parity {
                     if(note.received)received++;else lost++;
                     if(pair!=null)matched++;
                 }
+                bool retain=after.last?.received==true&&after.watch==null&&after.taker!=0;
+                Check(after.HoldPickRow(new JokerFlight(.44f,true,false))==retain);
+                Check(after.HoldPickRow(new JokerFlight(1.099f,true,false))==retain);
+                Check(!after.HoldPickRow(new JokerFlight(1.1f,true,false)));
+                Check(!after.HoldPickRow(new JokerFlight(0,true,true)));
                 if(before.watch!=null)foreach(var row in before.watch)Check(row.hand.Length==before.counts[row.seat]);
                 if(r.Loser>=0)Check(after.watch==null);
                 Check(before.total==before.pairs.Sum());
