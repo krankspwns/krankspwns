@@ -6,6 +6,19 @@ public sealed partial class PartyTable {
     static void Expect(bool ok,string message){
         if(!ok)throw new InvalidOperationException(message);
     }
+    static bool IsJokerSample(string key)=>key=="joker-final"||key=="joker-pairs";
+    static View JokerFixture(View live,string key){
+        var round=new JokerRound(live.names.Length,new System.Random(723));
+        while(round.Loser<0&&round.Turn<2000)round.Draw(round.BotPick());
+        Expect(round.Loser>=0,"Joker fixture did not finish");
+        var scores=new int[live.names.Length];
+        scores[round.Loser]=1;
+        var result=new JokerFinal(round,scores,new JokerBook());
+        if(key=="joker-pairs")result.book.page=0;
+        return new View{game=live.game,title=live.title,phase="Results",detail="",names=live.names,
+            actors=live.actors,active=round.Loser,activity=result,drawNotice="Final draw",
+            sourceSeat=-1,targetSeat=-1,options=new[]{"Seats","Deal again","Draw history","Rearrange"}};
+    }
     const int FrameOnly=int.MinValue;
     static bool ChangedPreview(byte[] before,byte[] after){
         if(before==null||after==null||before.Length!=after.Length||before.Length%3!=0)return false;
@@ -332,6 +345,11 @@ public sealed partial class PartyTable {
                             circle.counts[0]==table.cards.Length&&circle.taker==table.active&&
                             circle.source!=circle.taker&&circle.counts[circle.source]>0,"Last Laugh circle counts");
                         capture(size==3?"last-laugh-three":route);
+                    }
+                    foreach(string sample in new[]{"joker-final","joker-pairs"}){
+                        pose(sample);
+                        yield return FrameOnly;
+                        capture(sample);
                     }
                     yield return -2;
                     break;

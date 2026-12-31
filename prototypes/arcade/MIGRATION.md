@@ -4,7 +4,7 @@ No game has native player sign-off yet. Offline checks cover rules and menu rout
 
 | Area | Implemented and checked in source | Remaining work |
 |---|---|---|
-| Last Laugh | C# practice for 3–10 seats, clockwise draw circle, safe placements, pair counts, opponent seating, the last 60 draw records, manual reordering, shuffle, locked hands, edge-biased bots, 20/40/60 second turns, timed bot draws, pair removal, placements, rematch and loss counts. Both standalone and arcade route to the native module. Covered draw choices, tap-to-move hand, staggered dealing, face-down handoff and rank-only pair reveal are implemented with reduced motion. | Unity visual and interaction checks, full table presentation and owner-authorized rooms |
+| Last Laugh | C# practice for 3–10 seats, clockwise draw circle, safe placements, paged pair cards, final Joker reveal, opponent seating, the last 60 draw records, manual reordering, shuffle, locked hands, edge-biased bots, 20/40/60 second turns, timed bot draws, pair removal, placements, rematch and loss counts. Both standalone and arcade route to the native module. Covered draw choices, tap-to-move hand, staggered dealing, face-down handoff and rank-only pair reveal are implemented with reduced motion. | Unity visual and interaction checks, safe-player observation, private draw notices and owner-authorized rooms |
 | Crown Clash | C# 2–12 seat practice with timed arrangement and calls, wildcards, leader-directed strikes, session standings and replay plus isolated guest room tests through predictions, reveals and redeal | Unity player checks, multiplayer recovery, themed attacks and stage parity |
 | Last Train | C# shared night practice with 19 roles for 5–12 seats, standard and quick clocks, nine optional events, pins, text speeches, last words, practice letters and reactions, timed corridor visits, receiver searches, coin and balance activities, sequential practice with 14 roles, ghost guesses, seeded 3D climbing, role reveals, whispers, ballot predictions, a journey log and local guest room journey tests | Bot dialogue and team coordination, native room verification, complete role and event coverage, cabin and corridor scenes, lounge, ghost presentation and voice |
 | Hidden Alliance | C# seat-aligned bidding with level and suit controls, public scores and tricks, partner card grid, confirmed plays, 2–8 deal sets, optional turn clocks, paced bots, seat shuffling, trick collection, standings, original hands, rematches and bot decisions compared with the legacy game | Player and touch checks, presentation parity and owner-authorized rooms |
@@ -12,13 +12,21 @@ No game has native player sign-off yet. Offline checks cover rules and menu rout
 | Gallery | C# practice for 4–12 seats with eight illustrated cases, rotating forgers, guided and timed turns, editable claims, private bot audits, verdicts, case files and team standings | Unity player checks, artwork and reveal animation review, live room timing and owner-authorized rooms |
 | Shared | 46 converted avatars with three fitting room clips each, prototype stages, private views, six practice guides, offline practice menu, native practice routing, desktop menu, character selector, shop previews, local room service and direct C# guest client | Native socket verification, legacy UI and animation parity, avatar equipment, accessibility, audio, interactive tutorials, languages, touch and mobile builds, guest/account access, inventory, progression, friends, invites, shops and room services |
 
+## Last Laugh discarded pairs and Joker reveal
+
+Last Laugh commit `bcc79ed` groups discarded cards by seat and retains both suits in legacy order. Players can browse the pairs during play without suspending the turn clock. The final panel flips the Joker, shows the losing player, finish order and cumulative losses, and keeps access to all pairs, seat changes, history and replay. Reduced motion skips the flip.
+
+The previous replay inferred insertion from the surviving hand, which lost the position of a card that immediately formed a pair. The comparison now replays the actual insertion. All 240 games and 16,117 draws matched the legacy sets, including the order of the two suits. The practice suite checked all 52 discarded cards at the end, page retention, and Joker ownership. All 24 arcade runs passed across 2,822 actions. The Unity reference build had 16 warnings and zero errors.
+
+Two isolated ten-seat player fixtures cover the settled reveal and first page of pairs. Native verification remains for flip timing, card legibility, page changes while draws continue, and the result controls.
+
 ## Last Laugh draw circle
 
 Last Laugh commit `a6e589f` places the local player at the bottom and arranges the other seats clockwise. A gold arrow runs from the source to the player taking a card. Tiles show covered cards, hand sizes and safe placements. The center tracks all 26 pairs, including opening discards. The circle only receives public counts, places and the two active seat indices.
 
 The legacy comparison matched each player's pair count, hands and placements over 240 games and 16,117 draws. Layout checks covered 3–10 seats, including the space around the pair counter. All 24 integrated practice runs passed across 2,846 actions. The Unity reference build reported 16 warnings and zero errors.
 
-The player script checks three- and ten-seat tables and looks for text in the pair counter. Native checks remain for legibility, draw direction, card spacing on large hands, and touch. The list of discarded ranks and the final Joker reveal still need presentation work.
+The player script checks three- and ten-seat tables and looks for text in the pair counter. Native checks remain for legibility, draw direction, card spacing on large hands, and touch.
 
 ## Crown Clash ties
 
@@ -468,5 +476,5 @@ The expanded C# parity run matched 16,117 draws across 240 games. The legacy JS 
 
 ## Next work
 
-Continue Last Laugh discarded pairs and final reveal. Run the expanded 166-frame functional check when a licensed Unity environment is available. Gallery practice passed 180 headless matches, including 641 lot decisions and 53 tied votes. The claim editor counts 180 Unicode code points. Guided mode permits immediate edits, timed mode enforces the two-second delay. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
+Continue Last Laugh safe-player observation and private draw notices. Run the expanded 168-frame functional check when a licensed Unity environment is available. Gallery practice passed 180 headless matches, including 641 lot decisions and 53 tied votes. The claim editor counts 180 Unicode code points. Guided mode permits immediate edits, timed mode enforces the two-second delay. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
 Crown Clash matched 2,360 rows and 500 bot evaluations. Hidden Alliance matched 5,539 legal action sets and bot decisions over 120 deals. Use the same test commands as Last Laugh in crown-clash and bridge.

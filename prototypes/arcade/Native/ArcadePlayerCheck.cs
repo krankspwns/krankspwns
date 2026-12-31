@@ -28,10 +28,15 @@ public sealed partial class PartyTable {
     partial void SampleCrownTime(ref float age){
         if(savedCrown!=null)age=strikeAge;
     }
+    View savedJoker;
     View savedMuseum;
     bool savedInspect;
     int savedDirections;
     void StagePose(string sample){
+        if(IsJokerSample(sample)){
+            savedJoker=state;state=JokerFixture(state,sample);
+            return;
+        }
         if(IsMeetingSample(sample)){
             savedMuseum=state;state=MeetingFixture(state,sample);
             return;
@@ -189,6 +194,17 @@ public sealed partial class PartyTable {
             frame.ReadPixels(new Rect(0,0,Screen.width,Screen.height),0,0);
             frame.Apply();
             var pixels=frame.GetPixels32();
+            if(IsJokerSample(key)){
+                var display=Display();
+                int paper=0;
+                for(int y=380;y<600;y+=2)for(int x=150;x<545;x+=2){
+                    int row=Screen.height-1-(int)(display.y+y*display.scale);
+                    var pixel=pixels[row*Screen.width+(int)(display.x+x*display.scale)];
+                    if(pixel.r>200&&pixel.g>200&&pixel.b>180)paper++;
+                }
+                Expect(paper>(key=="joker-final"?3000:400),"Missing Joker or pair cards");
+                state=savedJoker;savedJoker=null;
+            }
             if(key=="last-laugh"||key=="last-laugh-three"){
                 var display=Display();
                 int bright=0;
