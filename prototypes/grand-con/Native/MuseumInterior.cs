@@ -147,7 +147,7 @@ public sealed partial class PartyStage {
             }
         }
     }
-    internal void HideMuseum(){if(interior&&interior.gameObject.activeSelf)interior.gameObject.SetActive(false);}
+    internal void HideMuseum(){if(interior&&interior.gameObject.activeSelf){ClearVisitors();interior.gameObject.SetActive(false);}}
     internal void ShowMuseum(MuseumFloor f,Rect area,float depth,float heading,bool calm){
         if(!interior)BuildMuseum();
         interior.gameObject.SetActive(true);
@@ -157,31 +157,7 @@ public sealed partial class PartyStage {
         eye.transform.localPosition=InteriorPoint(f.center.x,33.5,f.center.y);
         eye.transform.localRotation=Quaternion.Euler(6,heading,0);
         for(int i=0;i<gates.Length;i++)gates[i].gameObject.SetActive(f.shutter==Doors[i]);
-        int used=0;
-        foreach(var g in f.guests){
-            if(!f.ShowVisitor(g))continue;
-            if(used==visitors.Count){
-                var group=new GameObject("Visible guest").transform;
-                group.SetParent(interior,false);
-                Piece(group,0,0,0,12,9,25,glass,PrimitiveType.Capsule);
-                Piece(group,0,0,23,11,11,11,wood,PrimitiveType.Sphere);
-                Piece(group,0,0,31,14,14,4,brass,PrimitiveType.Cylinder);
-                Piece(group,7,0,9,6,6,8,brass);
-                visitors.Add(group);
-            }
-            var model=visitors[used++];
-            model.gameObject.SetActive(true);
-            model.GetChild(3).gameObject.SetActive(g.bag);
-            var coat=model.GetChild(0).GetComponent<Renderer>();
-            Color tint=Color.HSVToRGB((g.look%16)/16f,.61f,.82f);
-            if(!finishes.TryGetValue(tint,out var cloth)){
-                cloth=new Material(shader){color=tint};finishes.Add(tint,cloth);
-            }
-            coat.sharedMaterial=cloth;
-            model.localPosition=InteriorPoint(g.pos.x,g.down?6:!calm&&g.moving?Math.Abs(Math.Sin(Time.time*10)):0,g.pos.y);
-            model.localRotation=Quaternion.Euler(0,0,g.down?90:0);
-        }
-        for(int i=used;i<visitors.Count;i++)visitors[i].gameObject.SetActive(false);
+        DrawVisitors(f,calm);
     }
 }
 #endif

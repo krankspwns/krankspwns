@@ -4,6 +4,20 @@ using static MuseumWorld;
 
 partial class MuseumMatch {
     static void GuestChecks(){
+        var stride=new MuseumStride();
+        var left=new MuseumFloor.Guest(new Point(20,10),"Walk",2,true,moving:true);
+        var right=new MuseumFloor.Guest(new Point(30,10),"Walk",2,false,moving:true);
+        stride.Sample(left,Math.PI/22,false);
+        Require(stride.carrying&&stride.bob==.1&&stride.swing==.7,"Full stride");
+        stride.Sample(right,.1,false);
+        Require(!stride.carrying&&stride.yaw==-Math.PI/2,"East facing");
+        stride.Sample(left,.1,true);
+        Require(stride.swing==0&&stride.bob==0&&stride.yaw==Math.PI/2,"Calm walk");
+        stride=default;
+        stride.Sample(right,0,false);
+        Require(stride.yaw==0&&stride.swing==0,"Reappearance");
+        stride.Sample(new MuseumFloor.Guest(left.pos,"Body",2,true,down:true,moving:true),.1,false);
+        Require(!stride.carrying&&stride.swing==0&&stride.bob==0,"Rest pose");
         long time=81000;
         var m=new MuseumMatch("cat",()=>time,new Random(52)){size=12};
         m.Start();
