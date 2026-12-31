@@ -87,7 +87,8 @@ public sealed partial class PartyTable {
         var sheet=show?.sheet??state.activity as CrownCallSheet;
         if(!privateOpen)openCalls=null;
         if(sheet==null)return false;
-        if(!privateOpen){
+        bool room=sheet.roomSeats!=null;
+        if(!room&&!privateOpen){
             if(show==null&&!waiting&&Button(new Rect(1000,76,235,49),CallsButton))OpenCalls(sheet);
             if(sheet.board!=null){
                 if(Button(new Rect(1000,12,235,48),CallText("Scoreboard","积分榜","積分榜"))&&!waiting)privateOpen=true;
@@ -103,7 +104,7 @@ public sealed partial class PartyTable {
             return false;
         }
         if(openCalls!=sheet&&sheet.board!=null){DrawCrownBoard(sheet.board);return true;}
-        if(openCalls!=sheet)return false;
+        if(!room&&openCalls!=sheet)return false;
         float age=Time.time-changed;
         SampleCrownTime(ref age);
         bool settled=show==null||show.Settled(CrownShowdown.BoardAge(age,reduce),skippedClash==changed);
@@ -119,8 +120,9 @@ public sealed partial class PartyTable {
         }
         for(int i=0;i<sheet.Count;i++){
             float y=172+44*i;
-            Box(new Rect(50,y,1178,42),i==0?new Color(.11f,.27f,.36f):crownFelt);
-            Label(new Rect(52,y,175,42),state.names[i],19,i==0?Gold:Color.white);
+            bool mine=sheet.Seat(i)==0;
+            Box(new Rect(50,y,1178,42),mine?new Color(.11f,.27f,.36f):crownFelt);
+            Label(new Rect(52,y,175,42),state.names[sheet.Seat(i)],19,mine?Gold:Color.white);
             Label(new Rect(1110,y,116,42),sheet.Points(i,settled).ToString(),19,Gold);
             for(int r=0;r<4;r++){
                 int target=sheet.Target(i,r);
@@ -134,10 +136,11 @@ public sealed partial class PartyTable {
                 };
                 var color=result==CrownCallSheet.Outcome.Hit?new Color(.46f,1,.79f):
                     result==CrownCallSheet.Outcome.Miss?new Color(1,.64f,.57f):Color.white;
-                Label(new Rect(230+r*220,y,218,42),target<0?suffix:state.names[target]+"  /  "+suffix,17,color);
+                Label(new Rect(230+r*220,y,218,42),target==CrownCalls.Blank?"—":target<0?suffix:state.names[sheet.Seat(target)]+"  /  "+suffix,17,color);
             }
         }
         if(Button(new Rect(460,710,360,60),CallText("Back to table","返回牌桌","返回牌桌"),true)){
+            if(room){if(!waiting)Send(0);return true;}
             openCalls=null;privateOpen=false;
         }
         return true;
