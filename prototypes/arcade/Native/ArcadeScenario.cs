@@ -92,6 +92,9 @@ public sealed partial class PartyTable {
                     yield return Choose("Enter museum");
                     var map=Read().map;
                     Expect(map!=null&&map.Length>=6,"Missing museum");
+                    ((MuseumFloor)Read().activity).target=new MuseumWorld.Point(300,240);
+                    yield return -2;
+                    Expect(Read().activity is MuseumFloor floor&&floor.route.Length>0&&floor.route.Last().x==300&&floor.route.Last().y==240,"Floor target lost");
                     int gallery=map.Single(tile=>tile.label=="Gallery").actionPlusOne-1;
                     Expect(gallery==Choose("Gallery"),"Map route mismatch");
                     yield return gallery;
