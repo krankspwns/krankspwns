@@ -39,17 +39,20 @@ partial class OfflineRoom {
             index=section==0?Array.IndexOf(pool,selected):0;
         }else if(action==0||action==1){
             index=(index+pool.Length+(action==0?-1:1))%pool.Length;
+        }else if(action>=(section==0?4:3)&&action-(section==0?4:3)<pool.Length){
+            index=action-(section==0?4:3);
         }else{
             if(action==2&&pool[index].group==0)selected=pool[index];
             return Home();
         }
         var item=pool[index];
+        var controls=item.group==0?new[]{"Previous","Next","Equip","Games"}:new[]{"Previous","Next","Games"};
         return new PartyTable.View{
             game="arcade",title=Sections[section].ToUpperInvariant(),phase=item.name+"    /    "+item.tier.ToUpperInvariant(),
             actors=new[]{item.id},names=new[]{item.name},active=0,arcade=true,
             detail=item.price+"    /    "+(index+1)+" of "+pool.Length+"\n"+
                 (item.group==0?(selected==item?"Currently equipped":"Equip for this practice session"):"Preview only. Your balance and inventory stay unchanged."),
-            options=item.group==0?new[]{"Previous","Next","Equip","Games"}:new[]{"Previous","Next","Games"}
+            fitting=controls.Length,options=controls.Concat(pool.Select(a=>a.name)).ToArray()
         };
     }
 }
