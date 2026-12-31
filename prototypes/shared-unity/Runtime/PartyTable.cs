@@ -274,9 +274,10 @@ public sealed partial class PartyTable : MonoBehaviour {
     }
     Label(new Rect(40,510,1200,46),state.detail,18,Color.white);
  }
+ partial void DrawTrainCorridor(ref bool drawn);
  partial void DrawFloorPlan(ref bool drawn);
  void DrawMap(){
-    bool drawn=false;DrawFloorPlan(ref drawn);if(drawn)return;
+    bool drawn=false;DrawTrainCorridor(ref drawn);if(drawn)return;DrawFloorPlan(ref drawn);if(drawn)return;
     foreach(var q in state.map){
        float x=66+q.x*.245f,y=365+q.y*.176f;
        if(q.w>0){
