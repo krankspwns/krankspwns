@@ -18,7 +18,7 @@ cp -R Runtime Editor "$project/Assets/"
 # Stage only native modules belonging to this player in its generated project.
 native="$project/Assets/PartyModules"
 mkdir -p "$native"
-for module in crown-clash last-train bridge last-laugh grand-con gallery; do
+for module in arcade crown-clash last-train bridge last-laugh grand-con gallery; do
   if [[ "$game" == arcade || "$game" == "$module" ]]; then
     source_dir="$root/prototypes/$module/Native"
     if [[ -d "$source_dir" ]]; then
@@ -32,6 +32,27 @@ echo "m_EditorVersion: 6000.0.62f1" > "$project/ProjectSettings/ProjectVersion.t
 "$editor" -batchmode -quit -projectPath "$project" -buildTarget StandaloneOSX -executeMethod BuildParty.Build -logFile "$project/build.log"
 player="$project/Output/$game.app/Contents/MacOS/$game"
 unset PARTY_SOCKET
+if [[ "${ARCADE_CHECK:-0}" == 1 ]]; then
+  [[ "$game" == arcade ]] || { echo "Choose arcade for the integration check."; exit 2; }
+  out=$(mktemp -d "$project/Output/check-XXXXXXXX")
+  echo "Functional check output: $out"
+  unset PARTY_NODE PARTY_RULES
+  # Bound the process even if Unity cannot initialize a camera or a frame loop.
+  node - "$player" "$out" <<'JS'
+const [player,out]=process.argv.slice(2);
+const run=require('node:child_process').spawnSync(player,[
+  '-screen-fullscreen','0','-screen-width','1280','-screen-height','800',
+  '-logFile',out+'/player.log','-arcadeCheck',out
+],{stdio:'inherit',timeout:180000,killSignal:'SIGKILL'});
+if(run.error)throw run.error;
+process.exitCode=run.status??1;
+JS
+  grep -Fq 'ARCADE_CHECK_PASS' "$out/player.log"
+  for game_id in arcade crown-clash last-train bridge last-laugh grand-con gallery; do
+    test -s "$out/$game_id.png"
+  done
+  exit 0
+fi
 if [[ "$game" == arcade ]]; then
   run=$(mktemp -d /tmp/party.XXXXXXXX)
   export PARTY_SOCKET="$run/table.sock"
