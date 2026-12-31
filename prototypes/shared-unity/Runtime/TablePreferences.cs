@@ -17,7 +17,12 @@ readonly struct TablePreferences {
         if(!Audible(covered)||previous==null||next==null||previous.game!=next.game)return CardSound.None;
         if(next.game=="last-laugh"&&previous.cards!=null&&next.drawNumber>previous.drawNumber)
             return CardSound.Slide; // Includes the final draw, when the hand disappears.
-        if(next.cards==null)return CardSound.None;
+        // Instant bots can settle the contract in the same step as the opening lead.
+        if(next.cards==null){
+            if(next.game=="bridge"&&previous.handActions!=null&&Array.Exists(previous.handActions,i=>i>=0))
+                return CardSound.Slide;
+            return CardSound.None;
+        }
         if(next.game=="bridge"){
             if(next.cards.Length==13&&previous.cards?.Length!=13)return CardSound.Deal;
             if(previous.cards?.Length==next.cards.Length+1)return CardSound.Slide;
