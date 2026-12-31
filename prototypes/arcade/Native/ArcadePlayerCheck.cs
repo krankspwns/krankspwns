@@ -51,6 +51,8 @@ public sealed partial class PartyTable {
                 "swords-impact"=>1.87f,"hammer-charge"=>.78f,"hammer-rebound"=>1.68f,"hammer-crush"=>2.10f,
                 "ice-draw"=>.94f,"ice-frozen"=>2.24f,"ice-shatter"=>2.46f,
                 "cannon-fuse"=>.95f,"cannon-opening"=>1.27f,"cannon-final"=>1.71f,"cannon-impact"=>2.16f,
+                "eagle-sky"=>.30f,"eagle-phoenix"=>.74f,"eagle-dive"=>.98f,"eagle-bank"=>1.27f,
+                "eagle-talons"=>1.50f,"eagle-climb"=>1.67f,
                 "thunder-cloud"=>.65f,"thunder-twins"=>2.56f,"thunder-overlap"=>1.29f,"thunder-pillar"=>2.84f,
                 "thunder-release"=>3.13f,"thunder-arcs"=>4.05f,
                 "kraken-rise"=>.18f,"kraken-abyss"=>.9f,"kraken-coral"=>.9f,"kraken-squeeze"=>1.105f,
@@ -214,6 +216,15 @@ public sealed partial class PartyTable {
                     "thunder-pillar"=>(3,4,1,0),"thunder-release"=>(3,3,1,2),"thunder-arcs"=>(0,0,0,2),_=>(0,0,0,0)
                 };
                 Expect(thunderSample==storm,"Unexpected storm draws for "+key+" "+thunderSample);
+                var bird=key switch {
+                    "eagle-sky"=>(1,1,0,1),"eagle-phoenix"=>(1,1,0,0),"eagle-dive"=>(1,1,0,0),
+                    "eagle-bank"=>(1,1,3,0),"eagle-talons"=>(1,1,7,0),"eagle-climb"=>(1,1,7,2),_=>(0,0,0,0)
+                };
+                Expect(eagleSample==bird,"Unexpected Eagle draws for "+key+" "+eagleSample);
+                if(key.StartsWith("eagle-")&&!reduce){
+                    var sheet=eagleSheets[((CrownShowdown)state.activity).tier-1];
+                    Expect(sheet&&sheet.width==2048&&sheet.height==2048,"Missing Eagle sheet");
+                }
                 if(key.StartsWith("thunder-")&&!reduce)
                     Expect(thunderSheet&&thunderSheet.width==2048&&thunderSheet.height==2048,"Missing storm sheet");
                 if(key.StartsWith("kraken-")&&!reduce)
