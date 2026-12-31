@@ -12,6 +12,12 @@ No game has native player sign-off yet. Offline checks cover rules and menu rout
 | Gallery | C# practice for 4–12 seats with eight illustrated cases, rotating forgers, guided and timed turns, editable claims, private bot audits, verdicts, case files and team standings | Unity player checks, artwork and reveal animation review, live room timing and owner-authorized rooms |
 | Shared | 46 converted avatars with three fitting room clips each, prototype stages, private views, six practice guides, offline practice menu, native practice routing, desktop menu, character selector, shop previews, local room service and direct C# guest client | Native socket verification, legacy UI and animation parity, avatar equipment, accessibility, audio, interactive tutorials, languages, touch and mobile builds, guest/account access, inventory, progression, friends, invites, shops and room services |
 
+## Last Train 3D patrol
+
+Train `649247f` adds an upper perspective view for offline shared nights. The selected avatar moves through sleeper bays with the two carriage bends, enters a curtained compartment and returns to the table. The camera accepts keyboard and swipe turns. Held travel uses the legacy 4.4-unit door spacing and 5.4-unit speed to pace existing step actions. The lower diagram remains available with motion off.
+
+Geometry checks passed 408 inner and outer joins for 5–12 seats. The patrol comparison passed 1,692 samples. All 24 integrated checks passed across 2,956 actions. Unity reference compilation reported 16 warnings and zero errors. Native checks now inspect the camera, traveller framing, visible scenery, cabin privacy and table restoration. These checks still require a Unity player. Remaining gaps include continuous movement within bays, camera collision, directional audio, local room integration and visual comparison against the legacy scene.
+
 ## Last Train corridor and cabin
 
 Train `30a33cf` uses the shared map hook in `234b448`. The aisle centers on the current door, wraps at either end, and shows up to three neighboring bays per side. Only allies can be named. A warning appears for a stranger within one door. Entering a compartment drops all aisle figures. The 15-second patrol budget, hiding and target rules remain in the journey model.
@@ -522,5 +528,5 @@ The expanded C# parity run matched 16,117 draws across 240 games. The legacy JS 
 
 ## Next work
 
-Continue Last Train 3D hall navigation and camera work. Run the expanded 186-frame functional check when a licensed Unity environment is available. Gallery practice passed 180 headless matches, including 641 lot decisions and 53 tied votes. The claim editor counts 180 Unicode code points. Guided mode permits immediate edits, timed mode enforces the two-second delay. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
+Continue Last Train movement within bays and local room parity. Run the expanded 186-frame functional check when a licensed Unity environment is available. Gallery practice passed 180 headless matches, including 641 lot decisions and 53 tied votes. The claim editor counts 180 Unicode code points. Guided mode permits immediate edits, timed mode enforces the two-second delay. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
 Crown Clash matched 2,360 rows and 500 bot evaluations. Hidden Alliance matched 5,539 legal action sets and bot decisions over 120 deals. Use the same test commands as Last Laugh in crown-clash and bridge.

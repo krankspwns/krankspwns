@@ -203,7 +203,9 @@ public sealed partial class PartyTable {
             frame.ReadPixels(new Rect(0,0,Screen.width,Screen.height),0,0);
             frame.Apply();
             var pixels=frame.GetPixels32();
+            if(key=="last-train")Expect(stage.PatrolClosed()&&Mathf.Abs(seats[0].root.position.y-.42f)<.01f,"Patrol did not release the table");
             if(key=="train-aisle"||key=="train-cabin"){
+                Expect(stage.PatrolVisible(state.activity as TrainPatrol,seats[0]),"Missing 3D patrol or leaked figures for "+key);
                 var display=Display();
                 int teal=0,linen=0;
                 for(int y=390;y<490;y+=2)for(int x=62;x<750;x+=2){
@@ -465,6 +467,18 @@ public sealed partial class PartyTable {
 }
 
 public sealed partial class PartyStage {
+    internal bool PatrolClosed()=>lastDoor<0&&(!hallCamera||!hallCamera.isActiveAndEnabled);
+    internal bool PatrolVisible(TrainPatrol patrol,AvatarRig traveller){
+        if(patrol==null||!hallCamera||!hallCamera.isActiveAndEnabled||lastDoor!=patrol.door)return false;
+        int count=0;
+        foreach(var shadow in shadows)if(shadow.gameObject.activeInHierarchy)count++;
+        if(count!=(patrol.inside?0:patrol.figures.Length))return false;
+        var point=hallCamera.WorldToViewportPoint(traveller.root.position+Vector3.up);
+        if(point.z<=0||point.x<0||point.x>1||point.y<0||point.y>1)return false;
+        var scenery=patrol.inside?compartment:walls[3];
+        foreach(var panel in scenery.GetComponentsInChildren<Renderer>())if(panel.isVisible)return true;
+        return false;
+    }
     internal bool DepartureVisible(int ms,bool calm){
         bool beyond=ms>=5750;
         return previousExit==1&&stars&&stars.gameObject.activeSelf==beyond&&
