@@ -106,6 +106,11 @@ public sealed partial class PartyTable {
             state.poll=false;
             return;
         }
+        if(sample=="train-notebook"){
+            savedTrain=state;state=NotebookFixture(state);
+            openBook=state.notebook;bookSeat=11;bookPage=1;privateOpen=true;
+            return;
+        }
         if(sample.StartsWith("roles-")){
             int code=sample=="roles-en"?0:sample=="roles-zh"?1:2;
             var list=(TrainManifest)state.activity;
@@ -566,6 +571,18 @@ public sealed partial class PartyTable {
             if(key=="gallery-claims")Expect(!privateOpen&&!galleryCardVisible&&savedGallery==null,"Dossier remained visible");
             if(IsGallerySample(key))CheckGallery(key,pixels);
             if(key=="last-train")Expect(stage.PatrolClosed()&&Mathf.Abs(seats[0].root.position.y-.42f)<.01f,"Patrol did not release the table");
+            if(key=="train-notebook"){
+                Expect(privateOpen&&openBook==state.notebook&&bookSeat==11&&bookPage==1,"Missing people page");
+                var display=Display();
+                bool Highlight(int x,int y){
+                    int row=Screen.height-1-(int)(display.y+y*display.scale);
+                    var p=pixels[row*Screen.width+(int)(display.x+x*display.scale)];
+                    return p.r>190&&p.g>145&&p.b<170;
+                }
+                Expect(Highlight(72,683)&&Highlight(942,291)&&!Highlight(671,291)&&
+                    Highlight(402,382)&&!Highlight(805,382),"Wrong person, trust or tag selection");
+                privateOpen=false;CloseBook();state=savedTrain;savedTrain=null;
+            }
             if(key.StartsWith("roles-")){
                 var list=(TrainManifest)state.activity;
                 Expect(!privateOpen&&state.secret==null&&language.index==list.group,"Unexpected boarding disclosure");

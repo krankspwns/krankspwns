@@ -36,6 +36,17 @@ public sealed partial class PartyTable {
         view.actors=live.actors;
         return view;
     }
+    static View NotebookFixture(View live){
+        var sample=new View{train=true,game="last-train",title="Practice",phase="Boarding",
+            names=live.names,actors=live.actors,secret="Sample card",options=Array.Empty<string>()};
+        var book=new TrainNotebook(live.names.Length);
+        var entry=book.Person(11);
+        entry.mark=TrainNotebook.Mark.Suspect;
+        entry.path=true;entry.Write("Seen by the doors");
+        book.Write("Compare stories after roll call.");
+        book.Attach(sample);
+        return sample;
+    }
     static View GalleryEditFixture(View live){
         long time=10000;
         var demo=new GalleryMatch(live.actors[0],new Random(812),()=>time);
@@ -495,8 +506,14 @@ public sealed partial class PartyTable {
                     yield return Choose("12 travellers");
                     yield return Choose("Steward");
                     var boardingCard=Read().secret;
+                    var notebook=Read().notebook;
+                    Expect(notebook!=null&&Read().refreshPrivate&&notebook.Person(11).text=="","Missing fresh private notes");
+                    pose("train-notebook");
+                    yield return FrameOnly;
+                    capture("train-notebook");
+                    Expect(Read().notebook==notebook&&notebook.Person(11).text==""&&Read().secret==boardingCard,"Sample entered practice");
                     yield return Choose("Roles This Journey");
-                    Expect(Read().secret==null&&Read().activity is TrainManifest manifest&&
+                    Expect(Read().secret==null&&Read().notebook==null&&Read().activity is TrainManifest manifest&&
                         manifest.groups.Select(g=>g.Sum(item=>item.count)).SequenceEqual(new[]{6,3,3}),
                         "Unsafe or incorrect boarding list");
                     foreach(string sample in new[]{"roles-en","roles-zh","roles-zht"}){
@@ -513,6 +530,7 @@ public sealed partial class PartyTable {
                     capture("train-aisle");
                     yield return Choose("Enter cabin");
                     Expect(Read().activity is TrainPatrol cabin&&cabin.inside&&!cabin.empty&&cabin.figures.Length==0,"Cabin leaked movement");
+                    Expect(Read().notebook==notebook,"Cabin changed private notebook");
                     capture("train-cabin");
                     yield return Choose("Pill Ollie");
                     yield return Choose("Continue");
