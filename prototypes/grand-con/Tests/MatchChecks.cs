@@ -15,6 +15,7 @@ partial class MuseumMatch {
         GuideChecks();
         JobTrayChecks();
         FloorChecks();
+        InteriorChecks();
         SignalChecks();
         ApproachChecks();
         BotChecks();

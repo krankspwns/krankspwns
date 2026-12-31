@@ -40,6 +40,32 @@ partial class MuseumWorld {
         }
         return true;
     }
+    bool Fits(Point p){
+        bool Free(Point q)=>Inside(q)&&closed?.Has(q)!=true;
+        return Free(p)&&Free(p.Offset(7,0))&&Free(p.Offset(-7,0))&&Free(p.Offset(0,7))&&Free(p.Offset(0,-7));
+    }
+    public Point ManualStep(Point from,double dx,double dy){
+        // Short substeps also let a visitor recover from a map destination
+        // closer to the wall than the first-person shoulder clearance.
+        int count=Math.Max(1,(int)Math.Ceiling(Math.Sqrt(dx*dx+dy*dy)/4));
+        dx/=count;dy/=count;
+        for(int i=0;i<count;i++){
+            bool clipped=!Fits(from);
+            bool Can(Point p){
+                if(!Line(from,p))return false;
+                if(Fits(p))return true;
+                if(!clipped)return false;
+                double d=from.Distance(p);
+                return d>0&&Fits(from.Towards(p,1+7/d));
+            }
+            var end=from.Offset(dx,dy);
+            if(Can(end))from=end;
+            else if(dx!=0&&Can(from.Offset(dx,0)))from=from.Offset(dx,0);
+            else if(dy!=0&&Can(from.Offset(0,dy)))from=from.Offset(0,dy);
+            else break;
+        }
+        return from;
+    }
     bool Clear(Point a,Point b)=>Line(a,b)&&Line(a.Offset(5,0),b.Offset(5,0))&&Line(a.Offset(-5,0),b.Offset(-5,0))
         &&Line(a.Offset(0,5),b.Offset(0,5))&&Line(a.Offset(0,-5),b.Offset(0,-5));
     int Snap(Point p){

@@ -44,6 +44,11 @@ partial class PartyTable {
     partial void DrawFloorPlan(ref bool drawn){
         if(!(state.activity is MuseumFloor f))return;
         drawn=true;
+        if(f.feed==null&&!privateOpen){
+            if(f.vision==110)Box(new Rect(0,63,1280,197),new Color(.04f,.025f,.13f,.58f));
+            Box(new Rect(415,219,450,36),new Color(.03f,.06f,.12f,.86f));
+            Label(new Rect(415,219,450,36),"Look    Q / T or drag     •     Walk    WASD",17,Color.white);
+        }
         if(directionsPage<0&&!privateOpen&&f.feed==null&&Button(new Rect(524,364,138,32),inspectFloor?"Full map":"Inspect"))
             inspectFloor=!inspectFloor;
         var plan=FloorCamera(f);
