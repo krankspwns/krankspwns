@@ -26,7 +26,7 @@ partial class PartyTable {
         if(!museumMeeting)museumMeeting=Resources.Load<Texture2D>("Museum/meeting");
         Box(new Rect(18,70,1244,718),Ink);
         if(museumMeeting)GUI.DrawTextureWithTexCoords(new Rect(52,90,1176,115),museumMeeting,new Rect(0,.75f,1,.25f));
-        Label(new Rect(65,101,1150,42),board.ghosts?MuseumLabel("GHOST CHAT    /    Local practice"):MuseumWords.MeetingClock(board.call,board.seconds,false,state.phase),24,Gold);
+        Label(new Rect(65,101,1150,42),board.ghosts?MuseumWords.GhostClock(board):MuseumWords.MeetingClock(board.call,board.seconds,false,state.phase),24,Gold);
         Label(new Rect(65,146,1150,46),board.ghosts?MuseumWords.Pick(board.heading,"仅出局玩家可见","僅出局玩家可見"):MuseumWords.Report(board.call,board.heading),21,Color.white);
         Label(new Rect(52,214,525,37),board.ghosts?MuseumLabel("Guests"):MuseumLabel("Select a guest to name a suspect"),19,Gold);
         for(int i=0;i<board.looks.Length;i++){
@@ -39,7 +39,7 @@ partial class PartyTable {
         }
         if(board.ghosts)DrawTaskOption("Close chat",new Rect(52,697,521,62));
         else if(System.Array.IndexOf(state.options,"Begin vote")>=0)DrawTaskOption("Begin vote",new Rect(52,697,521,62));
-        else Label(new Rect(52,697,521,62),MuseumLabel("Voting opens after ten seconds"),18,Color.white);
+        else Label(new Rect(52,697,521,62),MuseumWords.AdvanceClock(board.advanceWait),18,Color.white);
         if(discussionNumber!=board.meeting||discussionGhost!=board.ghosts||discussionCount!=board.lines.Length)
             discussionScroll=Vector2.zero;
         discussionNumber=board.meeting;discussionGhost=board.ghosts;discussionCount=board.lines.Length;

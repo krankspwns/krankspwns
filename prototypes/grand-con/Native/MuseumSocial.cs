@@ -12,7 +12,8 @@ sealed class MuseumDiscussion {
     public bool ghosts;
     public int meeting;
     public MuseumReport call;
-    public long seconds;
+    public long seconds,advanceWait;
+    public string clockPhase;
 }
 
 partial class MuseumMatch {
@@ -54,7 +55,9 @@ partial class MuseumMatch {
             looks=players.Select(p=>p.look).ToArray(),
             present=players.Select(p=>phase=="live"?p!=me&&!p.known:p.alive).ToArray(),
             lines=(me.alive?chat:ghosts).AsEnumerable().Reverse().ToArray(),
-            call=me.alive?meetingCall:null,seconds=me.alive?SecondsLeft(deadline):0,
+            call=me.alive?meetingCall:null,clockPhase=phase,
+            seconds=phase=="live"?0:Math.Max(0,SecondsLeft(deadline)),
+            advanceWait=phase=="discussion"?Math.Max(0,SecondsLeft(lastMeeting+10000)):0,
             heading=me.alive?MeetingHeader():"Only out players can read this chat.",
             ghosts=!me.alive,feedback=feedback,meeting=history.Count+1
         };

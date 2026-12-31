@@ -2,7 +2,35 @@ using System;
 using System.Linq;
 
 partial class MuseumMatch {
+    static void DeadlineChecks(){
+        foreach(int seconds in new[]{45,60,90})foreach(int size in new[]{5,8,12})
+        foreach(bool submitted in new[]{false,true}){
+            long time=30000;
+            var m=new MuseumMatch("cat",()=>time,new Random(size));
+            m.size=size;m.Start();m.phase="live";m.discussionSeconds=seconds;m.Meeting(m.me,null);
+            time+=seconds*1000-1;
+            var v=m.Step(-2);
+            Require(m.phase=="discussion"&&v.activity is MuseumDiscussion d&&d.seconds==1,"Final discussion second");
+            v.draft="after close";
+            int send=Array.IndexOf(v.options,"Send message");
+            Require(send>=0,"Missing message action");
+            time++;v=m.Step(send);
+            Require(m.phase=="voting"&&v.draft==null&&!m.chat.Any(line=>line.Contains("after close")),"Late discussion message");
+            v=m.Step(Array.IndexOf(v.options,"Finn"));
+            int seal=Array.IndexOf(v.options,"Seal vote / Finn");
+            Require(seal>=0,"Missing vote action");
+            if(submitted)m.Step(seal);
+            // No poll during the bot response window, as when the app is suspended.
+            time=m.deadline+(submitted?5000:0);
+            v=m.Step(submitted?-2:seal);
+            Require(m.phase=="verdict"&&m.sealedVotes.Count==(submitted?1:0),"Bot voted after the deadline");
+            var result=((MuseumBallots)v.activity).ledger;
+            Require(result.votes.Length==size&&result.reason=="skip"&&result.removed==Skip,"Missing votes must skip");
+            Emit(new{delayed=size,submitted,seconds,ballots=result.votes.Select(q=>q.target),duration=m.deadline-time});
+        }
+    }
     static void BallotChecks(){
+        DeadlineChecks();
         Require(MuseumVerdict.Escort(0,false)==(-80f,.9f,0f),"Escort entry");
         Require(MuseumVerdict.Escort(1.6f,false)==(0f,1f,1f)&&MuseumVerdict.Escort(0,true)==(0f,1f,1f),"Escort end");
         var half=MuseumVerdict.Escort(.8f,false);

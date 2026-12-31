@@ -31,10 +31,12 @@ partial class MuseumMatch {
         botVoteAt=now+650;
     }
     void PollBallots(){
+        // The legacy room resolves expired votes before it ticks any bots.
+        if(now>=deadline){Resolve();return;}
         if(now>=botVoteAt)
             foreach(var p in Living)
                 if(p!=me&&!sealedVotes.ContainsKey(p.id))sealedVotes.Add(p.id,Ballot(p));
-        if(now>=deadline||Living.All(p=>sealedVotes.ContainsKey(p.id)))Resolve();
+        if(Living.All(p=>sealedVotes.ContainsKey(p.id)))Resolve();
     }
     void ShowBallots(PartyTable.View v){
         if(phase=="verdict"){

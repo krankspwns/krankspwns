@@ -21,6 +21,16 @@ readonly partial struct MuseumText {
             call.caller+" 在"+Word(call.room)+Pick("","报告了 ","報告了 ")+call.victim;
         return eventText+"    /    "+Jobs(call.done,call.total);
     }
+    public string GhostClock(MuseumDiscussion board){
+        string title=Word("GHOST CHAT    /    Local practice");
+        if(board.seconds<=0)return title;
+        string stage=board.clockPhase switch{
+            "discussion"=>Word("Discussion"),"voting"=>Word("Voting"),
+            "verdict"=>Pick("Verdict","投票结果","投票結果"),_=>""
+        };
+        return title+"    /    "+stage+"    "+board.seconds+Pick("s"," 秒"," 秒");
+    }
+    public string AdvanceClock(long seconds)=>Pick("Start voting in "+seconds+"s",seconds+" 秒后可开始投票",seconds+" 秒後可開始投票");
     public string MeetingClock(MuseumReport call,long seconds,bool vote,string fallback){
         if(call==null||code==0)return fallback;
         return Pick("","会议 ","會議 ")+call.number+"    /    "+
