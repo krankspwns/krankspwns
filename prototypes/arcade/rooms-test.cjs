@@ -1,6 +1,34 @@
 require('./night-test.cjs');
 require('./lounge-test.cjs');
 const assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os');
+// The caller need not be host. Equal names and a spectator must not shift targets.
+function checkPredictionRoster(){
+ const players=Array.from({length:12},(_,i)=>({id:'private-'+i,name:'Player',ready:true,spectator:i===1}));
+ function view(me){
+   const room=require('./crown-room.cjs').crownRoom();
+   const s={phase:'dealt',round:4,players,meId:me.id,settings:{chat:false},
+     predWin:{from:100,until:15100},now:1100,predN:1,myPreds:[players[2].id,null,'-',null]};
+   const v={options:[]},actions=[];
+   const add=(label,fn)=>{v.options.push(label);actions.push(fn);};
+   const send=(action,data)=>({action,...data});
+   room.draw(s,v,add,send,null,[me,...players.filter(p=>p!==me)]);
+   room.attach(s,add,v,send);
+   return {v,actions};
+ }
+ const {v,actions}=view(players[5]);
+ assert.deepEqual(v.prediction.seats,[0,1,3,4,5,6,7,8,9,10,11]);
+ assert.deepEqual(v.prediction.targets,[2,-2,-1,-2]);
+ assert.equal(v.prediction.chatPlusOne,0);
+ assert(!JSON.stringify(v).includes('private-'));
+ const choices=players.filter(p=>!p.spectator&&p!==players[5]).map(p=>p.id).concat('-');
+ for(let row=0;row<4;row++)for(let col=0;col<11;col++){
+   const target=(row===0&&col===1)||(row===2&&col===10)?'':choices[col];
+   assert.deepEqual(actions[v.prediction.first+row*11+col](),{action:'predict',row,target});
+ }
+ const spectator=view(players[1]);
+ assert(!spectator.v.prediction&&!spectator.v.secret&&!spectator.actions.length);
+}
+checkPredictionRoster();
 const clock=Date.now;
 let elapsed=0;
 Date.now=()=>clock()+elapsed;
@@ -117,6 +145,24 @@ process.env.PARTY_SOCKET=path;
      await host('Lock hand');assert(!v.cards&&!v.crown);
      await host('Unlock hand');assert.deepEqual(v.cards,arranged);
      v=await a(7);peer=await b(7);assert(!v.cards&&!peer.cards);
+     function prediction(view,row,column){
+       const grid=view.prediction;
+       assert(grid&&!view.cards&&!view.crown);
+       assert.equal(view.options.length,grid.first+4*grid.seats.length);
+       assert.equal(view.options[grid.chatPlusOne-1],'Table chat');
+       return grid.first+row*grid.seats.length+column;
+     }
+     v=await a(-2);
+     assert.deepEqual(v.prediction.seats,[0,1]);
+     assert.equal(v.prediction.duration,20000);
+     v=await a(prediction(v,3,0));
+     v=await a(prediction(v,1,1));
+     assert.deepEqual(v.prediction.targets,[-2,-1,-2,1]);
+     peer=await b(-2);assert.deepEqual(peer.prediction.targets,[-2,-2,-2,-2]);
+     await host('Table chat');assert(!v.prediction);await host('Back to table');
+     v=await a(prediction(v,3,1));assert.equal(v.prediction.targets[3],-1);
+     v=await a(prediction(v,3,1));v=await a(prediction(v,1,1));
+     assert.deepEqual(v.prediction.targets,[-2,-2,-2,-2]);
      for(let row=1;row<=4;row++){
        v=await a(-2);peer=await b(-2);
        for(const view of [v,peer])assert(view.phase.endsWith('Row '+row),JSON.stringify(view));
@@ -129,11 +175,19 @@ process.env.PARTY_SOCKET=path;
        }
        await b(0);
      }
+     v=await a(-2);
+     assert.equal(v.prediction.complete,2);
+     assert(v.prediction.remaining<=1200);
+     v=await a(prediction(v,3,0));
+     assert.equal(v.prediction.complete,1);assert.equal(v.prediction.duration,20000);
+     assert.equal(v.prediction.targets[3],-2);
+     v=await a(prediction(v,3,0));
+     assert.equal(v.prediction.complete,2);
      elapsed+=2000;
      for(let row=1;row<=4;row++){
        v=await a(-2);
        if(row===1){
-         await host('Table predictions');assert(v.detail.includes('Skip'));await host('Back to table');
+         assert(!v.prediction);await host('Table predictions');assert(v.detail.includes('Skip'));await host('Back to table');
          await host('Reveal my row');peer=await b(-2);
          assert(!peer.detail.includes('Row 1')&&!peer.options.includes('Reveal next'));
        }

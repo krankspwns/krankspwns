@@ -51,8 +51,8 @@ function roomSeat(user){
    let next;
    try{next=await request(n,action,args);}
    catch(error){
-     // A drag can outlive the deal. Never redraw a rejected hand from cache.
-     if(n!==0||!['place','move','unplace','ready'].includes(action))throw error;
+     // Refresh the seat when a drop or prediction arrives after its deadline.
+     if(n!==0||!['place','move','unplace','ready','predict'].includes(action))throw error;
      try{await send('state');}
      catch{crown.reset();seat=s=undefined;}
      throw error;
@@ -107,7 +107,7 @@ function roomSeat(user){
      v.submitPlusOne=v.options.length;
    }
    if(n===0){
-     const handled=crown.draw(s,v,add,send,compose);
+     const handled=crown.draw(s,v,add,send,compose,visible);
      crown.attach(s,add,v,send);
      if(handled)return v;
    }

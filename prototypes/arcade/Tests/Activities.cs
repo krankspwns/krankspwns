@@ -3,6 +3,29 @@ using System;
 public sealed partial class PartyTable {
     static void CheckRoomChallenges(){
         var table=new PartyTable();
+        View Predictions(int size){
+            var seats=new int[size];
+            for(int i=1;i<size;i++)seats[i]=i+12-size;
+            return new View{game="crown-clash",localRoom=true,names=new string[12],options=new string[5+4*size],
+                prediction=new PredictionPacket{first=5,chatPlusOne=5,remaining=700,duration=1200,complete=1,
+                    seats=seats,targets=new[]{-1,-2,size-1,-2}}};
+        }
+        for(int size=2;size<=12;size++)for(int row=0;row<4;row++)for(int column=0;column<size;column++){
+            var seat=Predictions(size);
+            table.BindCrownRoom(seat);
+            var grid=(CrownCalls)seat.activity;
+            Expect(grid.current==1&&grid.decided==2&&grid.roomSeats[size-1]==11&&grid.roomChat==4&&
+                grid.roomComplete==1&&seat.options.Length==5,"Active seat or shortcut mismatch");
+            int target=column==size-1?CrownCalls.Skip:column+1;
+            Expect(grid.Pick(row,target)&&!grid.Pick(row,target)&&grid.PickAction()==5+row*size+column,
+                "Room call row, skip or opponent routing");
+        }
+        foreach(var bad in new Action<PredictionPacket>[]{
+            p=>p.seats[1]=0,p=>p.targets[0]=0,p=>p.targets[2]=3,p=>p.remaining=0,p=>p.first++,
+            p=>p.complete=4,p=>p.chatPlusOne=6}){
+            var seat=Predictions(3);bad(seat.prediction);table.BindCrownRoom(seat);
+            Expect(seat.activity==null,"Unsafe room prediction packet");
+        }
         View CrownSeat(){
             var moves=new int[112];
             moves[0*8+7]=7;moves[0*8+5]=10;

@@ -22,7 +22,7 @@ function crownRoom(){
  let panel,round,reactTo;
  function reset(){reactTo=round=panel=null;}
  reset();
- function draw(s,v,add,send,compose){
+ function draw(s,v,add,send,compose,visible){
    const host=s.isHost,me=s.players.find(p=>p.id===s.meId);
    const active=s.players.filter(p=>!p.spectator);
    const name=id=>s.players.find(p=>p.id===id)?.name||'Former player';
@@ -110,6 +110,17 @@ function crownRoom(){
      const row=s.myPreds.indexOf(null);
      v.detail=seconds(s.predWin.until)+'   /   '+s.predN+' of '+active.length+' called';
      if(me.spectator)return true;
+     // Map active choices to the viewer's roster without sending player IDs.
+     const roster=visible.filter(p=>!p.spectator);
+     if(roster.length===active.length&&roster[0]===me){
+       const targets=s.myPreds.map(id=>{
+         if(id==='-')return -1;
+         const seat=roster.findIndex(p=>p.id===id);
+         return seat>0?seat:-2;
+       });
+       v.prediction={seats:roster.map(p=>visible.indexOf(p)),targets,complete:s.predN,
+         duration:s.predWin.until-s.predWin.from,remaining:s.predWin.until-s.now};
+     }
      v.secret=s.myPreds.map((id,i)=>rows[i]+'   /   '+(!id?'Undecided':id==='-'?'Skip':name(id))).join('\n');
      if(row>=0){
        v.phase='Predict the loser   /   Row '+(row+1);
@@ -162,6 +173,18 @@ function crownRoom(){
  }
  function attach(s,add,v,send){
    if(!panel&&s.settings.chat)add('Table chat',()=>{panel='Chat';});
+   if(v.prediction){
+     // Keep the row shortcuts and chat at their existing indices.
+     const grid=v.prediction;
+     grid.first=v.options.length;
+     grid.chatPlusOne=s.settings.chat?grid.first:0;
+     const choices=s.players.filter(p=>!p.spectator&&p.id!==s.meId).map(p=>p.id);
+     choices.push('-');
+     for(let row=0;row<4;row++)for(const id of choices){
+       const target=s.myPreds[row]===id?'':id;
+       add('Predict',()=>send('predict',{row,target}));
+     }
+   }
    if(!v.crown)return;
    // Keep the numeric socket protocol. Only expose legal moves for this seat.
    const packet=v.crown;

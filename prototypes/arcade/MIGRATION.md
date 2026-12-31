@@ -12,6 +12,14 @@ No game has native player sign-off yet. Offline checks cover rules and menu rout
 | Gallery | C# practice for 4–12 seats with eight illustrated cases, opening artwork and seller statements, rotating forgers, guided and timed turns, editable claims, private bot audits, animated verdicts and clue reveals, case files and team standings with confetti | Unity player checks, artwork and reveal animation review, live room timing and owner-authorized rooms |
 | Shared | 46 converted avatars with four fitting room clips each, 14 priced accessories with animated try-on and simulated owned equipment, prototype stages, private views, six practice guides with 18 interactive examples and optional turn hints, saved motion and effects choices, privacy muting, English and Chinese practice menus, native practice routing, desktop menu, character selector, shop previews, local room service and direct C# guest client | Native socket verification, legacy UI and animation parity, avatar equipment, accessibility, audio, guided turns on the table, per-game translations, touch and mobile builds, guest/account access, inventory, progression, friends, invites, shops and room services |
 
+## Crown Clash private guest predictions
+
+Crown `9fe0786` brings the four-row practice grid into local guest rooms. The room controls the deadline and early close. Each player sees their own choices and an aggregate completion count. Chat and numbered shortcuts remain available. Spectators cannot submit predictions.
+
+Two local clients tested out-of-order picks, replacement, clearing a player or skip, privacy, chat, shortened voting and reopening before expiry. A 12-seat fixture checked all 44 choices with duplicate names, a non-host caller and a spectator. C# tested all 308 grid cells across 2–12 active seats and rejected invalid packets. Crown parity covered 2,360 rows and 500 bot evaluations. All 24 practice scenarios passed with 3,552 actions. Launch, room, asset and rules tests passed. Unity reference compilation returned 16 warnings and no errors.
+
+Native touch, readability with 12 seats and room recovery remain unverified. Next, compare guest reveal and scoring displays with the legacy table. No performance request.
+
 ## Crown Clash local room placement
 
 Crown `688ecf5` binds the private guest hand and board to the practice gesture controls. Shared `ffb593e` defers polling through pointer release. The arcade sends each placement, move and return through the existing isolated game handler. A rejected drop now refreshes the seat before drawing again. The new deadline test initially reproduced an expired hand remaining visible and passed after the fix.
