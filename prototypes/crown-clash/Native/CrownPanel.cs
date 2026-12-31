@@ -12,15 +12,23 @@ public sealed partial class PartyTable {
         var show=state.activity as CrownShowdown;
         if(show?.style!="swords")stage.ClearVolley();
         if(show?.style!="fist")stage.ClearHammer();
+        if(show?.style!="ice")stage.ClearIce();
         if(show==null)return;
         SampleCrownTime(ref elapsed);
         targets=show.targets;
         elapsed-=show.cascade;
-        if(show.style!="swords"&&show.style!="fist")return;
+        if(show.style!="swords"&&show.style!="fist"&&show.style!="ice")return;
         customStrike=true;
         bool hidden=reduce||privacy.Hidden;
         float sinceHit;
-        if(show.style=="fist"){
+        if(show.style=="ice"){
+            var ice=new CrownIce(elapsed,show.tier,targets.Length,hidden);
+            if(!ice.Visible){stage.ClearIce();targets=null;elapsed=-1;return;}
+            strikeTarget[0]=targets[ice.index];
+            int source=ice.index==0?state.champions[0]:targets[ice.index-1];
+            stage.DrawIce(ice,seats[source].root.position,seats[strikeTarget[0]].root.position,SeatScale);
+            sinceHit=ice.sinceHit;
+        }else if(show.style=="fist"){
             var hammer=new CrownHammer(elapsed,show.tier,targets.Length,hidden);
             if(!hammer.Visible){stage.ClearHammer();targets=null;elapsed=-1;return;}
             strikeTarget[0]=targets[hammer.index];
@@ -74,7 +82,11 @@ public sealed partial class PartyTable {
         for(int i=0;i<show.cards.Length;i++){
             float x=48+i%columnsPerRow*pitch,y=368+i/columnsPerRow*112;
             float flip=Mathf.Clamp01((age-show.Delay(i))/.16f);
-            bool hit=Array.IndexOf(state.hits,i)>=0&&age>=show.Contact(i);
+            bool lost=Array.IndexOf(state.hits,i)>=0;
+            float contact=show.Contact(i);
+            bool hit=lost&&age>=contact;
+            float frost=lost&&!hit&&show.style=="ice"&&Array.IndexOf(show.targets,i)>=0?
+                Mathf.Clamp01((age-contact+CrownIce.Growth+CrownIce.Hold)/CrownIce.Growth):0;
             bool lead=Array.IndexOf(state.champions,i)>=0;
             Color bg=hit?crownLoss:crownFelt;
             Box(new Rect(x,y,pitch-9,104),bg);
@@ -85,6 +97,13 @@ public sealed partial class PartyTable {
                 if(flip<.5f){Box(rect,Gold);continue;}
                 if(width<18)continue;
                 DrawFace(rect,hand[j],Gold,Color.white);
+                if(frost>0){
+                    Box(rect,new Color(.32f,.8f,1,.55f*frost));
+                    if(crownGlow){
+                        GUI.color=new Color(1,1,1,frost);
+                        GUI.DrawTexture(rect,crownGlow);GUI.color=Color.white;
+                    }
+                }
                 if(!hit)continue;
                 if(crownMark=="bitten"){
                     for(int k=0;k<5;k++){
@@ -94,7 +113,7 @@ public sealed partial class PartyTable {
                 }else{
                     if(crownDamage)GUI.DrawTexture(rect,crownDamage);
                     if(crownGlow){
-                        GUI.color=new Color(1,1,1,reduce?.55f:.55f+.45f*Mathf.Cos(8*(age-show.Contact(i))));
+                        GUI.color=new Color(1,1,1,reduce?.55f:.55f+.45f*Mathf.Cos(8*(age-contact)));
                         GUI.DrawTexture(rect,crownGlow);GUI.color=Color.white;
                     }
                 }
