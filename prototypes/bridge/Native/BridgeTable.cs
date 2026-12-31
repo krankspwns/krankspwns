@@ -5,6 +5,7 @@ using UnityEngine;
 
 // Only public cards and seats enter the trick renderer. A face-down partner stays private.
 sealed class BridgeTable {
+    public BridgeChoice choice;
     public readonly (int seat,string card)[] cards;
     public readonly string status,caption,notice;
     public readonly string[] hand;
@@ -100,8 +101,15 @@ public sealed partial class PartyTable {
             string code=table.hand[i];
             int action=state.handActions==null?-1:state.handActions[i];
             var rect=new Rect(438+(i-n*.5f)*pitch,409+(action<0?5:0),pitch-4,85);
+            if(table.choice?.phase=="playing"&&table.choice.pick==code){
+                rect.y-=7;
+                Box(new Rect(rect.x-2,rect.y-2,rect.width+4,rect.height+4),Gold);
+            }
             BridgeFace(rect,code,action>=0,state.handActions!=null&&action<0&&state.options.Length>0);
-            if(action>=0&&!waiting&&GUI.Button(rect,GUIContent.none,GUIStyle.none))Send(action);
+            if(action>=0&&!waiting&&GUI.Button(rect,GUIContent.none,GUIStyle.none)){
+                int selected=table.choice.Tap(code);
+                if(selected==action)Send(action);
+            }
         }
         if(table.auction!=null)DrawAuction(table);
         float progress=table.winner<0||reduce?0:Mathf.SmoothStep(0,1,(table.clock()-table.collectedAt-950)/650f);

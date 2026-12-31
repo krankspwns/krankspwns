@@ -12,6 +12,7 @@ public sealed partial class BridgeMatch {
     readonly List<string> history=new();
     readonly List<(string label,Action act)> buttons=new();
     BridgeDeal d;
+    BridgeChoice choice;
     int board,limit,seat,seconds=60,review=-1;
     long due,collectUntil;
     bool instant,finished;
@@ -44,6 +45,7 @@ public sealed partial class BridgeMatch {
         collectUntil=0;notice=null;Schedule();
     }
     void Schedule(){
+        choice=d.Phase!="reveal"&&d.Turn==seat?new BridgeChoice(d.Phase,d.Options()):null;
         if(d.Phase=="reveal"){
             for(int i=0;i<4;i++)scores[i]+=d.Delta[i];
             history.Add(Record());
@@ -126,7 +128,7 @@ public sealed partial class BridgeMatch {
         v.cards=d.Hands[seat].Select(Card).ToArray();
         string status=collecting?names[d.Winner]+" won":!mine?names[d.Turn]+" thinking":
             seconds==0?"Your turn":"Your turn    "+Math.Max(0,(due-time+999)/1000)+"s";
-        v.activity=new BridgeTable(d,seat,status,collectUntil,collecting,now,scores,notice);
+        v.activity=new BridgeTable(d,seat,status,collectUntil,collecting,now,scores,notice){choice=mine?this.choice:null};
         var opts=mine?d.Options():Array.Empty<string>();
         foreach(string op in opts)Add(d.Phase=="bidding"?Bid(op):Card(op),()=>{notice=null;Move(op);});
         v.secret="Auction    "+Auction()+"\n"+string.Join("    ",names.Select((n,i)=>n+" "+scores[i]));
