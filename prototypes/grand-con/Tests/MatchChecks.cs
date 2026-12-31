@@ -9,6 +9,7 @@ partial class MuseumMatch {
     public static void RunChecks(){
         InteractionChecks();
         CameraChecks();
+        FloorChecks();
         BotChecks();
         RouteChecks();
         StatueChecks();

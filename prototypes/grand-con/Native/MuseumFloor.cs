@@ -5,7 +5,21 @@ using static MuseumWorld;
 sealed class MuseumFloor {
     public (Point pos,string name,bool bag)[] feed;
     public string cameraStatus;
+    public Point center;
+    public (Point at,string symbol)[] jobs;
+    public (Point at,float opacity)[] prints;
     public MuseumGrip grip;
+    public const float PlanWidth=445,PlanHeight=190;
+    public readonly struct Projection {
+        public readonly float sx,sy,left,top;
+        public Projection(Point center,bool close){
+            sx=close?1:PlanWidth/Width;
+            sy=close?1:PlanHeight/Height;
+            left=close?PlanWidth/2-(float)center.x:0;
+            top=close?PlanHeight/2-(float)center.y:0;
+        }
+        public Point World(float x,float y)=>new Point((x-left)/sx,(y-top)/sy);
+    }
     public Point? target;
     public Point[] route;
     public int dx,dy,use=-1,report=-1;

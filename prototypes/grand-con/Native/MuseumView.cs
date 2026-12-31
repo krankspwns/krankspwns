@@ -121,10 +121,19 @@ partial class MuseumMatch {
         void Marker(Point pt,string text)=>tiles.Add(new PartyTable.MapItem{x=(float)pt.x,y=(float)pt.y,label=text});
         foreach(var p in visible)Marker(p.pos,p.name);
         if(!me.alive)foreach(var b in bodies.Where(b=>b.victim==me))Marker(b.at,"Down");
+        var prints=new List<(Point,float)>();
         if(me.alive)foreach(var track in tracks.Where(t=>now-t.time<18000&&Sees(me,t.at))){
-            var dir=track.direction;
-            Marker(track.at.Offset(dir.x*55,dir.y*55),"Trail");
+            float opacity=1-(now-track.time)/18000f;
+            for(int step=0;step<4;step++){
+                var d=track.direction;
+                prints.Add((track.at.Offset(d.x*step*9+(step%2==0?-3:3),d.y*step*9),opacity));
+            }
         }
+        var markers=new List<(Point,string)>();
+        foreach(var job in me.jobs.Concat(recovery).Where(j=>!j.done))
+            markers.Add((job.site.at,job.dest==null?"!":"↑"));
+        for(int i=0;i<Statues.Length;i++)if(pulls[i]<6000)markers.Add((Statues[i].at,"II"));
+        if(me.bag!=null)markers.Add((me.bag.dest.at,"Deliver"));
         Marker(me.pos,"You");
         v.phase=Room(me.pos)+"    /    Last count "+publicDone+" of "+publicTotal+(me.alive?"":"    /    Ghost");
         v.detail="Nearby    "+string.Join(", ",visible.Select(p=>p.name))+
@@ -153,7 +162,7 @@ partial class MuseumMatch {
             }
         }
         v.map=tiles.ToArray();
-        v.activity=floor=new MuseumFloor{route=me.path?.ToArray()??Array.Empty<Point>()};
+        v.activity=floor=new MuseumFloor{center=me.pos,jobs=markers.ToArray(),prints=prints.ToArray(),route=me.path?.ToArray()??Array.Empty<Point>()};
         if(me.alive&&me.camera>now){
             floor.feed=Living.Where(p=>OnCamera(me,p.pos)).Select(p=>(p.pos,p.name,p.bag!=null)).ToArray();
             floor.cameraStatus="CCTV    /    "+SecondsLeft(me.camera)+"s    /    "+
