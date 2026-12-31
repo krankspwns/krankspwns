@@ -47,6 +47,7 @@ readonly partial struct TableLanguage {
             "In game"=>t?"遊戲內":"游戏内",
             "Idle"=>t?"待機":"待机",
             "Walk"=>"行走",
+            "Jump"=>t?"跳躍":"跳跃",
             "Celebrate"=>t?"慶祝":"庆祝",
             "Drag to turn"=>t?"拖曳旋轉":"拖动旋转",
             "Motion off • Drag to turn"=>t?"動畫已關 • 拖曳旋轉":"动画已关 • 拖动旋转",

@@ -1,7 +1,7 @@
 using System;
 using System.IO;
 
-// Three clips per resource in Idle, Walk, Celebrate order. Times are seconds.
+// Idle, Walk and Celebrate share bounds. Jump has separate bounds after those clips.
 sealed class RosterMotion {
     public const int Stride=11;
     public sealed class Track {
@@ -17,9 +17,16 @@ sealed class RosterMotion {
             return (a,b,a==b?0f:Math.Clamp((t-keys[a])/(keys[b]-keys[a]),0f,1f));
         }
     }
-    public readonly Track[][] clips=new Track[3][];
-    public readonly float[] duration=new float[3];
-    public readonly float scale,baseY;
+    public const int Jump=3;
+    public readonly Track[][] clips=new Track[4][];
+    public readonly float[] duration=new float[4];
+    public readonly float scale,baseY,jumpScale,jumpY;
+    public void Advance(ref int clip,ref float age,float delta){
+        age+=Math.Clamp(delta,0,.06f);
+        if(age<duration[clip])return;
+        age-=duration[clip];
+        if(clip==2||clip==Jump)clip=0;
+    }
     public RosterMotion(byte[] data,int boneCount){
         using var r=new BinaryReader(new MemoryStream(data,false));
         float Read(){
@@ -37,11 +44,15 @@ sealed class RosterMotion {
             for(int i=0;i<count;i++)values[i]=Read();
             return values;
         }
-        float low=Read(),high=Read(),radius=Read();
-        if(low>0||high<1||radius<=0)throw new InvalidDataException();
-        scale=Math.Min(TableDisplay.FittingScale,Math.Min(3.45f/(high-low),3.6f/radius));
-        baseY=TableDisplay.FittingY-low*scale;
+        (float size,float y) Bounds(){
+            float low=Read(),high=Read(),radius=Read();
+            if(low>0||high<1||radius<=0)throw new InvalidDataException();
+            float size=Math.Min(TableDisplay.FittingScale,Math.Min(3.45f/(high-low),3.6f/radius));
+            return (size,TableDisplay.FittingY-low*size);
+        }
+        (scale,baseY)=Bounds();
         for(int i=0;i<clips.Length;i++){
+            if(i==Jump)(jumpScale,jumpY)=Bounds();
             duration[i]=Read();
             if(duration[i]<=0)throw new InvalidDataException();
             var tracks=clips[i]=new Track[Count(1,boneCount)];
