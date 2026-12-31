@@ -8,6 +8,33 @@ public sealed partial class PartyTable {
     }
     string CallText(string en,string zh,string zht)=>language.index==0?en:language.index==1?zh:zht;
     string CallsButton=>CallText("All calls","全部预测","全部預測");
+    void DrawCallGrid(CrownCalls calls){
+        long seconds=(calls.remaining+999)/1000;
+        Label(new Rect(48,360,290,40),CallText("Calls","已预测","已預測")+"    "+calls.decided+" / 4",20,Gold);
+        Label(new Rect(340,360,600,40),CallText("Last ready","最后准备","最後準備")+"    "+state.names[calls.late]+"    +1",19,Color.white);
+        Label(new Rect(940,360,290,40),seconds+CallText("s"," 秒"," 秒"),21,seconds<=3?new Color(1,.55f,.46f):Gold);
+        Box(new Rect(48,400,1184,5),crownFelt);
+        Box(new Rect(48,400,1184*Mathf.Clamp01((float)calls.remaining/calls.duration),5),Gold);
+        float step=980f/calls.seats;
+        for(int r=0;r<4;r++){
+            float y=417+r*71;
+            string title=r==0?CallText("High card","最大牌","最大牌"):r==1?CallText("Low card","最小牌","最小牌"):
+                r==2?CallText("Closest to 10.5","最接近 10.5","最接近 10.5"):CallText("Pattern","牌型","牌型");
+            Box(new Rect(48,y,195,58),crownFelt);
+            if(r==calls.current)Box(new Rect(48,y,5,58),Gold);
+            Label(new Rect(56,y,184,58),(r+1)+"   "+title,18,r==calls.current?Gold:Color.white);
+            for(int i=0;i<calls.seats;i++){
+                int target=i==calls.seats-1?CrownCalls.Skip:i+1;
+                string label=target==CrownCalls.Skip?CallText("Skip","跳过","跳過"):state.names[target];
+                if(Button(new Rect(253+i*step,y,step-6,58),label,calls.targets[r]==target)&&!waiting&&calls.Pick(r,target)){
+                    Send(-2);return;
+                }
+            }
+        }
+        Label(new Rect(48,706,835,56),CallText("Pick any row. Tap a selected player or Skip again to clear.",
+            "任选一行。再次点选同一玩家或跳过可撤销。","任選一行。再次點選同一玩家或跳過可撤銷。"),18,Color.white);
+        if(calls.current==4&&Button(new Rect(906,706,320,56),CallText("Reveal now","立即揭牌","立即揭牌"),true)&&!waiting)Send(0);
+    }
     void DrawCrownBoard(CrownBoard board){
         Box(new Rect(18,64,1244,724),Ink);
         Label(new Rect(60,73,1160,48),CallText("Session Scoreboard","本场积分榜","本場積分榜")+"    /    "+

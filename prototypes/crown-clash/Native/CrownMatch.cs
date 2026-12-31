@@ -35,8 +35,13 @@ public sealed partial class CrownMatch {
         row=selected=-1;picks=0;StartClock();
     }
     public PartyTable.View Step(int action){
+        var input=callBoard;callBoard=null;
         if(action==-1){setup=false;Deal();}
-        else if(!Expire()&&action>=0)Choose(action);
+        else if(!Expire()){
+            if(guessing&&action==-2&&input!=null&&input.requestedRow>=0)
+                SetCall(input.requestedRow,input.requestedTarget);
+            else if(action>=0)Choose(action);
+        }
         var v=new PartyTable.View{game="crown-clash",title="CROWN CLASH",names=names.Take(count).ToArray(),actors=actors.Take(count).ToArray(),active=0};
         if(setup){
             v.phase="Practice settings";

@@ -114,20 +114,7 @@ public sealed partial class PartyTable {
         if(privateOpen)return;
         if(state.activity is CrownCalls calls){
             handled=true;
-            for(int i=0;i<4;i++){
-                float x=48+297*i;
-                Box(new Rect(x,372,286,95),i==calls.current?Gold:crownFelt);
-                Color tint=i==calls.current?Ink:Color.white;
-                Label(new Rect(x,377,286,35),calls.rows[i],19,tint);
-                Label(new Rect(x,413,286,45),calls.predictions[i],23,tint);
-            }
-            Label(new Rect(55,471,1170,40),state.detail.Split('\n')[0],19,Gold);
-            for(int i=0;i<state.options.Length;i++){
-                int columns=Math.Min(4,state.options.Length);
-                float step=1188f/columns;
-                if(Button(new Rect(48+i%columns*step,519+i/columns*83,step-10,72),state.options[i],
-                    calls.current==4?i==0:i==state.options.Length-1)&&!waiting)Send(i);
-            }
+            DrawCallGrid(calls);
             return;
         }
         if(!(state.activity is CrownShowdown show))return;
