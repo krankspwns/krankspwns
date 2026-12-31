@@ -57,12 +57,26 @@ JS
   done
   exit 0
 fi
+# Optional loopback web rooms for Last Laugh and Hidden Alliance, using the
+# unchanged api/ handlers with in-memory storage. Private titles open only in
+# this local process. Two windows: LOCAL_SEATS=2 with the arcade player.
+if [[ "${WEB_ROOMS:-0}" == 1 ]]; then
+  rooms_log=$(mktemp /tmp/party-rooms.XXXXXXXX)
+  env -i PATH="$PATH" "$(command -v node)" "$root/prototypes/shared-unity/web-rooms.cjs" --owner-fixture >"$rooms_log" &
+  rooms=$!
+  for i in {1..100}; do grep -q '^WEB_ROOMS ' "$rooms_log" && break; sleep .05; done
+  PARTY_ROOMS_URL=$(sed -n 's/^WEB_ROOMS \([^ ]*\).*/\1/p' "$rooms_log")
+  [[ -n "$PARTY_ROOMS_URL" ]] || { echo "Web rooms did not start."; exit 1; }
+  export PARTY_ROOMS_URL
+  trap 'kill "$rooms" 2>/dev/null || true; rm -f "$rooms_log"; rmdir "$lock"' EXIT
+fi
 if [[ "$game" == arcade ]]; then
   run=$(mktemp -d /tmp/party.XXXXXXXX)
   export PARTY_SOCKET="$run/table.sock"
   env -i "$PARTY_NODE" "$src/local.cjs" "$PARTY_SOCKET" &
   service=$!
   cleanup(){
+    if [[ -n "${rooms:-}" ]]; then kill "$rooms" 2>/dev/null || true; rm -f "$rooms_log"; fi
     kill "$service" 2>/dev/null || true
     wait "$service" 2>/dev/null || true
     rm -f "$PARTY_SOCKET"
