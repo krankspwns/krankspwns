@@ -4,6 +4,15 @@ using static MuseumWorld;
 
 partial class MuseumMatch {
     static void CameraChecks(){
+        foreach(var room in Rooms){
+            var lens=new MuseumFloor.Projection(room,80);
+            Require(lens.sx==lens.sy&&lens.World(0,0).Distance(room.at.Offset(-12,-12))<.001,"CCTV border");
+            foreach(var point in new[]{room.at,room.at.Offset(room.w,room.h),room.at.Offset(240,220)}){
+                float x=lens.X(point),y=lens.Y(point);
+                Require(x>0&&x<80&&y>0&&y<74&&lens.World(x,y).Distance(point)<.001,"CCTV framing");
+            }
+            Require(Math.Abs(lens.X(room.at.Offset(240,220))-40)<.001,"CCTV center");
+        }
         long time=100000;
         var m=new MuseumMatch("cat",()=>time,new Random(12));
         var v=m.Step(-1);

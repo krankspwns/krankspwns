@@ -18,6 +18,14 @@ sealed class MuseumFloor {
             left=close?PlanWidth/2-(float)center.x:0;
             top=close?PlanHeight/2-(float)center.y:0;
         }
+        // Match the web camera's 12 world-unit border and uniform scale.
+        public Projection(Spot room,float width){
+            sx=sy=width/(room.w+24);
+            left=(12-(float)room.at.x)*sx;
+            top=(12-(float)room.at.y)*sy;
+        }
+        public float X(Point p)=>left+(float)p.x*sx;
+        public float Y(Point p)=>top+(float)p.y*sy;
         public Point World(float x,float y)=>new Point((x-left)/sx,(y-top)/sy);
     }
     public Point? target;
