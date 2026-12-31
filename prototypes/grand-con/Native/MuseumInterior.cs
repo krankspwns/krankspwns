@@ -48,26 +48,21 @@ sealed partial class MuseumFloor {
 partial class PartyTable {
     float museumYaw;
     bool inMuseum;
-    Vector2 museumPointer;
     partial void UpdateMuseumView(){
         var f=state.activity as MuseumFloor;
         bool active=f!=null&&f.grip==null&&f.feed==null&&f.guests!=null;
         if(!active){
-            inMuseum=false;
+            museumTouch.Clear(true);inMuseum=false;
             stage.HideMuseum();
             return;
         }
         if(!inMuseum) museumYaw=(float)MuseumFloor.Heading(f.center)*Mathf.Rad2Deg;
         inMuseum=true;
-        if(privateOpen||privacy.Hidden||guide.Open){stage.HideMuseum();return;}
+        if(privateOpen||privacy.Hidden||guide.Open||leave.Open){museumTouch.Clear();stage.HideMuseum();return;}
         var d=Display();
         var area=new Rect(d.x,Screen.height-d.y-260*d.scale,1280*d.scale,197*d.scale);
-        Vector2 pointer=Input.mousePosition;
-        if(Input.GetMouseButton(0)&&!Input.GetMouseButtonDown(0)&&area.Contains(pointer)&&area.Contains(museumPointer))
-            museumYaw-=(pointer.x-museumPointer.x)*.2f/d.scale;
-        museumPointer=pointer;
         museumYaw+=((Input.GetKey(KeyCode.T)?1:0)-(Input.GetKey(KeyCode.Q)?1:0))*Time.unscaledDeltaTime*110;
-        stage.ShowMuseum(f,area,cam.depth,museumYaw,reduce);
+        stage.ShowMuseum(f,area,cam.depth,museumYaw,(float)museumTouch.pitch*Mathf.Rad2Deg,reduce);
     }
 }
 
@@ -148,14 +143,14 @@ public sealed partial class PartyStage {
         }
     }
     internal void HideMuseum(){if(interior&&interior.gameObject.activeSelf){ClearVisitors();interior.gameObject.SetActive(false);}}
-    internal void ShowMuseum(MuseumFloor f,Rect area,float depth,float heading,bool calm){
+    internal void ShowMuseum(MuseumFloor f,Rect area,float depth,float heading,float pitch,bool calm){
         if(!interior)BuildMuseum();
         interior.gameObject.SetActive(true);
         eye.depth=depth+1;eye.pixelRect=area;
         eye.backgroundColor=f.vision==110?dark:new Color(.53f,.51f,.69f);
         eye.farClipPlane=f.vision*.125f;
         eye.transform.localPosition=InteriorPoint(f.center.x,33.5,f.center.y);
-        eye.transform.localRotation=Quaternion.Euler(6,heading,0);
+        eye.transform.localRotation=Quaternion.Euler(pitch,heading,0);
         for(int i=0;i<gates.Length;i++)gates[i].gameObject.SetActive(f.shutter==Doors[i]);
         DrawVisitors(f,calm);
     }
