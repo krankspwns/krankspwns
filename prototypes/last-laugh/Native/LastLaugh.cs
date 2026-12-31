@@ -23,6 +23,7 @@ public sealed class LastLaugh {
     readonly Random random=new();
     readonly List<Action> actions=new();
     JokerRound round;
+    JokerMove move;
     JokerBook book;
     int selected=-1;
     string notice="",pairRank;
@@ -70,7 +71,17 @@ public sealed class LastLaugh {
             bool timeout=round.Taker==0;
             Take(timeout?random.Next(round.Hands[round.Source].Count):round.BotPick());
             if(timeout)notice="Time up   •   "+notice;
+        }else if(index==JokerMove.Commit){
+            if(move!=null&&move.to>=0){
+                if(round==null&&arrangeCount>0){
+                    Swap(move.from,move.to);moveFrom=-1;
+                }else if(round!=null&&round.CanMove){
+                    round.Move(move.from,move.to);
+                    selected=move.keep?move.to:-1;
+                }
+            }
         }else if(index>=0)actions[index]();
+        move=null;
         actions.Clear();
         var labels=new List<string>();
         int Add(string label,Action fn){
@@ -84,6 +95,8 @@ public sealed class LastLaugh {
             view.sourceSeat=previousSource;view.targetSeat=previousTarget;
         }
         if(arrangeCount>0){
+            view.activity=move=new JokerMove(count,1);
+            view.selected=moveFrom;
             view.phase=moveFrom<0?"Seating order":"Swap "+names[moveFrom]+" with another seat";
             view.detail="You sit first. Select two other travellers to exchange seats. Losses stay with each traveller.\n"+string.Join("    •    ",names.Take(count));
             if(moveFrom<0){
@@ -116,7 +129,8 @@ public sealed class LastLaugh {
             Add("Rearrange",()=>{round=null;arrangeCount=count;});
         }else{
             var hands=round.Hands;
-            view.activity=new JokerLocalTable(round,book);
+            var local=new JokerLocalTable(round,book);
+            view.activity=local;
             view.phase="Turn "+(round.Turn+1)+"   /   "+names[round.Taker]+" draw from "+names[round.Source];
             view.active=round.Taker;
             view.cards=hands[0].Select(c=>c=="JK"?c:c.Substring(1)+c[0]).ToArray();
@@ -129,8 +143,9 @@ public sealed class LastLaugh {
                     Add("Card "+(slot+1),()=>Take(slot));
             }
             if(round.CanMove){
+                local.move=move=new JokerMove(hands[0].Count,0);
                 view.selected=selected;
-                view.detail+=selected<0?"   •   Tap a card to move it":"   •   Tap its destination or tap again to cancel";
+                view.detail+=selected<0?"   •   Drag a card or tap to move it":"   •   Tap its destination or tap again to cancel";
                 view.shuffleAction=Add("Shuffle mine",()=>{round.ShuffleMine();selected=-1;});
                 view.handActions=Enumerable.Range(0,hands[0].Count).Select(slot=>
                     Add((selected<0?"Move ":"To ")+(slot+1),()=>Select(slot))).ToArray();
@@ -194,6 +209,7 @@ sealed class JokerFinal {
 
 // Local-only snapshot in View.activity. The circle and history never need card identities.
 sealed class JokerLocalTable : JokerCircle {
+    public JokerMove move;
     public readonly (string card,int other,bool received)? last;
     public readonly (int seat,string[] hand)[] watch;
     public const int Rows=3;
@@ -204,4 +220,39 @@ sealed class JokerLocalTable : JokerCircle {
             watch=Enumerable.Range(1,counts.Length-1).Where(i=>counts[i]>0)
                 .Select(i=>(i,round.Hands[i].ToArray())).ToArray();
     }
+}
+
+// Owned by one rendered view. The rules check the draw deadline before accepting a drop.
+sealed class JokerMove {
+    public const int Commit=-4;
+    public readonly int count,first;
+    public int from {get;private set;}=-1;
+    public int to {get;private set;}=-1;
+    public bool keep {get;private set;}
+    public bool dragging {get;private set;}
+    float startX,startY;
+    public JokerMove(int count,int first){this.count=count;this.first=first;}
+    public bool Valid(int slot)=>slot>=first&&slot<count;
+    public bool Begin(int slot,float x,float y){
+        Cancel();
+        if(!Valid(slot))return false;
+        from=slot;startX=x;startY=y;
+        return true;
+    }
+    public void Track(float x,float y){
+        if(from>=0&&(x-startX)*(x-startX)+(y-startY)*(y-startY)>=64)dragging=true;
+    }
+    public bool Drop(int target){
+        if(!dragging||!Valid(target)||target==from){Cancel();return false;}
+        to=target;
+        dragging=false;
+        return true;
+    }
+    public bool Nudge(int selected,int delta){
+        Cancel();
+        if(first!=0||!Valid(selected)||(delta!=-1&&delta!=1)||!Valid(selected+delta))return false;
+        from=selected;to=selected+delta;keep=true;
+        return true;
+    }
+    public void Cancel(){from=to=-1;keep=dragging=false;}
 }
