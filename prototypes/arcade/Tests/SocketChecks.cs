@@ -82,6 +82,19 @@ public sealed partial class PartyTable {
                 }
                 Pick(host,"Lock hand");
                 Expect(Pick(host,"Unlock hand").cards.Length==7,"Unlock");
+                Pick(host,"Lock hand");
+                for(int i=0;i<7;i++)Move(guest,0);
+                Pick(guest,"Lock hand");
+                var grid=Move(host,-2).prediction;
+                Expect(grid!=null&&grid.seats.Length==2,"Missing call window");
+                var called=Move(host,grid.first+6);
+                Expect(called.prediction.targets.SequenceEqual(new[]{-2,-2,-2,1}),"Call not recorded");
+                host.seat.DropConnection();
+                var resumed=Move(host,called.prediction.first+6);
+                Expect(resumed.prediction.targets.SequenceEqual(called.prediction.targets)&&
+                    resumed.secret==called.secret&&resumed.cards==null,"Reconnect toggled a call or exposed cards");
+                var privateCalls=Move(guest,-2).prediction;
+                Expect(privateCalls.targets.All(t=>t==-2),"Guest saw another seat's calls");
             }else Expect(other.names.Length==6&&start.names.Length==6,"Train count");
             Move(guest,-3);
             var home=Move(host,-3);
@@ -90,6 +103,6 @@ public sealed partial class PartyTable {
         host.OpenOffline(absent);
         var fallback=Pick(host,"Local rooms");
         Expect(host.seat==null&&fallback.routes?.Length==6&&fallback.detail.Contains("unavailable"),"Closed socket fallback");
-        Console.WriteLine("C# seats passed both room starts, hand privacy, chat, equipment, exit and dropped connection recovery");
+        Console.WriteLine("C# seats passed both room starts, hand and call privacy, chat, equipment, exit and dropped connection recovery");
     }
 }

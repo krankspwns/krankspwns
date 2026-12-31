@@ -57,23 +57,6 @@ function server(path,graceMs=12000){
     }
   }).listen(path);
 }
-function connect(path){
-  const socket=net.createConnection(path);
-  let pending,ended=false;
-  function abort(){ended=true;pending?.reject(Error('Room service closed'));pending=null;}
-  socket.on('error',abort).on('close',abort);
-  readline.createInterface({input:socket}).on('error',abort).on('line',line=>{
-    const current=pending;pending=null;
-    if(current)current.resolve(JSON.parse(line));
-  });
-  return i=>{
-    if(i===-3){socket.end('-3\n');return;}
-    if(ended||pending)throw Error('Seat unavailable');
-    return new Promise((resolve,reject)=>{
-      pending={resolve,reject};
-      socket.write(JSON.stringify(i??-1)+'\n');
-    });
-  };
-}
+const connect=require('./desktop-seat.cjs');
 module.exports={server,connect,parseInput};
 if(require.main===module)server(process.argv[2]);

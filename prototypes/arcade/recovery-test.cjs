@@ -2,7 +2,8 @@
 const assert=require('node:assert/strict');
 const {once}=require('node:events');
 const net=require('node:net'), readline=require('node:readline');
-const {server}=require('./local.cjs');
+const {server,connect}=require('./local.cjs');
+const {mock}=require('node:test');
 module.exports=async function checkRecovery(path){
   const sockets=new Set();
   const service=server(path,350);
@@ -63,6 +64,27 @@ module.exports=async function checkRecovery(path){
     assert.equal(settled.names.length,2);
     assert.equal(settled.names[0],train.room.names[0]);
     await resumed('-3');
+    // Break the desktop client before the action leaves the process. Losing
+    // an unsubmitted Add bot must not silently add a player on recovery.
+    let client;
+    const dial=net.createConnection;
+    const capture=mock.method(net,'createConnection',(...args)=>client=dial(...args));
+    const desktop=connect(path);
+    try{
+      const menu=await desktop(-1);
+      const game=await desktop(menu.options.indexOf('Create • Last Train'));
+      const add=game.options.indexOf('Add bot');
+      assert(add>=0);
+      client.destroy();
+      const unchanged=await desktop(add);
+      assert.deepEqual(unchanged.names,game.names);
+      assert.equal(unchanged.title,game.title);
+      assert.equal((await desktop(add)).names.length,2);
+      client.destroy();
+      await new Promise(resolve=>setTimeout(resolve,450));
+      await assert.rejects(desktop(-2),/Room service closed/);
+      await assert.rejects(desktop(-2),/Seat unavailable/);
+    }finally{capture.mock.restore();await desktop(-3);}
     const expired=await open();
     await expired.send(null);
     await new Promise(resolve=>setTimeout(resolve,450));

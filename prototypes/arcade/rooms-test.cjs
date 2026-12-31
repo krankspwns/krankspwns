@@ -94,7 +94,36 @@ process.env.PARTY_SOCKET=path;
  for(const game of [0,1]){
    const a=require('./game.cjs')(),b=require('./game.cjs')();
    a();b();a(6);a(0);assert.equal(a(2).actors[0],'unicorn');
+   const opened=once(server,'connection');
    assert.equal((await a(9)).actors[0],'unicorn');let v=await a(game);
+   let [hostSocket]=await opened;
+   async function loseReply(run){
+     // Cut the return path after the service processes a move. Only the
+     // subsequent state poll may reach the restored seat.
+     let dropped=false,refreshed=false;
+     hostSocket.write=function(){dropped=true;this.end();return false;};
+     const watch=socket=>{
+       hostSocket=socket;
+       let hello=true,buffer='';
+       function read(chunk){
+         buffer+=chunk.toString();
+         if(hello&&buffer.includes('\n')){
+           buffer=buffer.slice(buffer.indexOf('\n')+1);
+           hello=false;
+         }
+         if(!hello&&buffer.includes('\n')){
+           refreshed=buffer==='-2\n';
+           socket.off('data',read);
+         }
+       }
+       socket.on('data',read);
+     };
+     server.on('connection',watch);
+     try{await run();}finally{server.off('connection',watch);}
+     assert(dropped&&refreshed&&v.localRoom,'Missing seat refresh');
+     assert(!/~[a-f0-9]{64}/.test(JSON.stringify(v)));
+     assert.equal(v.actors[0],'unicorn');
+   }
    const menu=await b(9);
    const join=menu.options.findIndex(t=>t.endsWith(v.title.slice(-4)));
    assert(join>=0,v.detail);
@@ -173,7 +202,7 @@ process.env.PARTY_SOCKET=path;
        v=await a(index);
        assert.deepEqual(v.crown.pocket.concat(v.cards.filter(Boolean)).sort(),dealt.slice().sort());
      }
-     await move(9,5);await move(7,5);
+     await loseReply(()=>move(9,5));await move(7,5);
      assert.equal(v.cards[5],dealt[0]);assert.equal(v.crown.pocket.at(-1),dealt[2]);
      await move(5,3);await move(7,1);await move(1,3);
      assert.equal(v.cards[1],dealt[0]);assert.equal(v.cards[3],dealt[1]);
@@ -200,7 +229,8 @@ process.env.PARTY_SOCKET=path;
      v=await a(-2);
      assert.deepEqual(v.prediction.seats,[0,1]);
      assert.equal(v.prediction.duration,20000);
-     v=await a(prediction(v,3,0));
+     await loseReply(async()=>{v=await a(prediction(v,3,0));});
+     assert.deepEqual(v.prediction.targets,[-2,-2,-2,1]);
      v=await a(prediction(v,1,1));
      assert.deepEqual(v.prediction.targets,[-2,-1,-2,1]);
      peer=await b(-2);assert.deepEqual(peer.prediction.targets,[-2,-2,-2,-2]);
@@ -325,7 +355,9 @@ process.env.PARTY_SOCKET=path;
        assert.deepEqual(view.journal.reports,[]);
      }
      const journey=v.journal.journey;
-     await host('Pause');
+     await loseReply(()=>host('Pause'));
+     assert.equal(v.phase,'Paused');
+     assert.deepEqual(v.journal.cabins,[0,1,2,3,4,5]);
      elapsed+=60000;
      peer=await b(-2);
      assert.equal(peer.phase,'Paused');assert.deepEqual(peer.options,[]);
@@ -441,5 +473,6 @@ process.env.PARTY_SOCKET=path;
    }
    await b(-3);await a(-3);
  }
+ console.log('Dropped hand move, call and Train pause replies recovered without replay');
  console.log('Two isolated local seats passed create, join, start, privacy and exit in both public games');
 })().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>{if(process.exitCode)for(const socket of sockets)socket.destroy();server.close();fs.rmSync(dir,{recursive:true,force:true});});

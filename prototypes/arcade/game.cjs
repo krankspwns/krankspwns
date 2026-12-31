@@ -67,7 +67,7 @@ function arcade(saved){
  async function inRoom(i){
    if(i===-3){room(-3);room=null;return home();}
    try{return {...await room(i),arcade:true};}
-   catch{room=null;return {...home(),detail:'Room service closed. Reopen the session to reconnect.'};}
+   catch{room=null;return {...home(),detail:'Local seat unavailable. Joining again creates a new seat.'};}
  }
  return i=>room?inRoom(i):i===undefined||i===-3?home():play?turn(i):ui(i);
 }
