@@ -36,6 +36,16 @@ public sealed partial class PartyTable {
         Expect(!prompt.Begin(new View{game="arcade",arcade=true},-3),"Collection exit blocked");
         CheckRoomChallenges();
         CheckSeats();
+        var restored=new PartyTable();
+        restored.OpenOffline(portrait:"panda");
+        var startView=restored.pending;
+        Expect(startView.actors[0]=="panda"&&restored.offline.Accessory==-1,"Incomplete guest restoration");
+        foreach(string route in new[]{"last-laugh","bridge","crown-clash","last-train"}){
+            Expect(restored.Dispatch(startView,Array.IndexOf(startView.routes,route)),"Restored route");
+            var launch=restored.pending;
+            Expect(launch.game==route&&launch.actors[launch.practiceSeat]=="panda","Lost portrait in "+route);
+            Expect(restored.Dispatch(launch,-3)&&restored.pending==startView,"Portrait return");
+        }
         for(int i=0;i<GearCatalog.Items.Length;i++){
             var sandbox=new PartyTable();
             sandbox.OpenOffline();
@@ -190,7 +200,14 @@ public sealed partial class PartyTable {
                 }
                 if(sample=="crown-standings"){
                     var sheet=(CrownCallSheet)table.pending.activity;
-                    Expect(sheet.board.latest.Length==4&&sheet.board.latest[0].rank==1,"Missing deal winner");
+                    var totals=Enumerable.Range(0,sheet.Count).Select(i=>sheet.Points(i,true)).ToArray();
+                    var rows=sheet.board.latest;
+                    Expect(rows.Length==4&&rows.Select(r=>r.points).SequenceEqual(totals.OrderBy(p=>p)),"Wrong deal order");
+                    bool drawn=totals.Min()==totals.Max();
+                    foreach(var row in rows){
+                        int rank=drawn?0:1+totals.Count(points=>points<totals[row.seat]);
+                        Expect(row.points==totals[row.seat]&&row.rank==rank&&row.wins==(rank==1?1:0),"Incorrect deal rank or win");
+                    }
                     staged=sample;return;
                 }
                 if(sample=="crown-session"){

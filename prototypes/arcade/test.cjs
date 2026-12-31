@@ -12,6 +12,9 @@ for(let j=0;j<20;j++){
    assert.equal(new Set(view.actors).size,view.actors.length,view.game+' '+id);
  }
  unique(table(2));
+ const restored=require('./game.cjs')(id);
+ unique(restored());unique(restored(6));unique(restored(3));
+ for(let k=0;k<4;k++){unique(restored(k));unique(restored(-3));}
  for(let k=0;k<games.length;k++){unique(table(k));unique(table(-3));}
 }
 const avatars=new Set();
@@ -51,3 +54,15 @@ for(const [i,f] of frames.entries()){
  if(input[i]===-3)assert.equal(f.game,'arcade');
 }
 console.log('All six launch paths, 46 previews and process protocol passed');
+
+const free=require('../../lib/catalog').AVATARS;
+for(const id of avatars)if(!free.includes(id))assert.equal(require('./game.cjs')(id)().actors[0],'fox');
+for(const id of ['panda','not-valid','../cat','CAT']){
+ const run=spawnSync(process.execPath,[join(__dirname,'game.cjs')],{
+   input:'-1\n6\n',env:{PARTY_GUEST_AVATAR:id},encoding:'utf8'});
+ assert.equal(run.status,0,run.stderr);
+ const [home,preview]=run.stdout.trim().split('\n').map(s=>JSON.parse(s));
+ assert.equal(home.actors[0],id==='panda'?id:'fox');
+ if(id==='panda')assert.equal(preview.actors[0],id);
+}
+console.log('20 free guest selections restored, 26 shop previews and invalid keys rejected');

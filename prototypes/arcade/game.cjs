@@ -6,8 +6,9 @@ const games=[
  ['Hidden Alliance','bridge'],['Last Laugh','last-laugh'],
  ['The Grand Con','grand-con'],['Grand Con: Gallery','gallery']
 ];
-function arcade(){
+function arcade(saved){
  const wallet=catalog.emptyWallet();
+ if(catalog.AVATARS.includes(saved))catalog.equipInto(wallet,'av',saved);
  let play,game,ui,preview=0,category,room;
  function seated(defaults){
    const actors=defaults.slice(),selected=wallet.eq.av;
@@ -34,6 +35,8 @@ function arcade(){
        return turn();
      }
      category=['free','shop','royal'][i-games.length];preview=0;
+     if(category==='free'&&wallet.eq.av)
+       preview=Math.max(0,roster.filter(a=>a.tier==='free').findIndex(a=>a.id===wallet.eq.av));
      return collection();
    };
    return v;
@@ -51,7 +54,7 @@ function arcade(){
    const controls=['Previous','Next',...(free?['Equip']:[]),'Games'];
    const v={arcade:true,game:'arcade',fitting:controls.length,title:category==='royal'?'ROYAL SHOP':free?'CHARACTERS':'SHOP',
      phase:item.name+'    /    '+item.tier.toUpperCase(),active:0,actors:[item.id],names:[item.name],
-     detail:price+'    •    '+(preview+1)+' of '+pool.length+'\n'+(free?'Selection applies to local practice only.':'Preview only. Your real balance and inventory stay unchanged.'),
+     detail:price+'    •    '+(preview+1)+' of '+pool.length+'\n'+(free?'Equip as your guest character.':'Preview only. Your real balance and inventory stay unchanged.'),
      options:[...controls,...pool.map(a=>a.name)]};
    ui=i=>{
      if(i===0||i===1){preview=(preview+(i===0?-1:1)+pool.length)%pool.length;return collection();}
@@ -69,4 +72,4 @@ function arcade(){
  return i=>room?inRoom(i):i===undefined||i===-3?home():play?turn(i):ui(i);
 }
 module.exports=arcade;
-if(require.main===module)require('../shared-unity/pipe.cjs')(arcade());
+if(require.main===module)require('../shared-unity/pipe.cjs')(arcade(process.env.PARTY_GUEST_AVATAR));

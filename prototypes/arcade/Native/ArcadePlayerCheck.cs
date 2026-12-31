@@ -1236,6 +1236,7 @@ public sealed partial class PartyTable {
         Expect(PlayerPrefs.GetInt(PreferencesKey,-1)==before,"Check modified player preferences");
     }
     IEnumerator CheckPlayer(){
+        string savedPortrait=PlayerPrefs.GetString(PortraitKey,"");
         bool optionsChecked=false;
         var steps=Scenario(()=>state,CaptureTable,StagePose).GetEnumerator();
         float start=Time.realtimeSinceStartup;
@@ -1248,7 +1249,11 @@ public sealed partial class PartyTable {
                 if(!optionsChecked){CheckOptions();optionsChecked=true;}
                 Expect(Time.realtimeSinceStartup-start<120,"Functional check timeout");
                 if(waiting||pending!=null||state==null||Time.time-changed<.9f)continue;
-                if(!steps.MoveNext()){passed=true;break;}
+                if(!steps.MoveNext()){
+                    Expect(!portrait.enabled&&PlayerPrefs.GetString(PortraitKey,"")==savedPortrait,
+                        "Functional check changed the guest character");
+                    passed=true;break;
+                }
                 if(steps.Current!=FrameOnly){
                     Send(steps.Current);
                     if(steps.Current==-3&&leave.Open)ConfirmLeave();
