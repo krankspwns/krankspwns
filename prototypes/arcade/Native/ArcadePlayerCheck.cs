@@ -159,6 +159,10 @@ public sealed partial class PartyTable {
             ((BridgeReview)state.activity).auction=true;
             return;
         }
+        if(sample=="crown-standings"){
+            Expect(!privateOpen&&openCalls==null,"Call sheet remained open");
+            return;
+        }
         if(sample=="crown-session"){
             Expect(!privateOpen&&openCalls==null,"Call sheet remained open");
             privateOpen=true;
@@ -582,6 +586,17 @@ public sealed partial class PartyTable {
                     bool marked=pixel.r>190&&pixel.g>145&&pixel.b<170;
                     bool selected=r==2&&col==board.seats-1||r==3&&col==1;
                     Expect(marked==selected,"Wrong call highlight at "+r+"/"+col);
+                }
+            }
+            if(key=="crown-standings"){
+                var results=((CrownCallSheet)state.activity).board.latest;
+                Expect(!privateOpen&&openCalls==null&&results.Length==4,"Deal standings obscured");
+                var area=Display();
+                for(int i=0;i<results.Length;i++){
+                    int row=Screen.height-1-(int)(area.y+(416+i*48)*area.scale);
+                    var pixel=pixels[row*Screen.width+(int)(area.x+57*area.scale)];
+                    bool marked=pixel.r>190&&pixel.g>140&&pixel.b<165;
+                    Expect(marked==(results[i].rank==1),"Wrong deal winner stripe at row "+i);
                 }
             }
             if(key=="crown-session"){
