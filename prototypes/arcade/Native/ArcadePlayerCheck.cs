@@ -36,7 +36,8 @@ public sealed partial class PartyTable {
             reduce=sample.EndsWith("-reduced");
             strikeAge=((CrownShowdown)state.activity).cascade+(sample switch {
                 "swords-impact"=>1.87f,"hammer-charge"=>.78f,"hammer-rebound"=>1.68f,"hammer-crush"=>2.10f,
-                "ice-draw"=>.94f,"ice-frozen"=>2.24f,"ice-shatter"=>2.46f,_=>.61f
+                "ice-draw"=>.94f,"ice-frozen"=>2.24f,"ice-shatter"=>2.46f,
+                "cannon-fuse"=>.95f,"cannon-opening"=>1.27f,"cannon-final"=>1.71f,"cannon-impact"=>2.16f,_=>.61f
             });
             return;
         }
@@ -94,7 +95,10 @@ public sealed partial class PartyTable {
                 Expect(stage.ActiveFractures()==(key=="hammer-crush"?12:0),"Unexpected fracture count for "+key);
                 int crystals=key switch {"ice-draw"=>6,"ice-frozen"=>10,"ice-shatter"=>26,_=>0};
                 Expect(stage.ActiveCrystals()==crystals,"Unexpected ice geometry for "+key);
-                Expect(crownDamage&&crownGlow&&crownMark==(key.StartsWith("ice-")?"frozen":hammer?"smashed":"impaled"),"Missing impact art for "+key);
+                int barrels=key.StartsWith("cannon-")&&!reduce?2:0;
+                int shots=key=="cannon-opening"||key=="cannon-final"?2:0;
+                Expect(stage.VisibleArtillery()==(barrels,shots),"Unexpected cannon or shell count for "+key);
+                Expect(crownDamage&&crownGlow&&crownMark==((CrownShowdown)state.activity).mark,"Missing impact art for "+key);
                 state=savedCrown;savedCrown=null;reduce=savedMotion;
             }
             int light=0,dark=0;
@@ -134,6 +138,15 @@ public sealed partial class PartyTable {
 }
 
 public sealed partial class PartyStage {
+    internal (int barrels,int shots) VisibleArtillery(){
+        int barrels=0,shots=0;
+        foreach(var gun in guns){
+            if(gun==null)continue;
+            if(gun.casing.gameObject.activeInHierarchy&&gun.casing.isVisible)barrels++;
+            if(gun.ball.gameObject.activeInHierarchy&&gun.ball.isVisible)shots++;
+        }
+        return (barrels,shots);
+    }
     internal int ActiveCrystals(){
         int count=0;
         bool visible=false;

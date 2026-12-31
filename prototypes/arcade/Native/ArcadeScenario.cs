@@ -18,14 +18,20 @@ public sealed partial class PartyTable {
         return changed>before.Length/3000;
     }
     // An isolated visual fixture, never fed back into the match or its scoring.
-    static bool IsStrike(string sample)=>sample.StartsWith("swords-")||sample.StartsWith("hammer-")||sample.StartsWith("ice-");
+    static bool IsStrike(string sample)=>sample.StartsWith("swords-")||sample.StartsWith("hammer-")||sample.StartsWith("ice-")||sample.StartsWith("cannon-");
     static View StrikeFixture(View live,string sample){
-        bool hammer=sample.StartsWith("hammer-"),ice=sample.StartsWith("ice-");
+        var (round,style,label)=sample.Split('-')[0] switch {
+            "hammer"=>(5,"fist","Titan hammer"),
+            "ice"=>(16,"ice","Ice lance"),
+            "swords"=>(14,"swords","Sword volley"),
+            "cannon"=>(9,"cannon","Imperial siege"),
+            _=>throw new InvalidOperationException("Unknown fixture")
+        };
         string[][] hands={new[]{"AS"},new[]{"AH"},new[]{"AD"},new[]{"3C"}};
         var result=CrownRules.Evaluate(0,hands);
-        var show=new CrownShowdown(ice?16:hammer?5:14,0,result,hands,new[]{"Skip","Skip","Skip","Skip"});
-        Expect(show.style==(ice?"ice":hammer?"fist":"swords")&&show.tier==3&&show.targets.SequenceEqual(new[]{3}),"Strike fixture");
-        return new View{game=live.game,title="CROWN CLASH    /    VISUAL CHECK",phase=ice?"High card    /    Ice lance":hammer?"High card    /    Titan hammer":"High card    /    Sword volley",
+        var show=new CrownShowdown(round,0,result,hands,new[]{"Skip","Skip","Skip","Skip"});
+        Expect(show.style==style&&show.tier==3&&show.targets.SequenceEqual(new[]{3}),"Strike fixture");
+        return new View{game=live.game,title="CROWN CLASH    /    VISUAL CHECK",phase="High card    /    "+label,
             names=live.names,actors=live.actors,activity=show,hits=result.losers,champions=result.champions,
             active=3,options=new[]{"Reveal next row"}};
     }
@@ -100,7 +106,7 @@ public sealed partial class PartyTable {
                         show.predictions[0]==Read().names[1],"Wrong call or strike targets");
                     capture("crown-showdown");
                     foreach(string sample in new[]{"swords-fan","swords-impact","swords-reduced","hammer-charge","hammer-rebound","hammer-crush","hammer-reduced",
-                        "ice-draw","ice-frozen","ice-shatter","ice-reduced"}){
+                        "ice-draw","ice-frozen","ice-shatter","ice-reduced","cannon-fuse","cannon-opening","cannon-final","cannon-impact","cannon-reduced"}){
                         pose(sample);
                         yield return FrameOnly;
                         capture(sample);
