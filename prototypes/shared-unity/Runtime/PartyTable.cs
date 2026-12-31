@@ -46,7 +46,7 @@ public sealed partial class PartyTable : MonoBehaviour {
  bool waiting,privateOpen;
  string error;
  float sent,changed;
- Vector2 scroll;
+ Vector2 scroll,privateScroll;
  static Color Ink=new Color(.037f,.062f,.12f), Gold=new Color(1,.78f,.34f);
  void Start(){
     Application.targetFrameRate=60;
@@ -242,11 +242,15 @@ public sealed partial class PartyTable : MonoBehaviour {
     }
     if(privateOpen){
        Box(new Rect(18,305,1244,483),Ink);
-       Label(new Rect(60,330,1160,344),state.secret,22,Gold);
+       var secretStyle=new GUIStyle(GUI.skin.label){fontSize=22,wordWrap=true,richText=false};
+       float h=Mathf.Max(336,secretStyle.CalcHeight(new GUIContent(state.secret),1100)+18);
+       privateScroll=GUI.BeginScrollView(new Rect(60,330,1160,344),privateScroll,new Rect(0,0,1120,h));
+       Label(new Rect(0,0,1120,h),state.secret,22,Gold);
+       GUI.EndScrollView();
        if(Button(new Rect(465,690,350,65),"Hide private card",true)) privateOpen=false;
        return;
     }
-    if(!waiting&&!String.IsNullOrEmpty(state.secret)&&Button(new Rect(1000,16,235,49),"Private card"))privateOpen=true;
+    if(!waiting&&!String.IsNullOrEmpty(state.secret)&&Button(new Rect(1000,16,235,49),"Private card")){privateScroll=Vector2.zero;privateOpen=true;}
     int total=state.options.Length;
     const int size=10;
     page=Mathf.Clamp(page,0,Mathf.Max(0,(total-1)/size));
