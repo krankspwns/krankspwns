@@ -18,6 +18,8 @@ sealed class BridgeTable {
     public readonly int winner,dealer;
     public readonly int[] tricks,scores;
     public readonly string[] auction;
+    public readonly int highCell=-1;
+    public int HighSeat=>highCell<0?-1:highCell%4;
     // A player holding the called card can see totals on their private card only.
     public readonly int target,remaining;
     public readonly int? declarerWon,defendersWon;
@@ -48,7 +50,12 @@ sealed class BridgeTable {
         // The rules have already scored the final trick while its animation runs.
         if(collecting&&deal.Phase=="reveal")
             for(int i=0;i<4;i++)this.scores[i]-=deal.Delta[i];
-        if(deal.Phase=="bidding"||deal.Phase=="calling")auction=RecentCalls(deal,dealer);
+        if(deal.Phase=="bidding"||deal.Phase=="calling"){
+            auction=RecentCalls(deal,dealer);
+            // Three consecutive passes close the auction, so the high bid is
+            // always inside the four most recent rows, even after rotation.
+            if(deal.Contract!=null)highCell=System.Array.LastIndexOf(auction,deal.Contract.Replace("N","NT"));
+        }
         hand=deal.Hands[seat].ToArray();
         cards=collecting?deal.Last:deal.Trick.ToArray();
         flights=plays==null?new BridgeFlight[cards.Length]:plays.Take(cards.Length).ToArray();
@@ -94,7 +101,9 @@ public sealed partial class PartyTable {
             if(bid==null)continue;
             bool turn=bid=="...";
             Box(cell,turn?Gold:new Color(0,0,0,.2f));
-            Label(cell,bid,15,turn?Ink:bid=="Pass"?Color.white:Gold);
+            if(i==table.highCell)Box(new Rect(cell.x+8,cell.yMax-2,cell.width-16,2),Gold);
+            if(bid=="Pass")bid=language.Pick("Pass","不叫","不叫");
+            Label(cell,bid,15,turn?Ink:table.auction[i]=="Pass"?Color.white:Gold);
         }
     }
     void DrawBridgeScores(BridgeTable table){
@@ -125,7 +134,13 @@ public sealed partial class PartyTable {
         Box(new Rect(38,366,1204,186),HiddenAllianceRendering.Palette.Felt);
         Label(new Rect(49,370,770,30),table.notice==null?table.status:
             table.status+"    /    "+table.notice,19,Gold);
-        Label(new Rect(823,370,405,30),table.caption,17,Color.white);
+        string caption=table.caption;
+        if(table.HighSeat>=0){
+            string title=table.declarer<0?language.Pick("Highest bid","当前最高叫牌","目前最高叫牌"):
+                language.Pick("Contract","定约","定約");
+            caption=title+"    "+table.auction[table.highCell]+"    /    "+state.names[table.HighSeat];
+        }
+        Label(new Rect(823,370,405,30),caption,17,Color.white);
         int n=state.cards.Length;
         long time=table.clock();
         for(int j=table.bubbles.Length-1;j>=0;j--){

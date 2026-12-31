@@ -133,6 +133,14 @@ public sealed partial class BridgeMatch {
     }
     string Outcome()=>d.Contract==null?"All passed":Bid(d.Contract)+(d.Made?" made":" defeated")+"   /   "+
         names[d.Declarer]+(d.Declarer==d.Partner?" solo":" + "+names[d.Partner]);
+    static string PrivateRole(BridgeDeal deal,int seat){
+        if(seat==deal.Declarer)return seat==deal.Partner?
+            "You called your own card. You are playing solo.":"You are the declarer. Win the contract with your partner.";
+        if(seat==deal.Partner)return deal.Revealed?
+            "You are the declarer’s partner. Help win the contract.":
+            "You hold the called card. You are the secret partner until you play it.";
+        return "You are a defender. Stop the declarer from reaching the target.";
+    }
     string Auction()=>string.Join("    ",d.Calls.Select(b=>names[b.seat]+" "+Bid(b.call)));
     string Show((int seat,string card) c)=>names[c.seat]+" "+Card(c.card);
     string Record(){
@@ -176,9 +184,9 @@ public sealed partial class BridgeMatch {
             v.phase=Bid(d.Contract)+"    /    "+names[d.Declarer]+" called "+Card(d.Called)+"    /    "+partner;
             v.detail=collecting?string.Join("    ",d.Last.Select(Show)):
                 "Trick "+(d.Tricks.Sum()+1)+"    "+string.Join("    ",d.Trick.Select(Show));
+            v.secret=PrivateRole(d,seat)+"\n"+v.secret;
             v.secret+=$"\nTarget {d.Target}    Defenders need {14-d.Target}    {13-d.Tricks.Sum()} remaining";
             if(d.Revealed||d.Partner==seat){
-                if(!d.Revealed)v.secret+=d.Declarer==seat?"\nYou called your own card":"\nYou hold the call";
                 v.secret+=$"\nDeclarer side {d.SideTricks}    Defenders {d.Tricks.Sum()-d.SideTricks}";
             }
             if(d.Last!=null)v.secret+="\nLast    "+string.Join("    ",d.Last.Select(Show))+"    "+names[d.Winner]+" won";
