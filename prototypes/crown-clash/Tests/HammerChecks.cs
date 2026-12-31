@@ -46,6 +46,7 @@ sealed partial class CrownMatch {
         CheckDoubleHit(9,"cards",new[]{0,760,910,1060,1175,1450,2000});
         CheckDoubleHit(2,"kraken",new[]{0,900,1105,1310,1425,1780,2400});
         CheckDoubleHit(10,"thunder",new[]{0,760,980,1265,1550,1835,2120,2405,2690,2890,4200});
+        CheckDoubleHit(17,"eagle",new[]{0,650,1050,1145,1457,1642,2122});
         CheckDoubleHit(3,"comet",new[]{0,1700,1810,2030,3110});
         CheckDoubleHit(14,"meteors",new[]{0,1240,1880,2000,2500,3300});
         CheckDoubleHit(14,"meteors",new[]{0,1220,1280,1880,1960,2050,3260},2);
