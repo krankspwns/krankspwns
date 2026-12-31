@@ -73,11 +73,13 @@ public sealed partial class GalleryMatch {
                     if(m.number%2==0){t=m.deadline;Click("Vote REAL");Check(m.missed&&v.detail.Contains("MISSED"),"expired vote");}
                     Check(m.phase=="reveal"&&((GalleryExhibit)v.activity).verdict==m.genuine&&!v.poll,"reveal");
                     Check(v.detail.Contains("Claim    Changed")&&v.detail.Contains(m.Original(m.changed)),"record");
-                    Console.WriteLine(JsonSerializer.Serialize(new{bots=m.TraceBots(),timed=true,count,mode,forge,discussion,voting,m.missed,
+                    var record=((GalleryExhibit)v.activity).record;
+                    Console.WriteLine(JsonSerializer.Serialize(new{choices=record.votes,bots=m.TraceBots(),timed=true,count,mode,forge,discussion,voting,m.missed,
                         sealAt,claimAt,voteAt,m.voted,m.claimOrder,m.votes,m.genuine,m.Current.id,m.Tile,m.house,m.con,m.number}));
                     Click(m.house==3||m.con==3?"Standings":"Next lot");
                 }
-                Check(((GalleryExhibit)v.activity).tile==-2,"trophy");
+                Check(((GalleryExhibit)v.activity).tile==-2&&v.secret==null,"trophy");
+                Check(v.champions.SequenceEqual(m.seats.Where(i=>m.ring.Contains(i)==(m.con==3))),"team lineup");
                 Click("Change table");
             }
         }

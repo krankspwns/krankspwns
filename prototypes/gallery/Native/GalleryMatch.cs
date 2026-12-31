@@ -118,7 +118,14 @@ public sealed partial class GalleryMatch {
         history.Add(summary+"\n\nOriginal evidence and claims\n"+
             string.Join("\n\n",seats.Select(i=>names[i]+"   "+docs[i].source+"   "+Original(i)+
                 (claims[i]==null?"":"\nClaim    "+claims[i]))));
-        archive.Add(new GalleryExhibit(Tile,housePoint?"HOUSE +1":"RING +1",genuine));
+        archive.Add(new GalleryExhibit(Tile,housePoint?"TRUTH TEAM +1":"LIE TEAM +1",genuine){
+            record=new GalleryCase{
+                explanation=genuine?Current.truth:Current.fake,approvals=approvals,required=Majority,changed=changed,
+                sources=docs.Select(d=>d.source).ToArray(),originals=seats.Select(Original).ToArray(),
+                received=seats.Select(Received).ToArray(),claims=claims.Take(seats.Length).ToArray(),
+                votes=seats.Select(Choice).ToArray()
+            }
+        });
         deadline=0;phase="reveal";
     }
     public PartyTable.View Step(int index){
@@ -146,6 +153,7 @@ public sealed partial class GalleryMatch {
             "House   /   Identify the real lots.";
         if(LivePhase!="forging")v.secret+="\n"+docs[0].source+"   "+Received(0)+"\n"+docs[0].question;
         if(audit!=null)v.secret+="\n"+audit;
+        if(LivePhase=="finished")v.secret=null;
         v.activity=new GalleryExhibit(Tile,phase.ToUpperInvariant());
         if(phase=="forging"){
             v.detail=Current.claim+"\nOne clue is being changed. Check your private card.";
@@ -188,10 +196,13 @@ public sealed partial class GalleryMatch {
             if(page+1<history.Count)Add("Next lot",()=>page++);
             Add("Back",()=>phase=returnPhase);
         }else{
-            v.activity=new GalleryExhibit(-2,$"HOUSE {house}   RING {con}");
-            v.phase=house==3?"HOUSE wins":"RING wins";
+            var lieTeam=seats.Select(i=>ring.Contains(i)).ToArray();
+            v.activity=new GalleryExhibit(-2,$"Truth Team  {house}     /     Lie Team  {con}"){lieTeam=lieTeam};
+            v.champions=seats.Where(i=>lieTeam[i]==(con==3)).ToArray();
+            v.phase=house==3?"Truth Team wins!":"Lie Team wins!";
             v.detail=string.Join("\n",seats.Select(i=>names[i]+(ring.Contains(i)?"   Ring":"   House")));
             Add("Play again",Start);Add("Change table",()=>phase="seats");
+            Add(PaceLabel,()=>pace=pace==3?-1:pace+1);
         }
         if(history.Count>0&&phase!="history")Add("Case files",()=>{returnPhase=phase;phase="history";page=history.Count-1;});
         if(phase!="history"&&phase!="finished")v.phase+="    /    "+phase;
