@@ -42,8 +42,13 @@ const out=__dirname+'/Runtime/Resources/Motion';
         const axes=bones.map(b=>b.getWorldQuaternion(new T.Quaternion()).normalize());
         const rest=bones.map((b,i)=>new T.Matrix4().makeTranslation(...nodes[i].pos));
         const vector=()=>new T.Vector3();
-        let peak=0,tracks=0,poses=0;
-        for(const name of ['Idle','Walk','Celebrate']){
+        let peak=0,tracks=0,poses=0,base;
+        for(const name of ['Idle','Walk','Celebrate','Jump']){
+          if(name==='Jump'){
+            base=[low,high,radius,...data];
+            data.length=0;
+            low=radius=0;high=1.6;
+          }
           const clip=model.animations.find(c=>c.name===name);
           const groups=new Map();
           for(const t of clip.tracks){
@@ -107,7 +112,7 @@ const out=__dirname+'/Runtime/Resources/Motion';
           }
           model.mixer.stopAllAction();
         }
-        return {data:[low,high,radius,...data],peak,tracks,poses};
+        return {data:[...base,low,high,radius,...data],peak,tracks,poses};
       },{id,nodes});
       const output=Buffer.alloc(result.data.length*4);
       result.data.forEach((v,i)=>output.writeFloatLE(v,i*4));
