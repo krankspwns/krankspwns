@@ -17,10 +17,12 @@ sealed class CrownShowdown {
     public readonly string[][] cards;
     public readonly string[] labels,predictions;
     public readonly float cascade;
+    public readonly CrownKitsune kitsune;
     public float Contact(int seat){
         int index=Array.IndexOf(targets,seat);
         if(index<0)index=targets.Length-1;
         return cascade+(style switch {
+            "kitsune"=>kitsune.Impact(index)+(seat!=targets[index]?.84f:0),
             "katana"=>CrownKatana.Impact(tier,index)+(index>=0&&seat!=targets[index]?.65f:0),
             "blackhole"=>CrownBlackHole.Impact+index*CrownBlackHole.Interval+(index>=0&&seat!=targets[index]?1.5f:0),
             "ninja"=>CrownNinja.Impact(tier)+index*CrownNinja.Interval,
@@ -47,5 +49,6 @@ sealed class CrownShowdown {
         if(tier==0)return;
         int index=(round*5+row*3+result.losers.Length)%styles.Length;
         style=styles[index];mark=marks[index];
+        if(style=="kitsune")kitsune=new CrownKitsune(tier,result.champions[0],targets,shown);
     }
 }
