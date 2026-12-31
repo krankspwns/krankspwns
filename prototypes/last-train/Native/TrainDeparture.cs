@@ -62,9 +62,9 @@ public sealed partial class PartyTable {
                 string label=state.roomActivity=="patrol"?(crossing<0?"Left":"Right"):(crossing<0?"Step left":"Step right");
                 int step=Array.IndexOf(state.options,label);
                 if(step>=0)Send(step);
+                else hallWalk.Reject();
             }
             if(!waiting&&state.poll&&Input.touchCount>0&&Time.realtimeSinceStartup-lastPoll>.1f)Send(-2);
-            }
         }
         stage.Patrol(patrol,seats,SeatScale,reduce,area,cam.depth,turn,hallWalk,confirmed);
         stage.Departure(state.activity as TrainBallot,seats,SeatScale,reduce);
