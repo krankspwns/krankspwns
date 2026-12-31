@@ -75,7 +75,7 @@ sealed partial class TrainJourney {
     void Promote(int seat,string role){
         roles[seat]=role;spent[seat]=false;
         log.Add(Name(seat)+" took over as "+Title(role));
-        if(seat==0)reports.Add("Your new role is "+Title(role));
+        if(seat==0)PrivateReport("promotion","Your new role is "+Title(role));
     }
     void Begin(){
         publicVotes=null;ballotText=outcome=null;
@@ -139,7 +139,7 @@ sealed partial class TrainJourney {
             var m=night.moves[i];
             last[i]=m.power=="pill"||m.power=="guard"||m.power=="post"?m.target:-1;
             if(night.Stopped(i)){
-                if(i==0)reports.Add(night.sleep==0?"You slept through the night.":"Your power was blocked.");
+                if(i==0)PrivateReport(night.sleep==0?"sleep":"blocked",night.sleep==0?"You slept through the night.":"Your power was blocked.");
                 continue;
             }
             if(m.power=="check")checks[i].Add((m.target,night.Suspicious(m.target),round));
@@ -155,7 +155,10 @@ sealed partial class TrainJourney {
                     .Append(Pick(Live.Where(j=>Bad(roles[j])))).OrderBy(_=>random.Next());
                 clue="One Saboteur among "+string.Join(", ",group.Select(Name));
             }
-            if(clue!=null)reports.Add("Night "+round+"    "+clue);
+            if(clue!=null){
+                reports.Add("Night "+round+"    "+clue);
+                book.Record(round,m.power,clue);
+            }
         }
         ListenAtDawn();
         int[] outs=night.Resolve();

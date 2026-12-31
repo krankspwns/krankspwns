@@ -93,10 +93,14 @@ sealed partial class TrainJourney {
                 heard.Add("Steps from "+side+"    Possible origins: "+string.Join(", ",origins.Select(Name)));
             }
         }
+        int steps=heard.Count;
         if(heads)foreach(int j in new[]{1,size-1}){
             if(night.moves[j].power=="lock"&&!night.Stopped(j))
                 heard.Add(progress>=8?"Door locked: "+Name(j):"Door locked beside you: "+Name(1)+" or "+Name(size-1));
         }
+        if(steps>0||heard.Count==0)
+            book.Record(round,"footsteps",steps==0?"No sounds":string.Join("\n",heard.Take(steps)));
+        if(heard.Count>steps)book.Record(round,"lock",string.Join("\n",heard.Skip(steps)));
         reports.Add("Night "+round+"    "+(heard.Count==0?"No sounds":string.Join("\n",heard)));
     }
 }

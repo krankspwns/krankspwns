@@ -24,7 +24,7 @@ sealed partial class TrainJourney {
     void DeliverMessages(){
         foreach(var w in whispers){
             if(w.from==0)reports.Add(alive[w.to]?"Whisper delivered at dawn "+round:"Recipient left before dawn");
-            if(w.to==0&&alive[0])reports.Add("From "+Name(w.from)+"    "+w.word+(w.about<0?"":"    "+Name(w.about)));
+            if(w.to==0&&alive[0])PrivateReport("ghostWhisper","From "+Name(w.from)+"    "+w.word+(w.about<0?"":"    "+Name(w.about)));
         }
         whispers.Clear();
     }
@@ -87,7 +87,7 @@ sealed partial class TrainJourney {
                 v.detail="Choose one traveller. The role goes to your private card.";
                 foreach(int i in Enumerable.Range(1,size-1).Where(i=>!revealed.Contains(i)))
                     Add(Name(i),()=>{
-                        revealed.Add(i);reports.Add("Signal    "+Name(i)+"    "+Title(roles[i]));
+                        revealed.Add(i);PrivateReport("ghostReveal","Signal    "+Name(i)+"    "+Title(roles[i]));
                         spirit=null;climb=null;
                     });
                 break;
