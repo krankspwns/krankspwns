@@ -189,7 +189,7 @@ public sealed partial class PartyTable : MonoBehaviour {
  }
  bool releaseInput;
  void CoverTable(){
-    turning=false;gearTurning=false;
+    CancelRotation();
     privateOpen=false;
     guide.Close();
     leave.Cancel();
@@ -230,7 +230,7 @@ public sealed partial class PartyTable : MonoBehaviour {
     if(stageKey==key)return;
     stageKey=key;CloseGear();
     ClearPhotos();
-    turning=false;turnAngle=0;
+    CancelRotation();turnAngle=0;
     previewAge=0;
     if(state.fitting==0){compareLooks=false;closeLook=false;previewClip=0;}
     cam.backgroundColor=state.train?new Color(.045f,.16f,.17f):new Color(.065f,.095f,.23f);
@@ -252,23 +252,16 @@ public sealed partial class PartyTable : MonoBehaviour {
     if(cam)FitCamera();
     bool escape=Input.GetKeyDown(KeyCode.Escape);
     bool help=Input.GetKeyDown(KeyCode.F1);
-    if(escape){CloseGear();leave.Cancel();privateOpen=false;guide.Close();}
+    if(escape){CancelRotation();CloseGear();leave.Cancel();privateOpen=false;guide.Close();}
     else if(help&&!leave.Open&&!privacy.Hidden){
        if(guide.Open)guide.Close();
        else OpenGuide();
     }
     else if(guide.Open&&!privacy.Hidden)ReadGuideKeys();
-    if(!escape&&!help&&!leave.Open&&!guide.Open&&!privacy.Hidden&&!waiting&&!privateOpen&&state!=null){
+    if(!escape&&!help&&!fittingDrag.Active&&!leave.Open&&!guide.Open&&!privacy.Hidden&&!waiting&&!privateOpen&&state!=null){
        bool taskInput=false;ReadTaskKeys(ref taskInput);
        bool ownsArrows=taskInput||state.fitting>0;ReadFloorKeys(ref ownsArrows);
-       if(gear!=null){
-          taskInput=true;
-          if(Input.GetKeyDown(KeyCode.LeftArrow))InspectGear(gearIndex-1);
-          else if(Input.GetKeyDown(KeyCode.RightArrow))InspectGear(gearIndex+1);
-       }else if(state.fitting>0){
-          if(Input.GetKeyDown(KeyCode.LeftArrow))Send(0);
-          else if(Input.GetKeyDown(KeyCode.RightArrow))Send(1);
-       }
+       if(state.fitting>0)taskInput|=FittingKeys();
        if(!taskInput&&state.draft==null)for(int k=0;k<10;k++){
           int slot=page*10+k;
           if(slot<state.options.Length&&Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha0+(k+1)%10))){Send(slot);break;}

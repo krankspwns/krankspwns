@@ -5,19 +5,19 @@ partial class PartyTable {
     AvatarRig gear;
     int gearIndex;
     float gearYaw;
-    bool gearTurning,gearSpin;
+    bool gearSpin;
     void CloseGear(){
         if(gear==null)return;
         RemoveTryOn();
         gear.root.gameObject.SetActive(false);
-        gear.Dispose();gear=null;gearTurning=false;
+        gear.Dispose();gear=null;CancelRotation();
         if(seats!=null&&seats.Length==1)seats[0].root.gameObject.SetActive(true);
     }
     void InspectGear(int index)=>InspectGear(index,tryingOn);
     void InspectGear(int index,bool wear){
         if(!wear||!tryingOn)wornMotion=default;
         CloseGear();
-        turning=false;gearIndex=GearCatalog.Wrap(index);
+        CancelRotation();gearIndex=GearCatalog.Wrap(index);
         gear=AvatarRig.Accessory(gearIndex);
         seats[0].root.gameObject.SetActive(false);
         gear.root.position=new Vector3(TableDisplay.FittingX,-.35f,-3);
@@ -34,15 +34,7 @@ partial class PartyTable {
     }
     void DrawGear(){
         string T(string en,string zh,string tw)=>language.Pick(en,zh,tw);
-        var e=Event.current;
-        if(e.type==EventType.MouseDown&&e.button==0&&new Rect(20,130,866,415).Contains(e.mousePosition)){
-            gearTurning=true;gearSpin=false;e.Use();
-        }
-        if(e.rawType==EventType.MouseUp||e.rawType==EventType.Ignore)gearTurning=false;
-        if(gearTurning&&e.type==EventType.MouseDrag){
-            gearYaw-=e.delta.x*Mathf.PI*1.6f/866;
-            RotateGear(0);e.Use();
-        }
+        ReadRotation();
         Box(new Rect(18,65,870,63),Ink);
         Label(new Rect(25,71,855,49),GearCatalog.Items[gearIndex].name+"    /    "+(gearIndex+1)+" of "+GearCatalog.Items.Length,24,Gold);
         Box(new Rect(18,551,870,237),Ink);

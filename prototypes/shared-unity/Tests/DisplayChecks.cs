@@ -42,7 +42,30 @@ static class DisplayChecks {
         Check(soundOn.Cards(joker,crown,false)==None);
         Check(soundOn.Cards(Hand("gallery",-1),Hand("gallery",7),false)==None);
     }
+    static void CheckRotation(){
+        var drag=new FittingDrag();
+        Check(!drag.Begin(19,200,0,null)&&!drag.Begin(300,129,0,0));
+        Check(!drag.Begin(886,200,0,null)&&!drag.Begin(300,545,0,0));
+        Check(drag.Begin(20,130,.7f,0)&&!drag.Begin(100,180,0,1));
+        Check(drag.Move(886,0,out float angle)&&Math.Abs(angle-(.7-1.6*Math.PI))<.00001);
+        Check(drag.Move(886,0,out float repeated)&&angle==repeated);
+        Check(drag.Move(-60,0,out angle)&&angle>.7f);
+        Check(drag.Move(20,0,out angle)&&angle==.7f);
+        Check(!drag.Move(200,1,out _)&&!drag.Active&&!drag.Move(200,0,out _));
+        Check(drag.Begin(200,310,0,13)&&!drag.Retain(null,false));
+        Check(drag.Begin(200,310,0,13)&&!drag.Retain(13,true));
+        Check(drag.Begin(200,310,0,null)&&!drag.Retain(0,false));
+        Check(drag.Begin(200,310,0,null)&&drag.Move(633,null,out angle)&&Math.Abs(angle+.8*Math.PI)<.00001);
+        drag.Cancel();
+        Check(!drag.Active&&!drag.Move(900,null,out _));
+        angle=0;
+        for(int i=0;i<16;i++)angle=FittingDrag.Turn(angle,1);
+        Check(Math.Abs(angle+2*Math.PI)<.00001);
+        for(int i=0;i<16;i++)angle=FittingDrag.Turn(angle,-1);
+        Check(Math.Abs(angle)<.00001);
+    }
     public static void Run(){
+        CheckRotation();
         CheckPaper();
         Check(!TableInput.CanPoll("last-laugh",null,true,false));
         Check(!TableInput.CanPoll("last-laugh","",false,true));
