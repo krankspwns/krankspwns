@@ -12,9 +12,15 @@ No game has native player sign-off yet. Offline checks cover rules and menu rout
 | Gallery | C# practice for 4–12 seats with eight illustrated cases, rotating forgers, guided and timed turns, editable claims, private bot audits, animated verdicts and clue reveals, case files and team standings with confetti | Unity player checks, artwork and reveal animation review, live room timing and owner-authorized rooms |
 | Shared | 46 converted avatars with three fitting room clips each, prototype stages, private views, six practice guides with 18 interactive examples and optional turn hints, saved motion and effects choices, privacy muting, English and Chinese practice menus, native practice routing, desktop menu, character selector, shop previews, local room service and direct C# guest client | Native socket verification, legacy UI and animation parity, avatar equipment, accessibility, audio, guided turns on the table, per-game translations, touch and mobile builds, guest/account access, inventory, progression, friends, invites, shops and room services |
 
+## Gallery evidence in both Chinese scripts
+
+Gallery `0f58cad` uses the legacy dictionaries for all 460 distinct catalog strings across eight lots and 96 clue records. Local claims and scratch notes stay verbatim, even if they match a generated bot statement. Shared runtime `f577f54` supports local game titles and detail text. English action keys, case ordering and bot inputs are unchanged.
+
+`node prototypes/gallery/export-cases.cjs --check` verified both generated catalogs. Gallery checks passed 180 guided matches, 36 timed matches and 989 audits. All 24 integrated runs passed across 2,988 actions. Unity reference compilation passed with 16 warnings. The native ballot checks now include seller and bot glyphs. Private card layout, text entry, scrolling and device font coverage still need a native player. No native acceptance or performance request.
+
 ## Gallery controls and ballots
 
-Gallery `49ec9b6` translates table choices, lot titles, claims controls, private prompts, ballot previews, standings and case navigation in Simplified and Traditional Chinese. Claim text and player names stay unchanged. The case evidence, private clue prose and some timed headings still use English.
+Gallery `49ec9b6` translates table choices, lot titles, claims controls, private prompts, ballot previews, standings and case navigation in Simplified and Traditional Chinese. Claim text and player names stay unchanged.
 
 The comparison with legacy rules passed 180 matches and 641 lots, including 53 ties, plus 36 timed matches. The integrated suite passed 24 runs across 2,988 actions, including both ballot previews with an unsealed selection and the original claim. Unity reference compilation passed with 16 warnings. Native rendering, text entry and touch checks are pending.
 

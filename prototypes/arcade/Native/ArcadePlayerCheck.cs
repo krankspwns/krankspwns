@@ -316,6 +316,14 @@ public sealed partial class PartyTable {
                 Expect(key=="ballot-"+language.Code&&tableFont&&!privateOpen,"Missing localized ballot");
                 var ballot=(GalleryExhibit)state.activity;
                 Expect(ballot.selection==0&&ballot.locked!=null&&!ballot.locked[0],"Ballot changed");
+                string seller=GalleryLabel(ballot.seller);
+                Expect(seller!=ballot.seller,"Seller claim untranslated");
+                foreach(char ch in seller)if(ch>127)Expect(tableFont.HasCharacter(ch),"Missing seller glyph");
+                foreach(var post in ballot.posts){
+                    var body=post.Body(language.index);
+                    Expect(post.seat==0?body=="Check the seal":body!=post.text,"Claim ownership changed");
+                    foreach(char ch in body)if(ch>127)Expect(tableFont.HasCharacter(ch),"Missing claim glyph");
+                }
                 foreach(string option in state.options){
                     string label=GalleryLabel(option);
                     Expect(label!=option,"Missing ballot label for "+option);

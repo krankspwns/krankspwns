@@ -70,6 +70,9 @@ public sealed partial class PartyTable {
                     int code=sample=="ballot-zh"?1:2;
                     Expect(ballot.selection==0&&!ballot.locked.Any(x=>x)&&ballot.posts.Last().text=="Check the seal",
                         "Changing language must retain the selection and player claim");
+                    Expect(GalleryText.Word(code,ballot.seller)!=ballot.seller&&
+                        ballot.posts.All(post=>post.seat==0?post.Body(code)=="Check the seal":post.Body(code)!=post.text),
+                        "Missing seller or bot translation, or altered local claim");
                     Expect(table.pending.options.All(key=>ballot.Option(code,key)!=key),"Missing ballot label");
                     staged=sample;return;
                 }
