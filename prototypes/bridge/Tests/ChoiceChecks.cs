@@ -27,6 +27,18 @@ public sealed partial class BridgeMatch {
         for(int high=0;high<=all.Length;high++){
             var legal=deal.Options();
             var draft=new BridgeChoice("bidding",legal);
+            for(int i=0;i<legal.Length;i++){
+                draft.Navigate(1,0);
+                Require(draft.index==i&&draft.pick==legal[i],"Keyboard bid order");
+            }
+            draft.Navigate(1,0);
+            Require(draft.pick=="P"&&draft.level==0,"Wrap to pass");
+            draft.Navigate(-1,0);
+            Require(draft.pick==legal.Last(),"Reverse bid order");
+            draft.DraftPass();
+            draft.Select("7N");
+            Require(draft.pick=="P","No suit without level");
+            draft=new BridgeChoice("bidding",legal);
             draft.Select("7N");
             Require(draft.index==-1,"Must choose a level");
             for(int n=7;n>0;n--){
@@ -44,6 +56,10 @@ public sealed partial class BridgeMatch {
             if(high<all.Length)deal.Act(all[high]);
         }
         var lower=new BridgeChoice("bidding",new[]{"P","1H","2C","2H"});
+        lower.DraftPass();lower.Number(1,null);
+        Require(lower.index==-1&&lower.level==2,"Pass carried into level");
+        lower.Navigate(-1,0);
+        Require(lower.pick=="2H","Last legal suit");
         lower.Level(2);lower.Select("2C");lower.Level(1);
         Require(lower.index==-1,"Invalidated suit");
         lower.Select("1H");lower.Level(2);
@@ -66,6 +82,14 @@ public sealed partial class BridgeMatch {
         CheckPress(call,"Call SA");
         var grid=Enumerable.Range(0,52).Select(i=>BridgeChoice.Call(i/13,i%13)).ToArray();
         Require(grid.Distinct().Count()==52&&grid.First()=="SA"&&grid.Last()=="C2","Call layout");
+        call.Navigate(1,0);
+        foreach(var code in grid){
+            Require(call.pick==code&&v.options[call.index]==Card(code),"Call grid navigation");
+            call.Navigate(1,0);
+            if(code[1]=='2')call.Navigate(0,1);
+        }
+        call.Navigate(0,-1);call.Navigate(-1,0);
+        Require(call.pick=="C2","Call grid wrap");
         foreach(var code in grid){
             call.Select(code);
             Require(v.options[call.index]==Card(code),"Call dispatch");
@@ -76,6 +100,14 @@ public sealed partial class BridgeMatch {
         var hand=match.d.Hands[0];
         Require(play.index==-1&&play.Tap(hand[0])==-1&&play.Tap(hand[1])==-1,"Premature play");
         Require(play.Tap("ZZ")==-1&&play.pick==hand[1],"Illegal play");
+        var restricted=new BridgeChoice("playing",new[]{"C3","C4"});
+        var cards=new[]{"H2","C3","C4"};
+        restricted.Number(0,cards);
+        Require(restricted.index==-1,"Illegal lead shortcut");
+        restricted.Number(2,cards);restricted.Number(2,cards);
+        Require(restricted.index==1,"Repeated number changed selection");
+        restricted.Navigate(1,0);
+        Require(restricted.pick=="C3","Illegal play in keyboard cycle");
         CheckPress(play,hand[1]);
         CheckPress(play,"Play "+hand[1]);
         int action=play.Tap(hand[1]);
