@@ -7,7 +7,7 @@ Development build only. The legacy web client and production routing stay intact
 | Crown Clash | crown | Arrange and lock a hand, predict, reveal, score and redeal |
 | Last Train | train | Sequential practice with 14 selectable roles, reports, discussion, weighted votes, ghost guesses, whispers and a journey log |
 | Hidden Alliance | bridge | Bidding, partner call, tricks and boards |
-| Last Laugh | last-laugh | Draws, pairs and Joker elimination |
+| Last Laugh | last-laugh | 3–10 seats, opponent swaps, draws, pairs, Joker elimination and draw history |
 | The Grand Con | grand-con | Museum map, navigation, tasks, bots and meetings |
 | Grand Con Gallery | gallery | Lots, forgery, votes and team outcomes |
 
