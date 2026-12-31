@@ -121,7 +121,7 @@ public sealed partial class GalleryMatch {
         history.Add(summary+"\n\nOriginal evidence and claims\n"+
             string.Join("\n\n",seats.Select(i=>names[i]+"   "+docs[i].source+"   "+Original(i)+
                 (claims[i]==null?"":"\nClaim    "+claims[i]))));
-        archive.Add(new GalleryExhibit(Tile,housePoint?"TRUTH TEAM +1":"LIE TEAM +1",genuine){
+        archive.Add(new GalleryExhibit(Tile,housePoint?"TRUTH TEAM +1":"LIE TEAM +1",genuine,house,con,3){
             record=new GalleryCase{
                 explanation=genuine?Current.truth:Current.fake,approvals=approvals,required=Majority,changed=changed,
                 sources=docs.Select(d=>d.source).ToArray(),originals=seats.Select(Original).ToArray(),
@@ -153,7 +153,8 @@ public sealed partial class GalleryMatch {
         }
         var v=new PartyTable.View{game="gallery",title="GRAND CON    /    GALLERY",actors=actors.Take(seats.Length).ToArray(),names=names.Take(seats.Length).ToArray(),
             phase=$"Lot {number+1}    {Current.name}    •    House {house}   Ring {con}"};
-        var art=new GalleryExhibit(Tile,phase.ToUpperInvariant());
+        int step=phase switch {"forging"=>0,"discussion"=>1,"voting"=>2,_=>-1};
+        var art=new GalleryExhibit(Tile,phase.ToUpperInvariant(),null,house,con,step);
         v.activity=art;
         if(LivePhase!="finished"){
             Dossier(v,art);
@@ -195,7 +196,7 @@ public sealed partial class GalleryMatch {
             Add("Back",()=>phase=returnPhase);
         }else{
             var lieTeam=seats.Select(i=>ring.Contains(i)).ToArray();
-            v.activity=new GalleryExhibit(-2,$"Truth Team  {house}     /     Lie Team  {con}"){lieTeam=lieTeam};
+            v.activity=new GalleryExhibit(-2,$"Truth Team  {house}     /     Lie Team  {con}",null,house,con,4){lieTeam=lieTeam};
             v.champions=seats.Where(i=>lieTeam[i]==(con==3)).ToArray();
             v.phase=house==3?"Truth Team wins!":"Lie Team wins!";
             v.detail=string.Join("\n",seats.Select(i=>names[i]+(ring.Contains(i)?"   Ring":"   House")));

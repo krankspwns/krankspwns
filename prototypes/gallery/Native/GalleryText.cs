@@ -39,6 +39,11 @@ static partial class GalleryText {
             case "After":return language==1?"修改后":"修改後";
             case "Your saved vote":return language==1?"已保存的投票":"已保存的投票";
             case "Choose a table":return language==1?"选择人数":"選擇人數";
+            case "Ready":return language==1?"准备":"準備";
+            case "Talk":return language==1?"讨论":"討論";
+            case "Vote":return "投票";
+            case "Answer":return language==1?"揭晓":"揭曉";
+            case "First to 3":return language==1?"先得 3 分获胜":"先得 3 分獲勝";
             case "Guided pace":return language==1?"引导模式":"引導模式";
             case "Timed auto":return language==1?"自动计时":"自動計時";
             case "Timed 60s":return language==1?"计时 60 秒":"計時 60 秒";

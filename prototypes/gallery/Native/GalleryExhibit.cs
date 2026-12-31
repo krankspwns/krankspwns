@@ -29,6 +29,8 @@ sealed class GalleryPost {
 
 // The local card is drawn only inside the private panel. Results never contain a card.
 sealed partial class GalleryExhibit {
+    // Store points with the exhibit so browsing old cases shows the score at that verdict.
+    public readonly int truthPoints,liePoints,step;
     public readonly int tile;
     public readonly string caption;
     public readonly bool? verdict;
@@ -41,7 +43,8 @@ sealed partial class GalleryExhibit {
     public int selection=-1,opinion;
     public string notice,seller;
     public GalleryPost[] posts;
-    public GalleryExhibit(int tile,string caption,bool? verdict=null){
+    public GalleryExhibit(int tile,string caption,bool? verdict=null,int truthPoints=0,int liePoints=0,int step=-1){
+        this.truthPoints=truthPoints;this.liePoints=liePoints;this.step=step;
         this.tile=tile;this.caption=caption;this.verdict=verdict;
     }
 }

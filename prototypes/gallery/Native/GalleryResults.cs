@@ -72,7 +72,33 @@ public sealed partial class PartyTable {
             GUI.FocusControl(null);privateOpen=false;
         }
     }
+    static readonly string[] gallerySteps={"Ready","Talk","Vote","Answer"};
+    void GalleryProgress(GalleryExhibit lot){
+        Box(new Rect(44,69,1192,46),Ink);
+        void Score(float x,string title,int points,Color team){
+            Label(new Rect(x,70,140,42),GalleryLabel(title),18,team);
+            for(int i=0;i<3;i++){
+                Box(new Rect(x+147+i*24,84,18,15),team);
+                if(i>=points)Box(new Rect(x+149+i*24,86,14,11),Ink);
+            }
+            Label(new Rect(x+220,70,44,42),points.ToString(),23,team);
+        }
+        Score(56,"Truth Team",lot.truthPoints,truthTint);
+        Score(960,"Lie Team",lot.liePoints,lieTint);
+        if(lot.step==4){
+            Label(new Rect(340,70,600,42),GalleryLabel("First to 3"),19,Gold);
+            return;
+        }
+        for(int i=0;i<gallerySteps.Length;i++){
+            float x=344+i*150;
+            bool current=i==lot.step;
+            if(current)Box(new Rect(x,74,142,36),Gold);
+            if(i<lot.step)Box(new Rect(x,107,142,3),truthTint);
+            Label(new Rect(x,74,142,36),(i+1)+"   "+GalleryLabel(gallerySteps[i]),18,current?Ink:i<lot.step?truthTint:Color.white);
+        }
+    }
     partial void DrawGalleryPanel(ref bool handled){
+        if(!privateOpen&&state.activity is GalleryExhibit progress&&progress.step>=0)GalleryProgress(progress);
         if(privateOpen&&state.refreshPrivate&&state.activity is GalleryExhibit privateArt){
             if(!galleryCardVisible){
                 galleryCardAt=Time.unscaledTime;galleryCardVisible=true;
