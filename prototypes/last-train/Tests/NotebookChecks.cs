@@ -33,6 +33,15 @@ partial class TrainMatch {
     }
     static void NotebookChecks(){
         SketchChecks();
+        var local=new TrainNotebook(12);
+        int[] order={0,5,1,11};
+        if(!local.SetCabins(order))throw new Exception("Local notebook seats");
+        local.Person(1).Write("Check this claim");
+        order[1]=2;
+        if(local.Person(1).text==""||!local.SetCabins(new[]{0,1,5})||local.Person(2).text!="Check this claim"||
+            local.Person(1).text!=""||local.Person(3)!=null)throw new Exception("Notebook reassignment");
+        foreach(var invalid in new[]{new[]{0},new[]{1,0},new[]{0,0},new[]{0,-1},new[]{0,12},new[]{0,1,1}})
+            if(local.SetCabins(invalid)||local.Person(2).text=="")throw new Exception("Invalid notebook order");
         var m=new TrainMatch("cat",new Random(10));
         m.Step(-1);var v=m.Step(0);
         var b=m.book;

@@ -3,7 +3,7 @@ using System;
 using UnityEngine;
 #endif
 
-// Owned by one practice journey. Never copied to social actions, bots or reports.
+// One local journey. Notes and sketches never enter social actions, bots or reports.
 sealed partial class TrainNotebook {
     public enum Mark { Unsure,Trust,Suspect }
     public sealed class Entry {
@@ -21,7 +21,21 @@ sealed partial class TrainNotebook {
         people=new Entry[seats];
         for(int i=1;i<seats;i++)people[i]=new Entry();
     }
-    public Entry Person(int seat)=>seat>0&&seat<people.Length?people[seat]:null;
+    int[] cabinOrder;
+    public bool SetCabins(int[] order){
+        if(order==null||order.Length<2||order.Length>people.Length||order[0]!=0)return false;
+        int used=0;
+        foreach(int cabin in order){
+            if(cabin<0||cabin>=people.Length||(used&(1<<cabin))!=0)return false;
+            used|=1<<cabin;
+        }
+        cabinOrder=(int[])order.Clone();
+        return true;
+    }
+    public Entry Person(int seat){
+        if(seat<=0||seat>=(cabinOrder?.Length??people.Length))return null;
+        return people[cabinOrder==null?seat:cabinOrder[seat]];
+    }
     public void Write(string value)=>text=Trim(value,10000);
     // Mirror the original UTF-16 input limits without splitting a surrogate pair.
     static string Trim(string value,int limit){
@@ -50,10 +64,11 @@ public sealed partial class PartyTable {
 public sealed partial class PartyTable {
     TrainNotebook openBook;
     int bookPage,bookSeat;
+    TrainNotebook.Entry selectedPerson;
     Vector2 bookScroll;
     void CloseBook(){
         if(openBook==null)return;
-        ReleasePaper();openBook=null;releaseInput=true;
+        ReleasePaper();openBook=null;selectedPerson=null;releaseInput=true;
     }
     void BookPage(int page){
         ReleasePaper();bookPage=page;bookScroll=Vector2.zero;GUI.FocusControl(null);
@@ -62,6 +77,12 @@ public sealed partial class PartyTable {
         if(openBook!=book){
             openBook=book;bookSeat=1;BookPage(0);
         }
+        if(book.Person(bookSeat)==null||selectedPerson!=null&&book.Person(bookSeat)!=selectedPerson){
+            bookSeat=1;
+            for(int i=1;i<state.names.Length;i++)if(book.Person(i)==selectedPerson)bookSeat=i;
+            GUI.FocusControl(null);
+        }
+        selectedPerson=book.Person(bookSeat);
         string T(string en,string zh,string tw)=>language.Pick(en,zh,tw);
         Box(new Rect(0,0,1280,800),Ink);
         Label(new Rect(45,20,335,55),T("Private notebook","私人笔记","私人筆記"),28,Gold);
@@ -82,7 +103,7 @@ public sealed partial class PartyTable {
         else if(bookPage==1){
             for(int i=1;i<state.names.Length;i++){
                 if(Button(new Rect(58,177+(i-1)*49,282,43),state.names[i],bookSeat==i)){
-                    bookSeat=i;GUI.FocusControl(null);
+                    bookSeat=i;selectedPerson=book.Person(i);GUI.FocusControl(null);
                 }
             }
             var entry=book.Person(bookSeat);
