@@ -37,7 +37,16 @@ if [[ "${ARCADE_CHECK:-0}" == 1 ]]; then
   out=$(mktemp -d "$project/Output/check-XXXXXXXX")
   echo "Functional check output: $out"
   unset PARTY_NODE PARTY_RULES
-  "$player" -screen-fullscreen 0 -screen-width 1280 -screen-height 800 -logFile "$out/player.log" -arcadeCheck "$out"
+  # Bound the process even if Unity cannot initialize a camera or a frame loop.
+  node - "$player" "$out" <<'JS'
+const [player,out]=process.argv.slice(2);
+const run=require('node:child_process').spawnSync(player,[
+  '-screen-fullscreen','0','-screen-width','1280','-screen-height','800',
+  '-logFile',out+'/player.log','-arcadeCheck',out
+],{stdio:'inherit',timeout:180000,killSignal:'SIGKILL'});
+if(run.error)throw run.error;
+process.exitCode=run.status??1;
+JS
   grep -Fq 'ARCADE_CHECK_PASS' "$out/player.log"
   for game_id in arcade crown-clash last-train bridge last-laugh grand-con gallery; do
     test -s "$out/$game_id.png"
