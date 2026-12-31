@@ -212,9 +212,10 @@ public sealed partial class PartyTable : MonoBehaviour {
     stage.Animate(reduce?0:Time.time);
     float elapsed=Time.time-changed;
     int[] targets=state.hits;
-    PrepareShowdown(ref targets,ref elapsed);
+    bool customStrike=false;
+    PrepareShowdown(ref targets,ref elapsed,ref customStrike);
     float phaseTime=Mathf.Clamp01(elapsed/.84f);
-    stage.Strike(reduce||elapsed<0?null:targets,state.champions,seats,phaseTime,SeatScale);
+    stage.Strike(customStrike||reduce||elapsed<0?null:targets,state.champions,seats,phaseTime,SeatScale);
     float t=reduce?0:Time.time;
     float impact=reduce?0:Mathf.Sin(Mathf.Clamp01(elapsed*2.3f)*Mathf.PI);
 
@@ -294,7 +295,7 @@ public sealed partial class PartyTable : MonoBehaviour {
  partial void DrawActivity(ref bool playing);
  partial void DrawIllustration(ref float inset);
  partial void DrawBridgeHand(ref bool drawn);
- partial void PrepareShowdown(ref int[] targets,ref float elapsed);
+ partial void PrepareShowdown(ref int[] targets,ref float elapsed,ref bool customStrike);
  partial void DrawCrownPanel(ref bool handled);
  partial void DrawGalleryPanel(ref bool handled);
  partial void DrawMuseumTask(ref bool handled);
