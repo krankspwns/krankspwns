@@ -35,7 +35,7 @@ LOCAL_SEATS=2 bash prototypes/shared-unity/play.sh arcade
 
 Use Games to return, number keys or buttons to act and arrows to page. For local multiplayer choose Local rooms in both windows, create in one and join the matching code in the other. Add four bots for a six-seat Train journey. The private socket and in-memory room service last only for this session.
 
-Opening the built arcade player without the launcher selects offline practice. Crown Clash, Last Train, Hidden Alliance, Last Laugh and Gallery have C# practice tables. The Grand Con offers timed museum tasks offline. Use the Node launcher for its full match, collections and local rooms. In the museum briefing choose Practice tasks to rehearse or Enter museum to play. Click a room on the map or choose its name from the actions. The build script uses Node for validation. The original JS version remains available for comparison. The tests exercise the data exchanged with Unity. They do not run the Unity player.
+Opening the built arcade player without the launcher selects offline practice. All six practice tables run in C#. Use the Node launcher for collections and local rooms. The Grand Con is a playtest with 5–12 seats including bots. In the museum briefing choose Practice tasks to rehearse or Enter museum to play. Click a room on the map or choose its name from the actions. The build script uses Node for validation. The original JS version remains available for comparison. The tests exercise the data exchanged with Unity. They do not run the Unity player.
 
 ## Remaining acceptance work
 
