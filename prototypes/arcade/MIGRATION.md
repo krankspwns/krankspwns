@@ -1,6 +1,6 @@
 # Six-game migration progress
 
-No game has native player sign-off yet. Offline checks cover rules and menu routing. Keep the web client available and the Mac performance queue closed.
+Active migration covers Last Laugh, Hidden Alliance, Crown Clash and Last Train. Work on Gallery and The Grand Con is paused by owner request. No game has native player sign-off yet. Offline checks cover rules and menu routing. Keep the web client available and the Mac performance queue closed.
 
 | Area | Implemented and checked in source | Remaining work |
 |---|---|---|
@@ -11,6 +11,12 @@ No game has native player sign-off yet. Offline checks cover rules and menu rout
 | The Grand Con | C# 5–12 seat playtest with a guest roster, private role cards, first-person interior with visible hands and carried exhibits, analog touch movement, two-axis look, route arrows, a compass and floor plan, four interactive puzzle panels, transport, statues, six CCTV feeds, theft, rescues, sabotage, optional medic, local meeting and ghost messages, individual bot testimony, sealed ballots, verdicts, team results, meeting history and replay | Live group timing, network chat, detailed museum scenes, native input checks, real group tests and owner-authorized rooms |
 | Gallery | C# practice for 4–12 seats with eight illustrated cases, opening artwork and seller statements, rotating forgers, guided and timed turns, editable claims, private bot audits, animated verdicts and clue reveals, case files and team standings with confetti | Unity player checks, artwork and reveal animation review, live room timing and owner-authorized rooms |
 | Shared | 46 converted avatars with four fitting room clips each, 14 priced accessories with animated try-on and simulated owned equipment, prototype stages, private views, six practice guides with 18 interactive examples and optional turn hints, saved motion and effects choices, privacy muting, English and Chinese practice menus, native practice routing, desktop menu, character selector, shop previews, local room service and direct C# guest client | Native socket verification, legacy UI and animation parity, avatar equipment, accessibility, audio, guided turns on the table, per-game translations, touch and mobile builds, guest/account access, inventory, progression, friends, invites, shops and room services |
+
+## Last Laugh draw feedback
+
+Last Laugh `614af0c` keeps the dimmed numbered card backs around the empty slot while a local pick flips and lands. The retained row accepts no input and disappears on landing, interrupted motion, reduced motion or entry into spectator view. Other players' draws do not display a retained row.
+
+Checks passed across 240 games and 16,117 draws including 11,619 withheld identities, 2,438 observer views and 2,420 expired drops. All 24 integration scenarios passed with 3,554 actions. Asset, launch, rules and room checks passed. This room run did not exercise whispers or last words. Unity reference compilation produced 16 warnings and no errors. Player motion, touch and room parity still need verification.
 
 ## Hidden Alliance public notices
 
