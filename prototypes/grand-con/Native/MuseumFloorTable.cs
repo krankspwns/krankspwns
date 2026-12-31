@@ -44,10 +44,6 @@ partial class PartyTable {
     partial void DrawFloorPlan(ref bool drawn){
         if(!(state.activity is MuseumFloor f))return;
         drawn=true;
-        if(f.grip!=null){
-            DrawStatue(f.grip);
-            return;
-        }
         if(directionsPage<0&&!privateOpen&&f.feed==null&&Button(new Rect(524,364,138,32),inspectFloor?"Full map":"Inspect"))
             inspectFloor=!inspectFloor;
         var plan=FloorCamera(f);
@@ -122,24 +118,36 @@ partial class PartyTable {
             Label(new Rect(x+85,y+22,138,60),names,names.Length>38?11:14,Color.white);
         }
     }
+    Texture2D museumStatue;
     void DrawStatue(MuseumGrip g){
+        if(!museumStatue)museumStatue=Resources.Load<Texture2D>("Museum/statue");
         var e=Event.current;
-        var track=new Rect(230,477,820,54);
-        if(!waiting&&!privateOpen&&e.type==EventType.MouseDown&&e.button==0&&track.Contains(e.mousePosition))
-            g.dragging=true;
-        if(g.dragging&&(e.type==EventType.MouseDown||e.type==EventType.MouseDrag)){
-            g.pull=Mathf.Clamp01((e.mousePosition.x-track.x)/track.width);
+        var track=new Rect(230,505,820,54);
+        bool begin=e.type==EventType.MouseDown&&track.Contains(e.mousePosition);
+        if(e.button==0&&(begin||e.type==EventType.MouseDrag)&&g.Drag((e.mousePosition.x-track.x)/track.width,begin))
             e.Use();
-        }
         if(e.rawType==EventType.MouseUp)g.Release();
-        Label(new Rect(230,365,820,30),"MOVE STATUE    /    "+Room(Statues[g.statue].at),22,Gold);
-        Label(new Rect(230,400,820,28),g.helpers+" pulling    /    "+(g.progress/1000f).ToString("0.0")+" of 6 seconds",19,Color.white);
-        Box(new Rect(230,437,820,10),new Color(.17f,.27f,.32f));
-        Box(new Rect(230,437,820*g.progress/6000f,10),Gold);
+        Box(new Rect(18,70,1244,718),Ink);
+        Label(new Rect(100,93,1080,48),"MOVE STATUE TOGETHER    /    "+Room(Statues[g.statue].at),30,Gold);
+        Label(new Rect(100,147,1080,35),"Two players must hold their handles in the green zone for six seconds.",21,Color.white);
+        float fraction=g.progress/6000f;
+        var fill=new Rect(230,355,820*fraction,16);
+        Box(new Rect(230,355,820,16),new Color(.027f,.114f,.137f));
+        if(museumStatue){
+            GUI.DrawTextureWithTexCoords(new Rect(512,156,256,220),museumStatue,new Rect(0,36/256f,1,220/256f));
+            if(fraction>0)GUI.DrawTextureWithTexCoords(fill,museumStatue,new Rect(0,9/256f,1,10/256f));
+        }else if(fraction>0)Box(fill,Gold);
+        Label(new Rect(230,386,820,36),g.helpers+" pulling    /    "+(g.progress/1000f).ToString("0.0")+" of 6 seconds",21,Gold);
+        string prompt=!g.Strong?"Pull your handle to the right":g.helpers<2?"Keep holding. Waiting for a helper.":"Pulling together";
+        Label(new Rect(230,426,820,42),prompt,24,Color.white);
         Box(track,new Color(.12f,.23f,.3f));
         Box(new Rect(track.x+track.width*.8f,track.y,track.width*.2f,track.height),new Color(.12f,.54f,.39f));
-        Box(new Rect(track.x+g.pull*track.width-12,track.y-4,24,62),Gold);
-        Label(new Rect(230,540,820,28),"Drag into green or hold Space. Two players must pull together.",18,Color.white);
+        float handle=track.x+g.pull*track.width;
+        if(g.pull>0)Box(new Rect(track.x,track.y+24,g.pull*track.width,6),Gold);
+        Box(new Rect(handle-14,track.y-6,28,66),Gold);
+        for(int i=-1;i<=1;i++)Box(new Rect(handle-7,track.y+26+i*6,14,2),Ink);
+        Label(new Rect(230,578,820,40),"Drag and hold, or hold Space or Right Arrow. Release to let go.",19,Color.white);
+        DrawTaskOption("Leave statue",new Rect(465,668,350,64));
     }
 }
 #endif

@@ -111,10 +111,17 @@ partial class MuseumMatch {
                 else v.phase+="    /    Voting opens in "+SecondsLeft(lastMeeting+10000)+"s";
             }else ShowBallots(v);
         }
-        if(!me.alive&&!ghostOpen&&phase!="finished"&&phase!="briefing")Add("Ghost chat",()=>ghostOpen=true);
+        if(grip==null&&!me.alive&&!ghostOpen&&phase!="finished"&&phase!="briefing")Add("Ghost chat",()=>ghostOpen=true);
         v.options=labels.ToArray();return v;
     }
     void Live(PartyTable.View v){
+        if(grip!=null){
+            grip.progress=pulls[grip.statue];grip.helpers=Helpers(grip.statue);
+            v.phase="Move Statue Together";
+            v.activity=floor=new MuseumFloor{grip=grip,use=0};
+            Add("Leave statue",()=>{grip.Release();grip=null;});
+            return;
+        }
         var visible=players.Where(p=>p!=me&&p.alive==me.alive&&Sees(me,p.pos)).ToArray();
         var tiles=new List<PartyTable.MapItem>();
         foreach(var r in Rooms.Concat(Doors)){
@@ -153,7 +160,7 @@ partial class MuseumMatch {
         v.detail="Nearby    "+string.Join(", ",visible.Select(p=>p.name))+
             "\n"+(me.bag!=null?"Deliver to "+Room(me.bag.dest.at):me.path?.Count>0?"Walking to "+Room(me.path.Last()):"Choose a destination or job.")+
             (sabotageEnd>now?"\n"+(world.closed?.name??"Lights")+" disabled    "+SecondsLeft(sabotageEnd)+"s":"")+
-            (me.hold>=0&&pulls[me.hold]<6000?"\nHolding statue with "+Helpers(me.hold)+" of 2 players":"")+
+            (me.hold>=0&&now-me.heldAt<1500&&pulls[me.hold]<6000?"\nHolding statue with "+Helpers(me.hold)+" of 2 players":"")+
             (showEvent?"\n"+witnessed:"")+
             (notice==null?"":"\n"+notice);
         int camera=-1,attackAction=-1,steal=-1;
@@ -190,13 +197,6 @@ partial class MuseumMatch {
             floor.feed=Living.Where(p=>OnCamera(me,p.pos)).Select(p=>new MuseumFloor.Guest(p.pos,p.name,p.look,p.bag!=null)).ToArray();
             floor.cameraStatus="CCTV    /    "+SecondsLeft(me.camera)+"s    /    "+
                 (showEvent?witnessed:"Move to exit    /    + carrying");
-        }
-        if(grip!=null){
-            grip.progress=pulls[grip.statue];grip.helpers=Helpers(grip.statue);
-            floor.grip=grip;
-            Add("Leave statue",()=>grip=null);
-            floor.use=labels.Count-1;
-            return;
         }
         floor.report=labels.FindIndex(s=>s.StartsWith("Report ",StringComparison.Ordinal));
         if(!me.alive&&me.thief)return;

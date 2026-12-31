@@ -81,11 +81,11 @@ partial class PartyTable {
         if(f.report>=0&&UnityEngine.Input.GetKeyDown(UnityEngine.KeyCode.R)){Send(f.report);return;}
         if(f.use>=0&&UnityEngine.Input.GetKeyDown(UnityEngine.KeyCode.E)){Send(f.use);return;}
         if(f.grip!=null){
+            if(!state.poll)return;
             var g=f.grip;
-            if(!UnityEngine.Input.GetMouseButton(0)){
-                g.Release();
-                if(UnityEngine.Input.GetKey(UnityEngine.KeyCode.Space))g.pull=1;
-            }else if(UnityEngine.Time.realtimeSinceStartup-lastPoll>.1f)Send(-2);
+            if(!UnityEngine.Input.GetMouseButton(0)&&g.dragging)g.Release();
+            g.Keys(UnityEngine.Input.GetKey(UnityEngine.KeyCode.Space),UnityEngine.Input.GetKey(UnityEngine.KeyCode.RightArrow));
+            if(UnityEngine.Time.realtimeSinceStartup-lastPoll>.1f)Send(-2);
             return;
         }
         int Held(UnityEngine.KeyCode a,UnityEngine.KeyCode b)=>
