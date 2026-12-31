@@ -122,7 +122,7 @@ public sealed partial class BridgeMatch {
         v=m.Step(-1);
         for(int i=0;i<12;i++){
             Click("Shuffle seats");
-            Check(v.actors[m.seat]=="fox"&&v.names[m.seat]=="You","Equipped avatar");
+            Check(v.practiceSeat==m.seat&&v.actors[m.seat]=="fox"&&v.names[m.seat]=="You","Equipped avatar");
             if(i==6)Click("Paced bots");
             int count=2*(1+i%4);
             Click(count+" deals");
@@ -159,6 +159,7 @@ public sealed partial class BridgeMatch {
                     Click("Back");Check(score.SequenceEqual(m.scores)&&m.history.Count==completed,"Idempotent score");
                     Click(completed==count?"Final standings":"Next deal");continue;
                 }
+                Check(v.practiceSeat==m.seat,"Equipment changed seats during play");
                 Check(v.cards.SequenceEqual(d.Hands[m.seat].Select(Card)),"Own hand");
                 var table=(BridgeTable)v.activity;
                 Check(table.tricks.SequenceEqual(d.Tricks)&&table.scores.SequenceEqual(m.scores),"Public score strip");
