@@ -23,7 +23,7 @@ sealed partial class TrainJourney {
         physical=walk;eventsOn=events;Begin();
     }
     void ResetEvents(){
-        currentEvent=lastEvent=null;eventsOn=false;
+        currentEvent=lastEvent=null;eventsOn=timed=quick=false;removedSeat=-1;deadline=0;
         coins=Enumerable.Repeat(25,size).ToArray();
         ResetSocial();
     }
@@ -52,35 +52,33 @@ sealed partial class TrainJourney {
             if(i==0&&clue.excluded!=null)reports.Add("Lost luggage    "+Name(clue.target)+" cannot be "+Title(clue.excluded));
         }
     }
+    int speakSeconds=20;
+    int SpeakingTime{
+        get{
+            int seconds=quick?Math.Min(20,speakSeconds):speakSeconds;
+            if(currentEvent=="express")return Math.Max(10,(seconds+1)/2);
+            return currentEvent=="long-tunnel"?Math.Min(90,2*seconds):seconds;
+        }
+    }
     void Discussion(){
         phase=winner==null?"lounge":"end";
-        if(eventsOn&&phase=="lounge")deadline=now()+1000*(currentEvent=="express"?10:currentEvent=="long-tunnel"?40:20);
+        if(eventsOn&&phase=="lounge")deadline=now()+1000*SpeakingTime;
     }
     void OpenVote(){
         phase="vote";
-        if(eventsOn)deadline=now()+(currentEvent=="express"?30000:45000);
+        if(eventsOn)deadline=now()+(quick?25000:currentEvent=="express"?30000:45000);
     }
     bool TimedFloor=>eventsOn&&(phase=="vote"||phase=="lounge");
     bool MoonWindow=>currentEvent=="full-moon"&&phase=="moves"&&!moonClosed&&alive[0]&&Bad(roles[0]);
-    bool Expired(){
-        if(MoonWindow&&now()-stageStart>=15000){
-            moonClosed=true;
-            if(walking)Home();
-            return true;
-        }
-        if(!TimedFloor||now()<deadline)return false;
-        guessing=false;social=spirit=null;
-        if(phase=="vote")Ballot(-1,false);else Debate(-1);
-        return true;
-    }
     void EventBanner(PartyTable.View v){
         if(!eventsOn||phase=="size"||phase=="role"||phase=="briefing"||phase=="end"||phase=="history")return;
-        if(currentEvent!=null&&!walking)v.detail=Events[currentEvent]+"\n"+v.detail;
-        if(MoonWindow||TimedFloor){
-            v.poll=true;
-            long end=MoonWindow?stageStart+15000:deadline;
-            v.detail="Time left    "+Math.Max(0,(end-now()+999)/1000)+"s\n"+v.detail;
+        if(currentEvent!=null&&!walking){
+            string text=Events[currentEvent];
+            if(currentEvent=="express")text=$"Express Stop    /    {SpeakingTime} seconds to speak and {(quick?25:30)} to vote.";
+            if(currentEvent=="long-tunnel")text=$"Long Tunnel    /    {SpeakingTime} seconds to speak.";
+            v.detail=text+"\n"+v.detail;
         }
+        ClockBanner(v);
         v.secret+="\nPractice coins    "+coins[0];
     }
 }
