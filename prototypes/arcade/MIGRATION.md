@@ -12,6 +12,12 @@ Active migration covers Last Laugh, Hidden Alliance, Crown Clash and Last Train.
 | Gallery | C# practice for 4–12 seats with eight illustrated cases, opening artwork and seller statements, rotating forgers, guided and timed turns, editable claims, private bot audits, animated verdicts and clue reveals, case files and team standings with confetti | Unity player checks, artwork and reveal animation review, live room timing and owner-authorized rooms |
 | Shared | 46 converted avatars with four fitting room clips each, 14 priced accessories with animated try-on and simulated owned equipment, prototype stages, private views, six practice guides with 18 interactive examples and optional turn hints, saved motion and effects choices, privacy muting, English and Chinese practice menus, native practice routing, desktop menu, character selector, shop previews, local room service and direct C# guest client | Native socket verification, legacy UI and animation parity, avatar equipment, accessibility, audio, guided turns on the table, per-game translations, touch and mobile builds, guest/account access, inventory, progression, friends, invites, shops and room services |
 
+## Crown Clash spectator seats
+
+Crown `c13342a` and the arcade guest adapter now evaluate the active roster and map verdicts, calls and effects back to displayed seats. Spectators keep a labelled place without a hand or a strike target. Tied rows start at the first and last participating tiles. Duplicate verdict entries and changed seat maps fall back to the public board.
+
+The host exercised 18 styles with spectator gaps, multiple losers and leaders, and a tie. Tests covered 66 tie endpoint pairs on a 12-seat grid, 2,360 practice rows, 500 bot decisions and 12,320 public call cells. The adapter fixture checked reordered seats, duplicate names, hidden values and observers at three positions. Arcade scenarios, assets, launches, local rooms and rules passed. Unity reference compilation produced 16 warnings and no errors. Spectator coverage used fixtures. A native multi-client session still needs to check effect alignment, timing and reconnects. Performance remains on hold.
+
 ## Last Laugh draw feedback
 
 Last Laugh `614af0c` keeps the dimmed numbered card backs around the empty slot while a local pick flips and lands. The retained row accepts no input and disappears on landing, interrupted motion, reduced motion or entry into spectator view. Other players' draws do not display a retained row.

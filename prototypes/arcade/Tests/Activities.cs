@@ -28,11 +28,28 @@ public sealed partial class PartyTable {
             Expect(table.guestStrike==strike&&!strike.Playing(11,false),"Skipped guest strike replayed");
         }
         Expect(styles.Count==18,"Missing guest style");
+        for(int d=1;d<=18;d++){
+            var guest=Verdict(30+d);
+            guest.names=new[]{"Watcher","A","Watcher","B","C","D","Watcher"};
+            guest.reveal.seats=new[]{1,3,4,5};
+            table.BindCrownRoom(guest);
+            var effect=table.guestStrike;
+            Expect(effect!=null&&effect.hits.Length==2&&effect.hits[0]==4&&effect.hits[1]==1&&
+                effect.leaders[0]==5&&effect.leaders[1]==3&&effect.show.predictions[5]=="A"&&
+                effect.show.predictions[1]=="B"&&effect.show.cards[1][0]=="2S","Guest seat mapping");
+            foreach(int observer in new[]{0,2,6})
+                Expect(effect.show.cards[observer].Length==0&&effect.show.predictions[observer]=="","Observer has a hand");
+            guest.reveal.seats=new[]{0,3,4,5};
+            table.BindCrownRoom(guest);
+            Expect(table.guestStrike==null,"Stale guest roster reused");
+        }
         var tie=Verdict(19);
+        tie.names=new[]{"Observer","A","B","C","D","Observer"};
+        tie.reveal.seats=new[]{1,2,3,4};
         tie.reveal.faces[0]="AD";tie.reveal.faces[14]="AC";
         tie.reveal.losses=new int[4];tie.reveal.strike.penalty=0;
         table.BindCrownRoom(tie);
-        Expect(table.guestStrike.show.clash!=null&&table.guestStrike.hits.Length==0,"Room tie");
+        Expect(table.guestStrike.show.clash.first==1&&table.guestStrike.show.clash.last==4&&table.guestStrike.hits.Length==0,"Room tie");
         foreach(var corrupt in new Action<RevealPacket>[]{
             b=>b.strike.age=1500,b=>b.strike.order[1]=3,b=>b.strike.picks[0]=0,
             b=>b.losses[0]=0,b=>b.strike.penalty=0,b=>b.strike=null}){

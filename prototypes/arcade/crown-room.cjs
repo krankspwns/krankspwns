@@ -47,16 +47,19 @@ function crownRoom(){
      }
    });
    const verdict=s.rowResults.find(r=>r.row===row-1);
-   // The stage uses the displayed seat indices. Keep the ordinary grid when
-   // a spectator or roster change would shift a strike to a different avatar.
-   if(verdict&&Number.isSafeInteger(verdict.at)&&visible.length===board.seats.length&&
-      verdict.entries.length===visible.length&&verdict.entries.every(e=>visible.some(p=>p.id===e.id))){
-     const seat=id=>visible.findIndex(p=>p.id===id);
+   // Index calls and verdicts in the same compact order as faces. The player
+   // maps those indices through board.seats when positioning each effect.
+   const roster=board.seats.map(i=>visible[i]);
+   const index=new Map(roster.map((p,i)=>[p.id,i]));
+   if(verdict&&Number.isSafeInteger(verdict.at)&&index.size===roster.length&&
+      verdict.entries.length===roster.length&&new Set(verdict.entries.map(e=>e.id)).size===roster.length&&
+      verdict.entries.every(e=>index.has(e.id))){
+     const seat=id=>index.get(id)??-2;
      board.strike={deal:s.round,age:Math.max(0,Math.min(60000,now-verdict.at)),
        penalty:verdict.penalty,order:verdict.entries.map(e=>seat(e.id)),
-       picks:visible.map(p=>{
+       picks:roster.map(p=>{
          const id=s.allCalls[p.id]?.[row-1];
-         return id==='-'?-1:seat(id)>=0?seat(id):-2;
+         return id==='-'?-1:seat(id);
        })};
    }
    return board;

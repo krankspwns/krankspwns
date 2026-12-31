@@ -44,6 +44,33 @@ checkPredictionRoster();
  assert.equal(view.reveal.ages.filter(age=>age===-1).length,12);
  assert.deepEqual(view.reveal.points,[1,1]);
 }
+// A spectator may be the local viewer, between two players or at the end.
+{
+ const roster=['A','B'].map((id,i)=>({id,name:'Player',ready:true,
+   board:Array.from({length:7},(_,j)=>({c:j?'PRIVATE':i?'AS':'2S',up:!j}))}));
+ const spectator={id:'watch',name:'Player',spectator:true};
+ const verdict={row:0,at:Date.now(),losers:['A'],penalty:2,
+   entries:roster.map(p=>({id:p.id,name:p.name,cards:[p.board[0].c]}))};
+ const s={phase:'dealt',round:3,players:[...roster,spectator],allCalls:{A:['B'],B:['-']},
+   meId:'watch',settings:{},latePen:{},rowResults:[verdict],currentRow:1};
+ function inspect(visible){
+   const view={};
+   require('./crown-room.cjs').crownRoom().draw(s,view,()=>{},null,null,visible);
+   assert(!JSON.stringify(view).includes('PRIVATE'));
+   return view.reveal;
+ }
+ for(let i=0;i<3;i++){
+   const visible=[...roster].reverse();
+   visible.splice(i,0,spectator);
+   const board=inspect(visible);
+   assert.deepEqual(board.seats,[0,1,2].filter(j=>j!==i));
+   assert.deepEqual(board.strike.order,[1,0]);
+   assert.deepEqual(board.strike.picks,[-1,0]);
+   assert.deepEqual(board.losses,[0,1]);
+ }
+ verdict.entries[1]=verdict.entries[0];
+ assert(!inspect(s.players).strike);
+}
 const clock=Date.now;
 let elapsed=0;
 Date.now=()=>clock()+elapsed;
