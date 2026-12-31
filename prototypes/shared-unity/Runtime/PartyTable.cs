@@ -10,6 +10,11 @@ public sealed partial class PartyTable : MonoBehaviour {
     string Phase(int language,string original);
     string Option(int language,string action);
  }
+ internal interface IPracticeCopy {
+    string Title(int language,string original);
+    string Detail(int language,string original);
+ }
+ IPracticeCopy LocalCopy=>local!=null&&language.index!=0?state.activity as IPracticeCopy:null;
  readonly ConcurrentQueue<string> inbox=new();
  Process engine;
  View state;
@@ -94,7 +99,7 @@ public sealed partial class PartyTable : MonoBehaviour {
  readonly PracticeGuide guide=new();
  bool turnHints;
  string turnHint;
- string HeaderTitle=>turnHints&&CanGuide&&turnHint!=null?language.Guide(turnHint):state.title;
+ string HeaderTitle=>turnHints&&CanGuide&&turnHint!=null?language.Guide(turnHint):LocalCopy?.Title(language.index,state.title)??state.title;
  bool CanGuide=>local!=null&&!privateOpen&&PracticeGuide.Find(state?.game)!=null;
  partial void ClearFloorKeys();
  void OpenGuide(){
@@ -423,7 +428,7 @@ public sealed partial class PartyTable : MonoBehaviour {
     else {
     float inset=0;DrawIllustration(ref inset);DrawTrainBallot(ref inset);
     var layout=new GUIStyle(GUI.skin.label){fontSize=21,wordWrap=true,richText=false};
-    string detail=HomeScreen&&offline!=null?offline.HomeCopy(language,state.detail,socketPath!=null):state.detail;
+    string detail=HomeScreen&&offline!=null?offline.HomeCopy(language,state.detail,socketPath!=null):LocalCopy?.Detail(language.index,state.detail)??state.detail;
     if(tableFont)layout.font=tableFont;
     float height=Mathf.Max(180,layout.CalcHeight(new GUIContent(detail),1120-inset)+16);
     scroll=GUI.BeginScrollView(new Rect(55+inset,370,1170-inset,state.draft==null?184:125),scroll,new Rect(0,0,1130-inset,height));
