@@ -6,13 +6,36 @@ using UnityEngine;
 // Only public cards and seats enter the trick renderer. A face-down partner stays private.
 sealed class BridgeTable {
     public readonly (int seat,string card)[] cards;
-    public readonly string status,caption;
+    public readonly string status,caption,notice;
     public readonly string[] hand;
     public readonly long collectedAt;
     public readonly System.Func<long> clock;
-    public readonly int winner;
-    public BridgeTable(BridgeDeal deal,int seat,string status,long collectUntil,bool collecting,System.Func<long> clock){
+    public readonly int winner,dealer;
+    public readonly int[] tricks,scores;
+    public readonly string[] auction;
+    // Keep whole rounds aligned with the seats, even when the dealer rotates.
+    static string[] RecentCalls(BridgeDeal deal,int dealer){
+        int next=dealer+deal.Calls.Count;
+        int rows=(next+(deal.Phase=="bidding"?1:0)+3)/4;
+        int start=System.Math.Max(0,rows-4)*4;
+        var cells=new string[rows*4-start];
+        for(int i=System.Math.Max(start,dealer);i<next;i++){
+            string op=deal.Calls[i-dealer].call;
+            cells[i-start]=op=="P"?"Pass":op.Replace("N","NT");
+        }
+        if(deal.Phase=="bidding")cells[next-start]="...";
+        return cells;
+    }
+    public BridgeTable(BridgeDeal deal,int seat,string status,long collectUntil,bool collecting,System.Func<long> clock,int[] scores,string notice){
+        this.notice=notice;
         this.status=status;this.clock=clock;
+        dealer=deal.Calls.Count==0?deal.Turn:deal.Calls[0].seat;
+        tricks=deal.Tricks.ToArray();
+        this.scores=scores.ToArray();
+        // The rules have already scored the final trick while its animation runs.
+        if(collecting&&deal.Phase=="reveal")
+            for(int i=0;i<4;i++)this.scores[i]-=deal.Delta[i];
+        if(deal.Phase=="bidding"||deal.Phase=="calling")auction=RecentCalls(deal,dealer);
         hand=deal.Hands[seat].ToArray();
         cards=collecting?deal.Last:deal.Trick.ToArray();
         winner=collecting?deal.Winner:-1;
@@ -39,6 +62,32 @@ public sealed partial class PartyTable {
         if(dim)paper=Color.Lerp(paper,HiddenAllianceRendering.Palette.Felt,.52f);
         DrawFace(r,card,highlight?Gold:Ink,paper,true);
     }
+    void DrawAuction(BridgeTable table){
+        for(int i=0;i<4;i++){
+            float x=828+100*i;
+            Box(new Rect(x,399,98,23),Ink);
+            Label(new Rect(x,399,98,23),state.names[i]+(i==table.dealer?" (D)":""),15,i==table.dealer?Gold:Color.white);
+        }
+        for(int i=0;i<table.auction.Length;i++){
+            var cell=new Rect(828+100*(i%4),423+21*(i/4),98,20);
+            string bid=table.auction[i];
+            if(bid==null)continue;
+            bool turn=bid=="...";
+            Box(cell,turn?Gold:new Color(0,0,0,.2f));
+            Label(cell,bid,15,turn?Ink:bid=="Pass"?Color.white:Gold);
+        }
+    }
+    void DrawBridgeScores(BridgeTable table){
+        for(int i=0;i<4;i++){
+            float x=50+296*i;
+            Box(new Rect(x,515,290,31),Ink);
+            int count=table.tricks[i];
+            string score=state.names[i]+"   /   "+table.scores[i]+" pts";
+            if(table.auction==null)score+="   /   "+count+(count==1?" trick":" tricks");
+            else if(i==table.dealer)score+="   /   Dealer";
+            Label(new Rect(x,515,290,31),score,16,i==state.active?Gold:Color.white);
+        }
+    }
     partial void DrawBridgeHand(ref bool drawn){
         if(!(state.activity is BridgeTable table)||privateOpen)return;
         drawn=true;
@@ -54,6 +103,7 @@ public sealed partial class PartyTable {
             BridgeFace(rect,code,action>=0,state.handActions!=null&&action<0&&state.options.Length>0);
             if(action>=0&&!waiting&&GUI.Button(rect,GUIContent.none,GUIStyle.none))Send(action);
         }
+        if(table.auction!=null)DrawAuction(table);
         float progress=table.winner<0||reduce?0:Mathf.SmoothStep(0,1,(table.clock()-table.collectedAt-950)/650f);
         int winIndex=System.Array.FindIndex(table.cards,p=>p.seat==table.winner);
         for(int k=0;k<table.cards.Length;k++){
@@ -64,7 +114,8 @@ public sealed partial class PartyTable {
             x=Mathf.Lerp(x,849+92*winIndex,progress);
             BridgeFace(new Rect(x,428,69,79),play.card,play.seat==table.winner,false);
         }
-        Label(new Rect(54,512,1170,34),state.detail,17,Color.white);
+        if(table.notice!=null)Label(new Rect(54,512,1170,34),table.notice,17,Color.white);
+        else DrawBridgeScores(table);
     }
 }
 #endif

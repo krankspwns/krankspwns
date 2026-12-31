@@ -126,7 +126,7 @@ public sealed partial class BridgeMatch {
         v.cards=d.Hands[seat].Select(Card).ToArray();
         string status=collecting?names[d.Winner]+" won":!mine?names[d.Turn]+" thinking":
             seconds==0?"Your turn":"Your turn    "+Math.Max(0,(due-time+999)/1000)+"s";
-        v.activity=new BridgeTable(d,seat,status,collectUntil,collecting,now);
+        v.activity=new BridgeTable(d,seat,status,collectUntil,collecting,now,scores,notice);
         var opts=mine?d.Options():Array.Empty<string>();
         foreach(string op in opts)Add(d.Phase=="bidding"?Bid(op):Card(op),()=>{notice=null;Move(op);});
         v.secret="Auction    "+Auction()+"\n"+string.Join("    ",names.Select((n,i)=>n+" "+scores[i]));
