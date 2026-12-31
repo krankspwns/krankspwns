@@ -4,6 +4,28 @@ using static MuseumWorld;
 
 partial class MuseumMatch {
     static void GuestChecks(){
+        var hands=new MuseumHands();
+        var at=new Point(240,240);
+        var nearby=new MuseumFloor.Guest(at,"Guest",4,true,moving:true);
+        var floor=new MuseumFloor{guests=new[]{nearby}};
+        hands.Sample(floor,1,false);
+        Require(!hands.visible&&!hands.carrying,"Borrowed another guest's hands");
+        for(int look=0;look<12;look++){
+            floor.guests=new[]{nearby,new MuseumFloor.Guest(at,"You",look,false,own:true,moving:true)};
+            hands.Sample(floor,Math.PI/18,false);
+            Require(hands.visible&&hands.look==look&&!hands.carrying&&hands.Bob==.06&&
+                hands.Spread==.36&&hands.Reach==.7&&hands.Angle(-1)>hands.Angle(1),"First person stride");
+            floor.guests[1]=new MuseumFloor.Guest(at,"You",look,true,own:true,moving:true);
+            hands.Sample(floor,1,true);
+            Require(hands.carrying&&hands.Bob==0&&hands.Angle(1)==.25&&hands.Angle(-1)==.25&&
+                hands.Spread==.24&&hands.Reach==.8&&Math.Abs(hands.Height+.57)<.0001,"Still carry");
+            floor.feed=new[]{nearby};hands.Sample(floor,0,false);
+            Require(!hands.visible&&!hands.carrying,"CCTV carry leak");
+            floor.feed=null;
+        }
+        floor.guests[1]=new MuseumFloor.Guest(at,"You",0,true,own:true,ghost:true);
+        hands.Sample(floor,1,false);
+        Require(!hands.visible&&!hands.carrying,"Ghost carry leak");
         var stride=new MuseumStride();
         var left=new MuseumFloor.Guest(new Point(20,10),"Walk",2,true,moving:true);
         var right=new MuseumFloor.Guest(new Point(30,10),"Walk",2,false,moving:true);
