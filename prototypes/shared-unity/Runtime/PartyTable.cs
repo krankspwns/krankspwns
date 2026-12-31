@@ -65,15 +65,37 @@ public sealed partial class PartyTable : MonoBehaviour {
     if(seats!=null)foreach(var seat in seats)seat?.Dispose();
     try{if(engine!=null&&!engine.HasExited)engine.StandardInput.Close();engine?.Dispose();}catch(InvalidOperationException){}
  }
- void OnApplicationFocus(bool focus){if(!focus)privateOpen=false;}
+ readonly TablePrivacy privacy=new();
+ bool releaseInput;
+ void CoverTable(){
+    privateOpen=false;
+    privacy.Cover();
+    releaseInput=true;
+ }
+ void OnApplicationFocus(bool focus){
+    privacy.Focus(focus);
+    if(!focus)CoverTable();
+ }
+ void OnApplicationPause(bool paused){
+    privacy.Pause(paused);
+    if(paused)CoverTable();
+ }
+ static TableDisplay Display(){
+    Rect area=Screen.safeArea;
+    return new TableDisplay(Screen.width,Screen.height,area.x,area.y,area.width,area.height);
+ }
+ void FitCamera(){
+    var display=Display();
+    cam.orthographicSize=display.halfHeight;
+    cam.transform.position=new Vector3(display.cameraX,display.cameraY,-10);
+ }
  void Scene(){
     cam=new GameObject("Portraits").AddComponent<Camera>();
     cam.tag="MainCamera";
     cam.clearFlags=CameraClearFlags.SolidColor;
     cam.backgroundColor=state.train?new Color(.045f,.16f,.17f):new Color(.065f,.095f,.23f);
     cam.orthographic=true;
-    cam.orthographicSize=3.55f;
-    cam.transform.position=new Vector3(0,-.9f,-10);
+    FitCamera();
  }
  float SeatScale=>Mathf.Min(1f,5.7f/seats.Length);
  void LayoutStage(){
@@ -94,9 +116,9 @@ public sealed partial class PartyTable : MonoBehaviour {
  }
  void Update(){
     if(error!=null)return;
-    if(seats!=null)cam.orthographicSize=3.55f*Mathf.Max(1,1.6f*Screen.height/Screen.width);
+    if(cam)FitCamera();
     if(Input.GetKeyDown(KeyCode.Escape))privateOpen=false;
-    if(!waiting&&!privateOpen&&state!=null){
+    if(!privacy.Hidden&&!waiting&&!privateOpen&&state!=null){
        if(state.draft==null)for(int k=0;k<10;k++){
           int slot=page*10+k;
           if(slot<state.options.Length&&Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha0+(k+1)%10))){Send(slot);break;}
@@ -193,12 +215,25 @@ public sealed partial class PartyTable : MonoBehaviour {
  }
  partial void DrawCardTable(ref bool handled);
  void OnGUI(){
+    var display=Display();
+    if(privacy.Hidden){
+       Box(new Rect(0,0,Screen.width,Screen.height),Ink);
+       if(releaseInput){
+          GUIUtility.keyboardControl=0;GUIUtility.hotControl=0;releaseInput=false;
+       }
+    }
+    GUI.matrix=Matrix4x4.TRS(new Vector3(display.x,display.y,0),Quaternion.identity,new Vector3(display.scale,display.scale,1));
+    if(privacy.Hidden){
+       Label(new Rect(220,270,840,90),"Table hidden",38,Gold);
+       Label(new Rect(220,360,840,60),"Turn timers keep running.",22,Color.white);
+       if(privacy.CanReveal&&Button(new Rect(465,460,350,76),"Show table",true))privacy.Reveal();
+       return;
+    }
     if(error!=null||state==null){GUI.Label(new Rect(20,20,900,90),error??"Setting the table...");return;}
-    float scale=Mathf.Min(Screen.width/1280f,Screen.height/800f);
-    GUI.matrix=Matrix4x4.TRS(new Vector3((Screen.width-1280*scale)/2,(Screen.height-800*scale)/2,0),Quaternion.identity,new Vector3(scale,scale,1));
     Box(new Rect(0,0,1280,63),Ink);
     if(Button(new Rect(18,10,176,42),reduce?"Motion off":"Motion on"))reduce=!reduce;
-    Label(new Rect(324,8,632,55),state.title,30,Gold);
+    Label(new Rect(324,8,552,55),state.title,27,Gold);
+    if(Button(new Rect(880,10,108,42),"Hide")){CoverTable();return;}
     for(int i=0;i<seats.Length;i++){
        float x=640+(i-(seats.Length-1)*.5f)*1.95f*SeatScale*800/7.1f;
        Box(new Rect(x-102*SeatScale,260,204*SeatScale,37),Ink);
