@@ -5,7 +5,7 @@ using System.Collections.Concurrent;
 
 // Native practice tables register before the scene loads. Other tables use the legacy bridge.
 public sealed partial class PartyTable : MonoBehaviour {
- [Serializable] public class MapItem {public float x,y,w,h;public string label;}
+ [Serializable] public class MapItem {public int actionPlusOne;public float x,y,w,h;public string label;}
  [Serializable] public class View {
     public string title,phase,detail,secret,game;
     public bool poll,arcade;
@@ -58,6 +58,24 @@ public sealed partial class PartyTable : MonoBehaviour {
        }
        var node=Environment.GetEnvironmentVariable("PARTY_NODE");
        var rules=Environment.GetEnvironmentVariable("PARTY_RULES");
+       if(string.IsNullOrEmpty(node)||string.IsNullOrEmpty(rules)){
+          if(Application.productName=="grand-con"&&nativeGames.TryGetValue("museum-tasks",out var tasks)){
+             local=tasks(null);
+             Send(-1);
+             return;
+          }
+          if(Application.productName!="arcade")throw new InvalidOperationException("Missing practice module.");
+          pending=new View{
+             title="THE GAME ROOM",game="arcade",phase="Offline practice",
+             detail="Museum tasks only for The Grand Con. Use the desktop launcher for full museum matches, shops and local rooms.",
+             actors=new[]{"fox","panda","rabbit","ninja"},names=new[]{"You","Mochi","Pip","Kira"},
+             options=new[]{"Crown Clash","Last Train","Hidden Alliance","Last Laugh","Museum tasks","Gallery"},
+             routes=new[]{"crown-clash","last-train","bridge","last-laugh","museum-tasks","gallery"}
+          };
+          foreach(var route in pending.routes)if(!nativeGames.ContainsKey(route))
+             throw new InvalidOperationException("Missing practice module: "+route);
+          return;
+       }
        engine=new Process {StartInfo=new ProcessStartInfo(node,"\""+rules+"\""){
           RedirectStandardInput=true,RedirectStandardOutput=true,UseShellExecute=false
        }};
@@ -202,7 +220,10 @@ public sealed partial class PartyTable : MonoBehaviour {
     foreach(var q in state.map){
        float x=66+q.x*.245f,y=365+q.y*.176f;
        if(q.w>0){
-          Box(new Rect(x,y,q.w*.245f-1,q.h*.176f-1),new Color(.15f,.29f,.37f));
+          var bounds=new Rect(x,y,q.w*.245f-1,q.h*.176f-1);
+          Box(bounds,new Color(.15f,.29f,.37f));
+          if(!privateOpen&&!waiting&&q.actionPlusOne>0&&q.actionPlusOne<=state.options.Length&&
+             GUI.Button(bounds,GUIContent.none,GUIStyle.none))Send(q.actionPlusOne-1);
           Label(new Rect(x,y+1,q.w*.245f,24),q.label,14,Color.white);
        }else{
           var col=q.label=="You"?Gold:Color.cyan;
