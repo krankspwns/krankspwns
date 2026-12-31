@@ -236,7 +236,7 @@ public sealed partial class PartyTable {
         }
         if(IsJokerSample(sample)){
             savedMotion=reduce;reduce=sample=="joker-calm";
-            jokerAge=sample=="joker-flip"||sample=="joker-calm"?.44f:2f;
+            jokerAge=sample=="joker-landing"?1.38f:sample=="joker-flip"||sample=="joker-calm"?.44f:2f;
             savedWatchPage=jokerWatchPage;jokerWatchPage=0;
             savedJoker=state;state=JokerFixture(state,sample);
             return;
@@ -794,6 +794,7 @@ public sealed partial class PartyTable {
                 int paper=0;
                 (int left,int top,int right,int bottom,int minimum)=key switch {
                     "joker-watch"=>(716,393,1235,690,500),
+                    "joker-landing"=>(553,480,602,545,260),
                     "joker-flip"=>(590,376,1238,502,400),
                     "joker-recent"=>(447,363,549,711,300),
                     "joker-got" or "joker-lost" or "joker-calm"=>(599,720,640,778,120),
