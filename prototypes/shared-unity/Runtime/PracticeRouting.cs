@@ -3,7 +3,7 @@ using System;
 // Shared by the offline player, desktop bridge and integration checks.
 public sealed partial class PartyTable {
  [Serializable] public class MapItem {public int actionPlusOne;public float x,y,w,h;public string label;}
- [Serializable] public class View {
+ [Serializable] public partial class View {
     [NonSerialized] public Func<float,bool,(float needle,float progress)> balance;
     [NonSerialized] public object activity;
     [NonSerialized] public bool refreshPrivate;

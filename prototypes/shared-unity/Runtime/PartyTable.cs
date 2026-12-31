@@ -238,7 +238,11 @@ public sealed partial class PartyTable : MonoBehaviour {
        a.Joint("Head").localRotation=Quaternion.Euler(3*Mathf.Sin(t*2+i)-14*lift,6*Mathf.Sin(t+i),0);
        a.Joint("Arm_R").localRotation=Quaternion.Euler(-100*lift,0,0);
     }
+    AnimateTrain();
+    UpdateMuseumView();
  }
+ partial void AnimateTrain();
+ partial void UpdateMuseumView();
  static void Box(Rect r, Color c){GUI.color=c;GUI.DrawTexture(r,Texture2D.whiteTexture);GUI.color=Color.white;}
  static void Label(Rect rect,string text,int size,Color c){
     var s=new GUIStyle(GUI.skin.label){fontSize=size,alignment=TextAnchor.MiddleCenter,wordWrap=true,richText=false};
@@ -272,9 +276,10 @@ public sealed partial class PartyTable : MonoBehaviour {
     }
     Label(new Rect(40,510,1200,46),state.detail,18,Color.white);
  }
+ partial void DrawTrainCorridor(ref bool drawn);
  partial void DrawFloorPlan(ref bool drawn);
  void DrawMap(){
-    bool drawn=false;DrawFloorPlan(ref drawn);if(drawn)return;
+    bool drawn=false;DrawTrainCorridor(ref drawn);if(drawn)return;DrawFloorPlan(ref drawn);if(drawn)return;
     foreach(var q in state.map){
        float x=66+q.x*.245f,y=365+q.y*.176f;
        if(q.w>0){
@@ -294,6 +299,9 @@ public sealed partial class PartyTable : MonoBehaviour {
  partial void UpdateActivity(object activity,bool interactive);
  partial void DrawActivity(ref bool playing);
  partial void DrawIllustration(ref float inset);
+ partial void DrawTrainBallot(ref float inset);
+ partial void DrawTrainChoices(ref bool handled);
+ partial void DrawBridgeChoices(ref bool handled);
  partial void DrawBridgeHand(ref bool drawn);
  partial void PrepareShowdown(ref int[] targets,ref float elapsed,ref bool customStrike);
  partial void DrawCrownPanel(ref bool handled);
@@ -351,9 +359,10 @@ public sealed partial class PartyTable : MonoBehaviour {
        }
     }
     else if(state.map!=null&&state.map.Length>0)DrawMap();
-    else if(state.cards!=null&&state.cards.Length>0)DrawHand();
+    // A Bridge hand can empty before the last trick finishes animating.
+    else if(state.cards!=null&&(state.cards.Length>0||state.game=="bridge"&&state.activity!=null))DrawHand();
     else {
-    float inset=0;DrawIllustration(ref inset);
+    float inset=0;DrawIllustration(ref inset);DrawTrainBallot(ref inset);
     var layout=new GUIStyle(GUI.skin.label){fontSize=21,wordWrap=true,richText=false};
     float height=Mathf.Max(180,layout.CalcHeight(new GUIContent(state.detail),1120-inset)+16);
     scroll=GUI.BeginScrollView(new Rect(55+inset,370,1170-inset,state.draft==null?184:125),scroll,new Rect(0,0,1130-inset,height));
@@ -379,6 +388,8 @@ public sealed partial class PartyTable : MonoBehaviour {
        if(state.countCodePoints)state.draft=PartyText.Limit(state.draft,state.draftLimit,out length);
        Label(new Rect(1107,503,120,50),length+"/"+state.draftLimit,17,Color.white);
     }
+    DrawBridgeChoices(ref handled);if(handled)return;
+    DrawTrainChoices(ref handled);if(handled)return;
     int total=state.options.Length;
     const int size=10;
     page=Mathf.Clamp(page,0,Mathf.Max(0,(total-1)/size));
