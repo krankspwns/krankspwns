@@ -128,7 +128,7 @@ public sealed partial class PartyTable {
         if(result.book.page>=0)DrawJokerBook(result.book);
         else{
             Box(new Rect(31,314,546,465),Velvet);
-            Label(new Rect(40,321,528,40),"GAME OVER",21,Gold);
+            Label(new Rect(40,321,528,40),language.Pick("GAME OVER","本局结束","本局結束"),21,Gold);
             float turn=reduce?1:Mathf.SmoothStep(0,1,age/.65f);
             float width=168*Mathf.Abs(Mathf.Cos(turn*Mathf.PI));
             var card=new Rect(304-width/2,375,width,225);
@@ -136,13 +136,16 @@ public sealed partial class PartyTable {
                 if(turn<.5f)Back(card,"?",false);
                 else DrawFace(card,"JK",Gold,Pearl);
             }
-            Label(new Rect(40,611,528,56),state.active==0?"You’re stuck with the Joker!":
-                state.names[state.active]+" is stuck with the Joker!",24,Gold);
-            Label(new Rect(40,664,528,37),state.active==0?"Better luck next round.":"Everyone else got out safely.",18,Pearl);
-            if(Button(new Rect(156,715,296,50),"View all pairs"))result.book.page=0;
+            Label(new Rect(40,611,528,56),state.active==0?
+                language.Pick("You’re stuck with the Joker!","鬼牌在你手中！","鬼牌在你手中！"):
+                state.names[state.active]+language.Pick(" is stuck with the Joker!"," 拿到了鬼牌！"," 拿到了鬼牌！"),24,Gold);
+            Label(new Rect(40,664,528,37),state.active==0?
+                language.Pick("Better luck next round.","祝你下局好运。","祝你下局好運。"):
+                language.Pick("Everyone else got out safely.","其他玩家都安全过关。","其他玩家都安全過關。"),18,Pearl);
+            if(Button(new Rect(156,715,296,50),language.Pick("View all pairs","查看所有对子","查看所有對子")))result.book.page=0;
         }
-        Label(new Rect(606,316,311,43),"FINISH ORDER",19,Gold);
-        Label(new Rect(922,316,287,43),"JOKERS HELD",19,Gold);
+        Label(new Rect(606,316,311,43),language.Pick("FINISH ORDER","出完牌顺序","出完牌順序"),19,Gold);
+        Label(new Rect(922,316,287,43),language.Pick("JOKERS HELD","持鬼牌次数","持鬼牌次數"),19,Gold);
         for(int i=0;i<result.order.Length;i++){
             int seat=result.order[i];
             float y=364+i*31;
@@ -151,8 +154,17 @@ public sealed partial class PartyTable {
             Label(new Rect(696,y,212,29),state.names[seat],17,seat==0?Gold:Pearl);
             Label(new Rect(922,y,287,29),result.losses[seat].ToString(),17,Pearl);
         }
-        for(int i=0;i<state.options.Length;i++)
-            if(Button(new Rect(604+i%2*317,679+i/2*51,307,44),state.options[i],i==1)&&!waiting)Send(i);
+        for(int i=0;i<state.options.Length;i++){
+            string label=state.options[i] switch{
+                "Seats"=>language.Pick("Table setup","牌桌设置","牌桌設定"),
+                "Deal again"=>language.Pick("Deal again","再发一局","再發一局")+
+                    (result.nextCount>0?"   ("+result.nextCount+")":""),
+                "Draw history"=>language.Pick("Draw history","抽牌记录","抽牌紀錄"),
+                "Rearrange"=>language.Pick("Edit seats","调整座位","調整座位"),
+                _=>state.options[i]
+            };
+            if(Button(new Rect(604+i%2*317,679+i/2*51,307,44),label,i==1)&&!waiting)Send(i);
+        }
     }
     int jokerWatchPage;
     void DrawPrivateDraw(JokerLocalTable table){
@@ -283,18 +295,24 @@ public sealed partial class PartyTable {
             bool mark=i==hit||i==state.selected;
             CardFrame(slot,mark?Gold:i==0?Pearl:Ruby,mark?Ruby:Velvet);
             string seat=language.Pick("Seat ","座位 ","座位 ")+seats.SeatNumber(i);
+            if(seats.held!=null&&seats.held[i]>0)seat+="   JK ×"+seats.held[i];
             Label(new Rect(slot.x,slot.y+5,slot.width,29),seat,16,Gold);
             Label(new Rect(slot.x,slot.y+32,slot.width,42),state.names[i],22,Pearl);
         }
-        int controls=state.selected<0?3:1;
+        int controls=state.options.Length-seats.count;
+        float step=controls==1?345:1180f/controls;
         for(int i=0;i<controls;i++){
-            string title=state.options[i] switch {
+            // Player actions follow the first three controls. Keep Back at the right.
+            int action=seats.ControlAction(i,controls);
+            string title=state.options[action] switch {
                 "Deal"=>language.Pick("Deal","发牌","發牌"),
                 "Shuffle"=>language.Pick("Shuffle seats","随机排座","隨機排座"),
-                "Back"=>language.Pick("Back","返回","返回"),
+                "Add bot"=>language.Pick("Add bot","添加电脑","新增電腦"),
+                "Remove bot"=>language.Pick("Remove bot","移除电脑","移除電腦"),
+                "Back"=>seats.rematch?language.Pick("Standings","本局排名","本局排名"):language.Pick("Back","返回","返回"),
                 _=>language.Pick("Cancel","取消","取消")
             };
-            if(Button(new Rect(640+(i-controls*.5f)*345,678,330,68),title,i==0)&&!waiting)Send(i);
+            if(Button(new Rect(646+(i-controls*.5f)*step,678,step-12,68),title,i==0)&&!waiting)Send(action);
         }
         JokerGhost(seats,true);
     }
