@@ -2,7 +2,7 @@ using System;
 
 sealed partial class GalleryExhibit
 #if UNITY_5_3_OR_NEWER
-    : PartyTable.IPracticeLabels
+    : PartyTable.IPracticeLabels, PartyTable.IPracticeCopy
 #endif
 {
     public string Option(int language,string key)=>GalleryText.Word(language,key);
@@ -18,13 +18,26 @@ sealed partial class GalleryExhibit
     }
 }
 
-static class GalleryText {
+static partial class GalleryText {
     public static string Word(int language,string key){
         if(language==0||string.IsNullOrEmpty(key))return key;
         if(key.EndsWith(" players",StringComparison.Ordinal))return key.Substring(0,key.Length-8)+" 人";
         if(key.StartsWith("Truth Team  ",StringComparison.Ordinal))
             return key.Replace("Truth Team",Word(language,"Truth Team")).Replace("Lie Team",Word(language,"Lie Team"));
+        if(evidence.TryGetValue(key,out var entry))return language==1?entry.zh:entry.zht;
         switch(key){
+            case "Identify the real lots.":return language==1?"找出真品。":"找出真品。";
+            case "Your team":return language==1?"你的队友":"你的隊友";
+            case "Clue change sealed. Wait for delivery.":return language==1?"篡改已锁定，请等待发放线索。":"篡改已鎖定，請等待發放線索。";
+            case "Choose a player, including yourself, to preview a change.":return language==1?"选择一位玩家预览线索修改，也可以选自己。":"選擇一位玩家預覽線索修改，也可以選自己。";
+            case "Changed":return language==1?"已篡改":"已篡改";
+            case "Your clue":return language==1?"你的线索":"你的線索";
+            case "One private check per match. Choose another player to check their original clue.":return language==1?"每局可私下查验一次。选择另一位玩家查看其原始线索。":"每局可私下查驗一次。選擇另一位玩家查看其原始線索。";
+            case "Original clue":return language==1?"原始线索":"原始線索";
+            case "This does not reveal their team.":return language==1?"查验不会透露对方所属队伍。":"查驗不會透露對方所屬隊伍。";
+            case "Before":return language==1?"修改前":"修改前";
+            case "After":return language==1?"修改后":"修改後";
+            case "Your saved vote":return language==1?"已保存的投票":"已保存的投票";
             case "Choose a table":return language==1?"选择人数":"選擇人數";
             case "Guided pace":return language==1?"引导模式":"引導模式";
             case "Timed auto":return language==1?"自动计时":"自動計時";
@@ -55,14 +68,6 @@ static class GalleryText {
             case "Case files":return language==1?"案件档案":"案件檔案";
             case "Truth Team wins!":return language==1?"鉴真队获胜！":"鑒真隊獲勝！";
             case "Lie Team wins!":return language==1?"造假队获胜！":"造假隊獲勝！";
-            case "The Harbor Painting":return language==1?"港口画作":"港口畫作";
-            case "The Concert Recording":return language==1?"音乐会录音":"音樂會錄音";
-            case "The King’s Crown":return language==1?"国王的王冠":"國王的王冠";
-            case "The Old Clock":return language==1?"古钟":"古鐘";
-            case "The Party Mask":return language==1?"舞会面具":"舞會面具";
-            case "The Champion’s Medal":return language==1?"冠军奖牌":"冠軍獎牌";
-            case "The First Comic":return language==1?"首期漫画":"首期漫畫";
-            case "The Signed Match Ball":return language==1?"签名比赛用球":"簽名比賽用球";
             case "FORGING":return language==1?"篡改线索":"篡改線索";
             case "DISCUSSION":return language==1?"讨论":"討論";
             case "VOTING":return "投票";

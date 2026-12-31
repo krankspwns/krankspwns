@@ -3,7 +3,7 @@ using System.Linq;
 using System.Text.Json;
 public sealed partial class GalleryMatch {
     static void Main(){
-        TimedChecks();DossierChecks();MotionChecks();
+        EvidenceChecks();TimedChecks();DossierChecks();MotionChecks();
         var rng=new GalleryRolls(918);
         var m=new GalleryMatch("fox",rng);
         var v=m.Step(-1);
@@ -32,6 +32,7 @@ public sealed partial class GalleryMatch {
             int audited=0;bool edited=false;
             for(int t=0;t<32&&m.phase!="finished";t++){
                 var art=(GalleryExhibit)v.activity;
+                m.CheckSecret(v.secret);
                 if(m.phase=="forging"||m.phase=="discussion"||m.phase=="voting"){
                     var note=art.question;
                     if(note==null||art.privateLie!=m.ring.Contains(0))throw new Exception("Dossier owner");
