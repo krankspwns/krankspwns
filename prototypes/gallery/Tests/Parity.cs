@@ -21,6 +21,14 @@ public sealed partial class GalleryMatch {
             int audited=0;bool edited=false;
             for(int t=0;t<32&&m.phase!="finished";t++){
                 var art=(GalleryExhibit)v.activity;
+                if(m.phase=="forging"||m.phase=="discussion"||m.phase=="voting"){
+                    var note=art.question;
+                    if(note==null||art.privateLie!=m.ring.Contains(0))throw new Exception("Dossier owner");
+                    if(note.Editable)note.Write("local-only "+m.number);
+                    if(note.Text!="local-only "+m.number||v.detail.Contains("local-only")||
+                        v.draft?.Contains("local-only")==true||JsonSerializer.Serialize(art,json).Contains("local-only"))
+                        throw new Exception("Question escaped");
+                }else if(art.question!=null||art.privateLie)throw new Exception("Archived private card");
                 if(art.lieTeam!=null||v.champions!=null||(art.record!=null)!=(m.phase=="reveal"))throw new Exception("Early disclosure");
                 if(m.phase=="forging"&&(!m.ring.Contains(0)||m.Altered(0)!=""&&v.detail.Contains(m.Altered(0))))throw new Exception("Private forgery");
                 if(v.options.Any(s=>s.StartsWith("Audit ")))throw new Exception("Public check");

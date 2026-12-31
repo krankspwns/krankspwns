@@ -17,6 +17,7 @@ readonly struct GalleryMotion {
         }
         return Curve((lo+hi)*.5f,impact?.8f:0,1);
     }
+    public static float Unseal(float age,bool calm)=>calm?1:Ease(age/.32f);
     public GalleryMotion(float seconds,bool settled,bool real){
         age=settled?4:seconds;
         angle=real?-5:4;

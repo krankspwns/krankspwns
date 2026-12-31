@@ -23,6 +23,8 @@ sealed class GalleryExhibit {
     public readonly string caption;
     public readonly bool? verdict;
     internal GalleryDossier card;
+    [System.NonSerialized] internal GalleryQuestion question;
+    [System.NonSerialized] internal bool privateLie;
     public GalleryCase record;
     public bool[] lieTeam;
     public bool[] locked;

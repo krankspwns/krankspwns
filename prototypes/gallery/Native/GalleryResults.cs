@@ -8,39 +8,80 @@ public sealed partial class PartyTable {
     Vector2 caseScroll;
     static readonly string[] caseTabs={"Verdict","Votes","True clues"};
     static readonly Color truthTint=new Color(.44f,.92f,.79f),lieTint=new Color(1,.58f,.55f);
-    void DrawGalleryCard(GalleryDossier card){
+    float galleryCardAt;
+    bool galleryCardVisible,showSelected;
+    Vector2 questionScroll;
+    void DrawQuestion(GalleryQuestion note,float width){
+        var style=new GUIStyle(GUI.skin.textArea){fontSize=18,wordWrap=true,richText=false};
+        Label(new Rect(75,486,width,36),"What would you ask the seller?    /    Only you    "+note.Length+" of 180",18,Gold);
+        float h=Mathf.Max(111,style.CalcHeight(new GUIContent(note.Text),width-10)+24);
+        questionScroll=GUI.BeginScrollView(new Rect(75,526,width+28,116),questionScroll,new Rect(0,0,width,h));
+        GUI.SetNextControlName("GalleryPrivateQuestion");
+        string value=GUI.TextArea(new Rect(0,0,width,h),note.Text,2*GalleryQuestion.Limit,style);
+        GUI.EndScrollView();
+        if(value!=note.Text){
+            bool append=value.StartsWith(note.Text,System.StringComparison.Ordinal);
+            note.Write(value);
+            if(append)questionScroll.y=Mathf.Max(0,style.CalcHeight(new GUIContent(note.Text),width-10)-92);
+        }
+    }
+    void DrawGalleryCard(GalleryExhibit art){
+        var card=art.card;
+        var note=art.question;
+        bool editing=note?.Editable==true;
+        float enter=GalleryMotion.Unseal(Time.unscaledTime-galleryCardAt,reduce);
         Box(new Rect(18,70,1244,718),Ink);
         Label(new Rect(65,86,1150,42),"YOUR SECRET CARD    /    KEEP PRIVATE",24,Gold);
         string text=state.secret;
+        if(!editing&&!string.IsNullOrWhiteSpace(note?.Text))text+="\n\nYour private question\n"+note.Text;
         if(card?.selected>=0){
             text+="\n\n"+state.names[card.selected]+"\n"+(card.forging?card.previews[card.selected]:
                 "Confirm to use your one original-clue check for this match.");
         }
         var style=new GUIStyle(GUI.skin.label){fontSize=21,wordWrap=true,richText=false,alignment=TextAnchor.UpperLeft};
-        style.normal.textColor=Color.white;
+        style.normal.textColor=new Color(1,1,1,enter);
         float width=card==null?1060:612;
-        float height=Mathf.Max(490,style.CalcHeight(new GUIContent(text),width)+16);
-        privateScroll=GUI.BeginScrollView(new Rect(75,148,width+32,490),privateScroll,new Rect(0,0,width,height));
-        GUI.Label(new Rect(0,0,width,height),text,style);
+        float viewport=editing?275:433;
+        float height=Mathf.Max(viewport,style.CalcHeight(new GUIContent(text),width)+16);
+        if(showSelected){privateScroll.y=height-viewport;showSelected=false;}
+        if(note!=null){
+            Color tint=art.privateLie?lieTint:truthTint;
+            tint.a=enter;
+            Box(new Rect(75,144,width,3),tint);
+            Label(new Rect(75,151+8*(1-enter),width,42),art.privateLie?
+                "LIE TEAM    /    Lead the group to the wrong answer":"TRUTH TEAM    /    Find the correct answer",20,tint);
+        }
+        privateScroll=GUI.BeginScrollView(new Rect(75,202,width+32,viewport),privateScroll,new Rect(0,0,width,height));
+        GUI.Label(new Rect(0,8*(1-enter),width,height),text,style);
         GUI.EndScrollView();
+        if(editing)DrawQuestion(note,width);
         if(card!=null){
             Label(new Rect(740,135,444,52),card.forging?"Pick a clue to change":"Check an original clue",22,Gold);
             for(int i=0;i<card.targets.Length;i++){
                 int seat=card.targets[i];
                 if(Button(new Rect(740+i%2*225,196+i/2*62,214,52),state.names[seat],card.selected==seat)&&!waiting){
-                    card.Select(seat);privateScroll=Vector2.zero;
+                    card.Select(seat);showSelected=true;
                 }
             }
             if(card.selected>=0&&Button(new Rect(740,584,440,58),card.forging?"Confirm clue change":"Check original",true)
                 &&!waiting&&card.Confirm()){
-                privateScroll=Vector2.zero;Send(-2);
+                showSelected=true;Send(-2);
             }
         }
-        if(Button(new Rect(465,686,350,62),"Hide private card"))privateOpen=false;
+        if(Button(new Rect(465,686,350,62),"Hide private card")){
+            GUI.FocusControl(null);privateOpen=false;
+        }
     }
     partial void DrawGalleryPanel(ref bool handled){
         if(privateOpen&&state.refreshPrivate&&state.activity is GalleryExhibit privateArt){
-            handled=true;DrawGalleryCard(privateArt.card);return;
+            if(!galleryCardVisible){
+                galleryCardAt=Time.unscaledTime;galleryCardVisible=true;
+                questionScroll=Vector2.zero;showSelected=false;GUI.FocusControl(null);
+            }
+            handled=true;DrawGalleryCard(privateArt);return;
+        }
+        if(galleryCardVisible){
+            galleryCardVisible=false;GUI.FocusControl(null);
         }
         if(!privateOpen&&state.activity is GalleryExhibit discussion&&discussion.posts!=null&&state.draft!=null){
             handled=true;openCase=null;
