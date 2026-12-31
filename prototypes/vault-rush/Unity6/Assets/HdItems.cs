@@ -139,6 +139,12 @@ public sealed class HdItems : IDisposable
         for(int i=0;i<f.model.parts.Length;i++){var p=f.model.parts[i];if(f.Shown(p.node))Put(p.shape,f.own[i]?f.own[i]:looks[p.look],f.World(p.node),cast&&p.cast);}
         for(int i=0;i<f.glow.Length;i++){var h=f.model.halos[i];if(f.glow[i]<=.003f||!f.Shown(h.node))continue;var m=f.World(h.node);Glow(new(m.m03,m.m13,m.m23),Widest(m),h.tint,f.glow[i]);}
     }
+    // Draws one joint and all that hangs from it somewhere else, such as a fist in flight.
+    public void Branch(Figure f,int node,Matrix4x4 at)
+    {
+        var move=at*f.World(node).inverse;
+        for(int i=0;i<f.model.parts.Length;i++){var p=f.model.parts[i];int n=p.node;while(n>=0&&n!=node)n=f.model.parent[n];if(n==node)Put(p.shape,f.own[i]?f.own[i]:looks[p.look],move*f.World(p.node),p.cast);}
+    }
     // Cut stones: aqua, gold, ruby and amethyst.
     static readonly float[] Weight={.92f,1.12f,1.35f,1.53f};
     public static int Tier(int value)=>value>=75?3:value>=50?2:value>=25?1:0;

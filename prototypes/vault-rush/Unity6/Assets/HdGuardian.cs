@@ -18,6 +18,7 @@ public sealed class HdGuardian : IDisposable
     static readonly Dictionary<string,(float wind,float flight)> Casts=new(){
         {"titan",(1590,0)},{"rocket",(1370,340)},{"barrage",(1880,680)},{"rush",(1460,400)},{"judgment",(2140,460)},{"beam",(1970,520)},{"crystal",(1370,210)},
         {"gravity",(2110,720)},{"blink",(1310,530)},{"dimension",(2270,550)},{"slam",(950,0)},{"meteor",(1500,0)},{"rift",(1250,0)}};
+    readonly HdStrikes strikes; readonly List<HdStrikes.Zone> strikeZones=new();
     static float Ease(float x){x=Clamp01(x);return x*x*(3-2*x);}
     static float Num(JToken g,string k,float other=0)=>g[k]==null||g[k].Type==JTokenType.Null?other:(float)g[k];
     static long Time(JToken g,string k)=>g[k]==null||g[k].Type==JTokenType.Null?0:(long)(double)g[k];
@@ -40,7 +41,7 @@ public sealed class HdGuardian : IDisposable
         plates=a1.ToArray();energy=a2.ToArray();lenses=a3.ToArray();
         Material Sheet(int hex,float power){var m=map.Make("HdSheet");m.SetVector("_Tint",HdMap.Linear(hex));m.SetFloat("_Power",power);return m;}
         shade=Sheet(0x160f26,.33f);warn=Sheet(0xfa3526,.32f);charge=Sheet(0xffbe42,.45f);edge=Sheet(0xffefb2,1);rubble=Sheet(dark?0xb560ff:0xff9936,1);
-        disc=Flat(0,1,48);rim=Flat(.95f,1,48);shard=Gemstone();
+        strikes=new HdStrikes(map,items,dark,floor);disc=Flat(0,1,48);rim=Flat(.95f,1,48);shard=Gemstone();
         laneLook=map.Make("HdLane");laneLook.SetVector("_Tint",HdMap.Linear(dark?0xa332ff:0xff4119));laneLook.SetVector("_Edge",HdMap.Linear(dark?0x72faff:0xffde60));
         lane=new Mesh{name="hd-lane"};lane.MarkDynamic();owned.Add(lane);
         var uv=new Vector2[laneAt.Length];var ids=new List<int>();
@@ -67,7 +68,7 @@ public sealed class HdGuardian : IDisposable
         string mode=(string)g["mode"],skill=(string)g["skill"]??"";float age=Max(0,(now-Time(g,"at"))/1000f);bool fallen=mode=="daze"||mode=="dead";
         if(fallen&&age>=.95f){placed=false;return;}
         int lives=(int)Num(g,"tier",Num(g,"lives",3)+(fallen?1:0));float scale=.73f+.18f*lives,fall=fallen?Ease(age/.5f):0,rise=mode=="rise"?Ease(age/2.25f):1;
-        bool wind=mode=="wind",rest=mode=="rest",impact=rest&&age<.46f,moving=Num(g,"travel")!=0||g["travel"]?.Type==JTokenType.Object;moving&=wind||rest;
+        bool wind=mode=="wind",rest=mode=="rest",impact=rest&&age<.46f,moving=g["travel"] is JObject&&(wind||rest);
         float k=placed&&!moving?1-Exp(-dt*12):1;at.x+=(spot.x-at.x)*k;at.z+=(spot.y-at.z)*k;at.y=-6*(1-rise);
         float to=Num(g,"angle");yaw+=Atan2(Sin(to-yaw),Cos(to-yaw))*(placed?1-Exp(-dt*24):1);placed=true;
         long until=Time(g,"until"),start=Time(g,"at");float progress=wind?Clamp01((now-start)/(float)Math.Max(1,until-start)):Clamp01(age/.46f);
@@ -76,7 +77,13 @@ public sealed class HdGuardian : IDisposable
         float size=scale*(fallen?1-Ease((age-.32f)/.42f):1);
         if(moving&&wind&&skill=="blink"){float left=until-now;size*=1-.999f*Ease((560-left)/150)*Ease((left-140)/150);}
         Visible=true;
+        // Seconds from impact: negative while the strike is still coming.
+        float until0=(now-(wind?until:start))/1000f;bool striking=!fallen&&(wind||rest)&&g["kind"]!=null&&g["zones"] is JArray marked&&marked.Count>0;body.show[sides[0].hand]=!striking||HdStrikes.Launched(skill,until0)<=.001f;
         if(size>.01f){body.root=HdItems.Join(at,new(0,yaw,0),Vector3.one*size);items.Draw(body);}
+        if(striking){
+            strikeZones.Clear();foreach(var z in (JArray)g["zones"])strikeZones.Add(new HdStrikes.Zone{x=(float)z["x"],z=(float)z["z"],r=(float)z["r"]});
+            var way=g["travel"] as JObject;strikes.Draw(eye,skill,until0,at,yaw,strikeZones,body,way==null?null:new Vector4(Num(way,"x"),Num(way,"z"),Num(way,"toX"),Num(way,"toZ")));
+        }
         if(rise>=1&&!fallen)Lay(disc,shade,at+Vector3.up*(.035f+floor(at.x,at.z)),new(1.69f*scale,1,1.07f*scale),eye,yaw);
         if(fallen&&age>.22f)Scatter(Clamp01((age-.22f)/.73f),scale,eye);
         if(!wind&&!impact||!(g["zones"] is JArray zones)||zones.Count==0)return;
@@ -162,5 +169,5 @@ public sealed class HdGuardian : IDisposable
             bool broken=lives==1||lives==2&&s<0;body.show[a.shoulder]=!broken;body.show[a.socket]=broken;body.size[a.seam]=Vector3.one*(.95f+.06f*pulse);
         }
     }
-    public void Dispose(){foreach(var o in owned)if(o)UnityEngine.Object.Destroy(o);UnityEngine.Object.Destroy(disc);UnityEngine.Object.Destroy(rim);UnityEngine.Object.Destroy(shard);}
+    public void Dispose(){strikes.Dispose();foreach(var o in owned)if(o)UnityEngine.Object.Destroy(o);UnityEngine.Object.Destroy(disc);UnityEngine.Object.Destroy(rim);UnityEngine.Object.Destroy(shard);}
 }

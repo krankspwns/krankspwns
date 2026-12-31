@@ -142,7 +142,7 @@ public partial class Encounter
             f.at[latch]=new(0,.59f-.26f*u,.53f+.11f*Sin(PI*u));float swirl=tier==2?Sin(PI*(open?Kick(age,0,420):0))+hit*.32f:0;f.turn[latch].z=(open?Kick(age,0,93)*PI/4:0)+swirl*PI*2;
             float settle=Max(0,ms-56);f.turn[lid].x=-2.08f*u+.25f*Kick(settle,0,120)+.22f*Sin(settle*.03f)*Exp(-settle/137);
             for(int k=0;k<f.glow.Length;k++)f.glow[k]=open?u*.8f*fade:.1f+.07f*Sin(t*3)+near*.25f+hit*.85f;
-            foreach(var m in Tinted(f,ChestBeam(f)))m.SetFloat("_Power",u*.54f*fade);
+            foreach(var m in Tinted(f,ChestBeam(f)))if(m.shader.name.EndsWith("Beam"))m.SetFloat("_Power",u*.54f*fade);
             foreach(var p in f.model.parts)if(items.LookOf(f,Array.IndexOf(f.model.parts,p)).EndsWith("Beam"))f.show[p.node]=u>0;
             items.Draw(f);
             if(!open&&(new Vector2(x-focus.x,z-focus.z)).sqrMagnitude<64)marks.Add((new Vector3(x,WebFloor(x,z)+1.99f,-z),Num(c,"hp")/Chestful[tier],tier));
