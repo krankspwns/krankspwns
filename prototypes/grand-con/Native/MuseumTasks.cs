@@ -11,6 +11,7 @@ partial class MuseumTasks {
     static readonly string[] Colors={"Red","Teal","Blue","Gold","Pink","White"};
     static readonly string[] Zones={"NW","North","NE","West","East","SW","SE"};
     static readonly string[] Elbows={"NE","ES","SW","WN"};
+    internal static int BotDuration(int kind)=>Minimum[kind]+700;
     static readonly int[] Minimum={6000,8000,6000,4500};
     readonly List<Action> actions=new();
     readonly List<int> answers=new();
