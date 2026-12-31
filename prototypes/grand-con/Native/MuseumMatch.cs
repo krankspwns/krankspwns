@@ -178,41 +178,20 @@ partial class MuseumMatch {
     }
     void Meeting(Player caller,Body body){
         publicDone=Done;publicTotal=Total;phase="discussion";deadline=now+discussionSeconds*1000;lastMeeting=now;grip=null;puzzle=null;ClearSabotage();
-        chat.Clear();chat.Add(caller.name+(body==null?" called an emergency meeting":" reported "+body.victim.name+" in "+Room(body.at)));
+        report=caller.name+(body==null?" called an emergency meeting":" reported "+body.victim.name+" in "+Room(body.at));
+        chat.Clear();
         foreach(var b in bodies)b.victim.known=true;
         foreach(var p in players){
             p.camera=0;p.hold=-1;p.path=null;p.working=null;
             if(p!=me&&p.alive)chat.Add(p.name+"    /    "+Statement(p));
         }
     }
-    void Vote(){phase="voting";deadline=now+25000;if(!me.alive)Resolve(-1);}
-    static int Tally(IEnumerable<int> votes){
-        var groups=votes.GroupBy(v=>v).OrderByDescending(g=>g.Count()).ToArray();
-        return groups.Length==0||groups.Length>1&&groups[0].Count()==groups[1].Count()?-1:groups[0].Key;
-    }
-    void Resolve(int pick){
-        var votes=new List<int>();var lines=new List<string>();
-        foreach(var p in Living){
-            int target=p==me?pick:Ballot(p);
-            votes.Add(target);
-            lines.Add(p.name+" voted "+(target<0?"Skip":names[target]));
-        }
-        int outId=Tally(votes);
-        verdict="No removal";
-        if(outId>=0){
-            var q=players[outId];q.known=true;q.alive=false;q.bag=null;
-            verdict=q.name+" removed    /    "+(q.thief?"Thief":"Staff");
-        }
-        history.Add("Meeting "+(history.Count+1)+"    /    "+publicDone+" of "+publicTotal+" jobs\n"+
-            string.Join("\n",chat)+"\n"+string.Join("\n",lines)+"\n"+verdict);
-        chat.Clear();chat.AddRange(lines);phase="verdict";deadline=now+8000;
-    }
     void Revive(Player p,Body b){
         p.rescued=true;b.victim.alive=true;b.victim.pos=b.at;b.victim.path=null;bodies.Remove(b);
     }
     void Tick(long elapsed){
         if(phase=="discussion"&&now>=deadline)Vote();
-        if(phase=="voting"&&now>=deadline)Resolve(-1);
+        if(phase=="voting")PollBallots();
         if(phase=="verdict"&&now>=deadline&&!Won()){Spawn();phase="live";}
         if(phase!="live")return;
         if(now>=sabotageEnd)ClearSabotage();

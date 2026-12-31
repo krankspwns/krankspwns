@@ -37,6 +37,7 @@ partial class PartyTable {
         GUI.color=Color.white;
     }
     partial void ReadTaskKeys(ref bool handled){
+        if(state.activity is MuseumBallots){handled=true;return;}
         if(!(state.activity is MuseumTasks m))return;
         handled=true;
         int finish=System.Array.IndexOf(state.options,"Finish");
@@ -53,7 +54,42 @@ partial class PartyTable {
         int slot=System.Array.IndexOf(state.options,text);
         if(slot>=0&&Button(area,text,accent)&&!waiting)Send(slot);
     }
+    void DrawBallots(MuseumBallots board){
+        if(board.ledger!=null){
+            int rows=(board.ledger.Length+1)/2;
+            for(int i=0;i<board.ledger.Length;i++){
+                var group=board.ledger[i];
+                float x=60+i/rows*584,y=374+i%rows*54;
+                Box(new Rect(x,y,574,50),new Color(.09f,.16f,.23f));
+                Label(new Rect(x,y,145,50),group.target+"  ("+group.count+")",19,Gold);
+                Label(new Rect(x+145,y,425,50),group.voters,17,Color.white);
+            }
+            DrawTaskOption("Ghost chat",new Rect(465,710,350,52));
+            return;
+        }
+        Label(new Rect(55,366,1170,68),state.detail,20,Color.white);
+        for(int i=0;i<board.status.Length;i++){
+            var r=new Rect(62+i%6*194,443+i/6*94,184,82);
+            string name=state.names[i];
+            int slot=System.Array.IndexOf(state.options,name);
+            bool selected=name==board.choice;
+            Box(r,selected?Gold:slot<0?new Color(.09f,.16f,.23f):new Color(.13f,.26f,.39f));
+            Label(new Rect(r.x,r.y+6,r.width,36),name,21,selected?Ink:Color.white);
+            Label(new Rect(r.x,r.y+42,r.width,32),board.status[i],16,selected?Ink:Gold);
+            if(slot>=0&&!waiting&&GUI.Button(r,GUIContent.none,GUIStyle.none))Send(slot);
+        }
+        if(!board.eligible)DrawTaskOption("Ghost chat",new Rect(465,659,350,65));
+        else if(board.locked)Label(new Rect(260,659,760,64),"Sealed    /    "+board.choice,24,Gold);
+        else{
+            DrawTaskOption("Skip",new Rect(220,659,260,65),board.choice=="Skip");
+            if(board.choice!=null)DrawTaskOption("Seal vote / "+board.choice,new Rect(524,659,510,65),true);
+            else Label(new Rect(524,659,510,65),"Select a vote before sealing it",20,Color.white);
+        }
+    }
     partial void DrawMuseumTask(ref bool handled){
+        if(state.activity is MuseumBallots board&&!privateOpen){
+            handled=true;DrawBallots(board);return;
+        }
         if(!(state.activity is MuseumTasks m))return;
         handled=true;
         Box(new Rect(18,70,1244,718),Ink);
