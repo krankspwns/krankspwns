@@ -38,6 +38,7 @@ public sealed partial class PartyTable {
                 "swords-impact"=>1.87f,"hammer-charge"=>.78f,"hammer-rebound"=>1.68f,"hammer-crush"=>2.10f,
                 "ice-draw"=>.94f,"ice-frozen"=>2.24f,"ice-shatter"=>2.46f,
                 "cannon-fuse"=>.95f,"cannon-opening"=>1.27f,"cannon-final"=>1.71f,"cannon-impact"=>2.16f,
+                "comet-approach"=>1.23f,"comet-first"=>1.9f,"comet-blast"=>2.14f,
                 "saucer-scan"=>1.21f,"saucer-lift"=>2.39f,"saucer-impact"=>2.96f,_=>.61f
             });
             return;
@@ -99,6 +100,8 @@ public sealed partial class PartyTable {
                 int barrels=key.StartsWith("cannon-")&&!reduce?2:0;
                 int shots=key=="cannon-opening"||key=="cannon-final"?2:0;
                 Expect(stage.VisibleArtillery()==(barrels,shots),"Unexpected cannon or shell count for "+key);
+                var stars=key switch {"comet-approach"=>(1,0,0),"comet-first"=>(0,1,0),"comet-blast"=>(0,1,1),_=>(0,0,0)};
+                Expect(stage.VisibleComets()==stars,"Unexpected comet or explosion count for "+key);
                 int fleetSize=key.StartsWith("saucer-")&&!reduce?3:0;
                 Expect(stage.VisibleFleet()==(fleetSize,key=="saucer-impact"?3:0),"Unexpected fleet or beams for "+key);
                 Expect(crownDamage&&crownGlow&&crownMark==((CrownShowdown)state.activity).mark,"Missing impact art for "+key);
@@ -141,6 +144,16 @@ public sealed partial class PartyTable {
 }
 
 public sealed partial class PartyStage {
+    internal (int cores,int blasts,int echoes) VisibleComets(){
+        int cores=0,blasts=0,echoes=0;
+        foreach(var r in comets){
+            if(r==null||!r.root||!r.root.gameObject.activeInHierarchy)continue;
+            if(r.shell.gameObject.activeInHierarchy&&r.shell.isVisible)cores++;
+            if(r.blast.gameObject.activeInHierarchy&&r.blast.GetChild(0).GetComponent<Renderer>().isVisible)blasts++;
+            if(r.echo.gameObject.activeInHierarchy&&r.echo.GetChild(0).GetComponent<Renderer>().isVisible)echoes++;
+        }
+        return (cores,blasts,echoes);
+    }
     internal (int ships,int beams) VisibleFleet(){
         int count=0,beams=0;
         foreach(var ship in ships)

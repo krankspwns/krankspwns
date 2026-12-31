@@ -18,13 +18,14 @@ public sealed partial class PartyTable {
         return changed>before.Length/3000;
     }
     // An isolated visual fixture, never fed back into the match or its scoring.
-    static bool IsStrike(string sample)=>sample.StartsWith("swords-")||sample.StartsWith("hammer-")||sample.StartsWith("ice-")||sample.StartsWith("cannon-")||sample.StartsWith("saucer-");
+    static bool IsStrike(string sample)=>sample.StartsWith("swords-")||sample.StartsWith("hammer-")||sample.StartsWith("ice-")||sample.StartsWith("cannon-")||sample.StartsWith("comet-")||sample.StartsWith("saucer-");
     static View StrikeFixture(View live,string sample){
         var (round,style,label)=sample.Split('-')[0] switch {
             "hammer"=>(5,"fist","Titan hammer"),
             "ice"=>(16,"ice","Ice lance"),
             "swords"=>(14,"swords","Sword volley"),
             "saucer"=>(2,"ufo","Orbital strike"),
+            "comet"=>(4,"comet","Supernova"),
             "cannon"=>(9,"cannon","Imperial siege"),
             _=>throw new InvalidOperationException("Unknown fixture")
         };
@@ -108,7 +109,8 @@ public sealed partial class PartyTable {
                     capture("crown-showdown");
                     foreach(string sample in new[]{"swords-fan","swords-impact","swords-reduced","hammer-charge","hammer-rebound","hammer-crush","hammer-reduced",
                         "ice-draw","ice-frozen","ice-shatter","ice-reduced","cannon-fuse","cannon-opening","cannon-final","cannon-impact","cannon-reduced",
-                        "saucer-scan","saucer-lift","saucer-impact","saucer-reduced"}){
+                        "saucer-scan","saucer-lift","saucer-impact","saucer-reduced",
+                        "comet-approach","comet-first","comet-blast","comet-reduced"}){
                         pose(sample);
                         yield return FrameOnly;
                         capture(sample);
