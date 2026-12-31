@@ -23,10 +23,12 @@ public sealed partial class PartyTable {
         customStrike=true;
         bool hidden=reduce||privacy.Hidden;
         float sinceHit;
-        if(show.style=="shark"){
+        if(show.style=="shark"||show.style=="ninja"){
+            float first=show.style=="ninja"?CrownNinja.Impact(show.tier):CrownShark.First;
+            float spacing=show.style=="ninja"?CrownNinja.Interval:CrownShark.Interval;
             sinceHit=-1;
             for(int i=0;i<targets.Length;i++){
-                float delta=elapsed-i*CrownShark.Interval-CrownShark.First;
+                float delta=elapsed-i*spacing-first;
                 if(hidden||delta<0||delta>=.42f)continue;
                 strikeTarget[0]=targets[i];sinceHit=delta;
             }
@@ -185,6 +187,9 @@ public sealed partial class PartyTable {
         }
         if(Event.current.type==EventType.Repaint){
             meteorSample=default;
+            ninjaSample=default;
+            if(show.style=="ninja"&&!reduce&&!privacy.Hidden&&show.targets.Length>0)
+                DrawNinjas(show,age-show.cascade,columnsPerRow,pitch,state.champions[0]);
             if(show.style=="shark"&&!reduce&&!privacy.Hidden)
                 DrawSharks(show,age-show.cascade,columnsPerRow,pitch);
             if(show.style=="meteors"&&!reduce&&!privacy.Hidden)
