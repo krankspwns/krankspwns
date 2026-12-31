@@ -77,10 +77,10 @@ namespace HiddenAllianceRendering {
     }
 }
 public sealed partial class PartyTable {
-    void BridgeFace(Rect r,string card,bool highlight,bool dim){
+    void BridgeFace(Rect r,string card,bool highlight,bool dim,float opacity=1){
         var paper=HiddenAllianceRendering.Palette.Paper;
         if(dim)paper=Color.Lerp(paper,HiddenAllianceRendering.Palette.Felt,.52f);
-        DrawFace(r,card,highlight?Gold:Ink,paper,true);
+        DrawFace(r,card,highlight?Gold:Ink,paper,true,opacity);
     }
     void DrawAuction(BridgeTable table){
         for(int i=0;i<4;i++){
@@ -191,7 +191,7 @@ public sealed partial class PartyTable {
             var matrix=GUI.matrix;
             GUIUtility.RotateAroundPivot(pose.angle,slot.center);
             GUIUtility.ScaleAroundPivot(Vector2.one*pose.scale,slot.center);
-            BridgeFace(slot,play.card,play.seat==table.winner,false);
+            BridgeFace(slot,play.card,play.seat==table.winner,false,pose.opacity);
             GUI.matrix=matrix;
         }
     }
