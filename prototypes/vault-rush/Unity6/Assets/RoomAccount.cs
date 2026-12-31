@@ -28,6 +28,7 @@ public partial class Encounter
     // Drawn last, on its own layer. Anything under it takes no presses while it is open.
     void AccountSheet(){
         if(!accountOpen){if(signInBox)signInBox.gameObject.SetActive(false);return;}
+        if(shopOpen&&sheet==Sheet.Mine){ShopSheet();return;}
         var a=Account;
         if(sheet==Sheet.SignIn&&a.SignedIn&&!a.busy){
             // Signed in: use the account's name for the next room, unless the player typed their own.
@@ -35,7 +36,7 @@ public partial class Encounter
             sheet=Sheet.Mine;
         }
         paint.Top();drawn=500;var b=paint.Bleed;paint.Put("white",b.x,b.y,b.width,b.height,Hex(0x060c1d,.62f));
-        float w=Min(360,paint.W-40),h=Min(sheet==Sheet.Mine?300:250,paint.H-28),x=(paint.W-w)/2,y=(paint.H-h)/2;
+        float w=Min(360,paint.W-40),h=Min(sheet==Sheet.Mine?348:250,paint.H-28),x=(paint.W-w)/2,y=(paint.H-h)/2;
         paint.Sheet("panel",x,y,w,h,24);
         bool close=Press("lob_roomCode","×",x+w-16-34,y+12,34,30,19)||Input.GetKeyDown(KeyCode.Escape);
         if(sheet==Sheet.SignIn){
@@ -63,6 +64,8 @@ public partial class Encounter
             paint.Text("Vault Rush",x+18,ry,11,Hex(0xa9bad4),0,0);paint.Text(vp>0?vw+" / "+vp+" won":"No matches yet",x+w-18,ry,12,White,2);
             paint.Text("Outfit · "+ItemName(a.Look("av"))+" · "+ItemName(a.Look("bd"))+" · "+ItemName(a.Look("acc")),x+18,ry+20,10.5f,Hex(0xc8def6),0,0);
             paint.Text("Rooms on this test server use your name only, not your account.",x+w/2,ry+44,10,Hex(0xacc2e0),1,0);
+            // The web's Customise Avatar: its shop, with your Crowns.
+            if(Press("lob_invite","Shop · "+a.Crowns+" Crowns",x+16,y+h-136,w-32,40,14,a.busy))OpenShop();
             if(a.error!=null)paint.Text(Fit(a.error,w-32,11,0),x+w/2,y+h-70,11,Coral,1,0);
             float half=(w-42)/2;
             if(Press("note",a.busy?"…":"Refresh",x+16,y+h-56,half,40,13,a.busy))_=a.Refresh();
