@@ -35,7 +35,8 @@ public sealed partial class PartyTable {
         if(patrol!=null&&!patrol.inside&&!waiting){
             int move=(Input.GetKey(KeyCode.D)?1:0)-(Input.GetKey(KeyCode.A)?1:0);
             if(move!=0&&Time.unscaledTime>=nextPatrolStep){
-                int step=Array.IndexOf(state.options,move<0?"Step left":"Step right");
+                string label=state.roomActivity=="patrol"?(move<0?"Left":"Right"):(move<0?"Step left":"Step right");
+                int step=Array.IndexOf(state.options,label);
                 if(step>=0){
                     Send(step);
                     nextPatrolStep=Time.unscaledTime+(float)(TrainBay.Width/5.4);

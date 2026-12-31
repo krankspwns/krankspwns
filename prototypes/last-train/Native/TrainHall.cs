@@ -105,12 +105,12 @@ public sealed partial class PartyStage {
         hall.gameObject.SetActive(true);
         hallCamera.depth=depth+1;hallCamera.pixelRect=viewport;
         if(lastDoor!=p.door){
-            direction=lastDoor<0?0:TrainBay.Travel(lastDoor,p.door,seats.Length);
+            direction=lastDoor<0?0:TrainBay.Travel(lastDoor,p.door,p.size);
             lastDoor=p.door;crossed=Time.unscaledTime;
-            fromLook=look+(float)new TrainBay(seats.Length,p.door,-direction).yaw*Mathf.Rad2Deg;
+            fromLook=look+(float)new TrainBay(p.size,p.door,-direction).yaw*Mathf.Rad2Deg;
             if(direction!=0&&!calm)look=direction*34;
             for(int i=0;i<7;i++){
-                var f=new TrainBay(seats.Length,p.door,i-3);
+                var f=new TrainBay(p.size,p.door,i-3);
                 walls[i].localPosition=new Vector3((float)f.x,0,(float)f.z);
                 walls[i].localRotation=Quaternion.Euler(0,(float)f.yaw*Mathf.Rad2Deg,0);
                 backs[i].localPosition=new Vector3((float)(f.left+f.right)/2,1.55f,-3.8f);

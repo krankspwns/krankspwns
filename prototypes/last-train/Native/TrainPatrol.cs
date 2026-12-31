@@ -1,3 +1,5 @@
+using System;
+using System.Linq;
 #if UNITY_5_3_OR_NEWER
 using UnityEngine;
 #endif
@@ -5,7 +7,22 @@ using UnityEngine;
 // Door numbers describe the carriage. Only allies have a name in the aisle.
 sealed class TrainPatrol {
     public bool inside,empty,hidden;
-    public int door;
+    public int door,size;
+    public static int Offset(int size,int from,int to){
+        int d=to-from;
+        return Math.Abs(d)>size/2?d-Math.Sign(d)*size:d;
+    }
+    public void Attach(PartyTable.View v,bool[] alive){
+        size=alive.Length;
+        int count=size;
+        bays=Enumerable.Range(0,count).Select(i=>(offset:Offset(count,door,i),seat:i,open:alive[i]))
+            .Where(x=>Math.Abs(x.offset)<=3).ToArray();
+        v.map=Enumerable.Range(0,count).Select(i=>new PartyTable.MapItem{
+            x=10+275*(i%6),y=20+420*(i/6),w=272,h=360,
+            label=(door==i?"▶ ":"")+(i+1)+(alive[i]?"":" ×")
+        }).ToArray();
+        v.activity=this;
+    }
     public float budget;
     public (int offset,int seat,bool open)[] bays;
     public (int offset,int dir,string ally)[] figures;
