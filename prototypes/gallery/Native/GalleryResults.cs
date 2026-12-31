@@ -26,9 +26,9 @@ public sealed partial class PartyTable {
         }
     }
     void DrawGalleryTimer(GalleryExhibit art,Rect bounds){
-        if(art.secondsLeft<=0||!turnHints||!CanGuide||turnHint==null)return;
+        if(art.secondsLeft<=0)return;
         Box(bounds,Ink);
-        Label(bounds,art.secondsLeft+(language.index==0?"s":" 秒"),21,art.secondsLeft<=10?lieTint:Gold);
+        Label(bounds,art.Countdown,21,art.Urgent?lieTint:Gold);
     }
     void DrawGalleryCard(GalleryExhibit art){
         var card=art.card;
@@ -36,7 +36,8 @@ public sealed partial class PartyTable {
         bool editing=note?.Editable==true;
         float enter=GalleryMotion.Unseal(Time.unscaledTime-galleryCardAt,reduce);
         Box(new Rect(18,70,1244,718),Ink);
-        Label(new Rect(65,86,1150,42),GalleryLabel("YOUR SECRET CARD    /    KEEP PRIVATE"),24,Gold);
+        DrawGalleryTimer(art,new Rect(1090,88,116,36));
+        Label(new Rect(65,86,1000,42),GalleryLabel("YOUR SECRET CARD    /    KEEP PRIVATE"),24,Gold);
         string text=GalleryText.Card(language.index,state.secret);
         if(!editing&&!string.IsNullOrWhiteSpace(note?.Text))text+="\n\n"+GalleryLabel("Your private question")+"\n"+note.Text;
         if(card?.selected>=0){
@@ -114,7 +115,7 @@ public sealed partial class PartyTable {
         Label(new Rect(488,386,704,32),badge+"    /    "+GalleryLabel("SELLER’S CLAIM"),19,Gold);
         Label(new Rect(496,421,688,92),GalleryLabel(lot.seller),23,Color.white);
         Box(new Rect(502,525,676,5),Ink);
-        if(lot.timedOpening)Box(new Rect(502,525,676*lot.OpeningFraction,5),lot.secondsLeft<=10?lieTint:Gold);
+        if(lot.timedOpening)Box(new Rect(502,525,676*lot.OpeningFraction,5),lot.Urgent?lieTint:Gold);
         string intro=language.index==0?"One clue is being changed. Check your team and write a private question.":
             language.index==1?"一条线索正在被篡改。查看你的队伍并写下私人问题。":"一條線索正在被篡改。查看你的隊伍並寫下私人問題。";
         Label(new Rect(496,540,688,54),intro,19,Gold);
