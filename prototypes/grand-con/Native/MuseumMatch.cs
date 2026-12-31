@@ -91,7 +91,7 @@ partial class MuseumMatch {
             p.jobs.Add(new Job(Crates[p.id%6],Crates[(p.id+2)%6]));
         }
         phase="briefing";notice=reason=null;thefts=0;attack=sabotageReady=0;
-        CloseChat();ghosts.Clear();history.Clear();winner=null;resultPage=0;nextMessage=0;recovery.Clear();chat.Clear();pulls[0]=pulls[1]=0;
+        CloseChat();ghosts.Clear();history.Clear();meetingCall=null;winner=null;resultPage=0;nextMessage=0;recovery.Clear();chat.Clear();pulls[0]=pulls[1]=0;
         ClearSabotage();Spawn();publicDone=Done;publicTotal=Total;
     }
     void Spawn(){
@@ -195,6 +195,10 @@ partial class MuseumMatch {
     void Meeting(Player caller,Body body){
         CloseChat();
         publicDone=Done;publicTotal=Total;phase="discussion";deadline=now+discussionSeconds*1000;lastMeeting=now;grip=null;puzzle=null;ClearSabotage();
+        meetingCall=new MuseumReport{
+            caller=caller.name,victim=body?.victim.name,room=body==null?null:Room(body.at),
+            number=history.Count+1,done=publicDone,total=publicTotal
+        };
         report=caller.name+(body==null?" called an emergency meeting":" reported "+body.victim.name+" in "+Room(body.at));
         chat.Clear();
         foreach(var b in bodies)b.victim.known=true;

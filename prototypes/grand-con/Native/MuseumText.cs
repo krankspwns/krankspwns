@@ -1,7 +1,7 @@
 using System;
 
 // Localize authored captions at draw time. Keep action indices and player text intact.
-readonly struct MuseumText {
+readonly partial struct MuseumText {
     readonly int code;
     public MuseumText(int code){this.code=code;}
     public string Pick(string en,string zh,string zht)=>code==1?zh:code==2?zht:en;
