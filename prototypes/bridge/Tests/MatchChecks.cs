@@ -106,6 +106,12 @@ public sealed partial class BridgeMatch {
                         viewer==holder?role.Contains(revealed?"declarer’s partner":"secret partner"):
                         role.Contains("defender"),"Private team guidance");
                     var table=new BridgeTable(deal,viewer,"",0,false,()=>0,new int[4],null);
+                    Check(table.calledSlot==(!revealed&&viewer==holder&&viewer!=dealer?0:-1),"Called card marker privacy");
+                    foreach(int lang in new[]{1,2}){
+                        string copy=PrivateRole(deal,viewer,lang);
+                        Check(copy.Contains("秘密")==(!revealed&&viewer==holder&&viewer!=dealer),"Translated partner privacy");
+                        Check(copy.Contains(lang==1?"独自":"獨自")==(viewer==dealer&&viewer==holder),"Translated solo");
+                    }
                     Check(table.partner==(revealed?holder:-1)&&table.HighSeat==-1&&
                         table.declarerWon.HasValue==revealed,"Private role exposed on public table");
                 }
@@ -175,6 +181,13 @@ public sealed partial class BridgeMatch {
                 Check(table.tricks.SequenceEqual(d.Tricks)&&table.scores.SequenceEqual(m.scores),"Public score strip");
                 Check(table.hand.SequenceEqual(d.Hands[m.seat])&&table.cards.SequenceEqual(d.Trick),"Rendered cards");
                 Check(!v.options.Any(s=>s.StartsWith("Review deal")),"Live history");
+                foreach(int lang in new[]{1,2}){
+                    string copy=m.PrivateCard(table,lang);
+                    Check(copy.Contains("叫牌")&&copy.Contains("你 "),"Private auction");
+                    Check(copy.Contains(lang==1?"庄家方 ":"莊家方 ")==(d.Phase=="playing"&&(d.Revealed||m.seat==d.Partner)),"Private totals");
+                    Check(copy.Contains("上一墩")== (d.Last!=null),"Last trick");
+                }
+                Check(table.calledSlot==(m.seat!=d.Declarer?d.Hands[m.seat].IndexOf(d.Called):-1),"Live hand marker");
                 if(d.Phase=="playing"){
                     Check(table.remaining==13-d.Tricks.Sum()&&table.target==d.Target,"Contract goal");
                     Check(table.counts.SequenceEqual(d.Hands.Select(h=>h.Count))&&table.declarer==d.Declarer&&
