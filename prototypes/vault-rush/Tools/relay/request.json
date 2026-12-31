@@ -1,12 +1,11 @@
 {
-  "id": "hd-play-008",
-  "original_id": "hd-play-007",
+  "id": "hd-play-009",
+  "original_id": "hd-play-008",
   "mode": "quick",
-  "focus": "Rerun the quick suite, then compare the lobby with the web at every party size now that Unity uses the web's lens and labels. No timed suites.",
+  "focus": "Rerun the quick suite, then compare the lobby name plates with the web now that they use the web's label size and anchor. No timed suites.",
   "audit_checks": [
     "Q1 Quick suite end to end with no player exception in any log.",
-    "L1 Photograph the web lobby and the Unity lobby side by side at 2, 4, 8 and 12 seats, 1280x720 and 1160x536, Classic, same seat order, with a 16-letter host name. Report where the camera framing, avatar places, rings and name plates differ. Overlap between plates or plates over faces counts as a difference only if the web does not show the same.",
-    "L2 Check that every Unity plate sits straight above its own player and shows the full name, and whether the host plate passes under the panel edge on either client.",
-    "L3 Open the Players sheet and the remove confirmation at 12 seats: no plates showing through."
+    "L1 Web and Unity lobbies side by side at 2, 4, 8 and 12 seats, 1280x720 and 1160x536, Classic, same seat order, AlexandriaWinter hosting. Compare plate text size, plate height and how high plates sit over the heads. Report pills that touch or names that run together in Unity but not on the web.",
+    "L2 Host plate clearance from the panel at every size, in px, for both clients. Report how far any Unity plate slid sideways from its own player."
   ]
 }

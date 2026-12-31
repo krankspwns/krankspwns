@@ -56,7 +56,7 @@ public partial class Encounter
             if(away.sqrMagnitude>.01f)a.root.rotation=Quaternion.LookRotation(away.normalized);
             float pace=dt>0?(a.root.position-before).magnitude/dt:0;
             if(a.Dressed)a.Move(dt,Clamp01(pace/1.2f),false);
-            if(p.name!="")lobbyNames.Add((a.root.position+Vector3.up*1.95f,p.name));
+            if(p.name!="")lobbyNames.Add((a.root.position+Vector3.up*2.24f,p.name)); // the web's label anchor, which its bottom edge sits on
 
             // A glowing ring at the feet: the player's own in ice, the others in gold, as on the web.
             if(i==lobbyRings.Count)lobbyRings.Add(Instantiate(ring));
@@ -106,17 +106,23 @@ public partial class Encounter
 
         // Names over the party, behind the panel: each straight above its own player with the full name, as
         // the web's labels are. Far rows draw first so nearer plates sit on top. Hidden under an open sheet.
+        // Sized as the web's: clamp(10px,1.6vw,14px) text, 1.4 line height, 7px padding, 12em at most (hd-play-008 L1).
         plates.Clear();
-        foreach(var (head,name) in lobbyNames){var v=view.WorldToScreenPoint(head);if(v.z>=.3f)plates.Add((ScreenUI(v),v.z,name,default,12));}
+        float pixelsPerCss=Application.isMobilePlatform&&Screen.dpi>0?Max(1,Round(Screen.dpi/160)):1;
+        float css=Clamp(Screen.width/pixelsPerCss*.016f,10,14),size=css*pixelsPerCss/paint.Scale,pad=7*pixelsPerCss/paint.Scale,high=size*1.4f+4*pixelsPerCss/paint.Scale;
+        foreach(var (head,name) in lobbyNames){var v=view.WorldToScreenPoint(head);if(v.z>=.3f)plates.Add((ScreenUI(v),v.z,Fit(name,size*12,size,0),default,size));}
         plates.Sort((a,b)=>b.z.CompareTo(a.z));
         if(!covered)foreach(var t in plates){
-            float wide=paint.Width(t.name,12)+20;paint.Pill("note",t.at.x-wide/2,t.at.y-13,wide,26,.92f);paint.Text(t.name,t.at.x,t.at.y,12,White);
+            // The web's panel is narrower on a large window, so its labels never meet it. Here a plate that would
+            // reach the panel slides right just enough to clear it, still over its player.
+            float wide=paint.Width(t.name,size,0)+2*pad,cx=t.at.y-high<PanelBottom?Max(t.at.x,PanelRight+8+wide/2):t.at.x;
+            paint.Pill("note",cx-wide/2,t.at.y-high,wide,high,.87f,.35f);paint.Text(t.name,cx,t.at.y-high/2,size,White,1,0);
         }
 
         inert=covered;
         float x=24,y=92,w=286,inner=w-26,left=x+13,row=36,gap=8;
         float tall=14+20+gap+row+gap+row+gap+row-2+gap+18+gap+44+14;
-        paint.Sheet("panel",x,y,w,tall,24);
+        paint.Sheet("panel",x,y,w,tall,24);PanelBottom=y+tall;
         float at=y+14;
         paint.Text("RAID PARTY · "+Count(people.Count)+"/12",left,at+8,12.5f,Hex(0xffdf8c),0);
         string state=link.failed?link.status:!link.ready?"Checking server":link.status=="Lobby"?"Server ready":link.status;
@@ -176,6 +182,7 @@ public partial class Encounter
         }
     }
     string shownNotice;
+    const float PanelRight=24+286,PanelTop=92; float PanelBottom=PanelTop+300; // the raid party panel, set each frame
     readonly List<(Vector2 at,float z,string name,Rect box,float size)> plates=new();
 
     // The Players sheet: bots for the host, Jade and Coral columns in team mode.
