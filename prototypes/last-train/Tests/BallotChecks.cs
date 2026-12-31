@@ -12,7 +12,25 @@ sealed partial class TrainJourney {
             bool seal=(seed/8)%2==0;
             if(seal){m.eventsOn=true;m.ApplyEvent("sealed");}
             m.night.signal=(seed/16)%2==0;
-            m.Debate(1);m.Ballot(1,true);
+            m.Debate(1);
+            var voting=m.Step(-2);
+            var draft=(TrainVote)voting.activity;
+            Check(draft.Action(voting)<0&&draft.seats.SequenceEqual(m.Live),"empty draft");
+            draft.Toggle();draft.Select(TrainVote.Skip);
+            Check(voting.options[draft.Action(voting)]=="Skip"&&!m.spent[0],"boosted skip");
+            foreach(int candidate in m.Live){
+                draft.Select(candidate);
+                Check(voting.options[draft.Action(voting)]=="Double "+m.Name(candidate),"double mapping");
+            }
+            draft.Select(1);
+            var pin=m.Step(Array.IndexOf(voting.options,"Pin suspect"));
+            Check(pin.activity==null&&draft.Action(pin)<0,"menu leaked vote");
+            voting=m.Step(Array.IndexOf(pin.options,"Back"));
+            Check(voting.activity==draft&&draft.selected==1&&draft.twice&&!m.spent[0],"menu lost draft");
+            voting=m.Step(-2);
+            Check(voting.activity==draft,"poll lost draft");
+            var ballotView=m.Step(draft.Action(voting));
+            Check(m.spent[0]&&draft.Action(ballotView)<0,"Speaker consumption");
             void Verify(PartyTable.View v,bool first){
                 var ballot=(TrainBallot)v.activity;
                 Check(ballot.alignment==null,"early team");
@@ -32,9 +50,13 @@ sealed partial class TrainJourney {
                 ties++;
                 Check(!m.night.signal&&m.candidates.Length>1,"invalid tie");
                 var next=m.Step(0);
-                Check(next.activity==null&&next.phase=="Runoff"&&!next.options.Any(x=>x.StartsWith("Double ")),"runoff");
+                var second=(TrainVote)next.activity;
+                Check(next.phase=="Runoff"&&second!=draft&&second.Action(next)<0&&!second.speaker,"runoff");
+                Check(second.seats.SequenceEqual(m.candidates),"runoff seats");
+                second.Select(m.size);second.Toggle();
+                Check(second.selected==TrainVote.None&&!second.twice&&draft.Action(next)<0,"invalid runoff choice");
                 if(seal)Check(!next.detail.Contains("×2"),"runoff disclosure");
-                m.Ballot(-1,false);Verify(m.Step(-2),false);
+                second.Select(TrainVote.Skip);Verify(m.Step(second.Action(next)),false);
             }
             Check(m.phase=="result","missing result");
             int seat=m.removedSeat;
@@ -55,6 +77,17 @@ sealed partial class TrainJourney {
             var log=m.Step(0);
             Check(log.phase=="Journey log"&&log.detail.Contains("You    Ollie ×2")&&log.activity==null,"end disclosure");
         }
+        long clock=0;
+        var timedVote=new TrainJourney("cat",new Random(3)){now=()=>clock};
+        timedVote.Start("speaker");timedVote.Begin();timedVote.eventsOn=true;timedVote.Debate(1);
+        var active=timedVote.Step(-2);
+        var stale=(TrainVote)active.activity;
+        stale.Select(1);stale.Toggle();clock=timedVote.deadline;
+        timedVote.Step(stale.Action(active));
+        Check(!timedVote.spent[0]&&timedVote.log.Any(x=>x.Contains("You    Skip")),"expired vote");
+        timedVote.Start("passenger");timedVote.Begin();timedVote.alive[0]=false;timedVote.Debate(-1);
+        var watching=timedVote.Step(-2);
+        Check(watching.activity==null&&watching.options.Contains("Watch"),"spectator vote");
         Check(ties>0&&signals>0&&removed>0&&open>0&&hidden>0,"coverage");
         Console.Error.WriteLine($"Ballots: {ties} runoffs, {signals} signal stops, {removed} departures, {open} open, {hidden} sealed");
     }

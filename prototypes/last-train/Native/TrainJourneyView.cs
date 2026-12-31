@@ -25,6 +25,7 @@ sealed partial class TrainJourney {
     }
     bool DoubleBallot(int i,int choice,bool requested)=>choice>=0&&roles[i]=="speaker"&&!spent[i]&&(i!=0||requested);
     void Ballot(int target,bool doubleVote){
+        voteDraft=null;
         var lines=new List<string>();
         var votes=new List<(string voter,string target,int weight)>();
         var tally=new int[size];
@@ -185,6 +186,7 @@ sealed partial class TrainJourney {
             Add("Ghost guess",OpenGuess);
         if((phase=="tie"||phase=="result")&&social==null&&spirit==null)PresentBallot(v);
         Social(v);Spirit(v);EventBanner(v);
+        if(phase=="vote"&&alive[0]&&social==null&&spirit==null)v.activity=voteDraft;
         v.options=labels.ToArray();return v;
     }
     void NightActions(bool response){

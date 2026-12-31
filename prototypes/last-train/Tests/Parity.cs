@@ -25,6 +25,20 @@ public sealed partial class TrainMatch {
             for(int i=0;i<160&&m.phase!="end";i++){
                 if(!view.secret.StartsWith(Roles[m.roles[0]])||view.options.Length==0)throw new Exception("Role or actions");
                 if(view.phase=="Morning roll call"&&view.detail.Contains("Saboteur"))throw new Exception("Public role");
+                if(view.activity is TrainVote choice){
+                    if(!m.alive[0]||choice.seats.Contains(0)||choice.Action(view)>=0)throw new Exception("Vote eligibility");
+                    foreach(int seat in choice.seats){
+                        choice.Select(seat);
+                        if(view.options[choice.Action(view)]!=m.Name(seat))throw new Exception("Vote target");
+                        if(choice.speaker){
+                            choice.Toggle();
+                            if(view.options[choice.Action(view)]!="Double "+m.Name(seat))throw new Exception("Speaker target");
+                            choice.Toggle();
+                        }
+                    }
+                    choice.Select(TrainVote.Skip);
+                    if(view.options[choice.Action(view)]!="Skip vote")throw new Exception("Skip choice");
+                }
                 var previous=m.phase;
                 var before=m.alive.ToArray();
                 var runoff=m.runoff;var original=m.roles.Select(id=>Roles[id].ToLowerInvariant()).ToArray();
