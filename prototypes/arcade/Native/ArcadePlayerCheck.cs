@@ -454,6 +454,14 @@ public sealed partial class PartyTable {
         if(key=="museum-lit")litFloor=brightness;
         else Expect(litFloor>0&&brightness<litFloor*.9f,"Blackout did not dim the floor");
     }
+    // Both Mac 001 failures covered over 0.8% of the image with shader
+    // error magenta. Allow small costume highlights and save the PNG first.
+    static int ShaderErrorPixels(Color32[] pixels){
+        int count=0;
+        foreach(var p in pixels)
+            if(p.r>=235&&p.g<=20&&p.b>=235)count++;
+        return count;
+    }
     void CaptureTable(string key){
         Expect(cam&&seats?.Length==state.actors.Length,"Missing camera or actors");
         var frame=new Texture2D(Screen.width,Screen.height,TextureFormat.RGB24,false);
@@ -1209,6 +1217,11 @@ public sealed partial class PartyTable {
             using(var stream=new FileStream(Path.Combine(checkDirectory,key+".png"),FileMode.CreateNew)){
                 var png=frame.EncodeToPNG();
                 stream.Write(png,0,png.Length);
+            }
+            if(key=="crown-clash"||key=="last-train"){
+                int count=ShaderErrorPixels(pixels);
+                Debug.Log("ARCADE_MAGENTA "+key+" "+count+"/"+pixels.Length);
+                Expect(count*400L<pixels.Length,"Possible shader failure in "+key+" (inspect saved bases)");
             }
             Debug.Log("ARCADE_FRAME "+key);
         }finally{Destroy(frame);}
