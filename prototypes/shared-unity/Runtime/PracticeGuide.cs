@@ -10,7 +10,7 @@ internal sealed class PracticeGuide {
     static readonly System.Collections.Generic.Dictionary<string,Page> pages=new(){
         ["grand-con"]=new Page("The Grand Con","Staff win by finishing jobs or catching every thief. Thieves win at equal numbers.",
             ("Check your role","Read your private card. Staff should compare routes and watch who was nearby when someone disappeared."),
-            ("Explore the museum","Tap the floor or move with WASD or the arrow keys. Choose an action on arrival. E starts a nearby job and R reports when available."),
+            ("Explore the museum","Tap the map or move with WASD or arrows. Inspect shows footprints. E uses the displayed action, including attacks or reports. R reports a nearby body."),
             ("Call a vote","Share what you saw during the meeting. Compare accounts before voting. If you become a staff ghost, keep finishing your jobs.")),
         ["gallery"]=new Page("Grand Con Gallery","The House wants correct verdicts. The Ring wants wrong ones. First to three wins.",
             ("Inspect the lot","One document changes each lot. Read your private card for your team and clue. If you are the rotating forger, choose whose clue to alter."),
