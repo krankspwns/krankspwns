@@ -359,6 +359,21 @@ public sealed partial class PartyTable {
                             yield return Array.IndexOf(Read().routes,route);
                         }
                         yield return Choose(size+" players");
+                        var seating=(JokerMove)Read().activity;
+                        var previous=Read().names;
+                        Expect(!seating.Begin(0,0,0)&&seating.Begin(1,0,0),"Local seat moved");
+                        seating.Track(10,0);
+                        Expect(seating.Drop(size-1),"Seat drop rejected");
+                        yield return JokerMove.Commit;
+                        Expect(Read().names[size-1]==previous[1]&&Read().names[1]==previous[size-1]&&
+                            Read().actors[0]==avatar,"Seat swap or avatar changed");
+                        if(size==10){
+                            yield return Choose(Read().names[9]);
+                            Expect(Read().selected==9,"Missing seat highlight");
+                            capture("joker-seating");
+                            yield return Choose("Cancel");
+                            Expect(Read().selected<0,"Stale seat selection");
+                        }
                         yield return Choose("Shuffle");
                         yield return Choose("Deal");
                         var table=Read();
