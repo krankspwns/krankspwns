@@ -158,8 +158,8 @@ public sealed partial class PartyTable : MonoBehaviour {
     for(int i=0;i<seats.Length;i++){
        var actor=seats[i]=new AvatarRig(state.actors[i]);
        actor.root.position=new Vector3((i-(seats.Length-1)*.5f)*1.95f*SeatScale,.42f,0);
-       if(state.fitting>0)actor.root.position=new Vector3(-1.6f,-2.86f,0);
-       stage.Base(actor.root.position,state.fitting>0?2.35f:SeatScale);
+       if(state.fitting>0)actor.root.position=new Vector3(TableDisplay.FittingX,TableDisplay.FittingY,0);
+       stage.Base(actor.root.position,state.fitting>0?TableDisplay.FittingScale:SeatScale);
     }
  }
  partial void ReadFloorKeys(ref bool ownsArrows);
@@ -215,7 +215,7 @@ public sealed partial class PartyTable : MonoBehaviour {
     for(int i=0;i<seats.Length;i++){
        if(state.fitting>0){
            var model=seats[i];
-           model.root.localScale=Vector3.one*2.35f;
+           model.root.localScale=Vector3.one*TableDisplay.FittingScale;
            model.root.localRotation=Quaternion.Euler(0,turnAngle,0);
            model.Joint("Head").localRotation=Quaternion.Euler(3*Mathf.Sin(t*2),6*Mathf.Sin(t),0);
            continue;

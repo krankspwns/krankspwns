@@ -64,6 +64,10 @@ static class DisplayChecks {
             var d=new TableDisplay(w,h,l,b,w-l-r,h-b-t);
             Check(d.x>=l-.001&&d.y>=t-.001&&d.x+1280*d.scale<=w-r+.001&&d.y+800*d.scale<=h-b+.001);
             float pixels=h/(2*d.halfHeight);
+            float feet=(h/2f+(d.cameraY-TableDisplay.FittingY)*pixels-d.y)/d.scale;
+            float top=feet-1.6f*TableDisplay.FittingScale*pixels/d.scale;
+            float center=(w/2f+(TableDisplay.FittingX-d.cameraX)*pixels-d.x)/d.scale;
+            Check(top>130&&feet<550&&Math.Abs(center-455)<1);
             for(int seat=-5;seat<=5;seat++){
                 float x=seat*1.95f;
                 Check(Math.Abs(w/2f+(x-d.cameraX)*pixels-(d.x+(640+x*800/7.1f)*d.scale))<.003);
