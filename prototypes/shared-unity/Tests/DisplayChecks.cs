@@ -2,6 +2,21 @@ using System;
 static class DisplayChecks {
     static void Check(bool ok){if(!ok)throw new Exception("Display invariant");}
     public static void Run(){
+        for(int flags=0;flags<4;flags++){
+            var options=TablePreferences.Decode(flags);
+            Check(options.Encode()==flags&&options.calm==(flags%2==1));
+            Check(options.Audible(false)==(flags<2)&&!options.Audible(true));
+        }
+        Check(TablePreferences.Decode(-1).Encode()==0&&TablePreferences.Decode(4).Encode()==0);
+        var samples=TablePreferences.Tap();
+        Check(samples.Length==1200&&samples[0]==0&&samples[samples.Length-1]==0);
+        double early=0,late=0;
+        for(int i=0;i<samples.Length;i++){
+            Check(Math.Abs(samples[i])<.36);
+            if(i<300)early+=Math.Abs(samples[i]);
+            if(i>=900)late+=Math.Abs(samples[i]);
+        }
+        Check(early>1&&late<early*.02);
         foreach(char suit in "SHDC")foreach(char rank in "23456789TJQKA"){
             string face=rank=='T'?"10":rank.ToString();
             Check(CardArt.Decode(face+suit,false)==(face,suit));
