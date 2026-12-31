@@ -209,6 +209,7 @@ public sealed class LastLaugh {
             if(round.Taker==0)view.detail+="   •   "+Math.Max(0,(deadline-clock()+999)/1000)+"s left";
             if(round.Taker==0){
                 view.hiddenCount=hands[round.Source].Count;
+                local.pick=new JokerMove(view.hiddenCount,0);
                 foreach(int slot in Enumerable.Range(0,hands[round.Source].Count))
                     Add("Card "+(slot+1),()=>Take(slot));
             }
@@ -229,6 +230,7 @@ public sealed class LastLaugh {
 // Snapshot only the public information. No hand references or draw identities.
 class JokerCircle {
     public readonly int[] counts,pairs,places;
+    public JokerMove pick;
     public readonly int taker,source,total;
     public readonly JokerBook book;
     public JokerCircle(JokerRound round,JokerBook book=null){
@@ -390,6 +392,13 @@ sealed class JokerMove {
     }
     public void Track(float x,float y){
         if(from>=0&&(x-startX)*(x-startX)+(y-startY)*(y-startY)>=64)dragging=true;
+    }
+    // A covered card is an irreversible choice. A drag cannot turn into a
+    // draw, even if the pointer returns to the same card before release.
+    public bool FinishPick(int slot){
+        bool tapped=Valid(slot)&&from==slot&&!dragging;
+        Cancel();
+        return tapped;
     }
     public bool Drop(int target){
         if(!dragging||!Valid(target)||target==from){Cancel();return false;}
