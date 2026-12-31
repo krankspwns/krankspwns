@@ -14,7 +14,7 @@ No game has native player sign-off yet. Offline checks cover rules and menu rout
 
 ## Shared motion and effects preferences
 
-Shared commits `283633c` and `17a8e4e` add a local preference for reduced motion and a separate effects switch. The arcade player remembers both across all six tables. Each standalone player has its own settings. The effects switch covers the new short button tap and Last Train footfalls. Privacy cover silences the listener until the player reveals the table. Other sound effects, music and broader accessibility work remain open.
+Shared commits `283633c` through `a115429` add a local preference for reduced motion and a separate effects switch. The arcade player remembers both across all six tables. Each standalone player has its own settings. The effects switch covers the new short button tap and Last Train footfalls. Privacy cover silences the listener until the player reveals the table. Other sound effects, music and broader accessibility work remain open.
 
 Headless tests covered all four option combinations, invalid stored values, the tap envelope, privacy transitions and 1,000 display layouts. The 24 integrated runs passed across 2,983 actions. All 46 roster previews, launch routes, local rooms and rule checks passed. Unity reference compilation passed with 16 warnings. The native check tests mute, reveal and preference isolation before the visual scenarios. Verify actual playback, persisted choices after restart and toolbar layout in Unity.
 
