@@ -12,7 +12,10 @@ sealed partial class TrainJourney {
     int[] hidden=Array.Empty<int>();
     int zone,searching,flips,bonus,rubs;
     long readyAt,arriveAt,searchEnd;
-    float needle,speed,progress;
+    TrainBalance meter;
+    float needle=>meter.needle;
+    float speed=>meter.speed;
+    float progress=>meter.progress;
     bool heads,listeningMenu;
     Func<long> now;
     void ResetListening(){
@@ -20,19 +23,10 @@ sealed partial class TrainJourney {
         hidden=roles[0]=="passenger"?Enumerable.Range(0,15).Where(i=>!old.Contains(i)).OrderBy(_=>soundRandom.Next()).Take(2).ToArray():Array.Empty<int>();
         tried.Clear();zone=2;searching=-1;
         flips=bonus=rubs=0;readyAt=arriveAt=searchEnd=0;
-        needle=.2f;speed=progress=0;heads=listeningMenu=false;
+        meter=new TrainBalance(soundRandom);heads=listeningMenu=false;
     }
-    (float,float) Balance(float dt,bool lean){
-        if(progress<8&&phase=="moves"&&(!timed||now()<deadline)){
-            dt=Math.Min(.05f,Math.Max(0,dt));
-            speed+=((lean?-1.1f:.9f)+((float)soundRandom.NextDouble()-.5f)*2.4f)*dt;
-            speed*=.96f;
-            needle=Math.Min(1,Math.Max(0,needle+speed*dt*1.6f));
-            if(needle<=0||needle>=1)speed*=-.3f;
-            progress=Math.Max(0,progress+(needle>=.38f&&needle<=.62f?dt:-dt*.35f));
-        }
-        return (needle,Math.Min(1,progress/8));
-    }
+    (float,float) Balance(float dt,bool lean)=>phase=="moves"&&(!timed||now()<deadline)
+        ?meter.Step(dt,lean):(needle,Math.Min(1,progress/8));
     void Listening(PartyTable.View v){
         actions.Clear();labels.Clear();
         if(roles[0]=="passenger")Receiver(v);

@@ -114,7 +114,7 @@ public sealed partial class PartyTable {
             jumpQueued|=Input.GetKeyDown(KeyCode.Space);
             for(int i=0;i<steps;i++){run.Step(dt/steps,motion.x,-motion.z,jumpQueued);jumpQueued=false;}
             if(falls!=run.falls)AimTrail();
-            if(run.summit){Send(-2);return;}
+            if(run.summit){Send(state.roomActivity=="climb"?-4:-2);return;}
         }
         foreach(var pair in pieces)if(pair.Key.Moving){
             var b=pair.Key;pair.Value.localPosition=CoursePoint(b.cx,b.cy,b.cz);
