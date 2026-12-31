@@ -6,6 +6,7 @@ public sealed partial class PartyTable {
  [Serializable] public class View {
     [NonSerialized] public Func<float,bool,(float needle,float progress)> balance;
     [NonSerialized] public object activity;
+    [NonSerialized] public bool refreshPrivate;
         [NonSerialized] public int[] champions;
     public string title,phase,detail,secret,game;
     public string editor,editorLabel;
