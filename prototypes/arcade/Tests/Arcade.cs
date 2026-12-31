@@ -46,11 +46,20 @@ public sealed partial class PartyTable {
             string staged=null;
             void Capture(string key){
                 Expect(seen.Add(key),"Duplicate capture");
-                if(key.StartsWith("fitting-")||IsStrike(key))Expect(key==staged,"Wrong model or sample");
+                if(key.StartsWith("fitting-")||IsStrike(key)||IsFloorSample(key))Expect(key==staged,"Wrong model or sample");
                 staged=null;
             }
             foreach(int action in Scenario(()=>table.pending,Capture,sample=>{
-                if(IsStrike(sample)){
+                if(IsFloorSample(sample)){
+                    var visual=FloorFixture(table.pending,sample);
+                    var floor=(MuseumFloor)visual.activity;
+                    Expect(!visual.poll&&floor!=table.pending.activity&&((MuseumFloor)table.pending.activity).feed==null,"Fixture leaked");
+                    if(sample=="museum-cctv"){
+                        Expect(floor.feed.Length==6,"Camera count");
+                        for(int i=0;i<6;i++)Expect(MuseumWorld.Rooms[i].Has(floor.feed[i].pos),"Wrong camera");
+                    }else Expect(floor.feed==null,"Unexpected camera");
+                    staged=sample;
+                }else if(IsStrike(sample)){
                     var visual=StrikeFixture(table.pending,sample);
                     Expect(visual.actors.Length==4&&visual.hits.Length==1,"Crown sample");
                     staged=sample;
@@ -61,7 +70,7 @@ public sealed partial class PartyTable {
                 Expect(table.Dispatch(table.pending,action),"Unexpected desktop fallback");
                 actions++;
             }
-            Expect(seen.Count==56&&seen.Contains("crown-calls")&&seen.Contains("crown-showdown")&&seen.Contains("gallery-claims")&&seen.Contains("gallery-ballot")&&staged==null,"Missing capture");
+            Expect(seen.Count==58&&seen.Contains("crown-calls")&&seen.Contains("crown-showdown")&&seen.Contains("gallery-claims")&&seen.Contains("gallery-ballot")&&staged==null,"Missing capture");
         }
         Console.WriteLine("24 six-game practice checks passed with "+actions+" actions");
     }

@@ -37,6 +37,17 @@ public sealed partial class PartyTable {
             names=live.names,actors=live.actors,activity=show,hits=result.losers,champions=result.champions,
             active=3,options=new[]{"Reveal next row"}};
     }
+    static bool IsFloorSample(string key)=>key=="museum-inspect"||key=="museum-cctv";
+    static View FloorFixture(View live,string key){
+        var source=(MuseumFloor)live.activity;
+        var floor=new MuseumFloor{center=source.center,route=source.route,jobs=source.jobs,prints=source.prints};
+        if(key=="museum-cctv"){
+            floor.cameraStatus="CCTV    /    Sample    /    + carrying";
+            floor.feed=MuseumWorld.Rooms.Select((room,i)=>(room.at.Offset(120+40*i,160),live.names[i],i==1)).ToArray();
+        }
+        return new View{game=live.game,title=live.title,phase="Museum    /    Visual check",detail=live.detail,
+            activity=floor,map=live.map,actors=live.actors,names=live.names,options=new[]{"Sample"}};
+    }
     static IEnumerable<int> Scenario(Func<View> current,Action<string> capture,Action<string> pose){
         View Read(){
             var v=current();
@@ -192,6 +203,11 @@ public sealed partial class PartyTable {
                     Expect(gallery==Choose("Gallery"),"Map route mismatch");
                     yield return gallery;
                     capture(route);
+                    foreach(string sample in new[]{"museum-inspect","museum-cctv"}){
+                        pose(sample);
+                        yield return FrameOnly;
+                        capture(sample);
+                    }
                     break;
                 case "gallery":
                     yield return Choose("12 players");

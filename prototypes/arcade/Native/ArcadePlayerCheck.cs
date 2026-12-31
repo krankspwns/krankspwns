@@ -28,7 +28,16 @@ public sealed partial class PartyTable {
     partial void SampleCrownTime(ref float age){
         if(savedCrown!=null)age=strikeAge;
     }
+    View savedMuseum;
+    bool savedInspect;
     void StagePose(string sample){
+        if(IsFloorSample(sample)){
+            savedMuseum=state;
+            savedInspect=inspectFloor;
+            inspectFloor=sample=="museum-inspect";
+            state=FloorFixture(state,sample);
+            return;
+        }
         if(IsStrike(sample)){
             Expect(state.activity is CrownShowdown&&seats.Length==4,"Missing Crown table");
             savedCrown=state;savedMotion=reduce;
@@ -89,6 +98,11 @@ public sealed partial class PartyTable {
             frame.Apply();
             var pixels=frame.GetPixels32();
             if(key.StartsWith("fitting-"))CheckPreview(key,pixels);
+            if(IsFloorSample(key)){
+                Expect(museumFloorArt&&savedMuseum!=null,"Missing museum floor art or live table");
+                state=savedMuseum;savedMuseum=null;
+                inspectFloor=savedInspect;
+            }
             if(savedCrown!=null){
                 int expected=key=="swords-fan"?9:key=="swords-impact"?1:0;
                 Expect(stage.VisibleFan()==expected,"Unexpected visible blade count for "+key);
