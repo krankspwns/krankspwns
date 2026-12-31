@@ -56,7 +56,12 @@ public sealed class VaultLink:IDisposable {
     public volatile bool launch,again,disconnect,ready,failed;
     public volatile int ping,gap,retries,packets;
     public readonly ConcurrentQueue<JObject> frames=new();
+    // Lobby changes the host or a player asked for, sent one at a time between polls.
+    public readonly ConcurrentQueue<JObject> orders=new();
+    public volatile string notice; // the room's last refusal, such as uneven teams, for the lobby to show
+    public volatile bool easyBots,teamMode; // sent with Start, as the web does
     public string id,code;
+    public string Site=>gateway.GetLeftPart(UriPartial.Authority);
     string token;
     public long skew;
     long bestRtt=long.MaxValue,window;
@@ -83,9 +88,22 @@ public sealed class VaultLink:IDisposable {
         http=new HttpClient(session){Timeout=TimeSpan.FromSeconds(7)};
     }
     public void Dispose(){stop.Cancel();http.Dispose();}
+    // Gives the seat back before closing, as the web's Leave does, so the lobby doesn't keep a ghost.
+    public void Farewell(){
+        stop.Cancel();
+        if(id==null||token==null){http.Dispose();return;}
+        var data=new JObject{["action"]="leave",["code"]=code,["pid"]=id,["tok"]=token}.ToString(Formatting.None);
+        Task.Run(async()=>{
+            try{using var wait=new CancellationTokenSource(2500);using var reply=await http.PostAsync(gateway,new StringContent(data,Encoding.UTF8,"application/json"),wait.Token);}
+            catch(Exception){}
+            finally{http.Dispose();}
+        });
+    }
     sealed class Denied:Exception {public Denied(string reason):base(reason){}}
-    async Task<JObject> Request(string op,string name=null){
+    async Task<JObject> Request(string op,string name=null,JObject extra=null){
         var data=new JObject{["action"]=op,["code"]=code,["name"]=name,["pid"]=id,["tok"]=token};
+        // Only the lobby's own fields. The seat, code and action always come from this link.
+        if(extra!=null)foreach(var f in new[]{"team","easy","target","side","remove"})if(extra[f]!=null)data[f]=extra[f];
         long before=Now;
         using var response=op=="health"?await http.GetAsync(gateway+"?health=1",cancel):
             await http.PostAsync(gateway,new StringContent(data.ToString(Formatting.None),Encoding.UTF8,"application/json"),cancel);
@@ -130,9 +148,18 @@ public sealed class VaultLink:IDisposable {
                         room=await Request("state");failures=0;continue;
                     }
                     if(phase=="lobby"){
-                        status="Lobby";await Task.Delay(400,cancel);
-                        bool start=launch;launch=false;
-                        room=await Request(start?"start":"state");continue;
+                        status="Lobby";
+                        // Answer a press within a tenth of a second, and otherwise look every 400 ms.
+                        for(int i=0;i<4&&orders.IsEmpty&&!launch;i++)await Task.Delay(100,cancel);
+                        JObject order=null;bool start=false;
+                        if(launch){launch=false;start=true;order=new JObject{["team"]=teamMode,["easy"]=easyBots};}
+                        else orders.TryDequeue(out order);
+                        if(order!=null){
+                            // A refusal such as uneven teams keeps the room open, as on the web.
+                            try{room=await Request(start?"start":(string)order["action"],null,order);notice=null;}
+                            catch(Denied e){notice=e.Message;room=await Request("state");}
+                        }else room=await Request("state");
+                        failures=0;continue;
                     }
                     if(grant!=null&&grant.Type==JTokenType.Object){
                         int before=packets;

@@ -37,7 +37,7 @@ public partial class Encounter {
         if(automation!=""){
             guest=automation;joinCode=Flag("-join");
             ConnectRoom();
-        }
+        }else joinCode=Flag("-join").Trim().ToUpperInvariant(); // an invite's code, ready to join
     }
     // Authenticated launchers may supply their own authorized HTTP session.
     public void ConnectRoom(VaultLink authorized=null){
@@ -51,7 +51,8 @@ public partial class Encounter {
         Cursor.lockState=CursorLockMode.None;
     }
     void RoomFrame(){
-        if(!roomStarted||link==null)return;
+        if(!roomStarted)return;
+        if(link==null){LobbyStage(null);return;}
         if(Input.GetKeyDown(KeyCode.F2))Configure(!high);
         bool fresh=false;
         while(link.frames.TryDequeue(out var data)){Accept(data);fresh=true;}
@@ -61,8 +62,10 @@ public partial class Encounter {
                 if(!announced){Debug.Log("Pilot code "+link.code);announced=true;}
                 if(((JArray)lobby["players"]).Count>=Max(2,Setting("-seats",12)))link.launch=true;
             }
+            LobbyStage((JArray)lobby["players"]);
             return;
         }
+        LeaveStage();
         if((string)lobby["phase"]=="results"){Cursor.lockState=CursorLockMode.None;return;}
         if(localRunner==null)return;
         long now=link.Clock;

@@ -470,14 +470,20 @@ public partial class Encounter {
 
     // ---- Before and after the match ----
     int hot=-1,drawn; // buttons are pressed on release over the same one
-    bool Press(string art,string word,float x,float y,float w,float h=41,float size=14,bool off=false){
-        int me=drawn++;paint.Pill(art,x-3,y-3,w+6,h+6,off?.5f:1,.5f,art=="lob_roomCode");paint.Text(word,x+w/2,y+h/2,size,new Color(1,.96f,.84f,off?.5f:1),1,art=="lob_start"?2:1);
-        bool over=!off&&new Rect(x,y,w,h).Contains(ScreenUI(Input.mousePosition));
+    bool Press(string art,string word,float x,float y,float w,float h=41,float size=14,bool off=false,Color tint=default){
+        int me=drawn++;var shade=tint==default?Color.white:tint;shade.a=off?.5f:1;
+        paint.Pill(art,x-3,y-3,w+6,h+6,shade,.5f,art=="lob_roomCode");paint.Text(word,x+w/2,y+h/2,size,new Color(1,.96f,.84f,off?.5f:1),1,art=="lob_start"&&tint==default?2:1); // Lilita has no arrows
+        // Under an open sheet the panel still shows, but only the sheet takes presses.
+        bool over=!off&&!inert&&new Rect(x,y,w,h).Contains(ScreenUI(Input.mousePosition));
         if(over&&Input.GetMouseButtonDown(0))hot=me;
         if(!Input.GetMouseButtonUp(0)||!over||hot!=me)return false;
         hot=-1;sound.Play("click");return true;
     }
-    void Leave(){ExitRoom();UnityEngine.SceneManagement.SceneManager.LoadScene(0);}
+    void Leave(){
+        // Out of a run the seat is given back, as the web's Leave does. A run keeps it, as before.
+        if(link!=null&&lobby!=null&&(string)lobby["phase"]!="run"){link.Farewell();link=null;Cursor.lockState=CursorLockMode.None;}
+        ExitRoom();UnityEngine.SceneManagement.SceneManager.LoadScene(0);
+    }
     InputField nameBox,codeBox;
     void ShowEntry(bool on){
         if(on&&nameBox==null){
@@ -490,33 +496,18 @@ public partial class Encounter {
     }
     void Waiting(float mid){
         drawn=0;sound.Mood(-1,0,Time.unscaledDeltaTime);
-        float y=70;
         paint.Text("VAULT",36,32,32,White,0,2);paint.Text("RUSH",36+paint.Width("VAULT ",32,2),32,32,Hex(0xffc24a),0,2);
         if(link==null){
-            paint.Sheet("panel",22,96,302,218,24);paint.Text("RAID PARTY",38,120,17,Hex(0xffdf8c),0,2);
-            paint.Pill("lob_roomCode",35,138,275,44,1,.5f,true);paint.Text("Name",54,160,11,Hex(0xacc2e0),0);paint.Move(nameBox,104,140,190,40);
-            paint.Pill("lob_roomCode",35,190,275,44,1,.5f,true);paint.Text("Room",54,212,11,Hex(0xacc2e0),0);paint.Move(codeBox,104,192,190,40);
-            if(Press("lob_start",joinCode==""?"Create room":"Join room",35,254,267,41,18))ConnectRoom();
+            // The web's entry card: what the game is, your name, and create or join.
+            paint.Sheet("panel",22,92,302,240,24);
+            paint.Text("SKY VAULTS · 1–12 PLAYERS",38,114,12.5f,Hex(0xffdf8c),0);
+            paint.Text("Five minutes. Bank treasure. Earn 150 gold per KO.",38,134,11,Hex(0xc8def6),0,0);
+            paint.Pill("lob_roomCode",35,154,275,44,1,.5f,true);paint.Text("Name",54,176,11,Hex(0xacc2e0),0);paint.Move(nameBox,104,156,190,40);
+            paint.Pill("lob_roomCode",35,206,275,44,1,.5f,true);paint.Text("Room",54,228,11,Hex(0xacc2e0),0);paint.Move(codeBox,104,208,190,40);
+            if(Press("lob_start",joinCode==""?"Create room":"Join room",35,270,267,41,18))ConnectRoom();
             return;
         }
-        var roster=lobby?["players"] as JArray;
-        paint.Sheet("panel",22,y,302,paint.H-y-22,24);
-        paint.Text("RAID PARTY · "+(roster?.Count??0)+"/12",38,y+22,17,Hex(0xffdf8c),0,2);
-        paint.Text(link.status,308,y+22,11,link.failed?Coral:Mint,2);
-        if(roster!=null){
-            bool team=Yes(lobby,"team");int i=0;
-            foreach(var q in roster){
-                float x=38+i/6*140,top=y+88+i%6*23;
-                var tone=team?Num(q,"side")==0?Jade:Coral:(string)q["id"]==link.id?Hex(0x8cf6ff):White;
-                paint.Text((string)q["name"],x,top,12.5f,tone,0);
-                i++;
-            }
-        }
-        float foot=paint.H-70;
-        paint.Pill("lob_roomCode",35,y+36,275,38,1,.5f,true);paint.Text(link.code??"····",172,y+55,18,White,1,2);
-        if(link.id==(string)lobby?["hostId"]){if(Press("lob_start",link.launch?"Starting…":"Start run",35,foot,267,41,20,link.launch))link.launch=true;}
-        else paint.Text("Waiting for the host to start",172,foot+20,12,Hex(0xacc2e0));
-        if(link.failed&&Press("lob_invite","Back",35,foot,267))Leave();
+        Lobby(mid);
     }
     void Paused(float mid){
         paint.Over();drawn=100;var b=paint.Bleed;paint.Put("white",b.x,b.y,b.width,b.height,Hex(0x060c1d,.62f));

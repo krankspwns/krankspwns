@@ -24,11 +24,44 @@ class Check{
     for(int i=0;i<1800;i++){if(f())return;await Task.Delay(10);}
     throw new Exception("timeout");
  }
+ // The lobby's room changes, as the Unity lobby sends them: bots, teams, moving a player, a refused
+ // host-only change, an uneven start, removing players and leaving. Needs `node Tools/net/local.cjs`.
+ static async Task LobbyCheck(){
+    JObject Latest(VaultLink l,JObject seen){while(l.frames.TryDequeue(out var f))seen=f;return seen;}
+    async Task<JObject> Settle(VaultLink l,Func<JObject,bool> ok){JObject r=null;await Until(()=>(r=Latest(l,r))!=null&&ok(r));return r;}
+    int Seats(JObject r)=>((JArray)r["players"]).Count;
+    JToken Named(JObject r,string name)=>r["players"].First(p=>(string)p["name"]==name);
+    using var host=new VaultLink();var guest=new VaultLink();
+    var entry=host.Enter("","Amber");await Until(()=>host.status=="Lobby"||entry.IsCompleted);if(!host.ready)throw new Exception(host.status);
+    var join=guest.Enter(host.code,"Mint");await Until(()=>guest.status=="Lobby"||join.IsCompleted);if(!guest.ready)throw new Exception(guest.status);
+    await Settle(host,r=>Seats(r)==2);
+    host.orders.Enqueue(new JObject{["action"]="bot"});host.orders.Enqueue(new JObject{["action"]="bot"});
+    await Settle(host,r=>Seats(r)==4&&r["players"].Count(p=>(bool?)p["bot"]==true)==2);
+    host.orders.Enqueue(new JObject{["action"]="teams",["team"]=true});
+    var room=await Settle(host,r=>r.Value<bool?>("team")==true);
+    int side=1-(int)Named(room,"Mint")["side"];
+    host.orders.Enqueue(new JObject{["action"]="assign",["target"]=Named(room,"Mint")["id"],["side"]=side});
+    room=await Settle(host,r=>(int)Named(r,"Mint")["side"]==side);
+    guest.orders.Enqueue(new JObject{["action"]="bot"});await Until(()=>guest.notice!=null);
+    if(guest.failed)throw new Exception("A refused change closed the guest's link");
+    host.orders.Enqueue(new JObject{["action"]="kick",["target"]=room["players"].Last(p=>(bool?)p["bot"]==true)["id"]});
+    room=await Settle(host,r=>Seats(r)==3);
+    host.notice=null;host.teamMode=true;host.launch=true;await Until(()=>host.notice!=null);
+    if(host.failed||Latest(host,room)?["phase"]?.ToString()!="lobby")throw new Exception("An uneven start left the lobby");
+    host.orders.Enqueue(new JObject{["action"]="kick",["target"]=Named(room,"Mint")["id"]});
+    await Until(()=>guest.failed);
+    room=await Settle(host,r=>Seats(r)==2);
+    var visitor=new VaultLink();var visit=visitor.Enter(host.code,"Rose");await Until(()=>visitor.status=="Lobby"||visit.IsCompleted);
+    await Settle(host,r=>Seats(r)==3);visitor.Farewell();
+    await Settle(host,r=>Seats(r)==2);
+    Console.WriteLine("C# lobby OK: bots, teams, move, refusals, remove and leave");
+ }
  static async Task Main(string[] args){
     VaultWire.Check(File.ReadAllText("Unity6/Assets/Resources/Wire.json"));
     RunnerPhysics.Verify(File.ReadAllText("Unity6/Assets/Resources/Steps.json"));
     if(args.Contains("seeded"))RunnerPhysics.Verify(Console.In.ReadToEnd());
     Console.WriteLine("C# fixtures OK");
+    if(args.Contains("lobby")){await LobbyCheck();return;}
     if(!args.Contains("local"))return;
     var faults=new Faults();
     using var a=new VaultLink(new Uri(VaultLink.Loopback),faults,u=>u.AbsoluteUri=="ws://127.0.0.1:3194/play");

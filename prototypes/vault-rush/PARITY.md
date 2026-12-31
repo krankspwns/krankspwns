@@ -14,7 +14,8 @@ Compared with the web game outside Unity. The map, items, Guardians, hands, matc
 
 Item and island effects (sparks, charge and swing effects, impacts, nets, springs, return cannons, jump mushrooms, garden signs) are ported and were compared with the web game in a browser harness, not in Unity.
 Winners' podium and scoreboard with celebrating characters, confetti, portraits and match awards (`HdStage.cs`, `RoomResults.cs`). The host can return the room to the lobby for another run. Compared with the web layout for solo, three a side and twelve players in the same harness.
-Still open: voice chat, a lobby as full as the web one.
+Lobby as full as the web one (`RoomLobby.cs`, on branch `claude/unity-vault-lobby`): the party stands in front of the vault four to a row with name tags and feet rings under the web's lobby lens, and the entry card shows your avatar. The raid party panel has server status, the room code and an invite link (both copied to the clipboard), Players, the mode switch (Free-for-all, Solo run, Teams) and Start run, which says why it can't start (uneven or unbalanced teams, waiting for the server). The Players sheet has portraits, roles, bot add and remove with Easy or Normal difficulty, Jade and Coral columns with move buttons, and Remove with the web's confirmation. Leave asks first and gives the seat back. Refusals from the room, such as a guest pressing a host-only control, show as a note and keep the room open. The room changes were checked against the real gateway code with `dotnet run --project Tools/net/check -- lobby`; the screens have not run in Unity.
+Not in the Unity lobby: the Map · Classic/HD switch (Unity picks the map at launch), inviting signed-in friends and player profiles (both need the platform account), and voice chat.
 
 ## Phase 6A implementation checkpoint
 

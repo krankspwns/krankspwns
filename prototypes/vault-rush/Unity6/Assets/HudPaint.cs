@@ -113,9 +113,11 @@ public sealed class HudPaint
         portrait=true;Quad(new Rect((i%10*102+1)/1024f,1-(i/10*102+101)/512f,100/1024f,100/512f),x,y,size,size,0,Color.white);portrait=false;
     }
     // A capsule of any width. The round ends keep their shape.
-    public void Pill(string name,float x,float y,float w,float h,float alpha=1,float cap=.5f,bool plain=false)
+    public void Pill(string name,float x,float y,float w,float h,float alpha=1,float cap=.5f,bool plain=false)=>Pill(name,x,y,w,h,new Color(1,1,1,alpha),cap,plain);
+    // The same capsule, tinted, for the lobby's red and team buttons.
+    public void Pill(string name,float x,float y,float w,float h,Color tint,float cap=.5f,bool plain=false)
     {
-        var p=pieces[name];float k=h/p.size.y,end=Mathf.Min(w/2,h*cap),u=end/(p.size.x*k);var tint=new Color(1,1,1,alpha);
+        var p=pieces[name];float k=h/p.size.y,end=Mathf.Min(w/2,h*cap),u=end/(p.size.x*k);
         Quad(new Rect(p.uv.x,p.uv.y,p.uv.width*u,p.uv.height),x,y,end,h,0,tint);
         Quad(new Rect(p.uv.x+p.uv.width*u,p.uv.y,p.uv.width*(plain?.02f:1-2*u),p.uv.height),x+end,y,w-2*end,h,0,tint);
         Quad(plain?new Rect(p.uv.x+p.uv.width*u,p.uv.y,-p.uv.width*u,p.uv.height):new Rect(p.uv.x+p.uv.width*(1-u),p.uv.y,p.uv.width*u,p.uv.height),x+w-end,y,end,h,0,tint);
