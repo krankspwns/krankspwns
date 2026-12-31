@@ -238,7 +238,9 @@ public sealed partial class PartyTable : MonoBehaviour {
        a.Joint("Head").localRotation=Quaternion.Euler(3*Mathf.Sin(t*2+i)-14*lift,6*Mathf.Sin(t+i),0);
        a.Joint("Arm_R").localRotation=Quaternion.Euler(-100*lift,0,0);
     }
+    AnimateTrain();
  }
+ partial void AnimateTrain();
  static void Box(Rect r, Color c){GUI.color=c;GUI.DrawTexture(r,Texture2D.whiteTexture);GUI.color=Color.white;}
  static void Label(Rect rect,string text,int size,Color c){
     var s=new GUIStyle(GUI.skin.label){fontSize=size,alignment=TextAnchor.MiddleCenter,wordWrap=true,richText=false};
