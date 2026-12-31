@@ -9,6 +9,9 @@ static class MotionChecks {
     public static void Run(){
         string root=Path.GetFullPath("../../../../Runtime/Resources",AppContext.BaseDirectory);
         var gear=GearCatalog.Items;
+        var fits=JsonSerializer.Deserialize<GearFits>(File.ReadAllText(Path.Combine(root,"GearFits.json")),
+            new JsonSerializerOptions{IncludeFields=true});
+        Check(fits.rows.Length==gear.Length*46&&fits.rows.Count(r=>r.hide)==208);
         Check(gear.Length==14&&gear.Select(a=>a.id).Distinct().Count()==14);
         for(int i=0;i<gear.Length;i++){
             Check(File.Exists(Path.Combine(root,"Gear",gear[i].id+".bytes")));
@@ -20,6 +23,18 @@ static class MotionChecks {
             using var reader=new StreamReader(input);
             using var header=JsonDocument.Parse(reader.ReadLine());
             var nodes=header.RootElement.GetProperty("nodes");
+            var id=Path.GetFileNameWithoutExtension(file);
+            var names=nodes.EnumerateArray().Select(n=>n.GetProperty("name").GetString()).ToArray();
+            foreach(var item in gear){
+                var fit=fits.Find(id,item.id);
+                Check(fit!=null&&names.Contains(fit.socket)&&(!fit.hide||names.Contains("Headpiece")));
+                Check(fit.size>0&&float.IsFinite(fit.size)&&float.IsFinite(fit.y));
+                foreach(var pose in new[]{fit.mount,fit.piece}){
+                    Check(pose.pos.Length==3&&pose.pos.All(float.IsFinite));
+                    Check(pose.scale.Length==3&&pose.scale.All(n=>n>0&&float.IsFinite(n)));
+                    Check(pose.rot.Length==4&&Math.Abs(pose.rot.Sum(n=>n*n)-1)<.0001);
+                }
+            }
             var data=File.ReadAllBytes(Path.Combine(root,"Motion",Path.GetFileName(file)));
             var motion=new RosterMotion(data,nodes.GetArrayLength());
             Check(motion.scale>0&&motion.scale<=TableDisplay.FittingScale);
