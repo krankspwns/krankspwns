@@ -76,6 +76,7 @@ sealed partial class TrainJourney {
         if(seat==0)reports.Add("Your new role is "+Title(role));
     }
     void Begin(){
+        publicVotes=null;ballotText=outcome=null;
         round++;phase="moves";proposedByPlayer=false;proposed=pin=-1;runoff=false;
         ResetListening();ApplyEvent(DrawEvent());
         if(timed)SetPhase("settling",4,3);else OpenMoves();
