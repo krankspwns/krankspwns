@@ -19,7 +19,7 @@ partial class MuseumTasks {
     readonly Func<long> now;
     readonly Random rng;
     readonly string avatar;
-    long start;
+    long start,repairUntil;
     int task=-1;
     int[] target,right;
     string outcome,feedback;
@@ -39,7 +39,8 @@ partial class MuseumTasks {
     }
     static bool Connected(IList<int> r)=>r.Count==6 && r[2]==2 && r[5]==3 &&
         (r[0]|r[1]|r[3]|r[4])%2==0;
-    public void Begin(int kind){
+    public void Begin(int kind,long repairEnd=0){
+        repairUntil=repairEnd;
         task=kind;
         start=now();
         outcome=feedback=null;
@@ -98,7 +99,8 @@ partial class MuseumTasks {
                 v.detail="Rotate ports to link the west edges of 1 and 4.\n"+string.Join("     ",cells.Take(3))+"\n"+string.Join("     ",cells.Skip(3));
                 foreach(int i in Enumerable.Range(0,6))Add(cells[i],()=>answers[i]=(answers[i]+1)%4);
             }
-            v.detail+="\n"+((90999-age)/1000)+"s left   "+feedback;
+            long left=repairUntil==0?ChallengeLimit-age:repairUntil-now();
+            v.detail+="\n"+((left+999)/1000)+(repairUntil==0?"s left   ":"s left to repair   ")+feedback;
             if(solved){
                 if(age>=Minimum[task])Add("Finish",()=>outcome="Task complete");
                 else v.detail+="    Calibrating "+((Minimum[task]-age+999)/1000)+"s";

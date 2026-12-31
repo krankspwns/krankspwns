@@ -14,7 +14,7 @@ partial class MuseumMatch {
         me.camera=0;
         current=job;
         puzzle=new MuseumTasks(roster[0],()=>now,random);
-        puzzle.Begin(job.site.kind);
+        puzzle.Begin(job.site.kind,job.repairUntil);
     }
     PartyTable.View Step(int index){
         long time=clock(),elapsed=time-now;now=time;
@@ -31,7 +31,9 @@ partial class MuseumMatch {
         if(previous!=phase||wasAlive!=me.alive||inPuzzle!=(puzzle!=null)){CloseChat();index=-2;}
         if(puzzle!=null){
             if(current?.done==true){puzzle=null;notice="Another player finished this job";}
-            else if(current!=null&&!StaffJobs.Contains(current)&&!me.jobs.Contains(current)&&sabotageEnd==0)puzzle=null;
+            else if(current!=null&&current.repairUntil!=0&&current.repairUntil!=sabotageEnd){
+                puzzle=null;notice="That outage ended";
+            }
             else{
                 var v=puzzle.Step(index);
                 if(practice){
@@ -41,9 +43,12 @@ partial class MuseumMatch {
                     v.options=v.options.Select(s=>s=="Choose task"?"Cancel":s).ToArray();
                     return v;
                 }else if(puzzle.Complete){
-                    if(StaffJobs.Contains(current)||me.jobs.Contains(current))current.done=true;
-                    else ClearSabotage();
-                    notice="Task complete";
+                    if(!Near(me,current.site.at))notice="Move closer and reopen the job";
+                    else if(current.repairUntil!=0){
+                        ClearSabotage();notice=current.site.kind==0?"Power restored":"Door unlocked";
+                    }else{
+                        current.done=true;notice="Task complete";
+                    }
                 }
                 puzzle=null;
             }
@@ -64,6 +69,9 @@ partial class MuseumMatch {
         var v=new PartyTable.View{title="THE GRAND CON   /   PLAYTEST",game="grand-con",actors=roster.Take(size).ToArray(),
             names=players.Select(p=>p.name+(p.known?" OUT":"")).ToArray(),phase=phase,poll=phase!="briefing"&&phase!="finished",
             secret="Your role    /    "+me.role+(me.thief?"\nTeam: "+string.Join(", ",players.Where(p=>p.thief).Select(p=>p.name)):"")};
+        if(me.thief&&me.alive&&phase=="live")
+            v.secret+=sabotageReady>now?"\nTeam sabotage ready in "+SecondsLeft(sabotageReady)+"s":
+                "\nLights 20s    /    Door 12s    /    Shared cooldown 35s";
         if(phase=="briefing"){
             v.phase="Museum briefing    /    "+size+" players";
             v.detail="Check your private card. Staff must finish jobs or catch every thief. Thieves win at equal numbers.\nTap the floor or use WASD or arrows. Select an action on arrival. Ghost staff can finish their jobs.";
@@ -121,7 +129,7 @@ partial class MuseumMatch {
         v.phase=Room(me.pos)+"    /    Last count "+publicDone+" of "+publicTotal+(me.alive?"":"    /    Ghost");
         v.detail=(me.camera>now?"CCTV":"Nearby")+"    "+string.Join(", ",visible.Select(p=>p.name))+
             "\n"+(me.bag!=null?"Deliver to "+Room(me.bag.dest.at):me.path?.Count>0?"Walking to "+Room(me.path.Last()):"Choose a destination or job.")+
-            (sabotageEnd>now?"\n"+(world.closed?.name??"Lights")+" disabled":"")+
+            (sabotageEnd>now?"\n"+(world.closed?.name??"Lights")+" disabled    "+SecondsLeft(sabotageEnd)+"s":"")+
             (me.hold>=0&&pulls[me.hold]<6000?"\nHolding statue with "+Helpers(me.hold)+" of 2 players":"")+
             (witnessedUntil>now?"\n"+witnessed:"")+
             (notice==null?"":"\n"+notice);
@@ -167,13 +175,8 @@ partial class MuseumMatch {
         foreach(int i in Enumerable.Range(0,2))if(pulls[i]<6000)
             Route("Statue / "+Room(Statues[i].at),Statues[i].at,()=>grip=new MuseumGrip{statue=i,next=now+550});
         if(sabotageEnd>now){
-            var d=world.closed;
-            if(d==null)Route("Restore power",Stations[3].at,()=>Open(new Job(new Spot(0,0,0,0,"Power",0))));
-            else{
-                var pt=d.w>d.h?d.at.Offset(me.pos.x<d.at.x+d.w/2?-10:d.w+10,d.h/2):
-                    d.at.Offset(d.w/2,me.pos.y<d.at.y+d.h/2?-10:d.h+10);
-                Route("Restore door",pt,()=>Open(new Job(new Spot(0,0,0,0,"Door",3))));
-            }
+            var repair=Repair();
+            Route(repair.site.name,repair.site.at,()=>Open(repair));
         }
         floor.use=labels.FindIndex(firstJob,s=>!s.StartsWith("Go: ",StringComparison.Ordinal));
     }
