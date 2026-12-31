@@ -2,7 +2,42 @@ using System;
 using System.Linq;
 
 sealed partial class CrownMatch {
+    static void CheckCallGrid(){
+        long time=10000;
+        var m=new CrownMatch("cat",new Random(44),()=>time);
+        m.Step(-1);
+        var v=m.Step(7);
+        CrownCalls Board()=>(CrownCalls)v.activity;
+        void Check(bool ok,string key){if(!ok)throw new Exception("Call grid "+key);}
+        void Pick(int row,int target){
+            Check(Board().Pick(row,target)&&!Board().Pick(row,target),"single input");
+            v=m.Step(-2);
+        }
+        var initial=Board();
+        Check(!initial.Pick(-1,1)&&!initial.Pick(4,1)&&!initial.Pick(1,0)&&!initial.Pick(1,4)&&
+            !initial.Pick(2,-2)&&initial.decided==0,"invalid row or target");
+        Pick(3,2);Pick(1,-1);
+        Check(Board().targets.SequenceEqual(new[]{-2,-1,-2,2})&&Board().current==0&&
+            Board().decided==2&&initial.targets.All(x=>x==-2),"out of order and snapshot");
+        Pick(1,-1);
+        Check(Board().current==1&&Board().decided==1&&Board().targets[1]==-2,"undo skip");
+        v=m.Step(2);
+        Check(Board().targets[1]==3&&Board().current==0,"keyboard after undo");
+        Pick(0,3);Pick(2,1);
+        Check(Board().decided==4&&Board().duration==1200,"early cutoff");
+        time+=600;Pick(1,1);
+        Check(Board().remaining==600&&Board().decided==4&&Board().targets[1]==1,"replacement preserves cutoff");
+        time+=599;Pick(3,2);
+        Check(Board().duration==15000&&Board().remaining==13801&&Board().decided==3,"reopen before cutoff");
+        time=m.fullEnd-100;Pick(3,-1);
+        Check(Board().remaining==100,"cap at original cutoff");
+        time+=100;Pick(0,1);
+        Check(v.activity is CrownShowdown show&&show.predictions[0]==v.names[3]&&m.calls[0,3]==-1,"stale grid selection");
+        m.Step(-1);v=m.Step(7);
+        Check(Board().decided==0&&Board().targets.All(x=>x==-2),"new deal reset");
+    }
     public static void CheckClocks(){
+        CheckCallGrid();
         long t=10000;
         var m=new CrownMatch("cat",new Random(25),()=>t);
         var v=m.Step(-1);

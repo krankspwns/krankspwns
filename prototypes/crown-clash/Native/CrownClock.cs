@@ -9,7 +9,9 @@ sealed partial class CrownMatch {
     readonly int[] wins=new int[12];
     int pace,window=2,late;
     long arrangeEnd,callStart,callEnd,fullEnd;
-    bool guessing,editing;
+    bool guessing;
+    CrownCalls callBoard;
+    readonly bool[] decided=new bool[4];
     Result verdict;
     string[][] shownHands;
     string Left(long end)=>Math.Max(0,(end-now()+999)/1000)+"s";
@@ -18,7 +20,7 @@ sealed partial class CrownMatch {
         foreach(int i in seats)if(i>0)botReady[i]=t+rng.Next(6000,14000);
         arrangeEnd=pace==0?0:t+timers[pace]*1000;
         Array.Clear(losses,0,4);Array.Clear(penalties,0,4);
-        guessing=editing=false;verdict=null;shownHands=null;late=-1;
+        Array.Clear(decided,0,4);guessing=false;verdict=null;shownHands=null;late=-1;
         for(int i=0;i<4;i++)calls[0,i]=-1;
     }
     void Lock(long t){
@@ -76,23 +78,32 @@ sealed partial class CrownMatch {
         }else if(guessing){
             if(picks==4){
                 if(action==0)OpenRow();
-                else if(action>=1&&action<=4){picks=action-1;editing=true;callEnd=fullEnd;calls[0,picks]=-1;}
-            }else if(action<count){
-                calls[0,picks++]=action==count-1?-1:action+1;
-                if(editing){editing=false;picks=4;}
-                if(picks==4)callEnd=Math.Min(fullEnd,Math.Max(callStart+1200,now()+700));
-            }
+                else if(action>=1&&action<=4)SetCall(action-1,calls[0,action-1]);
+            }else if(action<count)SetCall(picks,action==count-1?CrownCalls.Skip:action+1);
         }else if(action==0&&++row<4)OpenRow();
     }
-    string PickName(int i)=>calls[0,i]<0?"Skip":names[calls[0,i]];
+    void SetCall(int which,int target){
+        bool clear=decided[which]&&calls[0,which]==target;
+        bool complete=picks==4;
+        decided[which]=!clear;
+        calls[0,which]=clear?CrownCalls.Skip:target;
+        picks=clear?which:Array.IndexOf(decided,false);
+        if(picks<0)picks=4;
+        if(picks<4)callEnd=fullEnd;
+        else if(!complete)callEnd=Math.Min(fullEnd,Math.Max(callStart+1200,now()+700));
+    }
     void Calls(PartyTable.View v){
         v.poll=true;
-        v.activity=new CrownCalls{rows=titles,predictions=Enumerable.Range(0,4)
-            .Select(i=>i==picks?"Choose":editing||i<picks?PickName(i):"—").ToArray(),current=picks};
+        var targets=Enumerable.Range(0,4).Select(i=>decided[i]?calls[0,i]:CrownCalls.Blank).ToArray();
+        callBoard=new CrownCalls{rows=titles,current=picks,seats=count,late=late,targets=targets,
+            decided=decided.Count(x=>x),remaining=Math.Max(0,callEnd-now()),duration=callEnd-callStart,
+            predictions=targets.Select((target,i)=>target==CrownCalls.Blank?(i==picks?"Choose":"—"):
+                target==CrownCalls.Skip?"Skip":names[target]).ToArray()};
+        v.activity=callBoard;
         v.phase=picks<4?"Call the loser   /   "+titles[picks]:"Calls complete";
         v.title+="    /    "+Left(callEnd);
         v.detail="Last ready    "+names[late]+"  +1 penalty\n"+
-            string.Join("\n",Enumerable.Range(0,4).Select(i=>titles[i]+"     "+(i==picks?"Choose":editing||i<picks?PickName(i):"—")));
+            string.Join("\n",Enumerable.Range(0,4).Select(i=>titles[i]+"     "+callBoard.predictions[i]));
         if(picks<4)v.options=v.names.Skip(1).Append("Skip call").ToArray();
         else v.options=new[]{"Reveal now"}.Concat(titles.Select(s=>"Edit "+s)).ToArray();
     }

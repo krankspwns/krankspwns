@@ -4,7 +4,19 @@ using System.Linq;
 // Public board snapshots. Calls never include another player's hand or predictions.
 sealed class CrownCalls {
     public string[] rows,predictions;
-    public int current;
+    public int current,decided,late;
+    public long remaining,duration;
+    // Only local choices. A blank is distinct from an explicit skip.
+    public const int Blank=-2,Skip=-1;
+    public int[] targets;
+    public int seats;
+    public int requestedRow {get;private set;}=-1;
+    public int requestedTarget {get;private set;}
+    public bool Pick(int row,int target){
+        if(requestedRow>=0||row<0||row>=4||target==0||target<Skip||target>=seats)return false;
+        requestedRow=row;requestedTarget=target;
+        return true;
+    }
 }
 sealed class CrownShowdown {
     public CrownCallSheet sheet;
