@@ -77,9 +77,33 @@ public sealed partial class PartyTable : MonoBehaviour {
     try{if(engine!=null&&!engine.HasExited)engine.StandardInput.Close();engine?.Dispose();}catch(InvalidOperationException){}
  }
  readonly TablePrivacy privacy=new();
+ readonly PracticeGuide guide=new();
+ bool CanGuide=>local!=null&&!privateOpen&&PracticeGuide.Find(state?.game)!=null;
+ void OpenGuide(){
+    if(!CanGuide)return;
+    guide.Show(state.game);
+    releaseInput=true;
+ }
+ void DrawGuide(){
+    var page=guide.Current;
+    Box(new Rect(0,0,1280,800),Ink);
+    Label(new Rect(94,34,1092,56),page.title,36,Gold);
+    Label(new Rect(54,98,1172,72),page.goal,24,Color.white);
+    for(int i=0;i<page.steps.Length;i++){
+       var step=page.steps[i];
+       float y=186+146*i;
+       Box(new Rect(80,y,1120,132),new Color(.09f,.17f,.27f));
+       Box(new Rect(80,y,5,132),Gold);
+       Label(new Rect(100,y+8,306,116),(i+1)+"   "+step.heading,22,Gold);
+       Label(new Rect(420,y+6,750,120),step.text,21,Color.white);
+    }
+    Label(new Rect(80,628,1120,46),"Timers keep running. Press Esc or F1 to return.",19,Color.white);
+    if(Button(new Rect(435,690,410,68),"Return to table",true))guide.Close();
+ }
  bool releaseInput;
  void CoverTable(){
     privateOpen=false;
+    guide.Close();
     privacy.Cover();
     releaseInput=true;
  }
@@ -129,8 +153,14 @@ public sealed partial class PartyTable : MonoBehaviour {
  void Update(){
     if(error!=null)return;
     if(cam)FitCamera();
-    if(Input.GetKeyDown(KeyCode.Escape))privateOpen=false;
-    if(!privacy.Hidden&&!waiting&&!privateOpen&&state!=null){
+    bool escape=Input.GetKeyDown(KeyCode.Escape);
+    bool help=Input.GetKeyDown(KeyCode.F1);
+    if(escape){privateOpen=false;guide.Close();}
+    else if(help&&!privacy.Hidden){
+       if(guide.Open)guide.Close();
+       else OpenGuide();
+    }
+    if(!escape&&!help&&!guide.Open&&!privacy.Hidden&&!waiting&&!privateOpen&&state!=null){
        bool ownsArrows=false;ReadFloorKeys(ref ownsArrows);
        if(state.draft==null)for(int k=0;k<10;k++){
           int slot=page*10+k;
@@ -148,13 +178,14 @@ public sealed partial class PartyTable : MonoBehaviour {
        if(state==null||!state.poll||state.game!=next.game||state.phase!=next.phase){
           changed=Time.time;scroll=Vector2.zero;page=0;privateOpen=false;
        }
+       if(state?.game!=next.game||local==null)guide.Close();
        state=next;
        try{if(!cam)Scene();LayoutStage();}
        catch(Exception e){error=e.Message;UnityEngine.Debug.LogException(e);return;}
        lastPoll=Time.realtimeSinceStartup;
     }
     if(waiting&&Time.realtimeSinceStartup-sent>10)error="Rules process timed out. Check the player log.";
-    UpdateActivity(state?.activity,!privacy.Hidden&&!waiting&&!privateOpen);
+    UpdateActivity(state?.activity,!guide.Open&&!privacy.Hidden&&!waiting&&!privateOpen);
     if(seats==null)return;
     if(state.poll&&!waiting&&!privateOpen&&(!Input.GetMouseButton(0)||!string.IsNullOrEmpty(state.roomActivity))&&Time.realtimeSinceStartup-lastPoll>(state.map!=null&&state.map.Length>0?.1f:.5f))Send(-2);
     stage.Animate(reduce?0:Time.time);
@@ -237,9 +268,9 @@ public sealed partial class PartyTable : MonoBehaviour {
     var display=Display();
     if(privacy.Hidden){
        Box(new Rect(0,0,Screen.width,Screen.height),Ink);
-       if(releaseInput){
-          GUIUtility.keyboardControl=0;GUIUtility.hotControl=0;releaseInput=false;
-       }
+    }
+    if(releaseInput){
+       GUIUtility.keyboardControl=0;GUIUtility.hotControl=0;releaseInput=false;
     }
     GUI.matrix=Matrix4x4.TRS(new Vector3(display.x,display.y,0),Quaternion.identity,new Vector3(display.scale,display.scale,1));
     if(privacy.Hidden){
@@ -249,10 +280,12 @@ public sealed partial class PartyTable : MonoBehaviour {
        return;
     }
     if(error!=null||state==null){GUI.Label(new Rect(20,20,900,90),error??"Setting the table...");return;}
+    if(guide.Open){DrawGuide();return;}
     bool playing=false;DrawActivity(ref playing);if(playing)return;
     Box(new Rect(0,0,1280,63),Ink);
     if(Button(new Rect(18,10,176,42),reduce?"Motion off":"Motion on"))reduce=!reduce;
-    Label(new Rect(324,8,552,55),state.title,27,Gold);
+    Label(new Rect(324,8,CanGuide?436:552,55),state.title,CanGuide?23:27,Gold);
+    if(CanGuide&&Button(new Rect(766,10,106,42),"Rules")){OpenGuide();return;}
     if(Button(new Rect(880,10,108,42),"Hide")){CoverTable();return;}
     for(int i=0;i<seats.Length;i++){
        float x=640+(i-(seats.Length-1)*.5f)*1.95f*SeatScale*800/7.1f;
