@@ -5,35 +5,6 @@ using System.Collections.Concurrent;
 
 // Native practice tables register before the scene loads. Other tables use the legacy bridge.
 public sealed partial class PartyTable : MonoBehaviour {
- [Serializable] public class MapItem {public int actionPlusOne;public float x,y,w,h;public string label;}
- [Serializable] public class View {
-    public string title,phase,detail,secret,game;
-    [NonSerialized] public string draft;
-    public bool poll,arcade;
-    public MapItem[] map;
-    public int[] hits;
-    public string[] options,actors,names,cards,routes;
-    public int[] handActions;
-    public int hiddenCount,drawNumber,shuffleAction=-1,sourceSeat=-1,targetSeat=-1;
-    public string pairRank,drawNotice;
-    public int selected=-1;
-    public int active=-1;
-    public bool train;
- }
- public delegate View Step(int index);
- static readonly System.Collections.Generic.Dictionary<string,Func<string,Step>> nativeGames=new();
- public static void Register(string game,Func<string,Step> factory)=>nativeGames[game]=factory;
- Step local;
- OfflineRoom offline;
- View menu,pending;
- void LocalAction(int index){
-    if(index==-3&&menu!=null){
-       pending=menu;menu=null;local=null;
-       return;
-    }
-    pending=local(index);
-    pending.arcade=menu!=null;
- }
  readonly ConcurrentQueue<string> inbox=new();
  Process engine;
  View state;
@@ -50,6 +21,7 @@ public sealed partial class PartyTable : MonoBehaviour {
  float sent,changed;
  Vector2 scroll,privateScroll;
  static Color Ink=new Color(.037f,.062f,.12f), Gold=new Color(1,.78f,.34f);
+ partial void StartChecks();
  void Start(){
     Application.targetFrameRate=60;
     try{
@@ -62,10 +34,8 @@ public sealed partial class PartyTable : MonoBehaviour {
        var rules=Environment.GetEnvironmentVariable("PARTY_RULES");
        if(string.IsNullOrEmpty(node)||string.IsNullOrEmpty(rules)){
           if(Application.productName!="arcade")throw new InvalidOperationException("Missing practice module.");
-          offline=new OfflineRoom();
-          pending=offline.Step(-1);
-          foreach(var route in pending.routes)if(!nativeGames.ContainsKey(route))
-             throw new InvalidOperationException("Missing practice module: "+route);
+          OpenOffline();
+          StartChecks();
           return;
        }
        engine=new Process {StartInfo=new ProcessStartInfo(node,"\""+rules+"\""){
@@ -86,20 +56,13 @@ public sealed partial class PartyTable : MonoBehaviour {
     waiting=true;
     sent=Time.realtimeSinceStartup;
     try{
-       if(local==null&&index>=0&&state?.routes!=null&&index<state.routes.Length&&
-          nativeGames.TryGetValue(state.routes[index],out var factory)){
-          menu=state;
-          local=factory(menu.actors[0]);
-          index=-1;
-       }
-       if(local!=null)LocalAction(index);
-       else if(offline!=null)pending=offline.Step(index);
-       else{engine.StandardInput.WriteLine(index);engine.StandardInput.Flush();}
+       if(!Dispatch(state,index)){engine.StandardInput.WriteLine(index);engine.StandardInput.Flush();}
     }
     catch(Exception e){error=e.Message;}
  }
  void OnDestroy(){
     stage?.Dispose();
+    if(seats!=null)foreach(var seat in seats)seat?.Dispose();
     try{if(engine!=null&&!engine.HasExited)engine.StandardInput.Close();engine?.Dispose();}catch(InvalidOperationException){}
  }
  void OnApplicationFocus(bool focus){if(!focus)privateOpen=false;}
@@ -118,6 +81,7 @@ public sealed partial class PartyTable : MonoBehaviour {
     string key=game+":"+string.Join(",",state.actors);
     if(stageKey==key)return;
     stageKey=key;
+    cam.backgroundColor=state.train?new Color(.045f,.16f,.17f):new Color(.065f,.095f,.23f);
     if(seats!=null)foreach(var old in seats)old.Dispose();
     stage?.Dispose();
     stage=new PartyStage(game);
