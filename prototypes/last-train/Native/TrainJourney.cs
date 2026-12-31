@@ -77,7 +77,7 @@ sealed partial class TrainJourney {
     }
     void Begin(){
         round++;phase="moves";proposed=-1;runoff=false;
-        ResetListening();
+        ResetListening();ResetPatrol();
         night=new TrainNight(roles,Live);
         rotation=Live.Where(i=>Bad(roles[i])).OrderBy(i=>(i-leader-1+size)%size).ToArray();
         leader=rotation[0];
@@ -96,7 +96,7 @@ sealed partial class TrainJourney {
                 if(!healed&&night.attack>=0)yield return ("heal",night.attack);
                 if(!poisoned)foreach(int j in others)yield return ("poison",j);
             }
-            if(role=="inspector"||role=="conductor")foreach(int j in others)yield return (role=="inspector"?"check":"manifest",j);
+            if((role=="inspector"&&night.moves[i].power!="check")||role=="conductor")foreach(int j in others)yield return (role=="inspector"?"check":"manifest",j);
             if(role=="witness"&&sights[i]<2){yield return ("watch",-1);yield return ("glimpse",-1);}
             if(role=="signalman"&&!spent[i])yield return ("signal",-1);
             yield break;
@@ -132,7 +132,7 @@ sealed partial class TrainJourney {
     void Settle(){
         night.Settle(rotation,random);
         if(night.executor>=0)leader=night.executor;
-        phase="responses";
+        phase="responses";ResetPatrol();
         foreach(int i in Live.Where(i=>i!=0))Bot(i,true);
     }
     void Dawn(){
@@ -162,7 +162,7 @@ sealed partial class TrainJourney {
         int[] outs=night.Resolve();
         ledger=outs.Length==0?"Everyone is still aboard.":string.Join("\n",outs.Select(i=>Name(i)+" left the train"));
         if(night.gag>=0&& !outs.Contains(night.gag))ledger+="\n"+Name(night.gag)+" cannot speak today.";
-        log.Add("Night "+round+"    Attack: "+Name(night.attack)+"\n"+string.Join("\n",Live.Where(i=>night.moves[i].power!="pass")
+        log.Add("Night "+round+"    Attack: "+Name(night.attack)+(planted&&night.executor==0&&night.attack==proposed?" (bomb)":"")+"\n"+string.Join("\n",Live.Where(i=>night.moves[i].power!="pass")
             .Select(i=>Name(i)+"   "+night.moves[i].power+(night.moves[i].target<0?"":"   "+Name(night.moves[i].target))+(night.Stopped(i)?" (stopped)":"")))+"\n"+ledger);
         Remove(outs,true);phase="morning";
     }
