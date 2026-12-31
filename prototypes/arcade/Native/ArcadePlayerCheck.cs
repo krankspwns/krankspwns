@@ -73,6 +73,8 @@ public sealed partial class PartyTable {
         }
         galleryAge=-1;reduce=savedMotion;
     }
+    float savedYaw;
+    bool savedInside;
     void StagePose(string sample){
         if(IsGallerySample(sample)){
             savedMotion=reduce;
@@ -102,6 +104,8 @@ public sealed partial class PartyTable {
         if(IsFloorSample(sample)){
             savedMuseum=state;
             savedInspect=inspectFloor;
+            savedYaw=museumYaw;savedInside=inMuseum;
+            if(sample=="museum-guests"){inMuseum=true;museumYaw=0;}
             savedDirections=directionsPage;
             state=FloorFixture(state,sample);
             directionsPage=sample=="museum-guide"?(((MuseumFloor)state.activity).selected-1)/6:
@@ -370,6 +374,7 @@ public sealed partial class PartyTable {
                 CheckMuseumLight(key,pixels);
                 state=savedMuseum;savedMuseum=null;
                 inspectFloor=savedInspect;directionsPage=savedDirections;
+                museumYaw=savedYaw;inMuseum=savedInside;
             }
             if(savedCrown!=null){
                 int expected=key=="swords-fan"?9:key=="swords-impact"?1:0;
@@ -535,7 +540,14 @@ public sealed partial class PartyStage {
         for(int i=0;i<gates.Length;i++)if(gates[i].gameObject.activeSelf!=(floor.shutter==MuseumWorld.Doors[i]))return false;
         int count=0;
         foreach(var visitor in visitors)if(visitor.gameObject.activeInHierarchy)count++;
-        foreach(var guest in floor.guests)if(floor.ShowVisitor(guest))count--;
+        foreach(var guest in floor.guests)if(floor.ShowVisitor(guest)){
+            var model=rigs[guest.look+(guest.down?12:0)];
+            if(model==null||!model.root.gameObject.activeInHierarchy||!model.stride.visible)return false;
+            if(model.bag.gameObject.activeInHierarchy!=(guest.bag&&!guest.down))return false;
+            var point=InteriorPoint(guest.pos.x,guest.down?5:0,guest.pos.y);
+            if(Vector3.Distance(model.root.localPosition,point)>.001f)return false;
+            count--;
+        }
         return count==0;
     }
     internal bool PatrolClosed()=>lastDoor<0&&(!hallCamera||!hallCamera.isActiveAndEnabled);

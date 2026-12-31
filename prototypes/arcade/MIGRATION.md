@@ -12,6 +12,12 @@ No game has native player sign-off yet. Offline checks cover rules and menu rout
 | Gallery | C# practice for 4–12 seats with eight illustrated cases, rotating forgers, guided and timed turns, editable claims, private bot audits, animated verdicts and clue reveals, case files and team standings with confetti | Unity player checks, artwork and reveal animation review, live room timing and owner-authorized rooms |
 | Shared | 46 converted avatars with three fitting room clips each, prototype stages, private views, six practice guides, offline practice menu, native practice routing, desktop menu, character selector, shop previews, local room service and direct C# guest client | Native socket verification, legacy UI and animation parity, avatar equipment, accessibility, audio, interactive tutorials, languages, touch and mobile builds, guest/account access, inventory, progression, friends, invites, shops and room services |
 
+## The Grand Con visitors
+
+Grand Con `c4161b3` replaces the first-person placeholders with twelve guest appearances. Visible guests retain their own outfit and facing when the list changes. Arms and legs move in opposition, satchels follow the carrier, and downed guests have closed eyes and empty hands. Losing sight or opening a privacy screen clears the motion history.
+
+Stride, orientation, reduced motion, bag and rest tests passed alongside 48 simulated matches and 4,096 circuits. All 24 integrated runs passed across 2,997 actions. Unity reference compilation, roster, launch, local room and rules checks passed. The native check now includes a walking guest, a carrier and a downed guest in one capture. That capture still needs a Unity player. Verify silhouettes, lighting and occlusion against the browser. Close-range fading and overhead names remain open.
+
 ## The Grand Con first-person museum
 
 Grand Con `4a37fa2` uses the shared scene update in `9bdd9ab`. The visitor camera follows the practice position above the existing map. Room edges, passages, obstacles and shutter placement come from the same layout as movement. The renderer receives the visible guest list and separately limits range. CCTV and statue controls suspend the first-person view. WASD follows the camera, arrows follow the map, and manual travel checks wall clearance and slides along unobstructed axes.
@@ -564,5 +570,5 @@ The expanded C# parity run matched 16,117 draws across 240 games. The legacy JS 
 
 ## Next work
 
-Continue The Grand Con guest presentation and shared flows. Run the expanded 191-frame functional check when a licensed Unity environment is available. Gallery practice passed 180 headless matches, including 641 lot decisions and 53 tied votes. The claim editor counts 180 Unicode code points. Guided mode permits immediate edits, timed mode enforces the two-second delay. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
+Continue The Grand Con guest presentation and shared flows. Run the expanded 192-frame functional check when a licensed Unity environment is available. Gallery practice passed 180 headless matches, including 641 lot decisions and 53 tied votes. The claim editor counts 180 Unicode code points. Guided mode permits immediate edits, timed mode enforces the two-second delay. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
 Crown Clash matched 2,360 rows and 500 bot evaluations. Hidden Alliance matched 5,539 legal action sets and bot decisions over 120 deals. Use the same test commands as Last Laugh in crown-clash and bridge.
