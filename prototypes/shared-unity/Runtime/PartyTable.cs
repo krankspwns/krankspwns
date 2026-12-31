@@ -308,8 +308,8 @@ public sealed partial class PartyTable : MonoBehaviour {
     for(int i=0;i<seats.Length;i++){
        if(state.fitting>0){
            var model=seats[i];
-           if(!reduce&&!privacy.Hidden&&!compareLooks)previewAge+=Mathf.Min(.06f,Time.deltaTime);
-           model.Preview(previewClip,reduce?0:previewAge);
+           float delta=reduce||privacy.Hidden||compareLooks?0:Time.deltaTime;
+           model.Preview(ref previewClip,ref previewAge,delta,reduce);
            model.root.localRotation=Quaternion.Euler(0,turnAngle,0);
            continue;
        }
