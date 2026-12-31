@@ -7,6 +7,7 @@ using UnityEngine;
 sealed class BridgeChoice {
     public const string Denoms="CDHSN",Suits="SHDC",Ranks="AKQJT98765432";
     public readonly string phase;
+    public BridgeReview past;
     readonly string[] legal;
     public int level {get;private set;}
     public int index {get;private set;}=-1;

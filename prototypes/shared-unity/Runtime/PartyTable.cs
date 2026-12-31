@@ -368,6 +368,7 @@ public sealed partial class PartyTable : MonoBehaviour {
  partial void DrawGalleryPanel(ref bool handled);
  partial void DrawMuseumTask(ref bool handled);
  partial void DrawCardTable(ref bool handled);
+ partial void DrawBridgeReview(ref bool handled);
  void OnGUI(){
     var display=Display();
     if(privacy.Hidden){
@@ -408,6 +409,7 @@ public sealed partial class PartyTable : MonoBehaviour {
     DrawCrownPanel(ref handled);if(handled)return;
     DrawGalleryPanel(ref handled);if(handled)return;
     DrawMuseumTask(ref handled);if(handled)return;
+    DrawBridgeReview(ref handled);if(handled)return;
     DrawCardTable(ref handled);
     if(handled)return;
     if(state.balance!=null&&!privateOpen){

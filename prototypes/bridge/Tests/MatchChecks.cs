@@ -3,7 +3,7 @@ using System.Linq;
 
 public sealed partial class BridgeMatch {
     public static void TestTable(){
-        CheckChoices();
+        CheckChoices();CheckReview();
         long time=1000;
         var random=new Random(384);
         var m=new BridgeMatch("fox",new Random(163),()=>time);
@@ -54,6 +54,7 @@ public sealed partial class BridgeMatch {
                     var collection=(BridgeTable)v.activity;
                     Check(collection.tricks.SequenceEqual(d.Tricks)&&collection.auction==null,"Won trick counts");
                     for(int k=0;k<4;k++)Check(collection.scores[k]==m.scores[k]-(d.Phase=="reveal"?d.Delta[k]:0),"Early result");
+                    Check(collection.choice==null&&Enumerable.Range(0,4).All(k=>v.secret.Contains(m.names[k]+" "+collection.scores[k])),"Early private score");
                     Check(collection.cards.SequenceEqual(d.Last)&&collection.winner==d.Winner,"Collection view");
                     time=m.collectUntil-1;v=m.Step(-2);
                     Check(v.options.Length==0&&v.detail.Contains(Card(d.Last[0].card)),"Winning trick");
@@ -64,6 +65,12 @@ public sealed partial class BridgeMatch {
                     var score=m.scores.ToArray();
                     v=m.Step(-2);
                     Click("Review deal "+completed);
+                    var book=(BridgeReview)v.activity;
+                    Check(book.Count==completed&&book.Current.number==completed&&book.Current.called==d.Called,"Review identity");
+                    Check(book.Current.hands.SelectMany(h=>h).SequenceEqual(d.Original.SelectMany(h=>h)),"Review cards");
+                    Check(book.Current.tricks.SequenceEqual(d.Tricks)&&book.Current.delta.SequenceEqual(d.Delta),"Review points");
+                    book.Select(0);Check(book.Current.number==1,"First deal");
+                    book.Select(completed-1);
                     foreach(var hand in d.Original)
                         Check(v.detail.Contains(string.Join(" ",hand.Select(Card))),"Original hand");
                     Click("Back");Check(score.SequenceEqual(m.scores)&&m.history.Count==completed,"Idempotent score");
@@ -84,6 +91,13 @@ public sealed partial class BridgeMatch {
                     time=m.due;v=m.Step(-2);
                 }else{
                     Check(v.options.Length==d.Options().Length,"Available moves");
+                    var past=table.choice.past;
+                    Check(completed==0?past==null:past.Count==completed&&past.Current.number<m.board,"Current deal in history");
+                    if(past!=null){
+                        past.Select(0);past.auction=true;
+                        var again=(BridgeTable)m.Step(-2).activity;
+                        Check(again.choice==table.choice&&again.choice.past==past&&past.auction&&past.Current.number==1,"Lost archive during poll");
+                    }
                     if(i<3){time=m.due+1;v=m.Step(0);}
                     else v=m.Step(random.Next(v.options.Length));
                 }
