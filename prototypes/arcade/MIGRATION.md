@@ -12,6 +12,12 @@ Active migration covers Last Laugh, Hidden Alliance, Crown Clash and Last Train.
 | Gallery | C# practice for 4–12 seats with eight illustrated cases, opening artwork and seller statements, rotating forgers, guided and timed turns, editable claims, private bot audits, animated verdicts and clue reveals, case files and team standings with confetti | Unity player checks, artwork and reveal animation review, live room timing and owner-authorized rooms |
 | Shared | 46 converted avatars with four fitting room clips each, 14 priced accessories with animated try-on and simulated owned equipment, prototype stages, private views, six practice guides with 18 interactive examples and optional turn hints, saved motion and effects choices, privacy muting, English and Chinese practice menus, native practice routing, desktop menu, character selector, shop previews, local room service and direct C# guest client | Native socket verification, legacy UI and animation parity, avatar equipment, accessibility, audio, guided turns on the table, per-game translations, touch and mobile builds, guest/account access, inventory, progression, friends, invites, shops and room services |
 
+## Crown Clash reveal language
+
+Crown `566ca54` restores the legacy tier names in practice and guest strikes. The reveal controls, outcome badges and call labels follow the language setting. The guest view tracks explicit skips by seat so a player named Skip keeps their name in every language.
+
+The comparison matched all 162 attack titles in `src/i18n.js` across 18 styles, three tiers and three languages. It also passed 2,360 rows, 500 bot evaluations and 12,320 call cells. Guest fixtures checked spectator gaps, unanswered calls and a player named Skip. All 24 integrated practice checks passed with 3,574 actions. Assets, legacy launches, isolated rooms and rules passed. Unity reference compilation returned zero errors and 16 existing warnings. Native glyph coverage and label fit still need player verification. Detailed row descriptions and other screens still need translation.
+
 ## Last Laugh pair animation
 
 Last Laugh `962343b` shows both cards from the public discard pile after the draw lands, staggered by 140 ms. It suppresses the flight in reduced motion and while browsing pairs. Returning from history no longer replays the final transfer.

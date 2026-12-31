@@ -21,6 +21,8 @@ public sealed partial class PartyTable {
             var strike=table.guestStrike;
             Expect(strike!=null&&strike.show.penalty==2&&strike.show.tier==2&&strike.show.cards[0].Length==1&&
                 strike.hits[0]==2&&strike.leaders[0]==3&&strike.show.predictions[3]=="A","Wrong guest verdict");
+            Expect(strike.show.skippedCalls[2]&&!strike.show.skippedCalls[1]&&
+                CrownShowdown.AttackName(strike.show.style,strike.show.tier,2).Length>0,"Guest title or skipped call");
             styles.Add(strike.show.style);
             Expect(strike.Playing(10,false)&&!strike.Playing(10,true)&&!strike.Playing(100,false),"Strike timing");
             strike.skipped=true;
@@ -28,6 +30,11 @@ public sealed partial class PartyTable {
             Expect(table.guestStrike==strike&&!strike.Playing(11,false),"Skipped guest strike replayed");
         }
         Expect(styles.Count==18,"Missing guest style");
+        var named=Verdict(26);
+        named.names[1]="Skip";
+        table.BindCrownRoom(named);
+        var view=table.guestStrike.show;
+        Expect(view.predictions[0]=="Skip"&&!view.skippedCalls[0]&&view.skippedCalls[2],"Name mistaken for skip");
         for(int d=1;d<=18;d++){
             var guest=Verdict(30+d);
             guest.names=new[]{"Watcher","A","Watcher","B","C","D","Watcher"};
@@ -36,7 +43,7 @@ public sealed partial class PartyTable {
             var effect=table.guestStrike;
             Expect(effect!=null&&effect.hits.Length==2&&effect.hits[0]==4&&effect.hits[1]==1&&
                 effect.leaders[0]==5&&effect.leaders[1]==3&&effect.show.predictions[5]=="A"&&
-                effect.show.predictions[1]=="B"&&effect.show.cards[1][0]=="2S","Guest seat mapping");
+                effect.show.skippedCalls[4]&&!effect.show.skippedCalls[3]&&effect.show.predictions[1]=="B"&&effect.show.cards[1][0]=="2S","Guest seat mapping");
             foreach(int observer in new[]{0,2,6})
                 Expect(effect.show.cards[observer].Length==0&&effect.show.predictions[observer]=="","Observer has a hand");
             guest.reveal.seats=new[]{0,3,4,5};
