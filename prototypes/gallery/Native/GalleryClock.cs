@@ -25,11 +25,12 @@ public sealed partial class GalleryMatch {
     int opinion;
     static readonly string[] choices={"approve","reject","unsure"};
     static readonly string[] opinions={"REAL","FAKE","Not sure"};
+    int EditSeconds=>Timed&&claims[0]!=null?(int)Math.Max(0,(editAfter-now()+999)/1000):0;
     void Claim(){
         if(PartyText.Limit(draft,180,out _)!=draft){warning="Keep your claim within 180 characters.";return;}
         string message=Clean(draft);
         if(message==""){warning="Write a short claim first.";return;}
-        if(Timed&&now()<editAfter){warning="Wait two seconds between claims.";return;}
+        if(EditSeconds>0)return;
         Publish(0,message,choices[opinion]);
         draft="";opinion=2;
         if(Timed)editAfter=now()+2000;
@@ -37,6 +38,8 @@ public sealed partial class GalleryMatch {
     void Discussion(PartyTable.View v,GalleryExhibit art,Action<string,Action> add){
         v.countCodePoints=true;v.draft=draft;
         art.opinion=opinion;art.notice=warning;
+        art.extended=extended;art.posted=claims[0]!=null;
+        art.editSeconds=EditSeconds;
         for(int j=0;j<opinions.Length;j++){
             int pick=j;
             add(opinions[j],()=>opinion=pick);
@@ -60,6 +63,9 @@ public sealed partial class GalleryMatch {
     void ShowClock(PartyTable.View v){
         if(!Timed||deadline==0)return;
         v.poll=true;
-        v.title="GALLERY    /    "+LivePhase.ToUpperInvariant()+"    "+Math.Max(0,(deadline-now()+999)/1000)+"s";
+        int seconds=(int)Math.Max(0,(deadline-now()+999)/1000);
+        // Case files reuse archived exhibits. Keep live countdowns off those records.
+        if(phase!="history"&&v.activity is GalleryExhibit art)art.secondsLeft=seconds;
+        v.title="GALLERY    /    "+LivePhase.ToUpperInvariant()+"    "+seconds+"s";
     }
 }

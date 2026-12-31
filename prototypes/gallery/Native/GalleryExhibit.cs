@@ -40,7 +40,13 @@ sealed partial class GalleryExhibit {
     public GalleryCase record;
     public bool[] lieTeam;
     public bool[] locked;
-    public int selection=-1,opinion;
+    public int selection=-1,opinion,required,editSeconds,secondsLeft;
+    public bool extended,posted;
+    public string VoteRule(int language)=>language switch{
+        1=>"至少 "+required+" 票真品才算真品。平票或票数不足都算赝品。",
+        2=>"至少 "+required+" 票真品才算真品。平票或票數不足都算贋品。",
+        _=>"REAL needs "+required+" votes. Ties count as FAKE. Missed votes add nothing."
+    };
     public string notice,seller;
     public GalleryPost[] posts;
     public GalleryExhibit(int tile,string caption,bool? verdict=null,int truthPoints=0,int liePoints=0,int step=-1){

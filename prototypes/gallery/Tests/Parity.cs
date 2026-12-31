@@ -5,7 +5,7 @@ public sealed partial class GalleryMatch {
     static void Main(){
         EvidenceChecks();TimedChecks();DossierChecks();MotionChecks();
         foreach(int code in new[]{1,2})
-            foreach(string label in new[]{"Ready","Talk","Vote","Answer","First to 3"})
+            foreach(string label in new[]{"Ready","Talk","Vote","Answer","First to 3","Update your claim","Extra time added"})
                 if(GalleryText.Word(code,label)==label)throw new Exception("Untranslated progress");
         var rng=new GalleryRolls(918);
         var m=new GalleryMatch("fox",rng);
@@ -37,6 +37,7 @@ public sealed partial class GalleryMatch {
                 var art=(GalleryExhibit)v.activity;
                 int step=Array.IndexOf(new[]{"forging","discussion","voting","reveal"},m.phase);
                 if(art.step!=step||art.truthPoints!=m.house||art.liePoints!=m.con)throw new Exception("Progress mismatch");
+                if(art.secondsLeft!=0||art.editSeconds!=0||art.extended)throw new Exception("Timer in guided play");
                 m.CheckSecret(v.secret);
                 if(m.phase=="forging"||m.phase=="discussion"||m.phase=="voting"){
                     var note=art.question;

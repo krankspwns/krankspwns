@@ -31,6 +31,24 @@ public sealed partial class PartyTable {
         }
         GUI.EndScrollView();
     }
+    Vector2 claimScroll;
+    void DrawClaimEditor(){
+        const float width=395;
+        var style=new GUIStyle(GUI.skin.textArea){fontSize=17,richText=false,wordWrap=true};
+        if(tableFont)style.font=tableFont;
+        float Height(string text)=>Mathf.Max(105,style.CalcHeight(new GUIContent(text),width-10)+18);
+        float height=Height(state.draft);
+        if(state.draft.Length==0)claimScroll=Vector2.zero;
+        claimScroll=GUI.BeginScrollView(new Rect(787,412,420,105),claimScroll,new Rect(0,0,width,height));
+        GUI.SetNextControlName("GalleryClaim");
+        string value=GUI.TextArea(new Rect(0,0,width,height),state.draft,state.draftLimit*2,style);
+        GUI.EndScrollView();
+        value=PartyText.Limit(value,state.draftLimit,out int used);
+        if(value.Length>state.draft.Length&&value.StartsWith(state.draft,System.StringComparison.Ordinal))
+            claimScroll.y=Height(value)-105;
+        state.draft=value;
+        Label(new Rect(787,518,420,28),GalleryLabel("Your opinion")+"    /    "+used+GalleryOf+state.draftLimit,16,Color.white);
+    }
     void DrawGalleryDiscussion(GalleryExhibit art){
         GalleryPrivateButton();
         float inset=0;
@@ -38,15 +56,18 @@ public sealed partial class PartyTable {
         DrawGalleryPosts(art,new Rect(195,369,556,386));
         Label(new Rect(42,518,148,144),GalleryLabel("Claims can be lies. They are not votes."),17,Gold);
         Box(new Rect(770,367,455,395),new Color(.08f,.14f,.21f));
-        Label(new Rect(780,372,435,35),GalleryLabel(art.notice??"Your public claim"),18,art.notice==null?Gold:lieTint);
-        var style=new GUIStyle(GUI.skin.textArea){fontSize=17,richText=false,wordWrap=true};
-        state.draft=GUI.TextArea(new Rect(787,412,420,105),state.draft,state.draftLimit*2,style);
-        state.draft=PartyText.Limit(state.draft,state.draftLimit,out int used);
-        Label(new Rect(787,518,420,28),GalleryLabel("Your opinion")+"    /    "+used+GalleryOf+state.draftLimit,16,Color.white);
+        string heading=art.notice??(art.posted?"Update your claim":"Your public claim");
+        Label(new Rect(780,372,435,35),GalleryLabel(heading),18,art.notice==null?Gold:lieTint);
+        if(art.extended)Label(new Rect(38,669,152,64),GalleryLabel("Extra time added"),17,truthTint);
+        DrawClaimEditor();
         for(int i=0;i<3;i++){
             if(Button(new Rect(787+i*142,549,136,43),GalleryLabel(state.options[i]),i==art.opinion)&&!waiting)Send(i);
         }
-        if(Button(new Rect(787,600,420,45),GalleryLabel(state.options[3]),true)&&!waiting)Send(3);
+        var share=new Rect(787,600,420,45);
+        if(art.editSeconds>0){
+            Box(share,Ink);
+            Label(share,GalleryLabel("Update claim")+"    /    "+art.editSeconds+(language.index==0?"s":" 秒"),18,Gold);
+        }else if(Button(share,GalleryLabel(state.options[3]),true)&&!waiting)Send(3);
         for(int i=4;i<state.options.Length;i++){
             int j=i-4;
             var bounds=j==0?new Rect(787,654,420,43):new Rect(787+(j-1)*213,705,207,43);
