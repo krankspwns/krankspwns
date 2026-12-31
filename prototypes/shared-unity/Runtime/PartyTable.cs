@@ -119,6 +119,7 @@ public sealed partial class PartyTable : MonoBehaviour {
     cam.orthographicSize=3.55f;
     cam.transform.position=new Vector3(0,-.9f,-10);
  }
+ float SeatScale=>Mathf.Min(1f,5.7f/seats.Length);
  void LayoutStage(){
     string game=state.game??Application.productName;
     string key=game+":"+string.Join(",",state.actors);
@@ -130,8 +131,8 @@ public sealed partial class PartyTable : MonoBehaviour {
     seats=new AvatarRig[state.actors.Length];
     for(int i=0;i<seats.Length;i++){
        var actor=seats[i]=new AvatarRig(state.actors[i]);
-       actor.root.position=new Vector3((i-(seats.Length-1)*.5f)*1.95f,.42f,0);
-       stage.Base(actor.root.position);
+       actor.root.position=new Vector3((i-(seats.Length-1)*.5f)*1.95f*SeatScale,.42f,0);
+       stage.Base(actor.root.position,SeatScale);
     }
  }
  void Update(){
@@ -174,7 +175,7 @@ public sealed partial class PartyTable : MonoBehaviour {
        var a=seats[i];
        a.Joint("Torso").localRotation=Quaternion.Euler(-18*recoil,0,10*recoil);
        a.Joint("Arm_L").localRotation=Quaternion.Euler(-74*recoil,0,0);
-       a.root.localScale=Vector3.one*(1+.09f*lift);
+       a.root.localScale=Vector3.one*SeatScale*(1+.09f*lift);
        a.Joint("Head").localRotation=Quaternion.Euler(3*Mathf.Sin(t*2+i)-14*lift,6*Mathf.Sin(t+i),0);
        a.Joint("Arm_R").localRotation=Quaternion.Euler(-100*lift,0,0);
     }
@@ -242,9 +243,9 @@ public sealed partial class PartyTable : MonoBehaviour {
     if(Button(new Rect(18,10,176,42),reduce?"Motion off":"Motion on"))reduce=!reduce;
     Label(new Rect(324,8,632,55),state.title,30,Gold);
     for(int i=0;i<seats.Length;i++){
-       float x=640+(i-(seats.Length-1)*.5f)*1.95f*800/7.1f;
-       Box(new Rect(x-102,260,204,37),Ink);
-       Label(new Rect(x-105,259,210,40),state.names[i],20,i==state.active?Gold:Color.white);
+       float x=640+(i-(seats.Length-1)*.5f)*1.95f*SeatScale*800/7.1f;
+       Box(new Rect(x-102*SeatScale,260,204*SeatScale,37),Ink);
+       Label(new Rect(x-105*SeatScale,259,210*SeatScale,40),state.names[i],seats.Length>8?16:20,i==state.active?Gold:Color.white);
     }
     Box(new Rect(18,305,1244,483),Ink);
     Label(new Rect(40,315,1200,50),state.phase,28,Gold);
