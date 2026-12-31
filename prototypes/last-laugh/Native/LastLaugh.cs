@@ -165,16 +165,14 @@ public sealed class LastLaugh {
             if(moveFrom<0){
                 Add("Deal",()=>Deal(count));
                 Add("Shuffle",()=>ShuffleSeats(count));
+                if(count<10)Add("Add bot",()=>Resize(true));
+                if(count>3)Add("Remove bot",()=>Resize(false));
                 Add("Back",()=>arrangeCount=0);
             }else Add("Cancel",()=>moveFrom=-1);
             foreach(int i in Enumerable.Range(1,count-1).Append(0))Add(names[i],()=>{
                 if(moveFrom<0)moveFrom=i;
                 else{Exchange(i,moveFrom);moveFrom=-1;}
             });
-            if(moveFrom<0){
-                if(count<10)Add("Add bot",()=>Resize(true));
-                if(count>3)Add("Remove bot",()=>Resize(false));
-            }
         }else if(round==null){
             view.phase="Pass the Joker   /   "+seconds+"s per turn";
             view.detail="Draw a hidden card from your neighbour. Matching ranks leave the table. Whoever holds the Joker at the end loses.";
@@ -370,7 +368,6 @@ sealed class JokerMove {
     int? finger;
     public readonly int home;
     public JokerMove(int count,int first,int home=-1){this.count=count;this.first=first;this.home=home;}
-    public int ControlAction(int i,int controls)=>i<2?i:i==controls-1?2:count+i+1;
     public int SeatNumber(int i)=>(i+home)%count+1;
     public static (float x,float y) SeatCenter(int i,int count){
         double a=2*Math.PI*i/count;
