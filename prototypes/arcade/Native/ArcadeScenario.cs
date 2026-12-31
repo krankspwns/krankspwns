@@ -673,6 +673,9 @@ public sealed partial class PartyTable {
                     }
                     yield return Choose("Case files");
                     for(int i=1;i<lotCount;i++)yield return Choose("Previous lot");
+                    var firstCase=(GalleryExhibit)Read().activity;
+                    Expect(firstCase.step==3&&firstCase.truthPoints+firstCase.liePoints==1,"Case inherited final score");
+                    capture("gallery-first-case");
                     Expect(((GalleryExhibit)Read().activity).record==original&&original.claims[0]=="Check the seal","Lost first lot");
                     yield return Choose("Back");
                     break;

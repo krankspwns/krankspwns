@@ -449,6 +449,32 @@ public sealed partial class PartyTable {
                 Expect(gold>850,"Missing highlighted guide answer");
                 if(!retry){turnHints=true;guide.Close();}
             }
+            int galleryStep=key switch {
+                "gallery-claims"=>1,
+                "gallery-ballot" or "ballot-zh" or "ballot-zht"=>2,
+                "gallery" or "gallery-first-case"=>3,
+                "gallery-standings"=>4,
+                _=>-1
+            };
+            if(galleryStep>=0){
+                var progress=(GalleryExhibit)state.activity;
+                Expect(progress.step==galleryStep&&!privateOpen,"Wrong Gallery phase");
+                var area=Display();
+                Color32 SampleRail(int x){
+                    int row=Screen.height-1-(int)(area.y+91*area.scale);
+                    return pixels[row*Screen.width+(int)(area.x+x*area.scale)];
+                }
+                if(galleryStep<4){
+                    var active=SampleRail(353+150*galleryStep);
+                    Expect(active.r>190&&active.g>135&&active.b<160,"Missing Gallery step highlight");
+                }
+                for(int pip=0;pip<3;pip++){
+                    var truth=SampleRail(212+24*pip);
+                    var lie=SampleRail(1116+24*pip);
+                    Expect((truth.g>155)==(pip<progress.truthPoints)&&(lie.r>155)==(pip<progress.liePoints),
+                        "Gallery points disagree with visible score");
+                }
+            }
             if(key=="gallery-claims")Expect(!privateOpen&&!galleryCardVisible&&savedGallery==null,"Dossier remained visible");
             if(IsGallerySample(key))CheckGallery(key,pixels);
             if(key=="last-train")Expect(stage.PatrolClosed()&&Mathf.Abs(seats[0].root.position.y-.42f)<.01f,"Patrol did not release the table");
