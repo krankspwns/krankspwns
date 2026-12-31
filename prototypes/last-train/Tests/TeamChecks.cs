@@ -56,6 +56,11 @@ sealed partial class TrainJourney {
         m.Start("saboteur");m.Depart(true,false);
         var partner=m.rotation[1];
         var original=m.night.moves[partner].attack;
+        time=m.PatrolStart(partner);
+        Check(m.Step(-2).secret.Contains(m.Name(partner)+"    /    Pending    Door "+(partner+1)),"private ally position");
+        m.walking=true;m.door=partner;
+        Check(m.Nearby(time).Any(x=>x.ally==partner),"ally identification");
+        m.walking=false;
         long at=m.PatrolStart(partner)+Math.Abs(m.Offset(partner,original))*PatrolStep;
         Check(!m.Selected(partner,at-1)&&m.Selected(partner,at),"arrival boundary");
         m.alive[0]=false;

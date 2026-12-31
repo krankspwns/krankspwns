@@ -35,6 +35,8 @@ sealed partial class TrainJourney {
         return "\nTeam votes\n"+string.Join("\n",Live.Where(i=>Bad(roles[i])).Select(i=>{
             int target=night.moves[i].attack;
             string choice=!Selected(i,time)?"Pending":target<0?"Skip":Name(target);
+            int at=physical&&i!=0?Location(i,time).seat:-1;
+            if(at>=0)choice+="    Door "+(at+1);
             return Name(i)+"    /    "+choice;
         }));
     }
