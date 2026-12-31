@@ -37,13 +37,21 @@ public sealed partial class PartyTable {
             names=live.names,actors=live.actors,activity=show,hits=result.losers,champions=result.champions,
             active=3,options=new[]{"Reveal next row"}};
     }
-    static bool IsFloorSample(string key)=>key=="museum-inspect"||key=="museum-cctv";
+    static bool IsFloorSample(string key)=>key=="museum-inspect"||key=="museum-ghost"||key=="museum-cctv";
     static View FloorFixture(View live,string key){
         var source=(MuseumFloor)live.activity;
-        var floor=new MuseumFloor{center=source.center,route=source.route,jobs=source.jobs,prints=source.prints};
+        var floor=new MuseumFloor{guests=source.guests,center=source.center,route=source.route,jobs=source.jobs,prints=source.prints};
         if(key=="museum-cctv"){
             floor.cameraStatus="CCTV    /    Sample    /    + carrying";
-            floor.feed=MuseumWorld.Rooms.Select((room,i)=>(room.at.Offset(120+40*i,160),live.names[i],i==1)).ToArray();
+            floor.feed=MuseumWorld.Rooms.Select((room,i)=>new MuseumFloor.Guest(
+                room.at.Offset(120+40*i,160),live.names[i],i,i==1)).ToArray();
+        }else if(key=="museum-ghost"){
+            floor.center=new MuseumWorld.Point(280,250);
+            floor.guests=new[]{
+                new MuseumFloor.Guest(floor.center.Offset(-90,0),"Down",3,false,down:true),
+                new MuseumFloor.Guest(floor.center,"You",3,false,own:true,ghost:true),
+                new MuseumFloor.Guest(floor.center.Offset(90,0),live.names[2],6,true,ghost:true)
+            };
         }
         return new View{game=live.game,title=live.title,phase="Museum    /    Visual check",detail=live.detail,
             activity=floor,map=live.map,actors=live.actors,names=live.names,options=new[]{"Sample"}};
@@ -203,7 +211,7 @@ public sealed partial class PartyTable {
                     Expect(gallery==Choose("Gallery"),"Map route mismatch");
                     yield return gallery;
                     capture(route);
-                    foreach(string sample in new[]{"museum-inspect","museum-cctv"}){
+                    foreach(string sample in new[]{"museum-inspect","museum-ghost","museum-cctv"}){
                         pose(sample);
                         yield return FrameOnly;
                         capture(sample);

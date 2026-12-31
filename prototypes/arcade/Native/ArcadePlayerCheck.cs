@@ -34,7 +34,7 @@ public sealed partial class PartyTable {
         if(IsFloorSample(sample)){
             savedMuseum=state;
             savedInspect=inspectFloor;
-            inspectFloor=sample=="museum-inspect";
+            inspectFloor=sample!="museum-cctv";
             state=FloorFixture(state,sample);
             return;
         }
@@ -100,6 +100,7 @@ public sealed partial class PartyTable {
             if(key.StartsWith("fitting-"))CheckPreview(key,pixels);
             if(IsFloorSample(key)){
                 Expect(museumFloorArt&&savedMuseum!=null,"Missing museum floor art or live table");
+                Expect(museumGuests&&museumGuests.width==1024&&museumGuests.height==1024,"Guest sheet missing or rescaled");
                 state=savedMuseum;savedMuseum=null;
                 inspectFloor=savedInspect;
             }
