@@ -1,0 +1,24 @@
+using System;
+using System.Linq;
+using System.Text.Json;
+
+// Host only the action/view contract. The Unity player is tested separately.
+namespace UnityEngine {
+    public enum RuntimeInitializeLoadType {BeforeSceneLoad}
+    public class RuntimeInitializeOnLoadMethodAttribute : Attribute {
+        public RuntimeInitializeOnLoadMethodAttribute(RuntimeInitializeLoadType _) {}
+    }
+}
+public class PartyTable {
+    public delegate View Step(int index);
+    public static void Register(string key,Func<string,Step> factory){}
+    public class View {
+        public string game,title,phase,detail;
+        public bool poll,train;
+        public int hiddenCount,drawNumber,shuffleAction=-1,sourceSeat=-1,targetSeat=-1;
+        public string pairRank,drawNotice;
+        public string[] actors,names,cards,options;
+        public int active=-1,selected=-1;
+        public int[] handActions,hits;
+    }
+}
