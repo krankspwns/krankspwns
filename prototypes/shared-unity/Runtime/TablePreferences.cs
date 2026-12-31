@@ -14,7 +14,7 @@ readonly struct TablePreferences {
     // Short, damped tap with a softer release. No file or network dependency.
     public static float[] Tap(){
         var samples=new float[Rate/20];
-        var noise=new Random(43);
+        var noise=new System.Random(43);
         double filtered=0;
         for(int i=0;i<samples.Length;i++){
             double t=(double)i/Rate;
