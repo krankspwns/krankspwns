@@ -75,6 +75,9 @@ static class DisplayChecks {
         Check(TableInput.CanPoll("crown-clash",null,false,false));
         Check(TableInput.CanPoll("bridge",null,false,true));
         Check(TableInput.CanPoll("last-train","patrol",true,false));
+        Check(!TableInput.CanPoll("last-train",null,false,true));
+        Check(TableInput.CanPoll("last-train",null,false,false));
+        Check(TableInput.CanPoll("last-train","patrol",false,true));
         for(int flags=0;flags<4;flags++){
             var options=TablePreferences.Decode(flags);
             Check(options.Encode()==flags&&options.calm==(flags%2==1));
