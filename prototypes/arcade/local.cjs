@@ -25,7 +25,7 @@ function connect(path){
   let pending,ended=false;
   function abort(){ended=true;pending?.reject(Error('Room service closed'));pending=null;}
   socket.on('error',abort).on('close',abort);
-  readline.createInterface({input:socket}).on('line',line=>{
+  readline.createInterface({input:socket}).on('error',abort).on('line',line=>{
     const current=pending;pending=null;
     if(current)current.resolve(JSON.parse(line));
   });

@@ -7,6 +7,8 @@ Date.now=()=>clock()+elapsed;
 const dir=fs.mkdtempSync(os.tmpdir()+'/rooms-');
 const path=dir+'/test.sock';
 const server=require('./local.cjs').server(path);
+const sockets=new Set();
+server.on("connection",socket=>{sockets.add(socket);socket.on("close",()=>sockets.delete(socket));});
 const {once}=require('node:events');
 process.env.PARTY_SOCKET=path;
 (async()=>{
@@ -26,6 +28,26 @@ process.env.PARTY_SOCKET=path;
      const slot=v.options.indexOf(label);
      assert(slot>=0,label+' missing in '+v.phase+' '+v.detail);
      v=await a(slot);
+   }
+   if(!game){
+     assert(!peer.options.includes('Settings'));
+     assert.deepEqual(v.actors,peer.actors.slice().reverse());
+     await host('Settings');
+     await host('Arrange 30s');await host('Penalty ×2');await host('Calls 20s');await host('Disable jokers');
+     await host('Disable chat');peer=await b(-2);assert(!peer.options.includes('Table chat'));
+     await host('Enable chat');await host('Back to table');
+     peer=await b(-2);
+     assert(peer.detail.includes('30s   /   Jokers off   /   Penalty ×2   /   Calls 20s'),peer.detail);
+     await host('Table chat');assert.equal(v.textLimit,140);
+     v=await a({editor:v.editor,index:v.submitPlusOne-1,text:'Good luck 🦊'});
+     peer=await b(peer.options.indexOf('Table chat'));
+     peer=await b(-2);
+     assert(peer.detail.includes('Good luck 🦊'),peer.detail);
+     peer=await b(peer.options.findIndex(t=>t.startsWith('React #')));
+     peer=await b(peer.options.indexOf('heart'));
+     v=await a(-2);assert(v.detail.includes('heart ×1'),v.detail);
+     await host('Back to table');
+     peer=await b(peer.options.indexOf('Back to table'));
    }
    if(game){
      await host('Reactions');
@@ -60,24 +82,59 @@ process.env.PARTY_SOCKET=path;
    if(!game){
      assert.equal(v.cards.length,7);assert(!v.cards.some(c=>peer.cards.includes(c)));
      await a(0);v=await a(1);assert.equal(v.selected,-1);
+     const arranged=v.cards;
+     await host('Lock hand');assert(!v.cards);
+     await host('Unlock hand');assert.deepEqual(v.cards,arranged);
      v=await a(7);peer=await b(7);assert(!v.cards&&!peer.cards);
      for(let row=1;row<=4;row++){
        v=await a(-2);peer=await b(-2);
        for(const view of [v,peer])assert(view.phase.endsWith('Row '+row),JSON.stringify(view));
-       await a(0);await b(0);
+       assert(!v.options.includes('Table predictions')&&!peer.options.includes('Table predictions'));
+       v=await a(0);
+       if(row===1){
+         await host('Edit row 1');
+         assert(v.phase.endsWith('Row 1'));
+         await host('Skip');
+       }
+       await b(0);
      }
      elapsed+=2000;
      for(let row=1;row<=4;row++){
        v=await a(-2);
+       if(row===1){
+         await host('Table predictions');assert(v.detail.includes('Skip'));await host('Back to table');
+         await host('Reveal my row');peer=await b(-2);
+         assert(!peer.detail.includes('Row 1')&&!peer.options.includes('Reveal next'));
+       }
        assert(v.options.includes('Reveal next'),JSON.stringify(v));
        v=await a(v.options.indexOf('Reveal next'));
        peer=await b(-2);
        assert(peer.detail.includes('Row '+row),JSON.stringify(v));
        elapsed+=3000;
      }
+     assert(v.detail.includes('Penalty totals')&&v.detail===peer.detail);
+     await host('Session standings');assert(v.detail.includes('wins in 1 round'),v.detail);
+     await host('Back to table');await host('Ready again');
+     peer=await b(-2);assert(peer.detail.includes('1 of 2 ready'),peer.detail);
+     await host('Cancel ready');
      assert(v.options.includes('Deal again'),JSON.stringify(v));
+     await host('Settings');await host('Enable drink');await host('Back to table');
+     for(let i=0;i<5&&v.options.includes('Continue for everyone');i++)await host('Continue for everyone');
      v=await a(v.options.indexOf('Deal again'));
      assert.equal(v.cards?.length,7,JSON.stringify(v));
+     peer=await b(-2);
+     await host('Lock hand');await b(peer.options.indexOf('Lock hand'));
+     v=await a(-2);await host('Continue for everyone');
+     elapsed+=22000;
+     for(let i=0;i<4;i++){
+       v=await a(-2);
+       await host('Reveal next');
+       if(v.options.includes('Continue for everyone'))await host('Continue for everyone');
+     }
+     assert(v.detail.includes('Penalty totals'));
+     await host('Ready again');peer=await b(-2);
+     peer=await b(peer.options.indexOf('Ready again'));
+     v=await a(-2);assert.equal(v.cards?.length,7);assert.equal(peer.cards?.length,7);
    }else{
      await host('Pause');
      elapsed+=60000;
@@ -184,4 +241,4 @@ process.env.PARTY_SOCKET=path;
    await b(-3);await a(-3);
  }
  console.log('Two isolated local seats passed create, join, start, privacy and exit in both public games');
-})().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>{server.close();fs.rmSync(dir,{recursive:true,force:true});});
+})().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>{if(process.exitCode)for(const socket of sockets)socket.destroy();server.close();fs.rmSync(dir,{recursive:true,force:true});});

@@ -77,6 +77,12 @@ Choose 2, 4, 6 or 8 deals. The turn control cycles through 60 seconds, 90 second
 A timeout passes the bid, calls a missing ace if available or plays the lowest legal rank. Gold outlines mark playable cards. Check the private card for the auction, last trick and known team totals. Review a completed deal to see the original hands, then return to the results. Rematch keeps the table settings.
 
 
+## Crown Clash local rooms
+
+Hosts can change the timer, joker setting, multiplier, call window, chat and drink mode. Choose Lock hand when cards are arranged. Unlock hand is available until everyone is ready. During calls, use Private card to check your picks and Edit row to change one. Table predictions opens after the window closes. Players may reveal their own row, or the host can reveal for everyone.
+
+After four rows, the table shows penalty totals including late points. Session standings tracks wins, calls and streaks. Everyone can choose Ready again to start the next round together, or the host can choose Deal again. Table chat supports messages up to 140 characters and reactions.
+
 ## Crown Clash practice
 
 Settings lets you set the arrangement clock and the time shared by all four calls. Deal new hand resets the session. Deal again preserves wins and streaks. The last player ready takes one extra point. When the clock expires the game locks your current arrangement. After locking, the cards stay hidden until their row opens.

@@ -17,6 +17,7 @@ async function request(n,action,args){
  return result;
 }
 function roomSeat(user){
+ const crown=require('./crown-room.cjs').crownRoom();
  const activities=require('./activities.cjs')();
  const social=require('./train-social.cjs').social();
  const ghost=require("./ghost.cjs")();
@@ -24,14 +25,14 @@ function roomSeat(user){
  function closeBox(){
    box=false;recipient=null;page=0;serial++;
  }
- let n,seat,s,actions=[],selected=-1,hand=[],round,notice='',until=0;
+ let n,seat,s,actions=[],notice='',until=0;
  async function send(action,data={}){
    const args={...seat,name:user,version:s?.version,match:s?.match,round:s?.round,step:s?.step,lotNumber:s?.lotNumber,
      board:s?.board,dealStep:s?.dealStep,turn:s?.turn,...data};
    const next=await request(n,action,args);
    if(action==='leave'){
      if(s.hostId===seat.pid)tables.delete(n+'-'+seat.code);
-     closeBox();seat=s=round=undefined;return;
+     closeBox();crown.reset();seat=s=undefined;return;
    }
    if(next.tok)seat={tok:next.tok,pid:next.meId,code:next.code};
    if(s?.phase!==next.phase||s?.match!==next.match||s?.round!==next.round||s?.step!==next.step||s?.paused!==next.paused){
@@ -58,16 +59,24 @@ function roomSeat(user){
    const present=s.players.filter(p=>!p.departed);
    const visible=[me,...present.filter(p=>p!==me)].slice(0,12);
    Object.assign(v,{game:games[n],title:titles[n]+'    /    '+s.code,phase:s.phase,
-     train:n===1,actors:visible.map((p,i)=>looks[n===1?present.indexOf(p):i]),names:visible.map(p=>p.name),
+     train:n===1,actors:visible.map(p=>n===0&&p.avatar?p.avatar:looks[present.indexOf(p)]),names:visible.map(p=>p.name),
      detail:s.players.filter(p=>!p.departed).map(p=>p.name+(p.id===s.hostId?' (host)':'')).join('   ')});
+
    function compose(action,label,limit){
      v.editor='input-'+serial;
      v.textLimit=limit;v.editorLabel=label;
      add(action==='letter'?'Send letter':'Send message',async text=>{
+       const last=action==='chat'?s.chat.findLast(m=>m.id===seat.pid&&!m.sys):null;
+       if(last&&Date.now()-last.at<600)throw Error('Wait a moment before sending again.');
        await send(action,{text,...(action==='letter'?{targetId:recipient}:{})});
        serial++;recipient=null;page=0;until=0;
      });
      v.submitPlusOne=v.options.length;
+   }
+   if(n===0){
+     const handled=crown.draw(s,v,add,send,compose);
+     crown.attach(s,add);
+     if(handled)return v;
    }
    if(n===1){
      activities.sync(s,v);
@@ -110,7 +119,7 @@ function roomSeat(user){
      if(s.phase==='finished')v.detail=s.winReason||s.winningTeam||s.winner||
        (s.loser?name(s.loser)+' holds the Joker':s.scores?.join('  /  ')||'Match complete');
      if(host){
-       if(n!==1||visible.length<12)doIt('Add bot','addBot');
+       if(visible.length<12)doIt('Add bot','addBot');
        if(s.players.some(p=>p.bot))doIt('Remove bot','removeBot');
        doIt('Start',n===0?'deal':'start',{openFloor:true});
        if(n===1){
@@ -139,30 +148,7 @@ function roomSeat(user){
      if(n===1){mailButton();social.attach(s,v,add);}
      doIt('Leave','leave');return v;
    }
-   if(n===0){
-     if(round!==s.round){round=s.round;hand=s.hand.slice();selected=-1;}
-     if(!me.ready&&hand.length===7){
-       v.cards=hand.slice();v.selected=selected;v.detail='Choose two cards to swap. High / Low / 10.5 / Pattern';
-       hand.forEach((c,i)=>add(c,()=>{
-         if(selected<0)selected=i;
-         else{[hand[i],hand[selected]]=[hand[selected],hand[i]];selected=-1;}
-       }));
-       doIt('Lock hand','ready',{layout:hand,ready:true});return v;
-     }
-     if(s.predWin&&s.now<s.predWin.until){
-       const row=s.myPreds.indexOf(null);
-       if(row>=0){
-         v.phase='Predict the loser   /   Row '+(row+1);
-         for(const q of peers)doIt(q.name,'predict',{row,target:q.id});
-         doIt('Skip','predict',{row,target:'-'});
-       }
-     }else if(s.players.every(p=>p.ready||p.spectator)&&host){
-       if(s.currentRow<4)doIt('Reveal next','flipRowAll',{row:s.currentRow,up:true});
-       else doIt('Deal again','deal');
-     }
-     v.detail=s.rowResults.map(r=>'Row '+(r.row+1)+'   '+r.entries.map(e=>e.name+' '+e.cards.join(' ')).join('   ')+'   '+(r.tie?'Tie':r.losers.map(name).join(', ')+' +'+r.penalty)).join('\n')||'Waiting for the table';
-     if(s.winners)v.phase=s.winners.map(name).join(', ')||'Draw';
-   }else if(n===1){
+   if(n===1){
      v.secret=require('./night.cjs').reports(s);
      const quest=s.me.quest;
      if(quest)v.secret+="\n"+quest.name+"    "+quest.n+"/"+quest.target+"\n"+quest.goal;
@@ -233,7 +219,7 @@ function roomSeat(user){
  return async (i,text)=>{
    if(i===-3){
      if(seat)try{await send('leave');}catch{}
-     closeBox();seat=s=round=undefined;return;
+     closeBox();crown.reset();seat=s=undefined;return;
    }
    try{
      if(i===-4&&seat&&n===1)await activities.complete(s,send);
@@ -241,7 +227,7 @@ function roomSeat(user){
      else if(i>=0)await actions[i](text);
    }catch(e){
      notice=e.message;until=Date.now()+3500;
-     if(!seat||/removed|session has ended|not in this room|load your place/i.test(notice)){seat=s=round=undefined;}
+     if(!seat||/removed|session has ended|not in this room|load your place/i.test(notice)){crown.reset();seat=s=undefined;}
    }
    const v=draw();
    if(Date.now()<until)v.detail=notice+'\n'+v.detail;
