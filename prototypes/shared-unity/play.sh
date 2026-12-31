@@ -57,7 +57,7 @@ JS
   done
   exit 0
 fi
-# Optional loopback web rooms for Last Laugh and Hidden Alliance, using the
+# Optional loopback web rooms for all four card and party games, using the
 # unchanged api/ handlers with in-memory storage. Private titles open only in
 # this local process. Two windows: LOCAL_SEATS=2 with the arcade player.
 if [[ "${WEB_ROOMS:-0}" == 1 ]]; then
