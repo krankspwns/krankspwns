@@ -6,6 +6,8 @@ public sealed partial class PartyTable {
     static void Expect(bool ok,string message){
         if(!ok)throw new InvalidOperationException(message);
     }
+    static bool IsGallerySample(string key)=>key=="gallery-before"||key=="gallery-calm"||
+        key=="gallery-quiet"||key=="gallery-paper";
     static int FlightTime(string key)=>key switch{
         "train-walk"=>1450,"train-load"=>2850,"train-fuse"=>4200,"train-fire"=>4800,
         "train-flight"=>5270,"train-space"=>6300,"train-reveal"=>7500,"train-calm"=>7500,_=>-1
@@ -532,6 +534,11 @@ public sealed partial class PartyTable {
                     Expect(Read().detail.Contains("Original evidence")&&Read().activity is GalleryExhibit reveal&&reveal.verdict!=null,"No reveal");
                     capture(route);
                     var original=((GalleryExhibit)Read().activity).record;
+                    foreach(string sample in new[]{"gallery-before","gallery-calm"}){
+                        pose(sample);
+                        yield return FrameOnly;
+                        capture(sample);
+                    }
                     Expect(original?.claims[0]=="Check the seal","Missing archived claim");
                     int lotCount=1;
                     while(Read().options.Contains("Next lot")){
@@ -548,6 +555,11 @@ public sealed partial class PartyTable {
                     Expect(Read().activity is GalleryExhibit final&&final.lieTeam.Count(x=>x)==4&&
                         Read().champions.Length>0&&Read().secret==null,"Missing Gallery teams");
                     capture("gallery-standings");
+                    foreach(string sample in new[]{"gallery-quiet","gallery-paper"}){
+                        pose(sample);
+                        yield return FrameOnly;
+                        capture(sample);
+                    }
                     yield return Choose("Case files");
                     for(int i=1;i<lotCount;i++)yield return Choose("Previous lot");
                     Expect(((GalleryExhibit)Read().activity).record==original&&original.claims[0]=="Check the seal","Lost first lot");

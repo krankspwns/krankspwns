@@ -34,7 +34,38 @@ public sealed partial class PartyTable {
     View savedMuseum;
     bool savedInspect;
     int savedDirections;
+    float galleryAge=-1;
+    Color32[] galleryBaseline;
+    partial void SampleGalleryTime(ref float age){
+        if(galleryAge>=0)age=galleryAge;
+    }
+    void CheckGallery(string key,Color32[] pixels){
+        bool final=key=="gallery-quiet"||key=="gallery-paper";
+        Expect(!privateOpen&&state.activity is GalleryExhibit exhibit&&exhibit.card==null,"Private card at reveal");
+        Expect(final?trophy&&trophy.width==trophy.height:exhibits&&exhibits.width==2*exhibits.height,"Gallery art missing");
+        if(key=="gallery-before"||key=="gallery-quiet")galleryBaseline=pixels;
+        else{
+            Expect(galleryBaseline!=null&&galleryBaseline.Length==pixels.Length,"Missing Gallery baseline");
+            var d=Display();
+            int changedPixels=0;
+            for(int y=final?366:550;y<(final?690:645);y+=2)for(int x=final?58:96;x<(final?1222:328);x+=2){
+                int row=Screen.height-1-(int)(d.y+y*d.scale);
+                int index=row*Screen.width+(int)(d.x+x*d.scale);
+                var a=galleryBaseline[index];var b=pixels[index];
+                if(Math.Abs(a.r-b.r)+Math.Abs(a.g-b.g)+Math.Abs(a.b-b.b)>55)changedPixels++;
+            }
+            Expect(changedPixels>(final?60:450),"Missing Gallery effect "+key);
+            galleryBaseline=null;
+        }
+        galleryAge=-1;reduce=savedMotion;
+    }
     void StagePose(string sample){
+        if(IsGallerySample(sample)){
+            savedMotion=reduce;
+            reduce=sample=="gallery-calm"||sample=="gallery-quiet";
+            galleryAge=sample=="gallery-before"||sample=="gallery-calm"?0:1.05f;
+            return;
+        }
         if(IsTrainSample(sample)){
             savedMotion=reduce;
             if(FlightTime(sample)>=0)reduce=sample=="train-calm";
@@ -203,6 +234,7 @@ public sealed partial class PartyTable {
             frame.ReadPixels(new Rect(0,0,Screen.width,Screen.height),0,0);
             frame.Apply();
             var pixels=frame.GetPixels32();
+            if(IsGallerySample(key))CheckGallery(key,pixels);
             if(key=="last-train")Expect(stage.PatrolClosed()&&Mathf.Abs(seats[0].root.position.y-.42f)<.01f,"Patrol did not release the table");
             if(key=="train-aisle"||key=="train-cabin"){
                 Expect(stage.PatrolVisible(state.activity as TrainPatrol,seats[0]),"Missing 3D patrol or leaked figures for "+key);
