@@ -51,6 +51,8 @@ public sealed partial class PartyTable {
                 "swords-impact"=>1.87f,"hammer-charge"=>.78f,"hammer-rebound"=>1.68f,"hammer-crush"=>2.10f,
                 "ice-draw"=>.94f,"ice-frozen"=>2.24f,"ice-shatter"=>2.46f,
                 "cannon-fuse"=>.95f,"cannon-opening"=>1.27f,"cannon-final"=>1.71f,"cannon-impact"=>2.16f,
+                "cards-ace"=>.69f,"cards-crown"=>.69f,"cards-orbit"=>.75f,"cards-slam"=>.97f,
+                "cards-impact"=>1.39f,"cards-fade"=>1.66f,
                 "wolf-frost"=>.76f,"wolf-blood"=>.76f,"wolf-lunge"=>.99f,"wolf-bite"=>1.22f,"wolf-claws"=>1.41f,"wolf-fade"=>1.70f,
                 "kitsune-leap"=>.38f,"kitsune-orbit"=>.66f,"kitsune-fire"=>1.075f,"kitsune-impact"=>1.36f,"kitsune-fade"=>1.83f,
                 "katana-draw"=>.70f,"katana-split"=>1.47f,"katana-cross"=>1.85f,"katana-hold"=>2.185f,"katana-release"=>2.60f,
@@ -193,6 +195,13 @@ public sealed partial class PartyTable {
                     "wolf-bite"=>(3,1,2,1),"wolf-claws"=>(3,1,5,1),"wolf-fade"=>(3,1,5,1),_=>(0,0,0,0)
                 };
                 Expect(wolfSample==pack,"Unexpected wolf draws for "+key+" "+wolfSample);
+                var tarot=key switch {
+                    "cards-ace"=>(6,1,1,0),"cards-crown"=>(8,1,1,0),"cards-orbit"=>(10,1,1,0),
+                    "cards-slam"=>(10,1,1,0),"cards-impact"=>(10,1,1,6),"cards-fade"=>(0,0,0,6),_=>(0,0,0,0)
+                };
+                Expect(tarotSample==tarot,"Unexpected tarot draws for "+key+" "+tarotSample);
+                if(key.StartsWith("cards-")&&!reduce)
+                    Expect(tarotSheet&&tarotSheet.width==2048&&tarotSheet.height==2048,"Missing tarot sheet");
                 if(key.StartsWith("wolf-")&&!reduce){
                     var sheet=wolfSheets[((CrownShowdown)state.activity).tier-1];
                     Expect(sheet&&sheet.width==2048&&sheet.height==2048,"Missing wolf sheet");
