@@ -59,16 +59,18 @@ public partial class Encounter
 
             // A glowing ring at the feet: the player's own in ice, the others in gold, as on the web.
             if(i==lobbyRings.Count)lobbyRings.Add(Instantiate(ring));
-            var band=lobbyRings[i];band.enabled=true;band.loop=true;band.positionCount=48;band.widthMultiplier=.075f;
+            var band=lobbyRings[i];band.enabled=true;band.loop=true;band.positionCount=48;band.widthMultiplier=n>4?.06f:.075f;
+            float reach=n>4?.6f:.71f; // a big party's rings would touch at the web's size
             band.startColor=band.endColor=p.id==link?.id||roster==null?Hex(0x62ffef):Hex(0xffcc69);
-            for(int k=0;k<48;k++)band.SetPosition(k,a.root.position+new Vector3(Cos(k*PI/24)*.71f,.07f,Sin(k*PI/24)*.71f));
+            for(int k=0;k<48;k++)band.SetPosition(k,a.root.position+new Vector3(Cos(k*PI/24)*reach,.07f,Sin(k*PI/24)*reach));
         }
         for(int i=n;i<lobbyRings.Count;i++)lobbyRings[i].enabled=false;
     }
-    // Web lobby places, turned into this scene's axes (its z runs the other way).
+    // Web lobby places, turned into this scene's axes (its z runs the other way). Past eight players the
+    // rows spread a little wider and deeper than the web's, so the back rows stay in sight.
     static Vector3 Slot(int i,int n){
-        int lane=i/4,inRow=Min(4,n-lane*4);
-        return new Vector3((i%4-(inRow-1)/2f)*1.69f,.018f,-(1.2f-lane*1.72f));
+        int lane=i/4,inRow=Min(4,n-lane*4);float across=n>8?1.9f:1.69f,deep=n>8?2.05f:1.72f;
+        return new Vector3((i%4-(inRow-1)/2f)*across,.018f,-(1.2f-lane*deep));
     }
     void Retire(string id){
         if(actors.TryGetValue(id,out var a))a.Drop();
@@ -102,11 +104,22 @@ public partial class Encounter
         bool covered=rosterOpen||asking!=Ask.None;
         if(Input.GetKeyDown(KeyCode.Escape)){if(asking!=Ask.None)asking=Ask.None;else rosterOpen=false;covered=rosterOpen;}
 
-        // Names over the party, behind the panel.
-        foreach(var (head,name) in lobbyNames){
-            var v=view.WorldToScreenPoint(head);if(v.z<.3f)continue;var s=ScreenUI(v);
-            float tagW=paint.Width(name,12)+20;paint.Pill("note",s.x-tagW/2,s.y-13,tagW,26,.92f);paint.Text(name,s.x,s.y,12,White);
+        // Names over the party, behind the panel. Back rows get smaller plates, long names are cut, and a
+        // plate that would cover one in front steps up a row (hd-play-004 L1, twelve seats).
+        plates.Clear();placed.Clear();
+        float nearest=float.MaxValue;
+        foreach(var (head,name) in lobbyNames){var v=view.WorldToScreenPoint(head);if(v.z>=.3f){plates.Add((ScreenUI(v),v.z,name,default,0));nearest=Min(nearest,v.z);}}
+        plates.Sort((a,b)=>a.z.CompareTo(b.z));
+        for(int i=0;i<plates.Count;i++){
+            var t=plates[i];bool crowd=plates.Count>8;float size=Clamp((crowd?10.5f:12)*nearest/t.z,9,12),high=size*2.15f;
+            // In a big party bots go by their first name; the Players sheet still says Bot.
+            string shown=Fit(crowd&&t.name.EndsWith(" • Bot")?t.name[..^6]:t.name,size*(crowd?6:7.2f),size);float wide=paint.Width(shown,size)+size*1.6f;
+            var box=new Rect(t.at.x-wide/2,t.at.y-high/2,wide,high);
+            for(int tries=0;tries<4&&placed.Exists(o=>o.Overlaps(box));tries++)box.y-=high+2;
+            placed.Add(box);plates[i]=(t.at,t.z,shown,box,size);
         }
+        // Not under an open sheet, where they showed through the dimming.
+        if(!covered)for(int i=plates.Count-1;i>=0;i--){var t=plates[i];paint.Pill("note",t.box.x,t.box.y,t.box.width,t.box.height,.92f);paint.Text(t.name,t.box.center.x,t.box.center.y,t.size,White);}
 
         inert=covered;
         float x=24,y=92,w=286,inner=w-26,left=x+13,row=36,gap=8;
@@ -170,6 +183,8 @@ public partial class Encounter
         }
     }
     string shownNotice;
+    readonly List<(Vector2 at,float z,string name,Rect box,float size)> plates=new();
+    readonly List<Rect> placed=new();
 
     // The Players sheet: bots for the host, Jade and Coral columns in team mode.
     void Roster(List<JToken> people,bool host,bool team){

@@ -86,14 +86,17 @@ sealed class Feedback
             float size=mote.size*(1.35f-c.a*.65f);
             Quad(mote.pos,right*size,up*size,c);
         }
-        if(Encounter.Refined && (tr.position-new Vector3(38,3,38)).sqrMagnitude<1600){
+        // The Classic map's forge sparks and cascade spray. The HD map draws its own falls and sparks, so
+        // these stood on its steps as pale puffs (hd-play-004 D1).
+        bool classicScenery=!Encounter.HdOn;
+        if(classicScenery && Encounter.Refined && (tr.position-new Vector3(38,3,38)).sqrMagnitude<1600){
             for(int j=0;j<(high?66:20);j++){
                 float u=Repeat(time*(.24f+.05f*(j%4))+j*.618f,1);
                 Vector3 p=new Vector3(38+Sin(j*5)*3+u*.73f,1+6*u,38+Cos(j*7)*3);
                 Quad(p,right*.037f,up*.103f,new Color(3,1.14f,.056f,Sin(PI*u)));
             }
         }
-        for(int sign=-1;sign<=1;sign+=2){
+        for(int sign=-1;sign<=1&&classicScenery;sign+=2){
             Vector3 lip=sign*new Vector3(37.95f,0,-37.95f)+Vector3.up*1.69f;
             if((tr.position-lip).sqrMagnitude>36*36)continue;
             for(int j=0;j<(high?50:24);j++){

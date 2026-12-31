@@ -1,19 +1,16 @@
 {
-  "id": "hd-play-004",
-  "original_id": "hd-play-003",
+  "id": "hd-play-005",
+  "original_id": "hd-play-004",
   "mode": "quick",
-  "focus": "Rerun the quick suite with vsync off for pilots, then the first Unity run of the full lobby, the fast-restart fix, the podium preload and the waterfall, name plate and landing camera changes. Name the draw calls behind the forge base disk and the water-landing mist. No timed suites.",
+  "focus": "Rerun the full quick suite with the crown preload fix, then check the twelve-seat lobby, the removed water-step spray, the Classic and HD map switch, and the web's own view of the Sunbreaker hammer. No timed suites.",
   "audit_checks": [
-    "Q1 Quick suite: the dual-client pilot must finish with the locked or unlocked display. Report whether the vsync-off pilot change made the difference, and any stall with its thread sample.",
-    "L1 Lobby: create a room, join from a second Unity client and from http://127.0.0.1:3193/vault.html. Photograph the party standing in front of the vault with names and feet rings at 1, 2, 4 and 12 seats, wide and phone-shaped windows. Report clipped or overlapping panel text, missing glyphs (arrows, dots, ellipsis) and avatars hidden by the panel.",
-    "L2 Players sheet: add and remove bots, switch Easy and Normal, switch Free-for-all and Teams, move players between Jade and Coral, remove a bot and the guest with the confirmation. Photograph the sheet at 4 and 12 seats in team mode. Check that presses under the open sheet do nothing and that Escape closes it.",
-    "L3 Refusals: with an odd team party, Start run must read Need an even party and the room must stay open. The removed guest must see Seat closed with a Back button. Leave on a guest must ask first and remove the seat from the host's list.",
-    "L4 Copy: the room code and invite buttons must put the code and http://127.0.0.1:3193/vault.html?room=CODE on the clipboard, and that link must open the web join screen with the code filled.",
-    "L5 Run tools/net check: dotnet run --project Tools/net/check -- lobby with Tools/net/local.cjs running. It must print C# lobby OK.",
-    "R2 Fast restart: repeat the 0.6 s host delay from hd-play-003. No KeyNotFoundException, no leftover podium, lobby avatars reappear after Back to lobby.",
-    "P1 Copy the Podium built line and the first podium frame time on the rapid and paced passes.",
-    "S1 Waterfall crest, name plates stepping aside under a banner, and the lens kick on your own ground slam and spear landing.",
-    "S2 Shader warnings under Resources/HD. The HdGlobe and HdItem pow warnings should be gone.",
-    "D1 Forge base disk in view 15 and the white mist beside the water landing in view 10: use the Frame Debugger to name the draw call, mesh and material for each, with a crop. Do not change anything."
+    "Q1 Quick suite end to end: both pilots, crowd, mixed play and gallery. No ArgumentNullException or other exception in any player log.",
+    "L1 Lobby at 8, 9 and 12 seats, 1280x720 and 1160x536: every name plate readable, none covering another or a face in the row in front, rings not touching, back row in sight beside the panel. Bots past eight players show their first name only.",
+    "L2 Open the Players sheet and the remove confirmation at 12 seats: no name plates showing through the dimming.",
+    "M1 Map switch: launch with -room and no map flag on a clean PlayerPrefs. It must start on Classic. Switch to HD and back from the entry card, as host in the lobby and as guest in the lobby.",
+    "M2 After each lobby switch: same room code, same seat, same host, same party, no second seat for you in the host's list, and the guest's lobby keeps polling. Then start and finish a short match on Classic with two Unity clients.",
+    "M3 Quit and relaunch with -room: the last map picked is kept. With -classicMap, -hdMap, VAULT_MAP=classic or VAULT_MAP=hd the map follows the flag and the button is greyed. Pilots with no flag stay on HD.",
+    "D1 View 10 on HD: the pale puffs on the water steps should be gone, with contact shadows under players still drawn. On Classic the cascade spray and forge sparks should still show.",
+    "D2 Sunbreaker hammer: photograph the web game in ordinary HD play with a player standing near the view 15 spot, and Unity at the same spot. Report whether the web also shows the gold hammer head. Do not change anything."
   ]
 }
