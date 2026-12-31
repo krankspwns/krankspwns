@@ -36,6 +36,7 @@ public sealed partial class VaultAccount
             long e=expires??0;opened=((string)j["game"],(string)j["room"],Tag(friend),e);friendNote=null;return;
         }
         if(j["people"] is JArray)friends=j;
+        if(op is not ("list" or "open" or "dismiss"))seats.Clear(); // a friend change makes every card's state old
         friendNote=op switch{"recentRequest"=>"Request sent","recentAccept"=>"Friend added","request"=>"Request sent",
             "invite"=>"Invite sent · Valid for 10 minutes","accept"=>"Friend added",_=>null};
     });

@@ -271,7 +271,7 @@ public partial class Encounter
         // Another player's card on your account seat also gets the web's Add Friend and their saved stats.
         bool social=!own&&!bot&&Account.SignedIn&&AccountRooms&&!Yes(lobby,"guestSeat");
         float w=Min(330,paint.W-40),h=Min(social?392:300,paint.H-28),x=(paint.W-w)/2,y=(paint.H-h)/2;
-        paint.Sheet("panel",x,y,w,h,24);
+        paint.Solid(x,y,w,h,24,Hex(0x0c1730));paint.Sheet("panel",x,y,w,h,24); // solid, so the Players sheet can't show through (hd-play-012)
         paint.Text(Fit(Name(q,"name"),w-90,17),x+18,y+26,17,Hex(0xffdf8c),0,2);
         if(Press("lob_roomCode","×",x+w-16-34,y+12,34,30,19))profileId=null;
         float face=Min(104,h-150);paint.Face(Name(q,"av"),x+18,y+54,face);
@@ -291,7 +291,7 @@ public partial class Encounter
     void Confirm(){
         paint.Over();drawn=300;var b=paint.Bleed;paint.Put("white",b.x,b.y,b.width,b.height,Hex(0x060c1d,.62f));
         float w=Min(340,paint.W-40),h=150,x=(paint.W-w)/2,y=(paint.H-h)/2;
-        paint.Sheet("panel",x,y,w,h,24);
+        paint.Solid(x,y,w,h,24,Hex(0x0c1730));paint.Sheet("panel",x,y,w,h,24);
         bool leave=asking==Ask.Leave;
         string title=leave?"Leave Vault Rush?":"Remove "+removingName+"?";
         string body=leave?"You can come back with the room code.":removingBot?"This bot will leave the party.":"They will lose their current seat. They can join again with the room code.";

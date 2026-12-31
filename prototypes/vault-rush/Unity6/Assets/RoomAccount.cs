@@ -40,7 +40,7 @@ public partial class Encounter
         }
         paint.Top();drawn=500;var b=paint.Bleed;paint.Put("white",b.x,b.y,b.width,b.height,Hex(0x060c1d,.62f));
         float w=Min(360,paint.W-40),h=Min(sheet==Sheet.Mine?348:250,paint.H-28),x=(paint.W-w)/2,y=(paint.H-h)/2;
-        paint.Sheet("panel",x,y,w,h,24);
+        paint.Solid(x,y,w,h,24,Hex(0x0c1730));paint.Sheet("panel",x,y,w,h,24);
         bool close=Press("lob_roomCode","×",x+w-16-34,y+12,34,30,19)||Input.GetKeyDown(KeyCode.Escape);
         if(sheet==Sheet.SignIn){
             if(!signInBox){signInBox=paint.Entry(16);signInBox.contentType=InputField.ContentType.Alphanumeric;}

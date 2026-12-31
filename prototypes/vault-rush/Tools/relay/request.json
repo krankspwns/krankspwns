@@ -1,15 +1,13 @@
 {
-  "id": "hd-play-012",
-  "original_id": "hd-play-011",
+  "id": "hd-play-013",
+  "original_id": "hd-play-012",
   "mode": "quick",
-  "focus": "hd-play-011 again, now that LiveKit's SDK is out of the default manifest. Rerun the quick suite, then the player card fix and the new account, shop and friends sheets on loopback copies of the site. Never sign in to the live site or use a real account. Don't install Git LFS or change Command Line Tools. No timed suites.",
+  "focus": "Rerun the quick suite, then recheck hd-play-012's three findings on loopback copies of the site: the solid player card, the Royals confirm on its own layer, and the card after removing a friend. Never sign in to the live site or use a real account. No timed suites.",
   "audit_checks": [
-    "Q1 Quick suite end to end with no player exception in any log. Packages/manifest.json no longer lists io.livekit.livekit-sdk: confirm Package Manager resolved everything and the project compiled without the VAULT_LIVEKIT define.",
-    "C1 hd-play-010's card fix: open the card for the host, a guest and a bot at 1280x720 and 1160x536 with a 16-letter name. No Players text, name or button may show through the card. Photograph each.",
-    "A1 Start a fresh node Tools/net/site.cjs (its codes last 10 minutes) and launch VaultRush -room -site http://127.0.0.1:3193. Sign in from the chip with code ABCDEFGHijklmnop. The chip must show TestPilot, the card must show Joined Jun 2026, 5 matches, 2 wins and Vault Rush 2 / 5 won. Photograph the sign-in sheet and the card beside the web's account card on the same local site.",
-    "F1 Still on site.cjs, sign a second window in with FRIENDfriend1234 (Mochi). From the account card open Friends on both. Add each other by friend code, accept, then have TestPilot wait in a lobby and Invite Mochi from Invite friends. Mochi opens Requests and taps Join: Mochi must leave any room, join TestPilot's lobby on the account seat, and the invite must disappear. Photograph the Friends, Requests and Recent tabs at 1280x720 and 1160x536.",
-    "F2 In that lobby, open Mochi's card from TestPilot's Players sheet: it must show Joined Sep 2026, 3 matches, 1 win and Already friends. Remove the friend from Friends (two taps), reopen the card: it must say Add Friend; tap it and accept from Mochi's card. A guest's card must say Guest player. Buttons under the Friends sheet and the card must do nothing.",
-    "S1 Start a fresh node Tools/net/account.cjs and launch VaultRush -site http://127.0.0.1:3195. Sign in with SHOPshop12345678 and open Shop from the account card. Buy and equip an avatar with Crowns, take off a border, and unlock one item with Royals after its confirm. Never press the Royals top-up's browser button. Photograph the shop beside the web's Customise Avatar on the same local copy.",
-    "V1 In a lobby, the voice button must say voice is unavailable on this device and nothing else may break."
+    "Q1 Quick suite end to end with no player exception in any log.",
+    "C1 Open the card for the host, a guest and a bot at 1280x720 and 1160x536 with a 16-letter name. Nothing from the Players sheet (names, Remove, + Bot, bot controls) may show through any part of the card. Also open the Leave and Remove confirms, the account card, Friends and the shop over the lobby: none may show what is under them. Photograph each.",
+    "S1 Start a fresh node Tools/net/account.cjs and launch VaultRush -site http://127.0.0.1:3195, sign in with SHOPshop12345678, open Shop, then the Royal Shop, and open one item's confirm and one pack's confirm. No catalogue text or price may show through either confirm. Cancel both; never press a top-up or browser button. Photograph each.",
+    "F2 Start a fresh node Tools/net/site.cjs and sign TestPilot (ABCDEFGHijklmnop) and Mochi (FRIENDfriend1234) in, become friends and put both in one lobby. Open Mochi's card: Already friends, Joined Sep 2026, 3 matches, 1 win. Close it, remove Mochi in Friends (two taps), reopen the card at once: it must say Add Friend. Tap it, accept from Mochi's card, reopen TestPilot's card for Mochi: Already friends. A card for someone with one match must say 1 match and 1 win.",
+    "A1 On the same fresh site.cjs, open the web's account view as TestPilot: it must open without an error in the console, with no test data changed by hand."
   ]
 }

@@ -20,6 +20,7 @@ public partial class Encounter
 
     // Every frame while in Vault Rush: presence for friends, and closing an invite that has been used.
     void FriendFrame(){
+        if(profileId==null)cardAsked=null; // a closed card asks again when it opens
         var a=account;if(a==null||!a.SignedIn||automation!="")return;
         bool seat=link!=null&&lobby!=null&&AccountRooms&&!Yes(lobby,"guestSeat");
         a.Presence(seat?link.code:null,seat?link.id:null,seat?link.Token:null);
@@ -40,7 +41,7 @@ public partial class Encounter
         if(!a.SignedIn&&!a.busy){friendsOpen=false;return;}
         paint.Top();drawn=500;var b=paint.Bleed;paint.Put("white",b.x,b.y,b.width,b.height,Hex(0x060c1d,.62f));
         float w=Min(400,paint.W-40),h=Min(460,paint.H-28),x=(paint.W-w)/2,y=(paint.H-h)/2;
-        paint.Sheet("panel",x,y,w,h,24);
+        paint.Solid(x,y,w,h,24,Hex(0x0c1730));paint.Sheet("panel",x,y,w,h,24);
         string to=InviteTo;
         paint.Text(to!=null?"Invite friends · "+to:"Friends",x+18,y+26,18,Hex(0xffdf8c),0,2);
         bool back=Press("lob_roomCode","×",x+w-16-34,y+12,34,30,19)||Input.GetKeyDown(KeyCode.Escape);
@@ -131,7 +132,7 @@ public partial class Encounter
         if(s.profile is JObject prof){
             int played=0,wins=0;if(prof["stats"] is JObject stats)foreach(var g in stats.Properties()){played+=(int?)g.Value["played"]??0;wins+=(int?)g.Value["wins"]??0;}
             var vr=prof["stats"]?["vault"];int vp=(int?)vr?["played"]??0,vw=(int?)vr?["wins"]??0;
-            paint.Text("Joined "+Month((string)prof["joined"])+" · "+played+" matches · "+wins+" wins",x+w/2,y+10,11,White,1,0);
+            paint.Text("Joined "+Month((string)prof["joined"])+" · "+Count(played,"match","matches")+" · "+Count(wins,"win","wins"),x+w/2,y+10,11,White,1,0);
             paint.Text("Vault Rush · "+(vp>0?vw+" / "+vp+" won":"No matches yet"),x+w/2,y+28,10.5f,Hex(0xc8def6),1,0);
         }else if(s.state=="guest")paint.Text("Guests have no saved record.",x+w/2,y+18,11,Hex(0xc8def6),1,0);
         string label=s.error=="…"?"…":s.error!=null?Fit(s.error,w-40,12,0):s.state switch{
@@ -140,4 +141,5 @@ public partial class Encounter
         if(Press(s.state=="none"?"lob_invite":s.state=="incoming"?"lob_start":"note",label,x,y+44,w,38,13,op==null))_=a.Seat(link.code,link.id,link.Token,id,op);
         return 92;
     }
+    static string Count(int n,string one,string many)=>n+" "+(n==1?one:many);
 }

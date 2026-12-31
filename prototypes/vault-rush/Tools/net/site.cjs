@@ -32,10 +32,10 @@ async function realtime(secret){
   const kv=require(repo+'/lib/kv'),P=require(repo+'/lib/platform');
   const vault=require(repo+'/api/vault'),platform=require(repo+'/api/platform');
   const id='test-user';
-  await kv.cas('acct:'+id,0,{id,v:0,provider:'google',nick:'TestPilot',created:Date.UTC(2026,5,1),last:Date.now(),records:{vault:{played:5,wins:2}},eq:{av:'panda',acc:'crown',bd:'frost'},sessions:[],applied:[]});
+  await kv.cas('acct:'+id,0,{id,v:0,provider:'google',nick:'TestPilot',created:Date.UTC(2026,5,1),last:Date.now(),records:{vault:{played:5,wins:2}},pts:60,gems:0,owned:{av:[],bd:['frost'],acc:['crown']},gifts:{},eq:{av:'panda',acc:'crown',bd:'frost'},sessions:[],applied:[]});
   for(const code of ['ABCDEFGHijklmnop','QRSTUVWXqrstuvwx'])await kv.set('app-login:'+P.sha(code),{uid:id,epoch:0,created:false},600);
   // A second account for the friends check: Mochi, with one code of its own.
-  await kv.cas('acct:test-friend',0,{id:'test-friend',v:0,provider:'apple',nick:'Mochi',created:Date.UTC(2026,8,1),last:Date.now(),records:{vault:{played:3,wins:1}},eq:{av:'cat'},sessions:[],applied:[]});
+  await kv.cas('acct:test-friend',0,{id:'test-friend',v:0,provider:'apple',nick:'Mochi',created:Date.UTC(2026,8,1),last:Date.now(),records:{vault:{played:3,wins:1}},pts:0,gems:0,owned:{av:[],bd:[],acc:[]},gifts:{},eq:{av:'cat'},sessions:[],applied:[]});
   await kv.set('app-login:'+P.sha('FRIENDfriend1234'),{uid:'test-friend',epoch:0,created:false},600);
   await listen(http.createServer(async(req,res)=>{
     try{

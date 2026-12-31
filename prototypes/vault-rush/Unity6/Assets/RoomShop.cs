@@ -48,7 +48,7 @@ public partial class Encounter
         bool focus=Application.isFocused;if(focus&&!shopFocus&&toppingUp&&shopWork==null&&!a.busy)shopWork=a.LoadShop();shopFocus=focus;
         paint.Top();drawn=500;var b=paint.Bleed;paint.Put("white",b.x,b.y,b.width,b.height,Hex(0x060c1d,.62f));
         float w=Min(680,paint.W-20),h=Min(376,paint.H-12),x=(paint.W-w)/2,y=(paint.H-h)/2;
-        paint.Sheet("panel",x,y,w,h,24);
+        paint.Solid(x,y,w,h,24,Hex(0x0c1730));paint.Sheet("panel",x,y,w,h,24);
         // A confirm step on top takes the presses, as the web's dialog does; Escape closes it first.
         bool modal=royalOpen&&(royalPick!=null||packPick>0);inert=modal;
         bool close=Press("lob_roomCode","×",x+w-16-34,y+12,34,30,19)||Input.GetKeyDown(KeyCode.Escape)&&!modal;
@@ -220,10 +220,11 @@ public partial class Encounter
 
     // The web's confirm step before Royals are spent, and before a pack sends the player to pay.
     void RoyalReview(VaultAccount a,float x,float y,float w,float h,string key,int amount){
-        drawn=700;var inv=System.Globalization.CultureInfo.InvariantCulture;bool pack=key==null,busy=shopWork!=null||a.busy;
+        // Its own front layer and a solid fill, so the catalogue's text and prices can't show through (hd-play-012).
+        paint.Front();drawn=700;var inv=System.Globalization.CultureInfo.InvariantCulture;bool pack=key==null,busy=shopWork!=null||a.busy;
         paint.Put("white",x+8,y+8,w-16,h-16,Hex(0x060c1d,.7f));
         float dw=Min(340,w-40),dh=230,dx=x+(w-dw)/2,dy=y+(h-dh)/2;
-        paint.Sheet("panel",dx,dy,dw,dh,24);
+        paint.Solid(dx,dy,dw,dh,24,Hex(0x0c1730));paint.Sheet("panel",dx,dy,dw,dh,24);
         int cost=pack?amount:a.RoyalPrice(royalTierKey,royalKind),left=a.Royals-cost;
         paint.Text(pack?"Get Royals":TierName(royalTierKey)+" · "+(RoyalKindNames.TryGetValue(royalKind,out var n)?n:Cap(royalKind)),dx+dw/2,dy+24,10.5f,Hex(0xa9bad4),1,0);
         if(pack){paint.Put("crown",dx+dw/2-18,dy+38,36,26);}else Preview(royalKind,key,dx+dw/2-22,dy+36,44);
