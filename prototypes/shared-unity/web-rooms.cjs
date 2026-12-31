@@ -4,7 +4,7 @@
 // desktop player or a headless test exercise real rooms with the in-memory
 // store. It never reads production storage, accounts or voice services.
 //
-//   node prototypes/shared-unity/web-rooms.cjs [--port N] [--owner-fixture]
+//   node prototypes/shared-unity/web-rooms.cjs [--port N] [--owner-fixture] [--test-clock]
 //
 // Hidden Alliance and Last Laugh stay owner-only, exactly as in production,
 // unless --owner-fixture is given. That flag opens the private titles inside
@@ -21,9 +21,12 @@ function isolated(env = process.env) {
   return !Object.keys(env).some((k) => /REDIS|KV_REST|LIVEKIT|DATABASE_URL|STRIPE|GOOGLE_CLIENT|SESSION_SECRET/.test(k));
 }
 
-function createHost({ ownerFixture = false } = {}) {
+function createHost({ ownerFixture = false, testClock = false } = {}) {
   if (!isolated()) throw Error('Isolated local runs only. Remove storage, voice and account settings from the environment.');
   if (ownerFixture) require(path.join(ROOT, 'lib/game-access')).privateGames.length = 0;
+  // Tests may move this process's clock forward through phase timers.
+  let offset = 0;
+  if (testClock) { const real = Date.now; Date.now = () => real() + offset; }
   const handlers = {};
   const load = (name) => handlers[name] ||= require(path.join(ROOT, 'api', ROUTES[name]));
   return http.createServer((req, res) => {
@@ -33,6 +36,11 @@ function createHost({ ownerFixture = false } = {}) {
       res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
       res.end(JSON.stringify(value));
     };
+    if (testClock && req.method === 'POST' && url.pathname === '/__clock') {
+      const step = Number(url.searchParams.get('advance'));
+      if (Number.isFinite(step) && step >= 0 && step <= 600000) offset += step;
+      return reply(200, { offset });
+    }
     if (!Object.hasOwn(ROUTES, name)) return reply(404, { error: 'Unknown room service.' });
     const chunks = []; let size = 0;
     req.on('data', (c) => { size += c.length; if (size > LIMIT) req.destroy(); else chunks.push(c); });
@@ -58,7 +66,8 @@ if (require.main === module) {
   const portAt = args.indexOf('--port');
   const port = portAt >= 0 ? Number(args[portAt + 1]) : 0;
   const ownerFixture = args.includes('--owner-fixture');
-  const server = createHost({ ownerFixture });
+  const testClock = args.includes('--test-clock');
+  const server = createHost({ ownerFixture, testClock });
   server.listen(port, '127.0.0.1', () => {
     // The Unity launcher and tests read this exact line.
     console.log('WEB_ROOMS http://127.0.0.1:' + server.address().port + (ownerFixture ? ' owner-fixture' : ''));

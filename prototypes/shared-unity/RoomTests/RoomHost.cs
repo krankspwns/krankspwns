@@ -11,9 +11,9 @@ using System.Threading;
 public sealed class RoomHost : IDisposable {
     readonly Process process;
     public readonly string url;
-    public RoomHost(string root){
+    public RoomHost(string root,bool testClock=false){
         var info=new ProcessStartInfo(Environment.GetEnvironmentVariable("NODE")??"node",
-            Path.Combine(root,"prototypes/shared-unity/web-rooms.cjs")+" --owner-fixture"){
+            Path.Combine(root,"prototypes/shared-unity/web-rooms.cjs")+" --owner-fixture"+(testClock?" --test-clock":"")){
             RedirectStandardOutput=true,UseShellExecute=false};
         // Keep the room service isolated from any storage or account settings.
         info.Environment.Clear();
@@ -24,6 +24,9 @@ public sealed class RoomHost : IDisposable {
         if(!line.StartsWith("WEB_ROOMS "))throw new Exception("Room host failed: "+line);
         url=line.Split(' ')[1];
     }
+    static readonly System.Net.Http.HttpClient clock=new();
+    // Move the host's clock forward, with --test-clock only.
+    public void Advance(int ms)=>clock.PostAsync(url+"/__clock?advance="+ms,null).Result.Dispose();
     public void Dispose(){try{process.Kill();}catch(InvalidOperationException){}process.Dispose();}
     public static string Root(){
         var dir=AppContext.BaseDirectory;
