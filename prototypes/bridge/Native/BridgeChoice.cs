@@ -46,9 +46,31 @@ public sealed partial class PartyTable {
         Label(rect,label,18,new Color(.58f,.65f,.69f));
         return false;
     }
+    void ContractProgress(BridgeTable table){
+        void Team(float x,string name,int? tricks,int goal,Color tint){
+            Box(new Rect(x,708,484,70),HiddenAllianceRendering.Palette.Felt);
+            Label(new Rect(x+8,711,193,38),name,19,tint);
+            string progress;
+            if(tricks.HasValue){
+                int need=goal-tricks.Value;
+                string note=need<=0?language.Pick("Target reached","已达标","已達標"):
+                    language.Pick(need+" more","还差 "+need+" 墩","還差 "+need+" 墩");
+                progress=tricks.Value+" / "+goal+"     "+note;
+            }else progress=language.Pick("Goal "+goal+"   ·   Partner hidden","目标 "+goal+" 墩   ·   搭档未公开","目標 "+goal+" 墩   ·   搭檔未公開");
+            Label(new Rect(x+201,711,275,38),progress,17,Color.white);
+            float pitch=456f/goal;
+            for(int i=0;i<goal;i++)
+                Box(new Rect(x+14+i*pitch,754,pitch-4,9),i<tricks.GetValueOrDefault()?tint:Ink);
+        }
+        Team(48,language.Pick("Declarer team","庄家方","莊家方"),table.declarerWon,table.target,Gold);
+        Team(748,language.Pick("Defenders","防守方","防守方"),table.defendersWon,14-table.target,new Color(.5f,.94f,.82f));
+        Label(new Rect(534,712,212,61),language.Pick(table.remaining+(table.remaining==1?" trick left":" tricks left"),
+            "剩余 "+table.remaining+" 墩","剩餘 "+table.remaining+" 墩"),19,Color.white);
+    }
     partial void DrawBridgeChoices(ref bool handled){
         if(!(state.activity is BridgeTable table))return;
         handled=true;
+        if(table.target>0)ContractProgress(table);
         var choice=table.choice;
         if(choice==null){
             Label(new Rect(60,596,1160,64),table.winner>=0?"Collecting the trick":table.status,23,Gold);
