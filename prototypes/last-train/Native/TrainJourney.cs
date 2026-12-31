@@ -164,6 +164,7 @@ sealed partial class TrainJourney {
             if(clue!=null){
                 reports.Add("Night "+round+"    "+clue);
                 book.Record(round,m.power,clue,facts);
+                book.Link(reports.Count-1,true);
             }
         }
         ListenAtDawn();

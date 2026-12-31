@@ -510,9 +510,10 @@ public sealed partial class PartyTable : MonoBehaviour {
        Box(new Rect(18,305,1244,483),Ink);
        var secretStyle=new GUIStyle(GUI.skin.label){fontSize=22,wordWrap=true,richText=false};
        if(tableFont)secretStyle.font=tableFont;
-       float h=Mathf.Max(336,secretStyle.CalcHeight(new GUIContent(state.secret),1100)+18);
+       string privateText=state.PrivateText(language.index);
+       float h=Mathf.Max(336,secretStyle.CalcHeight(new GUIContent(privateText),1100)+18);
        privateScroll=GUI.BeginScrollView(new Rect(60,330,1160,344),privateScroll,new Rect(0,0,1120,h));
-       Label(new Rect(0,0,1120,h),state.secret,22,Gold);
+       Label(new Rect(0,0,1120,h),privateText,22,Gold);
        GUI.EndScrollView();
        if(Button(new Rect(465,690,350,65),Caption("Hide private card"),true)) privateOpen=false;
        return;

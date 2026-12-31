@@ -79,6 +79,13 @@ partial class TrainMatch {
         m.Step(-2);m.Step(-2);
         if(b.Reports.Count!=1||b.Reports[0].kind!="check"||b.Reports[0].night!=1||
             !b.Reports[0].Text(2).Contains("查驗")||!b.Reports[0].message.Contains(m.Name(1)))throw new Exception("Private check history");
+        if(!m.LocalCard(1,0,"").Contains("查验")||!m.LocalCard(2,0,"").Contains(m.Name(1)))
+            throw new Exception("Sequential private card");
+        for(int i=0;i<TrainMatch.Roles.Length;i++){
+            m.roles[0]=i;
+            if(!m.LocalCard(2,0,"").StartsWith(TrainManifest.Describe(Roles[i].ToLowerInvariant(),2).name))
+                throw new Exception("Sequential role");
+        }
         m.Start(0);
         if(m.book.Reports.Count!=0)throw new Exception("Reports survived replay");
         if(m.book.Sketch.CanUndo||m.book.Sketch.At(200,100)!=0)throw new Exception("Sketch replay leak");
@@ -95,6 +102,10 @@ partial class TrainJourney {
             m.healed=heal;m.poisoned=poison;
             m.Promote(0,"medic",true);
             string report=m.book.Reports[0].message;
+            string card=m.LocalCard(2,"","Public");
+            if(!card.StartsWith("醫生")||!card.Contains("支線任務")||!card.Contains("五人局替補")||
+               !card.EndsWith("Public")||!card.Contains(heal?"治療已用":"治療可用"))
+                throw new Exception("Shared private card");
             if(!m.book.Reports[0].Text(2).Contains(heal?"治療已用":"治療可用")||
                !m.book.Reports[0].Text(1).Contains(poison?"毒药已用":"毒药可用")||
                !report.Contains("Five-player backup")||!report.Contains("next night")||
