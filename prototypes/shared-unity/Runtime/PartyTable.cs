@@ -3,18 +3,34 @@ using UnityEngine;
 using System.Diagnostics;
 using System.Collections.Concurrent;
 
-// One private rules process per practice table. Only the local seat view reaches Unity.
-public sealed class PartyTable : MonoBehaviour {
+// Native practice tables register before the scene loads. Other tables use the legacy bridge.
+public sealed partial class PartyTable : MonoBehaviour {
  [Serializable] public class MapItem {public float x,y,w,h;public string label;}
  [Serializable] public class View {
     public string title,phase,detail,secret,game;
     public bool poll,arcade;
     public MapItem[] map;
     public int[] hits;
-    public string[] options,actors,names,cards;
+    public string[] options,actors,names,cards,routes;
+    public int[] handActions;
+    public int hiddenCount,drawNumber,shuffleAction=-1,sourceSeat=-1,targetSeat=-1;
+    public string pairRank,drawNotice;
     public int selected=-1;
     public int active=-1;
     public bool train;
+ }
+ public delegate View Step(int index);
+ static readonly System.Collections.Generic.Dictionary<string,Func<string,Step>> nativeGames=new();
+ public static void Register(string game,Func<string,Step> factory)=>nativeGames[game]=factory;
+ Step local;
+ View menu,pending;
+ void LocalAction(int index){
+    if(index==-3&&menu!=null){
+       pending=menu;menu=null;local=null;
+       return;
+    }
+    pending=local(index);
+    pending.arcade=menu!=null;
  }
  readonly ConcurrentQueue<string> inbox=new();
  Process engine;
@@ -30,11 +46,16 @@ public sealed class PartyTable : MonoBehaviour {
  bool waiting,privateOpen;
  string error;
  float sent,changed;
- Vector2 scroll;
+ Vector2 scroll,privateScroll;
  static Color Ink=new Color(.037f,.062f,.12f), Gold=new Color(1,.78f,.34f);
  void Start(){
     Application.targetFrameRate=60;
     try{
+       if(nativeGames.TryGetValue(Application.productName,out var factory)){
+          local=factory(null);
+          Send(-1);
+          return;
+       }
        var node=Environment.GetEnvironmentVariable("PARTY_NODE");
        var rules=Environment.GetEnvironmentVariable("PARTY_RULES");
        engine=new Process {StartInfo=new ProcessStartInfo(node,"\""+rules+"\""){
@@ -54,7 +75,16 @@ public sealed class PartyTable : MonoBehaviour {
     privateOpen=false;
     waiting=true;
     sent=Time.realtimeSinceStartup;
-    try{engine.StandardInput.WriteLine(index);engine.StandardInput.Flush();}
+    try{
+       if(local==null&&index>=0&&state?.routes!=null&&index<state.routes.Length&&
+          nativeGames.TryGetValue(state.routes[index],out var factory)){
+          menu=state;
+          local=factory(menu.actors[0]);
+          index=-1;
+       }
+       if(local!=null)LocalAction(index);
+       else{engine.StandardInput.WriteLine(index);engine.StandardInput.Flush();}
+    }
     catch(Exception e){error=e.Message;}
  }
  void OnDestroy(){
@@ -98,9 +128,10 @@ public sealed class PartyTable : MonoBehaviour {
        if(page>0&&Input.GetKeyDown(KeyCode.LeftArrow))page--;
        if((page+1)*10<state.options.Length&&Input.GetKeyDown(KeyCode.RightArrow))page++;
     }
-    if(inbox.TryDequeue(out var line)){
+    if(pending==null&&inbox.TryDequeue(out var line))pending=JsonUtility.FromJson<View>(line);
+    if(pending!=null){
        waiting=false;
-       var next=JsonUtility.FromJson<View>(line);
+       var next=pending;pending=null;
        if(state==null||!state.poll||state.game!=next.game||state.phase!=next.phase){
           changed=Time.time;scroll=Vector2.zero;page=0;privateOpen=false;
        }
@@ -161,7 +192,9 @@ public sealed class PartyTable : MonoBehaviour {
        Box(new Rect(x,y,pitch-9,113),state.selected==i?Gold:Color.white);
        Label(new Rect(x,y+10,pitch-9,56),face,35,tint);
        Label(new Rect(x,y+64,pitch-9,24),mark,15,tint);
-       if(!waiting&&!privateOpen&&(state.game??Application.productName)=="crown-clash"&&state.options.Length>=n&&GUI.Button(new Rect(x,y,pitch-9,113),GUIContent.none,GUIStyle.none))Send(i);
+       int action=state.handActions!=null&&i<state.handActions.Length?state.handActions[i]:
+           (state.game??Application.productName)=="crown-clash"&&state.options.Length>=n?i:-1;
+       if(!waiting&&!privateOpen&&action>=0&&action<state.options.Length&&GUI.Button(new Rect(x,y,pitch-9,113),GUIContent.none,GUIStyle.none))Send(action);
     }
     Label(new Rect(40,510,1200,46),state.detail,18,Color.white);
  }
@@ -179,6 +212,7 @@ public sealed class PartyTable : MonoBehaviour {
     }
     Label(new Rect(510,370,690,184),state.detail,20,Color.white);
  }
+ partial void DrawCardTable(ref bool handled);
  void OnGUI(){
     if(error!=null||state==null){GUI.Label(new Rect(20,20,900,90),error??"Setting the table...");return;}
     float scale=Mathf.Min(Screen.width/1280f,Screen.height/800f);
@@ -194,6 +228,9 @@ public sealed class PartyTable : MonoBehaviour {
     Box(new Rect(18,305,1244,483),Ink);
     Label(new Rect(40,315,1200,50),state.phase,28,Gold);
     if(state.arcade&&!privateOpen&&Button(new Rect(202,10,120,42),"Games")&&!waiting)Send(-3);
+    bool handled=false;
+    DrawCardTable(ref handled);
+    if(handled)return;
     if(state.map!=null&&state.map.Length>0)DrawMap();
     else if(state.cards!=null&&state.cards.Length>0)DrawHand();
     else {
@@ -205,11 +242,15 @@ public sealed class PartyTable : MonoBehaviour {
     }
     if(privateOpen){
        Box(new Rect(18,305,1244,483),Ink);
-       Label(new Rect(60,330,1160,344),state.secret,22,Gold);
+       var secretStyle=new GUIStyle(GUI.skin.label){fontSize=22,wordWrap=true,richText=false};
+       float h=Mathf.Max(336,secretStyle.CalcHeight(new GUIContent(state.secret),1100)+18);
+       privateScroll=GUI.BeginScrollView(new Rect(60,330,1160,344),privateScroll,new Rect(0,0,1120,h));
+       Label(new Rect(0,0,1120,h),state.secret,22,Gold);
+       GUI.EndScrollView();
        if(Button(new Rect(465,690,350,65),"Hide private card",true)) privateOpen=false;
        return;
     }
-    if(!waiting&&!String.IsNullOrEmpty(state.secret)&&Button(new Rect(1000,16,235,49),"Private card"))privateOpen=true;
+    if(!waiting&&!String.IsNullOrEmpty(state.secret)&&Button(new Rect(1000,16,235,49),"Private card")){privateScroll=Vector2.zero;privateOpen=true;}
     int total=state.options.Length;
     const int size=10;
     page=Mathf.Clamp(page,0,Mathf.Max(0,(total-1)/size));
