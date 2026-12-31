@@ -23,7 +23,16 @@ public sealed partial class PartyTable {
         customStrike=true;
         bool hidden=reduce||privacy.Hidden;
         float sinceHit;
-        if(show.style=="comet"){
+        if(show.style=="meteors"){
+            sinceHit=-1;
+            for(int i=0;i<targets.Length;i++){
+                var shower=new CrownMeteors(elapsed,show.tier,i,targets.Length,hidden);
+                if(!shower.Visible||shower.sinceHit<0||shower.sinceHit>=.42f)continue;
+                strikeTarget[0]=targets[i];
+                sinceHit=shower.sinceHit;
+            }
+            if(sinceHit<0){targets=null;elapsed=-1;return;}
+        }else if(show.style=="comet"){
             // The 420 ms recoil fits inside the 450 ms stagger.
             sinceHit=-1;
             for(int i=0;i<3;i++){
@@ -160,6 +169,11 @@ public sealed partial class PartyTable {
             Label(new Rect(left,y+33,w,31),hit?"LOST   +"+show.penalty:lead?"LEAD":show.tier==0?"DRAW":"",17,Gold);
             Label(new Rect(left,y+65,w,32),"Call   "+show.predictions[i],15,Color.white);
             Label(new Rect(x+4,y+72,138,29),show.labels[i],14,Color.white);
+        }
+        if(Event.current.type==EventType.Repaint){
+            meteorSample=default;
+            if(show.style=="meteors"&&!reduce&&!privacy.Hidden)
+                DrawMeteors(show,age-show.cascade,columnsPerRow,pitch);
         }
         Label(new Rect(53,714,682,59),show.tier==0?"Draw   /   No penalty":(show.style=="fist"?"HAMMER":show.style.ToUpperInvariant())+"    /    Tier "+show.tier,23,Gold);
         if(Button(new Rect(756,714,462,59),state.options[0],true)&&!waiting)Send(0);
