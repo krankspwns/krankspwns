@@ -1,18 +1,19 @@
 {
-  "id": "hd-play-003",
-  "original_id": "hd-play-002",
+  "id": "hd-play-004",
+  "original_id": "hd-play-003",
   "mode": "quick",
-  "focus": "Confirm the sky repair on Metal, then the first run of the shared avatars, suits, effects and the winners' podium. Replaces hd-play-002. Reuse earlier results that did not change. No timed suites.",
+  "focus": "Rerun the quick suite with vsync off for pilots, then the first Unity run of the full lobby, the fast-restart fix, the podium preload and the waterfall, name plate and landing camera changes. Name the draw calls behind the forge base disk and the water-landing mist. No timed suites.",
   "audit_checks": [
-    "S1 Sky: photograph views 1, 7 and 15 beside the web HD map. Clouds, colour gradient and far islands must show. If the sky is still flat cyan, report the skybox material, its pass list and any shader message.",
-    "S2 Look again at the waterfall top edge, forge base disk, ice and washed-out overview with the right sky.",
-    "S3 List every shader warning under Resources/HD. The five from hd-play-002 should be gone.",
-    "A1 Avatars: photograph all 46 in a row, front and side. Report spikes, holes, missing parts, wrong colours or parts that should be see-through (alien, dragon, fairy, ghost, goldlion, moonwolf, seraph, thundertiger, wizard).",
-    "A2 Walk, jog, run, jump and celebrate with fox, princess, robot, ghost and dragon. Feet on the ground, accessories on the head.",
-    "A3 Both robot suits: assembly, punch, tech skill, pulse and break. All four summoning crystals.",
-    "E1 Effects: hammer charge and hit, spear flight and hit, bomb, net, spring, return cannon, jump mushroom, banking ring and garden signs. Look for black boxes, hard edges and wrong brightness.",
-    "R1 Finish a real loopback match with 2, 6 and 12 seats, solo and team, using Tools/net fixtures and never a live room. Photograph the podium and scoreboard on a wide and a phone-shaped window, and Match awards. Include a team draw, which should show no podium.",
-    "R2 Host presses Back to lobby, then starts a second run. Both clients must follow, with no leftover podium, wrong lens, wrong sun or duplicate characters. Guest presses Leave room.",
-    "P1 Copy the HD map ready line and texture memory. Note any stall when the podium first appears."
+    "Q1 Quick suite: the dual-client pilot must finish with the locked or unlocked display. Report whether the vsync-off pilot change made the difference, and any stall with its thread sample.",
+    "L1 Lobby: create a room, join from a second Unity client and from http://127.0.0.1:3193/vault.html. Photograph the party standing in front of the vault with names and feet rings at 1, 2, 4 and 12 seats, wide and phone-shaped windows. Report clipped or overlapping panel text, missing glyphs (arrows, dots, ellipsis) and avatars hidden by the panel.",
+    "L2 Players sheet: add and remove bots, switch Easy and Normal, switch Free-for-all and Teams, move players between Jade and Coral, remove a bot and the guest with the confirmation. Photograph the sheet at 4 and 12 seats in team mode. Check that presses under the open sheet do nothing and that Escape closes it.",
+    "L3 Refusals: with an odd team party, Start run must read Need an even party and the room must stay open. The removed guest must see Seat closed with a Back button. Leave on a guest must ask first and remove the seat from the host's list.",
+    "L4 Copy: the room code and invite buttons must put the code and http://127.0.0.1:3193/vault.html?room=CODE on the clipboard, and that link must open the web join screen with the code filled.",
+    "L5 Run tools/net check: dotnet run --project Tools/net/check -- lobby with Tools/net/local.cjs running. It must print C# lobby OK.",
+    "R2 Fast restart: repeat the 0.6 s host delay from hd-play-003. No KeyNotFoundException, no leftover podium, lobby avatars reappear after Back to lobby.",
+    "P1 Copy the Podium built line and the first podium frame time on the rapid and paced passes.",
+    "S1 Waterfall crest, name plates stepping aside under a banner, and the lens kick on your own ground slam and spear landing.",
+    "S2 Shader warnings under Resources/HD. The HdGlobe and HdItem pow warnings should be gone.",
+    "D1 Forge base disk in view 15 and the white mist beside the water landing in view 10: use the Frame Debugger to name the draw call, mesh and material for each, with a crop. Do not change anything."
   ]
 }

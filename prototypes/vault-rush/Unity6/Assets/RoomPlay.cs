@@ -35,6 +35,9 @@ public partial class Encounter {
         view.transform.position=new Vector3(0,4,-10);
         view.transform.LookAt(Vector3.up);
         if(automation!=""){
+            // hd-play-003: both windowed pilots stalled on the locked Mac waiting on vsync. Players with
+            // vsync off kept going. A mitigation, as Lab does, not a proven cause.
+            QualitySettings.vSyncCount=0;Application.targetFrameRate=60;
             guest=automation;joinCode=Flag("-join");
             ConnectRoom();
         }else joinCode=Flag("-join").Trim().ToUpperInvariant(); // an invite's code, ready to join

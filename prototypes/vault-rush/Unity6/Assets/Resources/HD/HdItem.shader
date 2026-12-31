@@ -103,7 +103,7 @@ Shader "Vault/HD Item"
          float3 r1=cross(py,N),r2=cross(N,px);float det=dot(px,r1);
          float3 grad=(det<0.?-1.:1.)*((dot(slope,dp)+ddx(grit))*r1+(dot(slope,dq)+ddy(grit))*r2);
          n=normalize(abs(det)*N-grad);
-         if(kind==9)emit+=c*(.05+.42*pow(1.-abs(dot(V,n)),2.5));
+         if(kind==9)emit+=c*(.05+.42*pow(saturate(1.-abs(dot(V,n))),2.5));
       }
       float3 b1=max(abs(ddx(N)),abs(ddy(N)));rough=min(max(rough,.0525)+max(b1.x,max(b1.y,b1.z)),1.);
       Light key=GetMainLight(TransformWorldToShadowCoord(Web(i.w)));

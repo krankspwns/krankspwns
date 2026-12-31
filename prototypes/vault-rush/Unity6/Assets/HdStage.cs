@@ -18,6 +18,9 @@ public sealed class HdStage : IDisposable
     public const float Wide=7.1f,Tall=5.9f;
     bool settled;
 
+    // The podium's backdrop and the winner's crown, loaded in the lobby. hd-play-003 saw the first
+    // podium take 55 to 160 ms on the rapid fixture and about 15 ms when paced; later ones under 9 ms.
+    public static void Prepare(HdMap map){map.Picture("lobby");VaultModel.Ready("crown");}
     public HdStage(HdMap map,List<Winner> best,bool coral)
     {
         this.map=map;

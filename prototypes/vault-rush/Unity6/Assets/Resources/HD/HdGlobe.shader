@@ -42,8 +42,8 @@ Shader "Vault/HD Globe"
       c+=float3(.34,.10,.78)*band*.55+float3(.95,.30,.80)*pow(max(0.,band*cloud*1.5),3.)*.55;
       c+=lerp(float3(.42,.35,1.),float3(1.,.55,.85),smoothstep(.1,1.2,r))*arm*1.5+float3(1.,.86,.66)*exp(-r*r*26.)*1.7;
       c+=float3(.86,.90,1.)*(Stars(p,15.,.80)*1.25+Stars(deep,27.,.72)*.7);
-      float f=.05+.95*pow(1.-nv,4.);
-      c+=float3(.50,.28,1.)*pow(1.-nv,2.5)*.85+SkyAt(reflect(-V,N),1.5)*f*.75;
+      float f=.05+.95*pow(saturate(1.-nv),4.);
+      c+=float3(.50,.28,1.)*pow(saturate(1.-nv),2.5)*.85+SkyAt(reflect(-V,N),1.5)*f*.75;
       float3 H=normalize(uSun+V);c+=uSunColor*(pow(max(dot(N,H),0.),700.)*3.+pow(max(dot(N,H),0.),60.)*.10);
       return float4(Finish(Air(c,vW)),1.);
    }

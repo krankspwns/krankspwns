@@ -32,9 +32,11 @@ public partial class Encounter
             foreach(var a in actors.Values)a.root.gameObject.SetActive(false);
             foreach(var g in guardians)if(g!=null)g.root.gameObject.SetActive(false);
             var best=draw?new List<JToken>():ranks[0].members.Take(team?6:3).ToList();
+            var built=System.Diagnostics.Stopwatch.StartNew();
             stage=new HdStage(hd,best.Select(q=>new HdStage.Winner{body=Equipment.Body(Name(q,"av"),Name(q,"acc")),worn=Name(q,"acc"),name=Name(q,"name"),score=(int)Num(q,"score")}).ToList(),team&&ranks[0].side==1);
             var sun=RenderSettings.sun.transform;daylight=sun.rotation;sun.rotation=Quaternion.LookRotation(new Vector3(-HdStage.Sun.x,-HdStage.Sun.y,HdStage.Sun.z));
             shownAt=Time.unscaledTime;awards=false;
+            Debug.Log($"Podium built in {built.ElapsedMilliseconds} ms for {best.Count} winners"); // the first draw follows this frame
         }
         if(paint==null)return true;
         var b=paint.Bleed;var box=StageBox(paint.W,paint.H);

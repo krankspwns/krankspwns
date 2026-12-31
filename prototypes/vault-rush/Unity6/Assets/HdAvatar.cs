@@ -175,6 +175,8 @@ public partial class VaultModel
 
     sealed class Accessory { public Mesh[] shapes; public Material[] looks; public bool[] clear; }
     static readonly Dictionary<string,Accessory> rack=new();
+    // Loads an accessory before it is first worn, so the frame that shows it doesn't pay for it.
+    public static void Ready(string name)=>Take(name);
     static Accessory Take(string name)
     {
         if(rack.TryGetValue(name,out var a))return a;

@@ -19,8 +19,10 @@ public partial class Encounter
     Ask asking;
 
     // The party, or the player's own avatar before they have a room, lined up four to a row.
+    bool podiumReady;
     void LobbyStage(JArray roster){
         float dt=Min(.1f,Time.unscaledDeltaTime);
+        if(!podiumReady&&hd!=null){podiumReady=true;HdStage.Prepare(hd);}
         var people=new List<(string id,string av,string acc,string name)>();
         if(roster==null)people.Add(("preview","fox","",""));
         else foreach(var q in roster)if(!Yes(q,"departed"))people.Add(((string)q["id"],Name(q,"av"),Name(q,"acc"),Name(q,"name")));
