@@ -3,7 +3,7 @@ const {randomUUID}=require('node:crypto');
 const endpoints=['game','last-train'];
 const games=['crown-clash','last-train'];
 const titles=['Crown Clash','Last Train'];
-const looks=['fox','panda','owl','rabbit','cat','dog'];
+const looks=['fox','panda','owl','rabbit','cat','dog','bear','frog','lion','koala','tiger','pig'];
 const tables=new Map();
 
 async function request(n,action,args){
@@ -17,6 +17,7 @@ async function request(n,action,args){
  return result;
 }
 function roomSeat(user){
+ let showFloor=false;
  let n,seat,s,actions=[],selected=-1,hand=[],round,notice='',until=0;
  async function send(action,data={}){
    const args={...seat,name:user,version:s?.version,match:s?.match,round:s?.round,step:s?.step,lotNumber:s?.lotNumber,
@@ -27,6 +28,7 @@ function roomSeat(user){
      seat=s=round=undefined;return;
    }
    if(next.tok)seat={tok:next.tok,pid:next.meId,code:next.code};
+   if(s?.phase!==next.phase||s?.match!==next.match||s?.round!==next.round)showFloor=false;
    s=next;
    const key=n+'-'+seat.code;
    if(s.phase==='lobby'&&s.players.some(p=>p.id===s.hostId&&!p.departed))tables.set(key,{code:s.code,n});
@@ -45,23 +47,37 @@ function roomSeat(user){
    const host=seat.pid===s.hostId,me=s.players.find(p=>p.id===seat.pid);
    const name=id=>s.players.find(p=>p.id===id)?.name||'Skip';
    const peers=s.players.filter(p=>p.id!==seat.pid&&!p.departed&&p.alive!==false);
-   const visible=[me,...s.players.filter(p=>p!==me&&!p.departed)].slice(0,6);
+   const present=s.players.filter(p=>!p.departed);
+   const visible=[me,...present.filter(p=>p!==me)].slice(0,12);
    Object.assign(v,{game:games[n],title:titles[n]+'    /    '+s.code,phase:s.phase,
-     actors:visible.map((p,i)=>looks[i]),names:visible.map(p=>p.name),
+     train:n===1,actors:visible.map((p,i)=>looks[n===1?present.indexOf(p):i]),names:visible.map(p=>p.name),
      detail:s.players.filter(p=>!p.departed).map(p=>p.name+(p.id===s.hostId?' (host)':'')).join('   ')});
    if(['lobby','finished'].includes(s.phase)){
      if(s.phase==='finished')v.detail=s.winReason||s.winningTeam||s.winner||
        (s.loser?name(s.loser)+' holds the Joker':s.scores?.join('  /  ')||'Match complete');
      if(host){
-       doIt('Add bot','addBot');
+       if(n!==1||visible.length<12)doIt('Add bot','addBot');
        if(s.players.some(p=>p.bot))doIt('Remove bot','removeBot');
        doIt('Start',n===0?'deal':'start',{openFloor:true});
        if(n===1){
+         const settings={extra:'brave',blocker:false,discussion:'chat',events:true,footsteps:true,observers:true,...s.settings};
+         if(settings.openFloor==null)settings.openFloor=true;
+         v.detail+='\n'+visible.length+'/12 travellers   /   '+(settings.openFloor?'Open lounge':'Timed speeches')+
+           '   /   '+(settings.quick?'Quick':'Standard');
          doIt('Shuffle roles','shuffleRoles');
-         for(const [key,label] of [['events','Events'],['footsteps','Footsteps'],['quick','Quick play'],['openFloor','Open lounge']]){
-           const settings={extra:'brave',blocker:false,discussion:'chat',...s.settings};
-           if(settings.openFloor==null)settings.openFloor=true;
+         for(const [key,label] of [['events','Events'],['footsteps','Footsteps'],['quick','Quick play'],['openFloor','Open lounge'],['autoShuffle','Auto shuffle']]){
            doIt(label+(settings[key]?' on':' off'),'settings',{...settings,[key]:!settings[key]});
+         }
+         if(settings.roles||settings.autoShuffle){
+           doIt('Use standard roles','settings',{...settings,autoShuffle:false,roles:null});
+         }else{
+           if(visible.length===12)doIt('Blocker '+(settings.blocker?'on':'off'),'settings',{...settings,blocker:!settings.blocker});
+           if(visible.length>=9)doIt(settings.extra==='brave'?'Use Speaker':'Use Brave','settings',
+             {...settings,extra:settings.extra==='brave'?'speaker':'brave'});
+         }
+         if(!settings.openFloor){
+           for(const speakSeconds of [15,20,30,45])doIt('Speeches '+speakSeconds+'s','settings',{...settings,speakSeconds});
+           v.detail+='   /   '+settings.speakSeconds+'s';
          }
        }
        for(const q of peers.filter(p=>!p.bot))doIt('Remove '+q.name,'kick',{target:q.id,targetId:q.id});
@@ -93,6 +109,12 @@ function roomSeat(user){
      if(s.winners)v.phase=s.winners.map(name).join(', ')||'Draw';
    }else if(n===1){
      v.secret=[s.me.role,...(s.me.reports||[]).slice(-5).map(q=>[q.type,name(q.targetId),q.alignment].join(' '))].join('\n');
+     if(s.paused){
+       v.phase='Paused';
+       v.detail='Journey paused    /    '+s.phase;
+       if(host)doIt('Resume','resume');
+       return v;
+     }
      if(s.phase==='briefing'&&!s.me.ready)doIt('Ready','ready');
      if(s.phase==='night'&&s.me.alive){
        const hall=s.corridor;
@@ -131,18 +153,31 @@ function roomSeat(user){
      }
      if(s.phase==='discussion'){
        v.detail=(s.messages||s.speeches||[]).map(q=>name(q.id)+'   '+q.text).join('\n');
-       if(s.speakerId===seat.pid||s.canTalk)for(const q of peers)doIt('Suspect '+q.name,s.openFloor?'loungeChat':'speak',{text:'I suspect '+q.name});
+       if(s.openFloor?s.canTalk:s.speakerId===seat.pid)for(const q of peers)doIt('Suspect '+q.name,s.openFloor?'loungeChat':'speak',{text:'I suspect '+q.name});
        if(host&&s.openFloor)doIt('End discussion','endFloor');
+       if(s.openFloor){
+         add(showFloor?'Read messages':'Lounge floor',()=>{showFloor=!showFloor;});
+         if(showFloor){
+           v.detail=(s.messages||[]).slice(-2).map(q=>name(q.id)+'   '+q.text).join('\n');
+           require('./lounge.cjs')(s,v,doIt);
+         }
+       }
      }
      if(s.phase==='voting'&&s.me.alive&&!s.me.vote){
-       for(const q of peers.filter(q=>!s.voteCandidates||s.voteCandidates.includes(q.id)))doIt(q.name,'vote',{targetId:q.id});
+       for(const q of [...peers,me].filter(q=>!s.voteCandidates||s.voteCandidates.includes(q.id))){
+         doIt(q.name,'vote',{targetId:q.id});
+         if(s.me.role==='speaker'&&!s.me.used.double)doIt('Double '+q.name,'vote',{targetId:q.id,doubled:true});
+       }
        doIt('Skip','vote');
      }
-     if(s.phase==='morning'&&s.canChooseTime)for(const minutes of [2,3,4,5])doIt(minutes+' minutes','minutes',{minutes});
+
      if(['morning','voteResult','revoteInfo'].includes(s.phase)){
        const event=s.history.at(-1);
        v.detail='Out   /   '+(event?.outs.map(p=>name(p.id)).join(', ')||'Nobody')+'\n'+v.detail;
      }
+     if(s.phase==='morning'&&s.canChooseTime)require('./lounge.cjs')(s,v,doIt);
+     if(s.remainingMs!=null)v.detail=Math.ceil(s.remainingMs/1000)+'s left\n'+v.detail;
+     if(host)doIt('Pause','pause');
      if(host&&(!s.openFloor||s.phase==='voteResult'&&(s.revealed||!s.history.at(-1)?.outs.length))&&['morning','voteResult'].includes(s.phase))doIt('Continue','advance');
    }
    return v;

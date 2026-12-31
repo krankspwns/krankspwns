@@ -1,3 +1,4 @@
+require('./lounge-test.cjs');
 const assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os');
 const clock=Date.now;
 let elapsed=0;
@@ -17,7 +18,31 @@ process.env.PARTY_SOCKET=path;
    assert(join>=0);
    let peer=await b(join);assert(!peer.options.includes('Start'));
    v=await a(-2);assert.equal(v.names.length,2);
-   if(game)for(let i=0;i<4;i++)v=await a(v.options.indexOf('Add bot'));
+   async function host(label){
+     const slot=v.options.indexOf(label);
+     assert(slot>=0,label+' missing in '+v.phase+' '+v.detail);
+     v=await a(slot);
+   }
+   if(game){
+     for(let i=0;i<10;i++)await host('Add bot');
+     peer=await b(-2);
+     for(const view of [v,peer]){
+       assert.equal(view.names.length,12);
+       assert.equal(new Set(view.actors).size,12);
+       assert(!view.options.includes('Add bot'));
+     }
+     assert.deepEqual(Object.fromEntries(peer.names.map((name,i)=>[name,peer.actors[i]])),
+       Object.fromEntries(v.names.map((name,i)=>[name,v.actors[i]])));
+     if(v.options.includes('Use standard roles'))await host('Use standard roles');
+     await host('Use Speaker');await host('Use Brave');
+     await host('Blocker on');await host('Blocker off');
+     for(let i=0;i<6;i++)await host('Remove bot');
+     await host('Open lounge on');
+     await host('Speeches 20s');
+     assert(v.detail.includes('20s'),v.detail);
+     await host('Open lounge off');
+     assert(v.detail.includes('Open lounge'));
+   }
    v=await a(v.options.indexOf('Start'));
    peer=await b(-2);
    assert.equal(v.phase,game?'briefing':'dealt');
@@ -45,14 +70,41 @@ process.env.PARTY_SOCKET=path;
      v=await a(v.options.indexOf('Deal again'));
      assert.equal(v.cards?.length,7,JSON.stringify(v));
    }else{
-     assert(v.options.includes('Ready'));await a(0);await b(0);
+     await host('Pause');
+     elapsed+=60000;
+     peer=await b(-2);
+     assert.equal(peer.phase,'Paused');assert.deepEqual(peer.options,[]);
+     await host('Resume');
+     assert.equal(v.phase,'briefing');await host('Ready');
+     peer=await b(-2);assert(peer.options.includes('Ready'));await b(peer.options.indexOf('Ready'));
+     let walked=false;
      const phases=new Set();
      for(let tick=0;tick<240;tick++){
        elapsed+=6000;
        v=await a(-2);peer=await b(-2);
        phases.add(v.phase);
        if(v.phase==='finished')break;
-       if(v.phase==='discussion'&&v.options.includes('End discussion'))await a(v.options.indexOf('End discussion'));
+       if(v.phase==='morning'&&v.map){
+         const tile=v.map.find(t=>t.label==='3 minutes');
+         v=await a(tile.actionPlusOne-1);
+         assert(v.detail.includes('Your choice   /   3 minutes'),v.detail);
+         await host('Clear time choice');
+         assert(v.detail.includes('Undecided'));
+       }
+       if(v.phase==='discussion'&&v.options.includes('End discussion')){
+         await host('Lounge floor');
+         assert(v.map.length>=28);
+         const tile=v.map.find(t=>t.actionPlusOne>0);
+         if(tile&&!walked){
+           assert.equal(v.options[tile.actionPlusOne-1],tile.label);
+           v=await a(tile.actionPlusOne-1);
+           const marker=v.map.find(t=>t.label==='You');
+           assert(Math.abs(marker.x-(tile.x+tile.w/2))<1&&Math.abs(marker.y-(tile.y+122.5))<1,v.detail);
+           walked=true;
+         }
+         await host('Read messages');assert(!v.map);
+         await host('End discussion');
+       }
        if(v.phase==='voting')for(const [client,view] of [[a,v],[b,peer]])if(view.options.includes('Skip'))await client(0);
      }
      for(const phase of ['night','morning','discussion','voting','finished'])assert(phases.has(phase),JSON.stringify([...phases]));

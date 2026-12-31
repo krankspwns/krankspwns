@@ -46,6 +46,8 @@ In Last Train practice, choose Next on the role menu, then Shared night. Choose 
 
 For local multiplayer choose Local rooms in both windows, create in one and join the matching code in the other. Add four bots for a six-seat Train journey. The private socket and in-memory room service last only for this session.
 
+Last Train hosts can fill up to 12 seats, switch between shuffled and standard roles, set timed speeches with Open lounge off, and pause or resume a journey. With Open lounge on, choose a time zone at dawn or clear your choice. During discussion, select Lounge floor to walk to an unoccupied tile. Nearby travellers appear as punch targets. Select Read messages to return to the transcript. A Speaker with an unused double vote can choose a Double action for an eligible traveller.
+
 Opening the built arcade player without the launcher selects offline practice. All six practice tables run in C#. Characters, Shop and Royal Shop work offline with session-only free equipment and preview-only paid items. Use the Node launcher for local rooms. The Grand Con is a playtest with 5–12 seats including bots. In the museum briefing choose Practice tasks to rehearse or Enter museum to play. Click a room on the map or choose its name from the actions. The build script uses Node for validation. The original JS version remains available for comparison. The tests exercise the data exchanged with Unity. They do not run the Unity player.
 
 ## Remaining acceptance work
