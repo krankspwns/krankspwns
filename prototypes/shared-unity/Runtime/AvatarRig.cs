@@ -6,7 +6,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 
 // Exporter writes rest transforms in world space. Mirror Z once at import.
-public class AvatarRig
+public partial class AvatarRig
 {
     [Serializable] class Node { public string name; public int parent; public float[] pos; }
     [Serializable] class Part { public int node, count, tri, texture, glow; public int style; public bool skin, twoSided, shadow; public float metal; }

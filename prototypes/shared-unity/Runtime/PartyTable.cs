@@ -149,7 +149,8 @@ public sealed partial class PartyTable : MonoBehaviour {
     stageKey=key;
     ClearPhotos();
     turning=false;turnAngle=0;
-    if(state.fitting==0){compareLooks=false;closeLook=false;}
+    previewAge=0;
+    if(state.fitting==0){compareLooks=false;closeLook=false;previewClip=0;}
     cam.backgroundColor=state.train?new Color(.045f,.16f,.17f):new Color(.065f,.095f,.23f);
     if(seats!=null)foreach(var old in seats)old.Dispose();
     stage?.Dispose();
@@ -158,8 +159,8 @@ public sealed partial class PartyTable : MonoBehaviour {
     for(int i=0;i<seats.Length;i++){
        var actor=seats[i]=new AvatarRig(state.actors[i]);
        actor.root.position=new Vector3((i-(seats.Length-1)*.5f)*1.95f*SeatScale,.42f,0);
-       if(state.fitting>0)actor.root.position=new Vector3(TableDisplay.FittingX,TableDisplay.FittingY,0);
-       stage.Base(actor.root.position,state.fitting>0?TableDisplay.FittingScale:SeatScale);
+       if(state.fitting>0)actor.PreparePreview(state.actors[i]);
+       stage.Base(actor.root.position,state.fitting>0?actor.root.localScale.x:SeatScale);
     }
  }
  partial void ReadFloorKeys(ref bool ownsArrows);
@@ -215,9 +216,9 @@ public sealed partial class PartyTable : MonoBehaviour {
     for(int i=0;i<seats.Length;i++){
        if(state.fitting>0){
            var model=seats[i];
-           model.root.localScale=Vector3.one*TableDisplay.FittingScale;
+           if(!reduce&&!privacy.Hidden&&!compareLooks)previewAge+=Mathf.Min(.06f,Time.deltaTime);
+           model.Preview(previewClip,reduce?0:previewAge);
            model.root.localRotation=Quaternion.Euler(0,turnAngle,0);
-           model.Joint("Head").localRotation=Quaternion.Euler(3*Mathf.Sin(t*2),6*Mathf.Sin(t),0);
            continue;
        }
        bool leads=state.champions==null?i==state.active:Array.IndexOf(state.champions,i)>=0;
