@@ -5,9 +5,14 @@ using System.Collections.Concurrent;
 
 // One private rules process per practice table. Only the local seat view reaches Unity.
 public sealed class PartyTable : MonoBehaviour {
+ [Serializable] public class MapItem {public float x,y,w,h;public string label;}
  [Serializable] public class View {
-    public string title,phase,detail,secret;
-    public string[] options,actors,names;
+    public string title,phase,detail,secret,game;
+    public bool poll,arcade;
+    public MapItem[] map;
+    public int[] hits;
+    public string[] options,actors,names,cards;
+    public int selected=-1;
     public int active=-1;
     public bool train;
  }
@@ -15,6 +20,13 @@ public sealed class PartyTable : MonoBehaviour {
  Process engine;
  View state;
  AvatarRig[] seats;
+ PartyStage stage;
+ bool reduce;
+ int page;
+ float lastPoll;
+ string stageKey;
+ Camera cam;
+
  bool waiting,privateOpen;
  string error;
  float sent,changed;
@@ -44,46 +56,67 @@ public sealed class PartyTable : MonoBehaviour {
     catch(Exception e){error=e.Message;}
  }
  void OnDestroy(){
+    stage?.Dispose();
     try{engine?.StandardInput.Close();engine?.Dispose();}catch(InvalidOperationException){}
  }
  void OnApplicationFocus(bool focus){if(!focus)privateOpen=false;}
  void Scene(){
-    var cam=new GameObject("Portraits").AddComponent<Camera>();
+    cam=new GameObject("Portraits").AddComponent<Camera>();
     cam.tag="MainCamera";
     cam.clearFlags=CameraClearFlags.SolidColor;
     cam.backgroundColor=state.train?new Color(.045f,.16f,.17f):new Color(.065f,.095f,.23f);
     cam.orthographic=true;
     cam.orthographicSize=3.55f;
     cam.transform.position=new Vector3(0,-.9f,-10);
-    var lamp=new GameObject("Key").AddComponent<Light>();
-    lamp.type=LightType.Directional;
-    lamp.transform.rotation=Quaternion.Euler(38,-25,0);
+ }
+ void LayoutStage(){
+    string game=state.game??Application.productName;
+    string key=game+":"+string.Join(",",state.actors);
+    if(stageKey==key)return;
+    stageKey=key;
+    if(seats!=null)foreach(var old in seats)old.Dispose();
+    stage?.Dispose();
+    stage=new PartyStage(game);
     seats=new AvatarRig[state.actors.Length];
     for(int i=0;i<seats.Length;i++){
        var actor=seats[i]=new AvatarRig(state.actors[i]);
        actor.root.position=new Vector3((i-(seats.Length-1)*.5f)*1.95f,.42f,0);
-       var plinth=GameObject.CreatePrimitive(state.train?PrimitiveType.Cube:PrimitiveType.Cylinder);
-       plinth.transform.position=actor.root.position-Vector3.up*.09f;
-       plinth.transform.localScale=new Vector3(1.78f,.09f,1.5f);
-       plinth.GetComponent<Renderer>().material.color=state.train?new Color(.44f,.21f,.11f):Gold;
+       stage.Base(actor.root.position);
     }
  }
  void Update(){
-    if(seats!=null)Camera.main.orthographicSize=3.55f*Mathf.Max(1,1.6f*Screen.height/Screen.width);
+    if(error!=null)return;
+    if(seats!=null)cam.orthographicSize=3.55f*Mathf.Max(1,1.6f*Screen.height/Screen.width);
     if(Input.GetKeyDown(KeyCode.Escape))privateOpen=false;
     if(inbox.TryDequeue(out var line)){
-       waiting=false;changed=Time.time;scroll=Vector2.zero;
-       state=JsonUtility.FromJson<View>(line);
-       if(seats==null)Scene();
+       waiting=false;
+       var next=JsonUtility.FromJson<View>(line);
+       if(state==null||!state.poll||state.phase!=next.phase){
+          changed=Time.time;scroll=Vector2.zero;page=0;privateOpen=false;
+       }
+       state=next;
+       try{if(!cam)Scene();LayoutStage();}
+       catch(Exception e){error=e.Message;UnityEngine.Debug.LogException(e);return;}
+       lastPoll=Time.realtimeSinceStartup;
     }
     if(waiting&&Time.realtimeSinceStartup-sent>10)error="Rules process timed out. Check the player log.";
     if(seats==null)return;
-    float impact=Mathf.Exp(-4*(Time.time-changed));
+    if(state.poll&&!waiting&&!privateOpen&&Time.realtimeSinceStartup-lastPoll>.5f)Send(-2);
+    stage.Animate(reduce?0:Time.time);
+    float phaseTime=Mathf.Clamp01((Time.time-changed)/.84f);
+    stage.Strike(reduce?null:state.hits,seats,phaseTime);
+    float t=reduce?0:Time.time;
+    float impact=reduce?0:Mathf.Sin(Mathf.Clamp01((Time.time-changed)*2.3f)*Mathf.PI);
+
     for(int i=0;i<seats.Length;i++){
        float lift=i==state.active?impact:0;
+       bool hit=!reduce&&state.hits!=null&&Array.IndexOf(state.hits,i)>=0;
+       float recoil=hit?Mathf.Sin(Mathf.Clamp01((phaseTime-.45f)*2)*Mathf.PI):0;
        var a=seats[i];
+       a.Joint("Torso").localRotation=Quaternion.Euler(-18*recoil,0,10*recoil);
+       a.Joint("Arm_L").localRotation=Quaternion.Euler(-74*recoil,0,0);
        a.root.localScale=Vector3.one*(1+.09f*lift);
-       a.Joint("Head").localRotation=Quaternion.Euler(3*Mathf.Sin(Time.time*2+i)-14*lift,6*Mathf.Sin(Time.time+i),0);
+       a.Joint("Head").localRotation=Quaternion.Euler(3*Mathf.Sin(t*2+i)-14*lift,6*Mathf.Sin(t+i),0);
        a.Joint("Arm_R").localRotation=Quaternion.Euler(-100*lift,0,0);
     }
  }
@@ -93,24 +126,73 @@ public sealed class PartyTable : MonoBehaviour {
     s.normal.textColor=c;GUI.Label(rect,text,s);
  }
  static bool Button(Rect rect,string text,bool accent=false){
-    Box(rect,accent?Gold:new Color(.13f,.26f,.39f));
+    var fill=accent?Gold:new Color(.13f,.26f,.39f);
+    if(rect.Contains(Event.current.mousePosition))fill=Color.Lerp(fill,Color.white,.13f);
+    Box(new Rect(rect.x,rect.y+3,rect.width,rect.height),Color.black);
+    Box(rect,fill);
+    Box(new Rect(rect.x+2,rect.y,rect.width-4,2),Color.Lerp(fill,Color.white,.32f));
     Label(rect,text,19,accent?Ink:Color.white);
     return GUI.Button(rect,GUIContent.none,GUIStyle.none);
+ }
+ void DrawHand(){
+    int n=state.cards.Length;
+    float pitch=Mathf.Min(123,1130f/n);
+    float progress=reduce?1:Mathf.Clamp01((Time.time-changed)*3);
+    for(int i=0;i<n;i++){
+       string code=state.cards[i];
+       bool joker=code=="JK";
+       string suit=joker?"Joker":code.Substring(code.Length-1);
+       string face=joker?"J":code.Substring(0,code.Length-1);
+       string mark=suit switch{"S"=>"Spades","D"=>"Diamonds","C"=>"Clubs","H"=>"Hearts",_=>suit};
+       var tint=(suit=="D"||suit=="H")?new Color(.73f,.1f,.18f):Ink;
+       float x=640+(i-n*.5f)*pitch;
+       float y=386+(1-progress)*32-(state.selected==i?14:0);
+       Box(new Rect(x+3,y+5,pitch-9,113),Color.black);
+       Box(new Rect(x,y,pitch-9,113),state.selected==i?Gold:Color.white);
+       Label(new Rect(x,y+10,pitch-9,56),face,35,tint);
+       Label(new Rect(x,y+64,pitch-9,24),mark,15,tint);
+       if(!waiting&&state.game=="crown-clash"&&state.options.Length==9&&GUI.Button(new Rect(x,y,pitch-9,113),GUIContent.none,GUIStyle.none))Send(i);
+    }
+    Label(new Rect(40,510,1200,46),state.detail,18,Color.white);
+ }
+ void DrawMap(){
+    foreach(var q in state.map){
+       float x=66+q.x*.245f,y=365+q.y*.176f;
+       if(q.w>0){
+          Box(new Rect(x,y,q.w*.245f-1,q.h*.176f-1),new Color(.15f,.29f,.37f));
+          Label(new Rect(x,y+1,q.w*.245f,24),q.label,14,Color.white);
+       }else{
+          var col=q.label=="You"?Gold:Color.cyan;
+          Box(new Rect(x-4,y-4,9,9),col);
+          Label(new Rect(x-41,y+3,82,20),q.label,13,col);
+       }
+    }
+    Label(new Rect(510,370,690,184),state.detail,20,Color.white);
  }
  void OnGUI(){
     if(error!=null||state==null){GUI.Label(new Rect(20,20,900,90),error??"Setting the table...");return;}
     float scale=Mathf.Min(Screen.width/1280f,Screen.height/800f);
     GUI.matrix=Matrix4x4.TRS(new Vector3((Screen.width-1280*scale)/2,(Screen.height-800*scale)/2,0),Quaternion.identity,new Vector3(scale,scale,1));
-    Label(new Rect(0,8,1280,55),state.title,36,Gold);
+    Box(new Rect(0,0,1280,63),Ink);
+    if(Button(new Rect(18,10,176,42),reduce?"Motion off":"Motion on"))reduce=!reduce;
+    Label(new Rect(324,8,632,55),state.title,30,Gold);
     for(int i=0;i<seats.Length;i++){
        float x=640+(i-(seats.Length-1)*.5f)*1.95f*800/7.1f;
+       Box(new Rect(x-102,260,204,37),Ink);
        Label(new Rect(x-105,259,210,40),state.names[i],20,i==state.active?Gold:Color.white);
     }
     Box(new Rect(18,305,1244,483),Ink);
     Label(new Rect(40,315,1200,50),state.phase,28,Gold);
-    scroll=GUI.BeginScrollView(new Rect(55,370,1170,184),scroll,new Rect(0,0,1130,Mathf.Max(184,32*(state.detail.Split('\n').Length+1))));
-    Label(new Rect(0,0,1130,Mathf.Max(180,32*(state.detail.Split('\n').Length+1))),state.detail,21,Color.white);
+    if(state.arcade&&!privateOpen&&Button(new Rect(202,10,120,42),"Games")&&!waiting)Send(-3);
+    if(state.map!=null&&state.map.Length>0)DrawMap();
+    else if(state.cards!=null&&state.cards.Length>0)DrawHand();
+    else {
+    var layout=new GUIStyle(GUI.skin.label){fontSize=21,wordWrap=true,richText=false};
+    float height=Mathf.Max(180,layout.CalcHeight(new GUIContent(state.detail),1120)+16);
+    scroll=GUI.BeginScrollView(new Rect(55,370,1170,184),scroll,new Rect(0,0,1130,height));
+    Label(new Rect(0,0,1130,height),state.detail,21,Color.white);
     GUI.EndScrollView();
+    }
     if(privateOpen){
        Box(new Rect(18,305,1244,483),Ink);
        Label(new Rect(60,330,1160,344),state.secret,22,Gold);
@@ -118,10 +200,19 @@ public sealed class PartyTable : MonoBehaviour {
        return;
     }
     if(!String.IsNullOrEmpty(state.secret)&&Button(new Rect(1000,16,235,49),"Private card"))privateOpen=true;
-    int count=state.options.Length,cols=count>4?(count+1)/2:count;
+    int total=state.options.Length;
+    const int size=10;
+    page=Mathf.Clamp(page,0,Mathf.Max(0,(total-1)/size));
+    int count=Mathf.Min(size,total-page*size),cols=count>5?(count+1)/2:count;
     for(int i=0;i<count;i++){
+       int index=i+page*size;
        float w=1160f/cols;
-       if(Button(new Rect(60+i%cols*w,574+i/cols*93,w-10,80),state.options[i],i==count-1)&&!waiting)Send(i);
+       if(Button(new Rect(60+i%cols*w,566+i/cols*82,w-10,72),state.options[index],index==total-1)&&!waiting)Send(index);
+    }
+    if(total>size){
+       if(page>0&&Button(new Rect(60,736,210,40),"Previous"))page--;
+       Label(new Rect(480,736,320,40),$"{page+1} / {(total+size-1)/size}",18,Gold);
+       if((page+1)*size<total&&Button(new Rect(1010,736,210,40),"Next"))page++;
     }
  }
 }
