@@ -59,6 +59,33 @@ public sealed partial class TrainMatch {
         m.Night("pass");
         if(m.readings[inspector].Count!=1)throw new Exception("Missing reading");
         m.Discuss(-1);
-        if(!m.statements.Contains("I checked ")||m.publicClaims.Count!=1)throw new Exception("Missing statement");
+        if(!m.statements.Contains("I checked ")||m.publicClaims.Count!=m.Live.Count(i=>i!=0))throw new Exception("Missing statement");
+        for(int n=0;n<140;n++){
+            int role=n%Roles.Length;
+            m.Start(role);
+            if(m.phase=="night"){
+                if(role==12)m.Night("pill",n/14%2==0?m.Find(1):m.Find(2));
+                else m.Night("pass");
+            }
+            if(n%5==0&&m.Find(1)>0&&m.blockedSeat<0){
+                m.medicinePower="poison";m.medicineTarget=0;
+            }
+            int before=random.rolls.Count;
+            m.Discuss(-1);
+            if(m.publicClaims.Count!=m.Live.Count(i=>i!=0)||!m.history.Last().EndsWith(m.statements))
+                throw new Exception("Incomplete public discussion");
+            foreach(int seat in m.Live.Where(i=>i!=0)){
+                string line=m.DiscussionLine(seat);
+                if(!m.statements.Contains(m.Name(seat)+"    "+line)||line.Length>280)
+                    throw new Exception("Discussion changed during replay");
+                Console.WriteLine(JsonSerializer.Serialize(new{
+                    sequential=true,line,seat,pid=m.actors[seat],match=m.journeyNumber,m.round,
+                    role=m.roleMix[seat],m.roleMix,m.names,m.alive,m.attack,blocked=m.blockedSeat==seat,
+                    m.medicinePower,m.medicineTarget,
+                    reports=m.readings[seat].Select(c=>new{c.target,c.bad,c.round})
+                }));
+            }
+            if(random.rolls.Count!=before)throw new Exception("Dialogue used game randomness");
+        }
     }
 }

@@ -52,6 +52,8 @@ public sealed partial class TrainMatch {
         book=new TrainNotebook(names.Length);
         var others=new[]{role==2?0:2,role==1?0:1,10,10,10};
         roles=new[]{role}.Concat(others.OrderBy(_=>rng.Next())).ToArray();
+        journeyNumber++;
+        roleMix=roles.Select(r=>Roles[r].ToLowerInvariant()).ToArray();
         foreach(int i in all)alive[i]=true;
         ResetGhost();promoted=-1;doubled=doubleSpent=false;history.Clear();clues.Clear();round=sights=0;last=-1;ResetBotMemory();result=null;
         healed=poisoned=spent=false;
@@ -80,6 +82,9 @@ public sealed partial class TrainMatch {
         bool heal=op=="heal";
         int poison=op=="poison"?target:-1;
         if(doctor>0&&doctor!=sleeper&&alive[doctor])(heal,poison)=Medicine(doctor);
+        blockedSeat=sleeper;
+        medicinePower=heal?"heal":poison>=0?"poison":"pass";
+        medicineTarget=heal?attack:poison;
         healed|=heal;poisoned|=poison>=0;
         signal=op=="signal";spent|=signal||op=="lock"||op=="cover";
         last=op=="guard"||op=="post"||op=="pill"?target:-1;
@@ -121,16 +126,17 @@ public sealed partial class TrainMatch {
         var messages=new List<string>();
         publicClaims.RemoveAll(s=>s.round<round-1);
         foreach(int i in Live){
-            if(i!=0&&roles[i]==0){
-                string claim=TrainEvidence.Claim(readings[i],round,Name);
-                publicClaims.Add((round,claim));
-                messages.Add(Name(i)+"    "+claim);
+            if(i==0){
+                messages.Add(Name(i)+(accused<0?" passes":" suspects "+Name(accused)));
                 continue;
             }
-            int target=i==0?accused:BotTarget(i);
-            messages.Add(Name(i)+(target<0?" passes":" suspects "+Name(target)));
+            string claim=DiscussionLine(i);
+            publicClaims.Add((round,claim));
+            messages.Add(Name(i)+"    "+claim);
         }
-        statements=string.Join("\n",messages);phase="vote";
+        statements=string.Join("\n",messages);
+        history.Add("Discussion "+round+"\n"+statements);
+        phase="vote";
     }
     int[] ballots;
     void Vote(int choice,bool boost=false){
