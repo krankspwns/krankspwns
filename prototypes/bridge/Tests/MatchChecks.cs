@@ -16,6 +16,20 @@ public sealed partial class BridgeMatch {
             Check(index>=0,"Missing "+label);
             v=m.Step(index);
         }
+        // Three passes then every ascending bid forces the scrolling window.
+        for(int dealer=0;dealer<4;dealer++){
+            var deal=new BridgeDeal(dealer+1,new Random(148));
+            var bids=deal.Options().Skip(1).ToArray();
+            foreach(string op in Enumerable.Repeat("P",3).Concat(bids).Concat(Enumerable.Repeat("P",3)).Append("end")){
+                var grid=new BridgeTable(deal,0,"",0,false,()=>0,new int[4],null);
+                Check(grid.dealer==dealer&&grid.auction.Length<=16&&grid.auction.Length%4==0,"Auction bounds");
+                var expected=Enumerable.Repeat<string>(null,dealer).Concat(deal.Calls.Select(c=>Bid(c.call))).ToList();
+                if(deal.Phase=="bidding")expected.Add("...");
+                while(expected.Count%4!=0)expected.Add(null);
+                Check(grid.auction.SequenceEqual(expected.Skip(Math.Max(0,expected.Count-16))),"Auction rotation");
+                if(op!="end")deal.Act(op);
+            }
+        }
         Check(m.seconds==60,"Default time");
         Click("Turn    60s");Click("Turn    90s");Click("2 deals");
         time+=500000;v=m.Step(-2);Check(!v.poll&&v.options.Contains("7NT"),"Unlimited");
@@ -37,6 +51,8 @@ public sealed partial class BridgeMatch {
                 if(time<m.collectUntil){
                     Check(v.poll&&v.options.Length==0&&m.collectUntil-time==1600,"Collect lock");
                     var collection=(BridgeTable)v.activity;
+                    Check(collection.tricks.SequenceEqual(d.Tricks)&&collection.auction==null,"Won trick counts");
+                    for(int k=0;k<4;k++)Check(collection.scores[k]==m.scores[k]-(d.Phase=="reveal"?d.Delta[k]:0),"Early result");
                     Check(collection.cards.SequenceEqual(d.Last)&&collection.winner==d.Winner,"Collection view");
                     time=m.collectUntil-1;v=m.Step(-2);
                     Check(v.options.Length==0&&v.detail.Contains(Card(d.Last[0].card)),"Winning trick");
@@ -54,6 +70,7 @@ public sealed partial class BridgeMatch {
                 }
                 Check(v.cards.SequenceEqual(d.Hands[m.seat].Select(Card)),"Own hand");
                 var table=(BridgeTable)v.activity;
+                Check(table.tricks.SequenceEqual(d.Tricks)&&table.scores.SequenceEqual(m.scores),"Public score strip");
                 Check(table.hand.SequenceEqual(d.Hands[m.seat])&&table.cards.SequenceEqual(d.Trick),"Rendered cards");
                 Check(!v.options.Any(s=>s.StartsWith("Review deal")),"Live history");
                 if(d.Phase=="playing"){
