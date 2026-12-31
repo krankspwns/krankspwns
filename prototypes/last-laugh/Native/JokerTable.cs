@@ -188,9 +188,8 @@ public sealed partial class PartyTable {
     JokerMove heldJoker;
     Rect JokerSlot(int i,int count,bool seating){
         if(seating){
-            int cols=Mathf.Min(5,count);
-            float width=1160f/cols;
-            return new Rect(60+i%cols*width,426+i/cols*112,width-10,99);
+            var center=JokerMove.SeatCenter(i,count);
+            return new Rect(center.x-88,center.y-41,176,82);
         }
         float pitch=Mathf.Min(96,636f/count);
         return new Rect(915+(i-count*.5f)*pitch+3,598-(state.selected==i?14:0),pitch-6,111);
@@ -238,17 +237,31 @@ public sealed partial class PartyTable {
     }
     void DrawJokerSeats(JokerMove seats){
         int hit=JokerPointer(seats,true);
-        Label(new Rect(60,364,1160,50),"Drag a player onto another seat or tap two names. Your seat stays first.",20,Pearl);
+        Box(new Rect(18,69,1244,715),Ink);
+        Label(new Rect(360,250,560,47),language.Pick("CLOCKWISE","顺时针","順時針"),25,Gold);
+        Label(new Rect(365,299,550,51),seats.count+language.Pick(" seats"," 个座位"," 個座位"),32,Pearl);
+        Label(new Rect(361,359,558,70),state.selected<0?
+            language.Pick("Drag a player to another seat or tap two names.","拖动玩家换座，或依次点选两人。","拖動玩家換座，或依次點選兩人。"):
+            language.Pick("Swap seats with ","选择另一人与其换座  /  ","選擇另一人與其換座  /  ")+state.names[state.selected],19,Pearl);
+        Label(new Rect(364,431,552,46),language.Pick("Previous seat    /    ","上一座位  /  ","上一座位  /  ")+state.names[seats.count-1],18,Gold);
         for(int i=0;i<seats.count;i++){
             var slot=JokerSlot(i,seats.count,true);
             bool mark=i==hit||i==state.selected;
             CardFrame(slot,mark?Gold:i==0?Pearl:Ruby,mark?Ruby:Velvet);
-            Label(new Rect(slot.x,slot.y+10,slot.width,32),i==0?"SEAT 1   /   FIXED":"SEAT "+(i+1),16,Gold);
-            Label(new Rect(slot.x,slot.y+41,slot.width,45),state.names[i],23,Pearl);
+            string seat=language.Pick("Seat ","座位 ","座位 ")+seats.SeatNumber(i);
+            Label(new Rect(slot.x,slot.y+5,slot.width,29),seat,16,Gold);
+            Label(new Rect(slot.x,slot.y+32,slot.width,42),state.names[i],22,Pearl);
         }
         int controls=state.selected<0?3:1;
-        for(int i=0;i<controls;i++)
-            if(Button(new Rect(640+(i-controls*.5f)*345,678,330,68),state.options[i],i==0)&&!waiting)Send(i);
+        for(int i=0;i<controls;i++){
+            string title=state.options[i] switch {
+                "Deal"=>language.Pick("Deal","发牌","發牌"),
+                "Shuffle"=>language.Pick("Shuffle seats","随机排座","隨機排座"),
+                "Back"=>language.Pick("Back","返回","返回"),
+                _=>language.Pick("Cancel","取消","取消")
+            };
+            if(Button(new Rect(640+(i-controls*.5f)*345,678,330,68),title,i==0)&&!waiting)Send(i);
+        }
         JokerGhost(seats,true);
     }
     float settledJokerAt=float.NegativeInfinity;
