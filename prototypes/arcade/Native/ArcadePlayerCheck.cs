@@ -79,6 +79,10 @@ public sealed partial class PartyTable {
     bool savedInside;
     int languageBefore;
     void StagePose(string sample){
+        if(sample=="bridge-history"){
+            ((BridgeReview)state.activity).auction=true;
+            return;
+        }
         if(sample=="calls-first"||sample=="calls-final"){
             var sheet=(state.activity as CrownShowdown)?.sheet??state.activity as CrownCallSheet;
             Expect(sheet!=null&&!privateOpen,"Missing public calls");
@@ -318,6 +322,18 @@ public sealed partial class PartyTable {
             frame.ReadPixels(new Rect(0,0,Screen.width,Screen.height),0,0);
             frame.Apply();
             var pixels=frame.GetPixels32();
+            if(key=="bridge-review"||key=="bridge-history"){
+                var book=(BridgeReview)state.activity;
+                Expect(book.auction==(key=="bridge-history")&&book.Current.bids.Length==4,"Wrong deal review tab");
+                var area=Display();
+                int faces=0;
+                for(int y=365;y<680;y+=3)for(int x=310;x<1210;x+=3){
+                    int row=Screen.height-1-(int)(area.y+y*area.scale);
+                    var pixel=pixels[row*Screen.width+(int)(area.x+x*area.scale)];
+                    if(pixel.r>190&&pixel.g>190&&pixel.b>160)faces++;
+                }
+                Expect(book.auction?faces<2500:faces>11000,"Unexpected review card coverage");
+            }
             if(key=="calls-first"||key=="calls-final"){
                 Expect(privateOpen&&openCalls!=null&&openCalls.Count==state.names.Length&&
                     openCalls.rows==(key=="calls-first"?1:4),"Wrong public call sheet");

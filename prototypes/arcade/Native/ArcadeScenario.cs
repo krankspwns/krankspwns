@@ -452,6 +452,21 @@ public sealed partial class PartyTable {
                     Expect(((BridgeTable)Read().activity).choice==leadTable.choice&&leadTable.choice.index==0,"Lead selection");
                     capture("bridge-lead");
                     yield return leadTable.choice.Tap(leadTable.hand[0]);
+                    for(int remaining=12;Read().activity is BridgeTable;remaining--){
+                        Expect(remaining>0&&Read().handActions.Any(i=>i>=0),"Stalled bridge hand");
+                        yield return Read().handActions.First(i=>i>=0);
+                    }
+                    yield return Choose("Review deal 1");
+                    Expect(Read().activity is BridgeReview book&&book.Current.roles[0]=="Solo declarer"&&
+                        book.Current.hands.SelectMany(h=>h).Distinct().Count()==52,"Missing review hands");
+                    capture("bridge-review");
+                    pose("bridge-history");
+                    yield return FrameOnly;
+                    capture("bridge-history");
+                    yield return Choose("Back");
+                    yield return Choose("Next deal");
+                    Expect(Read().activity is BridgeTable nextBridge&&nextBridge.choice?.past?.Count==1&&
+                        nextBridge.choice.past.Current.number==1,"Missing past deal or live cards disclosed");
                     break;
                 case "last-laugh":
                     foreach(int size in new[]{3,10}){
