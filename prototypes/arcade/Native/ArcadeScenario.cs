@@ -18,8 +18,18 @@ public sealed partial class PartyTable {
         return changed>before.Length/3000;
     }
     // An isolated visual fixture, never fed back into the match or its scoring.
-    static bool IsStrike(string sample)=>sample.StartsWith("dragon-")||sample.StartsWith("eagle-")||sample.StartsWith("thunder-")||sample.StartsWith("kraken-")||sample.StartsWith("cards-")||sample.StartsWith("wolf-")||sample.StartsWith("kitsune-")||sample.StartsWith("katana-")||sample.StartsWith("blackhole-")||sample.StartsWith("ninja-")||sample.StartsWith("shark-")||sample.StartsWith("meteors-")||sample.StartsWith("swords-")||sample.StartsWith("hammer-")||sample.StartsWith("ice-")||sample.StartsWith("cannon-")||sample.StartsWith("comet-")||sample.StartsWith("saucer-");
+    static bool IsStrike(string sample)=>sample.StartsWith("clash-")||sample.StartsWith("dragon-")||sample.StartsWith("eagle-")||sample.StartsWith("thunder-")||sample.StartsWith("kraken-")||sample.StartsWith("cards-")||sample.StartsWith("wolf-")||sample.StartsWith("kitsune-")||sample.StartsWith("katana-")||sample.StartsWith("blackhole-")||sample.StartsWith("ninja-")||sample.StartsWith("shark-")||sample.StartsWith("meteors-")||sample.StartsWith("swords-")||sample.StartsWith("hammer-")||sample.StartsWith("ice-")||sample.StartsWith("cannon-")||sample.StartsWith("comet-")||sample.StartsWith("saucer-");
     static View StrikeFixture(View live,string sample){
+        if(sample.StartsWith("clash-")){
+            int tiedRound=sample switch {"clash-wolf"=>3,"clash-katana"=>2,"clash-ice"=>1,_=>4};
+            string[][] tied={new[]{"8C"},new[]{"8D"},new[]{"8H"},new[]{"8S"}};
+            var draw=CrownRules.Evaluate(0,tied);
+            var duel=new CrownShowdown(tiedRound,0,draw,tied,new[]{"Skip","Skip","Skip","Skip"});
+            Expect(duel.clash!=null&&duel.clash.pair==4-tiedRound&&duel.tier==0,"Tie fixture");
+            return new View{game=live.game,title="CROWN CLASH    /    VISUAL CHECK",phase="High card   /   Tie",
+                names=live.names,actors=live.actors,activity=duel,hits=draw.losers,champions=Array.Empty<int>(),
+                active=-1,options=new[]{"Reveal next row"}};
+        }
         var (round,style,label)=sample.Split('-')[0] switch {
             "hammer"=>(5,"fist","Titan hammer"),
             "ice"=>(16,"ice","Ice lance"),
@@ -170,6 +180,7 @@ public sealed partial class PartyTable {
                         "saucer-scan","saucer-lift","saucer-impact","saucer-reduced",
                         "comet-approach","comet-first","comet-blast","comet-reduced",
                         "meteors-shower","meteors-twins","meteors-first","meteors-second","meteors-impact","meteors-reduced",
+                        "clash-dragon","clash-wolf","clash-katana","clash-ice","clash-impact","clash-hands","clash-settled","clash-reduced",
                         "dragon-rise","dragon-coil","dragon-charge","dragon-launch","dragon-impact","dragon-climb","dragon-reduced",
                         "eagle-sky","eagle-phoenix","eagle-dive","eagle-bank","eagle-talons","eagle-climb","eagle-reduced",
                         "thunder-cloud","thunder-twins","thunder-overlap","thunder-pillar","thunder-release","thunder-arcs","thunder-reduced",

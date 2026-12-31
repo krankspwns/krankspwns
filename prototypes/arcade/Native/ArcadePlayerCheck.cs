@@ -51,6 +51,8 @@ public sealed partial class PartyTable {
                 "swords-impact"=>1.87f,"hammer-charge"=>.78f,"hammer-rebound"=>1.68f,"hammer-crush"=>2.10f,
                 "ice-draw"=>.94f,"ice-frozen"=>2.24f,"ice-shatter"=>2.46f,
                 "cannon-fuse"=>.95f,"cannon-opening"=>1.27f,"cannon-final"=>1.71f,"cannon-impact"=>2.16f,
+                "clash-dragon" or "clash-wolf" or "clash-katana" or "clash-ice"=>1.12f,
+                "clash-impact"=>2.05f,"clash-hands"=>2.85f,"clash-settled"=>3.45f,
                 "dragon-rise"=>.55f,"dragon-coil"=>.86f,"dragon-charge"=>1.32f,"dragon-launch"=>1.68f,
                 "dragon-impact"=>1.94f,"dragon-climb"=>2.64f,
                 "eagle-sky"=>.30f,"eagle-phoenix"=>.74f,"eagle-dive"=>.98f,"eagle-bank"=>1.27f,
@@ -218,6 +220,13 @@ public sealed partial class PartyTable {
                     "thunder-pillar"=>(3,4,1,0),"thunder-release"=>(3,3,1,2),"thunder-arcs"=>(0,0,0,2),_=>(0,0,0,0)
                 };
                 Expect(thunderSample==storm,"Unexpected storm draws for "+key+" "+thunderSample);
+                var duel=key switch {
+                    "clash-dragon" or "clash-wolf" or "clash-katana" or "clash-ice"=>(2,0,0,0),
+                    "clash-impact"=>(0,1,1,0),"clash-hands"=>(0,0,0,1),_=>(0,0,0,0)
+                };
+                Expect(clashSample==duel,"Unexpected tie draws for "+key+" "+clashSample);
+                if(key.StartsWith("clash-")&&!reduce)
+                    Expect(clashSheet&&clashSheet.width==2048&&clashSheet.height==2048,"Missing clash sheet");
                 var dragon=key switch {
                     "dragon-rise" or "dragon-coil" or "dragon-climb"=>(1,0,0,0),
                     "dragon-charge" or "dragon-launch"=>(1,1,0,0),
@@ -259,6 +268,7 @@ public sealed partial class PartyTable {
                 Expect(crownMark==((CrownShowdown)state.activity).mark,"Incorrect mark for "+key);
                 if(key.StartsWith("shark-"))
                     Expect(crownMark=="bitten"&&sharkAtlas&&sharkAtlas.width==2048&&sharkAtlas.height==2048,"Missing shark sheet");
+                else if(key.StartsWith("clash-"))Expect(!crownDamage&&!crownGlow&&state.hits.Length==0,"Damage on tie");
                 else Expect(crownDamage&&crownGlow,"Missing impact art for "+key);
                 state=savedCrown;savedCrown=null;reduce=savedMotion;
             }
