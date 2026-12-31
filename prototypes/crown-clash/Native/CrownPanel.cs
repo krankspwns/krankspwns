@@ -7,23 +7,35 @@ public sealed partial class PartyTable {
     Texture2D crownDamage,crownGlow;
     static readonly Color crownFelt=new Color(.08f,.18f,.25f),crownLoss=new Color(.46f,.11f,.16f);
     partial void SampleCrownTime(ref float age);
-    readonly int[] volleyTarget=new int[1];
+    readonly int[] strikeTarget=new int[1];
     partial void PrepareShowdown(ref int[] targets,ref float elapsed,ref bool customStrike){
-        if(!(state.activity is CrownShowdown current)||current.style!="swords")stage.ClearVolley();
-        if(!(state.activity is CrownShowdown show))return;
+        var show=state.activity as CrownShowdown;
+        if(show?.style!="swords")stage.ClearVolley();
+        if(show?.style!="fist")stage.ClearHammer();
+        if(show==null)return;
         SampleCrownTime(ref elapsed);
         targets=show.targets;
         elapsed-=show.cascade;
-        if(show.style!="swords")return;
+        if(show.style!="swords"&&show.style!="fist")return;
         customStrike=true;
-        var volley=new CrownVolley(elapsed,show.tier,targets.Length,reduce||privacy.Hidden);
-        if(!volley.Visible){stage.ClearVolley();targets=null;elapsed=-1;return;}
-        int seat=targets[volley.index];
-        stage.DrawVolley(volley,seats[seat].root.position,SeatScale,show.tier);
-        volleyTarget[0]=seat;
-        targets=volleyTarget;
+        bool hidden=reduce||privacy.Hidden;
+        float sinceHit;
+        if(show.style=="fist"){
+            var hammer=new CrownHammer(elapsed,show.tier,targets.Length,hidden);
+            if(!hammer.Visible){stage.ClearHammer();targets=null;elapsed=-1;return;}
+            strikeTarget[0]=targets[hammer.index];
+            stage.DrawHammer(hammer,seats[strikeTarget[0]].root.position,SeatScale);
+            sinceHit=hammer.SinceHit;
+        }else{
+            var volley=new CrownVolley(elapsed,show.tier,targets.Length,hidden);
+            if(!volley.Visible){stage.ClearVolley();targets=null;elapsed=-1;return;}
+            strikeTarget[0]=targets[volley.index];
+            stage.DrawVolley(volley,seats[strikeTarget[0]].root.position,SeatScale,show.tier);
+            sinceHit=volley.age-CrownVolley.Impact;
+        }
+        targets=strikeTarget;
         // The standard seat pose starts recoiling at 45% of an 840 ms strike.
-        elapsed=volley.age-CrownVolley.Impact+.45f*.84f;
+        elapsed=sinceHit+.45f*.84f;
     }
     partial void DrawCrownPanel(ref bool handled){
         if(privateOpen)return;
@@ -94,7 +106,7 @@ public sealed partial class PartyTable {
             Label(new Rect(left,y+65,w,32),"Call   "+show.predictions[i],15,Color.white);
             Label(new Rect(x+4,y+72,138,29),show.labels[i],14,Color.white);
         }
-        Label(new Rect(53,714,682,59),show.tier==0?"Draw   /   No penalty":show.style.ToUpperInvariant()+"    /    Tier "+show.tier,23,Gold);
+        Label(new Rect(53,714,682,59),show.tier==0?"Draw   /   No penalty":(show.style=="fist"?"HAMMER":show.style.ToUpperInvariant())+"    /    Tier "+show.tier,23,Gold);
         if(Button(new Rect(756,714,462,59),state.options[0],true)&&!waiting)Send(0);
     }
 }
