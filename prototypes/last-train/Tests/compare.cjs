@@ -6,6 +6,7 @@ require('node:readline').createInterface({input:process.stdin}).on('line',s=>{
  if(t.sequential)return require("./sequential.cjs").check(t);
  if(t.teamCase)return require("./team.cjs").check(t);
  if(t.botCase)return require("./bots.cjs").check(t);
+ if(t.scouts)return require("./scouts.cjs")(t);
  if(t.patrol)return require("./corridor.cjs")(t);
  if(t.course)return require("./climb.cjs")(t);
  if(t.spirit)return require("./spirit.cjs")(t);
@@ -58,4 +59,4 @@ require('node:readline').createInterface({input:process.stdin}).on('line',s=>{
     }
  }
  steps++;
-}).on('close',()=>{require("./team.cjs").finish();require("./sequential.cjs").finish();require("./bots.cjs").finish();require('./shared.cjs').finish();assert.deepEqual([pills,whispers,promotions],[25,8,1]);assert(boosts);assert.equal(finished,420);assert(runoffs);console.log({pills,whispers,promotions,boosts,steps,finished,runoffs});});
+}).on('close',()=>{require("./scouts.cjs").finish();require("./team.cjs").finish();require("./sequential.cjs").finish();require("./bots.cjs").finish();require('./shared.cjs').finish();assert.deepEqual([pills,whispers,promotions],[25,8,1]);assert(boosts);assert.equal(finished,420);assert(runoffs);console.log({pills,whispers,promotions,boosts,steps,finished,runoffs});});

@@ -14,7 +14,7 @@ sealed partial class TrainJourney {
     }
     string Job(int i){
         bool response=phase=="responses";
-        if(!alive[i]||(!response&&phase!="moves"))return null;
+        if(!alive[i]||(!response&&phase!="moves"&&phase!="special"))return null;
         var role=roles[i];
         if(Bad(role))return response||moonClosed?null:rotation[0]==i?"attack":"scout";
         if(role=="passenger")return round>1?"scout":null;
@@ -30,17 +30,33 @@ sealed partial class TrainJourney {
         int d=to-from;
         return Math.Abs(d)>size/2?d-Math.Sign(d)*size:d;
     }
-    // Local bots leave at staggered times and take the shortest route to their chosen cabin.
-    // A visitor remains away from home but disappears from the aisle.
-    (int seat,bool visiting) Location(int i,long time){
+    // The web practice patrol uses one-based seats and eight 1.25 s stages.
+    // Derive the current stage from time so UI redraws never advance a scout.
+    (int seat,bool visiting,int dir) Location(int i,long time){
         var move=night.moves[i];
         string job=Job(i);
+        if(job==null)return (-1,false,0);
+        if(!Bad(roles[i])&&(job=="scout"||job=="check")){
+            if(phase!="moves")return (-1,false,0);
+            long age=time-stageStart-3000-((i+1)*1733%(NightLimit/2));
+            if(age<0||age>=10000)return (-1,false,0);
+            int stage=(int)(age/1250),dir=i%2==0?1:-1;
+            return ((i+dir*stage+2*size)%size,false,stage==0?0:dir);
+        }
         int target=Bad(roles[i])?move.attack:move.target;
         long elapsed=time-PatrolStart(i);
-        if(job==null||target<0||elapsed<0||elapsed>=PatrolBudget)return (-1,false);
+        if(target<0||elapsed<0||elapsed>=PatrolBudget)return (-1,false,0);
         int d=Offset(i,target),steps=(int)(elapsed/PatrolStep);
-        if(steps>=Math.Abs(d)+3)return (-1,false);
-        return ((i+Math.Sign(d)*Math.Min(steps,Math.Abs(d))+size)%size,steps>Math.Abs(d));
+        if(steps>=Math.Abs(d)+3)return (-1,false,0);
+        return ((i+Math.Sign(d)*Math.Min(steps,Math.Abs(d))+size)%size,steps>Math.Abs(d),steps==0?0:Math.Sign(d));
+    }
+    System.Collections.Generic.IEnumerable<(int seat,int dir,int ally)> Nearby(long time){
+        if(!walking||inside)yield break;
+        var figures=Live.Where(i=>i!=0).Select(i=>(i,pos:Location(i,time)))
+            .Where(x=>x.pos.seat>=0&&!x.pos.visiting&&Math.Abs(Offset(door,x.pos.seat))<=3)
+            .OrderBy(x=>x.pos.seat).ThenBy(x=>x.pos.dir);
+        foreach(var x in figures)
+            yield return (x.pos.seat,x.pos.dir,Bad(roles[0])&&Bad(roles[x.i])?x.i:-1);
     }
     void Home(){
         remaining=Math.Max(0,until-now());
@@ -86,10 +102,8 @@ sealed partial class TrainJourney {
                 Add(Title(option.power)+" "+Name(door),()=>ChooseDoor(option.power));
             Add("Leave cabin",()=>inside=false);
         }else{
-            var nearby=Live.Where(i=>i!=0).Select(i=>(i,pos:Location(i,time)))
-                .Where(x=>x.pos.seat>=0&&!x.pos.visiting&&Math.Abs(Offset(door,x.pos.seat))<=3)
-                .Select(x=>"Door "+(x.pos.seat+1)+"  "+(Bad(roles[0])&&Bad(roles[x.i])?Name(x.i):"Figure"))
-                .OrderBy(s=>s);
+            var nearby=Nearby(time).Select(x=>"Door "+(x.seat+1)+"  "+
+                (x.ally<0?"Figure":Name(x.ally))+(x.dir<0?" ←":x.dir>0?" →":""));
             v.detail+="\n"+(concealed?"Hidden":"In the aisle")+"    "+string.Join("  ·  ",nearby.DefaultIfEmpty("Quiet"));
             Add("Step left",()=>Walk(-1));Add("Step right",()=>Walk(1));
             Add(concealed?"Show yourself":"Hide",()=>concealed=!concealed);

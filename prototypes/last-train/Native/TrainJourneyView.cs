@@ -170,7 +170,7 @@ sealed partial class TrainJourney {
             }
         }
         if(physical&&alive[0]&&Bad(roles[0])&&(phase=="moves"||phase=="special")&&
-            rotation.Any(i=>i!=0&&!Selected(i,now())))v.poll=true;
+            rotation.Any(i=>i!=0&&(!Selected(i,now())||Location(i,now()).seat>=0)))v.poll=true;
         if(listeningMenu)Listening(v);
         else if(phase=="moves"||phase=="responses")Corridor(v);
         if(roles!=null&&!alive[0]&&winner==null&&!locked&&(phase=="morning"||phase=="result"||phase=="lounge"))
