@@ -78,7 +78,7 @@ function roomSeat(user){
    const present=s.players.filter(p=>!p.departed);
    const looks=appearances(present,n);
    const visible=[me,...present.filter(p=>p!==me)].slice(0,12);
-   Object.assign(v,{game:games[n],title:titles[n]+'    /    '+s.code,phase:s.phase,
+   Object.assign(v,{localRoom:true,game:games[n],title:titles[n]+'    /    '+s.code,phase:s.phase,
      train:n===1,actors:visible.map(p=>looks.get(p.id)),names:visible.map(p=>p.name),
      detail:s.players.filter(p=>!p.departed).map(p=>p.name+(p.id===s.hostId?' (host)':'')).join('   ')});
 
@@ -166,7 +166,7 @@ function roomSeat(user){
        for(const q of peers.filter(p=>!p.bot))doIt('Remove '+q.name,'kick',{target:q.id,targetId:q.id});
      }
      if(n===1){mailButton();social.attach(s,v,add);}
-     doIt('Leave','leave');return v;
+     doIt('Leave','leave');v.leavePlusOne=v.options.length;return v;
    }
    if(n===1){
      v.secret=require('./night.cjs').reports(s);

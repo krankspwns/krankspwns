@@ -27,6 +27,10 @@ process.env.PARTY_SOCKET=path;
    assert(join>=0,v.detail);
    let peer=await b(join);assert(!peer.options.includes('Start'));
    v=await a(-2);assert.equal(v.names.length,2);
+   for(const seat of [peer,v]){
+     assert(seat.localRoom&&seat.leavePlusOne>0);
+     assert.equal(seat.options[seat.leavePlusOne-1],'Leave');
+   }
    assert.deepEqual(v.actors,['unicorn','fox']);
    assert.deepEqual(peer.actors,['fox','unicorn']);
    async function host(label){

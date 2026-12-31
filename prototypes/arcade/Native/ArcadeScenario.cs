@@ -344,6 +344,10 @@ public sealed partial class PartyTable {
             pose("hint-"+route);
             yield return FrameOnly;
             capture("hint-"+route);
+            pose("leave-"+route);
+            yield return FrameOnly;
+            capture("leave-"+route);
+            Expect(Read()==v,"Cancelling leave changed the practice view");
             switch(route){
                 case "crown-clash":
                     yield return Choose("Auto arrange");

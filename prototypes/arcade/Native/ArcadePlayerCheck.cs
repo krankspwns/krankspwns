@@ -83,6 +83,11 @@ public sealed partial class PartyTable {
     bool savedInside;
     int languageBefore;
     void StagePose(string sample){
+        if(sample.StartsWith("leave-")){
+            Send(-3);
+            Expect(leave.Open&&!waiting&&pending==null,"Unconfirmed practice exit");
+            return;
+        }
         if(sample=="bridge-history"){
             ((BridgeReview)state.activity).auction=true;
             return;
@@ -328,6 +333,13 @@ public sealed partial class PartyTable {
             frame.ReadPixels(new Rect(0,0,Screen.width,Screen.height),0,0);
             frame.Apply();
             var pixels=frame.GetPixels32();
+            if(key.StartsWith("leave-")){
+                Expect(leave.Valid(state)&&key=="leave-"+state.game,"Missing leave confirmation");
+                var area=Display();
+                var button=frame.GetPixel((int)(area.x+340*area.scale),Screen.height-1-(int)(area.y+430*area.scale));
+                Expect(button.r>.8f&&button.g>.55f&&button.b<.6f,"Missing Stay button");
+                leave.Cancel();
+            }
             if(key=="bridge-review"||key=="bridge-history"){
                 var book=(BridgeReview)state.activity;
                 Expect(book.auction==(key=="bridge-history")&&book.Current.bids.Length==4,"Wrong deal review tab");
@@ -725,7 +737,10 @@ public sealed partial class PartyTable {
                 Expect(Time.realtimeSinceStartup-start<120,"Functional check timeout");
                 if(waiting||pending!=null||state==null||Time.time-changed<.9f)continue;
                 if(!steps.MoveNext()){passed=true;break;}
-                if(steps.Current!=FrameOnly)Send(steps.Current);
+                if(steps.Current!=FrameOnly){
+                    Send(steps.Current);
+                    if(steps.Current==-3&&leave.Open)ConfirmLeave();
+                }
             }catch(Exception e){Debug.LogException(e);break;}
         }
         steps.Dispose();
