@@ -23,7 +23,7 @@ public sealed partial class PartyTable {
         GUI.matrix=old;
         Label(r,number,19,Pearl);
     }
-    static float SeatX(int seat,int seats)=>640+(seat-(seats-1)*.5f)*1.95f*800/7.1f;
+    float SeatX(int seat,int seats)=>640+(seat-(seats-1)*.5f)*1.95f*SeatScale*800/7.1f;
     void DrawTransfer(float time){
         if(reduce||time>=.85f||state.sourceSeat<0||state.targetSeat<0)return;
         float x0=SeatX(state.sourceSeat,state.names.Length);

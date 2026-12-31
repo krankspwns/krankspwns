@@ -2,33 +2,13 @@ using System;
 using System.Linq;
 using System.Text.Json;
 
-// Host only the action/view contract. The Unity player is tested separately.
-namespace UnityEngine {
-    public enum RuntimeInitializeLoadType {BeforeSceneLoad}
-    public class RuntimeInitializeOnLoadMethodAttribute : Attribute {
-        public RuntimeInitializeOnLoadMethodAttribute(RuntimeInitializeLoadType _) {}
-    }
-}
-public class PartyTable {
-    public delegate View Step(int index);
-    public static void Register(string key,Func<string,Step> factory){}
-    public class View {
-        public string game,title,phase,detail;
-        public bool poll;
-        public int hiddenCount,drawNumber,shuffleAction=-1,sourceSeat=-1,targetSeat=-1;
-        public string pairRank,drawNotice;
-        public string[] actors,names,cards,options;
-        public int active=-1,selected=-1;
-        public int[] handActions;
-    }
-}
 class Parity {
     static void Check(bool ok){if(!ok)throw new Exception("Practice invariant failed");}
     static void Emit(object obj)=>Console.WriteLine(JsonSerializer.Serialize(obj));
     static void Main(){
         var rng=new Random(9367);
-        for(int game=0;game<120;game++){
-            int count=3+game%4;
+        for(int game=0;game<240;game++){
+            int count=3+game%8;
             var deck=JokerRound.Cards().OrderBy(_=>rng.Next()).ToArray();
             var r=new JokerRound(count,rng,deck);
             Emit(new {deck,count,r.Taker,r.Hands});
@@ -54,13 +34,20 @@ class Parity {
         var table=new LastLaugh("fox",()=>now);
         var v=table.Step(-1);
         int moves=0;
-        for(int i=0;i<40;i++){
-            v=table.Step(4+i%3);
-            int seconds=new[]{20,40,60}[i%3];
+        for(int i=0;i<80;i++){
+            v=table.Step(8);
+            int seconds=new[]{60,20,40}[i%3];
             Check(v.phase.Contains(seconds+"s per turn"));
-            v=table.Step(i%4);
+            v=table.Step(i%8);
+            string oldName=v.names[1];
+            v=table.Step(3);
+            v=table.Step(2);
+            Check(v.names[2]==oldName);
+            v=table.Step(1);
+            Check(v.names.Distinct().Count()==3+i%8);
+            v=table.Step(0);
             for(int n=0;v.cards!=null&&n<2000;n++){
-                Check(v.actors[0]=="fox"&&v.names.Length==3+i%4);
+                Check(v.actors[0]=="fox"&&v.names.Length==3+i%8);
                 Check(v.poll&&v.drawNumber==n);
                 Check(v.hiddenCount==v.options.TakeWhile(o=>o.StartsWith("Card ")).Count());
                 Check((v.hiddenCount>0)==(v.active==0));
@@ -93,6 +80,9 @@ class Parity {
                 if(v.cards!=null)Check(table.Step(-2).phase==after);
             }
             Check(v.phase.EndsWith("held the Joker"));
+            v=table.Step(2);
+            Check(v.phase.StartsWith("Draw history")&&!v.detail.Contains("JK")&&v.detail.Split('\n').Length<=60);
+            v=table.Step(0);
             v=table.Step(0);
         }
         Check(moves>0);
