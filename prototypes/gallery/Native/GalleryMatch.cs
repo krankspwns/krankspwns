@@ -92,6 +92,7 @@ public sealed partial class GalleryMatch {
         if(Timed){SetClock(DiscussionSeconds);ScheduleBots();}
         else for(int i=1;i<seats.Length;i++)PostClaim(i);
     }
+    bool? pendingVote;
     void Vote(bool real){
         if(Timed){
             if(voted[0])return;
@@ -172,10 +173,19 @@ public sealed partial class GalleryMatch {
                     if(!extended)Add("Add 30 seconds",()=>{extended=true;deadline+=30000;});
                 }
             }else{
-                if(Timed)v.detail="Locked votes    "+seats.Count(i=>voted[i])+" / "+seats.Length+"\n"+v.detail;
-                if(Timed&&voted[0])v.detail="Your vote is locked. Waiting for others.\n"+v.detail;
-                else{Add("Vote REAL",()=>Vote(true));Add("Vote FAKE",()=>Vote(false));}
-                if(!Timed)Add("Edit claim",()=>phase="discussion");
+                art.locked=seats.Select(i=>voted[i]).ToArray();
+                if(voted[0]){
+                    v.secret+="\nYour saved vote    /    "+(votes[0]?"REAL":"FAKE");
+                }else{
+                    Add("Vote REAL",()=>pendingVote=true);
+                    Add("Vote FAKE",()=>pendingVote=false);
+                    if(pendingVote.HasValue){
+                        bool choice=pendingVote.Value;
+                        art.selection=choice?0:1;
+                        Add(choice?"Confirm REAL":"Confirm FAKE",()=>Vote(choice));
+                    }
+                    if(!Timed)Add("Edit claim",()=>phase="discussion");
+                }
             }
         }else if(phase=="reveal"){
             v.detail=history[number];v.activity=archive[number];

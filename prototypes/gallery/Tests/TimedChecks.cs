@@ -65,14 +65,22 @@ public sealed partial class GalleryMatch {
                     long voting=m.deadline-t;
                     var voteAt=Delays();
                     Check(m.phase=="voting"&&v.draft==null&&!v.options.Contains("Edit claim"),"locked");
+                    Check(!v.options.Any(x=>x.StartsWith("Confirm ")),"early confirm");
+                    Click("Vote FAKE");Click("Vote REAL");
+                    Check(!m.voted[0]&&!v.options.Contains("Confirm FAKE"),"premature lock");
                     if(m.number%2!=0){
-                        Click("Vote REAL");
+                        Click("Case files");Click("Back");
+                        Click("Confirm REAL");
+                        Check(v.secret.Contains("Your saved vote    /    REAL")&&!v.detail.Contains("Your saved vote")&&
+                            !v.options.Any(x=>x.StartsWith("Confirm ")),"private receipt");
                         Check(m.phase=="voting"&&!v.options.Contains("Vote REAL")&&m.voted[0],"vote lock");
                     }
                     t+=1500;v=m.Step(-2);
                     Check(m.seats.Skip(1).All(i=>m.voted[i]==(voteAt[i-1]<=1500)),"early ballot");
+                    var progress=(GalleryExhibit)v.activity;
+                    Check(progress.locked.SequenceEqual(m.voted.Take(count))&&progress.record==null&&progress.verdict==null,"ballot privacy");
                     if(m.number!=2){t+=1300;v=m.Step(-2);}
-                    if(m.number%2==0){t=m.deadline;Click("Vote REAL");Check(m.missed&&v.detail.Contains("MISSED"),"expired vote");}
+                    if(m.number%2==0){t=m.deadline;Click("Confirm REAL");Check(m.missed&&v.detail.Contains("MISSED"),"expired vote");}
                     Check(m.phase=="reveal"&&((GalleryExhibit)v.activity).verdict==m.genuine&&!v.poll,"reveal");
                     Check(v.detail.Contains("Claim    Changed")&&v.detail.Contains(m.Original(m.changed)),"record");
                     var record=((GalleryExhibit)v.activity).record;

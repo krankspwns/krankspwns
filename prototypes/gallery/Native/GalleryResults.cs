@@ -42,6 +42,10 @@ public sealed partial class PartyTable {
         if(privateOpen&&state.refreshPrivate&&state.activity is GalleryExhibit privateArt){
             handled=true;DrawGalleryCard(privateArt.card);return;
         }
+        if(!privateOpen&&state.activity is GalleryExhibit ballot&&ballot.locked!=null){
+            handled=true;openCase=null;
+            DrawGalleryBallot(ballot);return;
+        }
         if(!(state.activity is GalleryExhibit art)||privateOpen||
             (art.record==null&&art.lieTeam==null)){
             openCase=null;
@@ -56,6 +60,43 @@ public sealed partial class PartyTable {
         float stride=1160f/state.options.Length;
         for(int i=0;i<state.options.Length;i++)
             if(Button(new Rect(64+i*stride,705,stride-10,60),state.options[i],i==0)&&!waiting)Send(i);
+    }
+    void DrawGalleryBallot(GalleryExhibit ballot){
+        if(!waiting&&Button(new Rect(1000,16,235,49),"Private card")){
+            privateScroll=Vector2.zero;privateOpen=true;return;
+        }
+        float inset=0;
+        DrawIllustration(ref inset);
+        var style=new GUIStyle(GUI.skin.label){fontSize=20,wordWrap=true,richText=false,alignment=TextAnchor.UpperLeft};
+        style.normal.textColor=Color.white;
+        float height=Mathf.Max(175,style.CalcHeight(new GUIContent(state.detail),595)+12);
+        scroll=GUI.BeginScrollView(new Rect(234,372,625,175),scroll,new Rect(0,0,595,height));
+        GUI.Label(new Rect(0,0,595,height),state.detail,style);
+        GUI.EndScrollView();
+        var locks=ballot.locked;
+        Box(new Rect(882,368,338,252),new Color(.08f,.14f,.21f));
+        Label(new Rect(892,373,318,38),"VOTED    "+locks.Count(x=>x)+" / "+locks.Length,20,Gold);
+        for(int i=0;i<locks.Length;i++){
+            float x=896+i%2*162,y=414+i/2*33;
+            Color tint=locks[i]?truthTint:Color.white;
+            Box(new Rect(x,y+9,9,9),locks[i]?truthTint:new Color(.38f,.44f,.52f));
+            Label(new Rect(x+14,y,139,27),state.names[i],16,tint);
+        }
+        string prompt=locks[0]?"Vote saved. Open your private card to check it.":ballot.selection<0?
+            "Does the item match the seller’s claim? Choose REAL or FAKE.":"You can change your choice until you confirm.";
+        Label(new Rect(58,563,804,56),prompt,21,Gold);
+        int count=state.options.Length;
+        if(count==0){
+            Label(new Rect(64,662,1152,64),"Waiting for the other votes",24,Color.white);
+            return;
+        }
+        float stride=1160f/count;
+        for(int i=0;i<count;i++){
+            bool picked=i==ballot.selection;
+            string label=state.options[i];
+            if(picked)label="Selected "+(i==0?"REAL":"FAKE");
+            if(Button(new Rect(64+i*stride,656,stride-10,75),label,picked||label.StartsWith("Confirm "))&&!waiting)Send(i);
+        }
     }
     void DrawGalleryTeams(GalleryExhibit art){
         if(trophy)GUI.DrawTexture(new Rect(527,382,226,226),trophy,ScaleMode.ScaleToFit);

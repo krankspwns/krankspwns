@@ -47,7 +47,7 @@ public sealed partial class GalleryMatch {
                     continue;
                 }else if(m.phase=="discussion"&&!edited){
                     if(v.draft!=raw)throw new Exception("Lost draft during audit");
-                    Click("Claim REAL.");Click("Edit claim");
+                    Click("Claim REAL.");Click("Vote FAKE");Click("Edit claim");
                     v.draft="Updated claim";Click("Claim FAKE.");
                     if(!v.detail.Contains("Updated claim")||v.detail.Contains("Case 42 ready"))throw new Exception("Stale claim");
                     edited=true;continue;
@@ -56,7 +56,15 @@ public sealed partial class GalleryMatch {
                     Click("Claim Unsure");
                     if(m.claimWeights[0]!=m.Signal(m.Received(0)))throw new Exception("Quote ignored");
                     continue;
-                }else if(m.phase=="voting")i=rng.Next(2);
+                }else if(m.phase=="voting"){
+                    if(art.selection!=-1||art.locked.Any(x=>x)||v.options.Any(s=>s.StartsWith("Confirm ")))throw new Exception("Stale vote");
+                    int pick=rng.Next(2);
+                    v=m.Step(1-pick);
+                    v=m.Step(pick);
+                    if(m.phase!="voting"||((GalleryExhibit)v.activity).selection!=pick||m.voted[0])throw new Exception("Early lock");
+                    i=Array.IndexOf(v.options,pick==0?"Confirm REAL":"Confirm FAKE");
+                    if(i<0)throw new Exception("Missing confirm");
+                }
                 if(m.phase=="discussion"&&m.audit!=null&&art.card!=null)throw new Exception("Repeated audit");
                 v=m.Step(i);
                 if(m.phase=="reveal"){

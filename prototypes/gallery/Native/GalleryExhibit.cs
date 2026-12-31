@@ -17,6 +17,8 @@ sealed class GalleryExhibit {
     internal GalleryDossier card;
     public GalleryCase record;
     public bool[] lieTeam;
+    public bool[] locked;
+    public int selection=-1;
     public GalleryExhibit(int tile,string caption,bool? verdict=null){
         this.tile=tile;this.caption=caption;this.verdict=verdict;
     }
