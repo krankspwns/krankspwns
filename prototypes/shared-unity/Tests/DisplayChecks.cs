@@ -44,6 +44,11 @@ static class DisplayChecks {
     }
     public static void Run(){
         CheckPaper();
+        Check(!TableInput.CanPoll("last-laugh",null,true,false));
+        Check(!TableInput.CanPoll("last-laugh","",false,true));
+        Check(TableInput.CanPoll("last-laugh",null,false,false));
+        Check(TableInput.CanPoll("bridge",null,false,true));
+        Check(TableInput.CanPoll("last-train","patrol",true,false));
         for(int flags=0;flags<4;flags++){
             var options=TablePreferences.Decode(flags);
             Check(options.Encode()==flags&&options.calm==(flags%2==1));
