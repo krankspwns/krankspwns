@@ -1,0 +1,56 @@
+#if UNITY_5_3_OR_NEWER
+using UnityEngine;
+
+public sealed partial class PartyTable {
+    void GalleryPrivateButton(){
+        if(!waiting&&Button(new Rect(1000,16,235,49),"Private card")){
+            privateScroll=Vector2.zero;privateOpen=true;
+        }
+    }
+    void DrawGalleryPosts(GalleryExhibit art,Rect area){
+        var style=new GUIStyle(GUI.skin.label){fontSize=18,wordWrap=true,richText=false,alignment=TextAnchor.UpperLeft};
+        style.normal.textColor=Color.white;
+        float width=area.width-30;
+        float Height(string text)=>Mathf.Max(26,style.CalcHeight(new GUIContent(text),width-24)+6);
+        float head=Height(art.seller)+38;
+        float height=head;
+        foreach(var post in art.posts)height+=Height(post.text)+42;
+        scroll=GUI.BeginScrollView(area,scroll,new Rect(0,0,width,Mathf.Max(height,area.height)));
+        Label(new Rect(0,0,width,29),"SELLER’S CLAIM    /    "+art.posts.Length+" PUBLIC CLAIMS",17,Gold);
+        GUI.Label(new Rect(12,32,width-24,head-38),art.seller,style);
+        float y=head;
+        foreach(var post in art.posts){
+            float h=Height(post.text);
+            Box(new Rect(0,y,width,h+36),post.seat==0?new Color(.12f,.25f,.34f):new Color(.08f,.14f,.21f));
+            Label(new Rect(8,y,164,32),state.names[post.seat],18,Gold);
+            Color color=post.opinion=="REAL"?truthTint:post.opinion=="FAKE"?lieTint:Color.white;
+            Label(new Rect(width-152,y,145,32),post.opinion,17,color);
+            GUI.Label(new Rect(12,y+31,width-24,h),post.text,style);
+            y+=h+42;
+        }
+        GUI.EndScrollView();
+    }
+    void DrawGalleryDiscussion(GalleryExhibit art){
+        GalleryPrivateButton();
+        float inset=0;
+        DrawIllustration(ref inset);
+        DrawGalleryPosts(art,new Rect(195,369,556,386));
+        Label(new Rect(42,518,148,144),"Claims can be lies. They are not votes.",17,Gold);
+        Box(new Rect(770,367,455,395),new Color(.08f,.14f,.21f));
+        Label(new Rect(780,372,435,35),art.notice??"Your public claim",18,art.notice==null?Gold:lieTint);
+        var style=new GUIStyle(GUI.skin.textArea){fontSize=17,richText=false,wordWrap=true};
+        state.draft=GUI.TextArea(new Rect(787,412,420,105),state.draft,state.draftLimit*2,style);
+        state.draft=PartyText.Limit(state.draft,state.draftLimit,out int used);
+        Label(new Rect(787,518,420,28),"Your opinion    /    "+used+" of "+state.draftLimit,16,Color.white);
+        for(int i=0;i<3;i++){
+            if(Button(new Rect(787+i*142,549,136,43),state.options[i],i==art.opinion)&&!waiting)Send(i);
+        }
+        if(Button(new Rect(787,600,420,45),state.options[3],true)&&!waiting)Send(3);
+        for(int i=4;i<state.options.Length;i++){
+            int j=i-4;
+            var bounds=j==0?new Rect(787,654,420,43):new Rect(787+(j-1)*213,705,207,43);
+            if(Button(bounds,state.options[i])&&!waiting)Send(i);
+        }
+    }
+}
+#endif

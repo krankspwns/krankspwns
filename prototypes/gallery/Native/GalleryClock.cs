@@ -21,13 +21,28 @@ public sealed partial class GalleryMatch {
         phase="voting";pendingVote=null;warning=null;SetClock(30);
         Array.Clear(voted,0,voted.Length);votes=new bool[seats.Length];ScheduleBots();
     }
-    void Claim(string choice){
-        if(Timed&&draft==""){warning="Write a short claim before choosing a stance.";return;}
+    int opinion;
+    static readonly string[] choices={"approve","reject","unsure"};
+    static readonly string[] opinions={"REAL","FAKE","Not sure"};
+    void Claim(){
+        if(PartyText.Limit(draft,180,out _)!=draft){warning="Keep your claim within 180 characters.";return;}
+        string message=Clean(draft);
+        if(message==""){warning="Write a short claim first.";return;}
         if(Timed&&now()<editAfter){warning="Wait two seconds between claims.";return;}
-        string stance=choice=="REAL."?"approve":choice=="FAKE."?"reject":"unsure";
-        Publish(0,draft==""?choice:draft,stance);
+        Publish(0,message,choices[opinion]);
+        draft="";opinion=2;
         if(Timed)editAfter=now()+2000;
-        else OpenVote();
+    }
+    void Discussion(PartyTable.View v,GalleryExhibit art,Action<string,Action> add){
+        v.countCodePoints=true;v.draft=draft;
+        art.opinion=opinion;art.notice=warning;
+        for(int j=0;j<opinions.Length;j++){
+            int pick=j;
+            add(opinions[j],()=>opinion=pick);
+        }
+        add(claims[0]==null?"Share claim":"Update claim",Claim);
+        add("Start vote",OpenVote);
+        if(Timed&&!extended)add("Add 30 seconds",()=>{extended=true;deadline+=30000;});
     }
     bool Expired(){
         if(!Timed||deadline==0||now()<deadline)return false;
@@ -45,6 +60,5 @@ public sealed partial class GalleryMatch {
         if(!Timed||deadline==0)return;
         v.poll=true;
         v.title="GALLERY    /    "+LivePhase.ToUpperInvariant()+"    "+Math.Max(0,(deadline-now()+999)/1000)+"s";
-        if(warning!=null&&phase=="discussion")v.detail=warning+"\n"+v.detail;
     }
 }

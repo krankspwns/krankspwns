@@ -9,6 +9,14 @@ sealed class GalleryCase {
     public string[] sources,originals,received,claims,votes;
 }
 
+sealed class GalleryPost {
+    public readonly int seat;
+    public readonly string text,opinion;
+    public GalleryPost(int seat,string text,string opinion){
+        this.seat=seat;this.text=text;this.opinion=opinion;
+    }
+}
+
 // The local card is drawn only inside the private panel. Results never contain a card.
 sealed class GalleryExhibit {
     public readonly int tile;
@@ -18,7 +26,9 @@ sealed class GalleryExhibit {
     public GalleryCase record;
     public bool[] lieTeam;
     public bool[] locked;
-    public int selection=-1;
+    public int selection=-1,opinion;
+    public string notice,seller;
+    public GalleryPost[] posts;
     public GalleryExhibit(int tile,string caption,bool? verdict=null){
         this.tile=tile;this.caption=caption;this.verdict=verdict;
     }
