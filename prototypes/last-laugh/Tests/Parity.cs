@@ -250,6 +250,13 @@ class Parity {
             v=table.Step(8);
             int seconds=new[]{60,20,40}[i%3];
             Check(v.phase.Contains(seconds+"s per turn"));
+            var setup=(JokerPage)v.activity;
+            foreach(int lang in new[]{1,2}){
+                Check(setup.Phase(lang,v.phase).Contains(seconds+" 秒"));
+                Check(setup.Option(lang,v.options[8]).EndsWith(seconds+" 秒"));
+                for(int n=3;n<=10;n++)Check(setup.Option(lang,v.options[n-3])==n+" 人");
+                Check(setup.Detail(lang,v.detail).Contains("鬼牌"));
+            }
             v=table.Step(i%8);
             var seats=(JokerMove)v.activity;
             Check(seats.Begin(0,0,0)&&!seats.Nudge(1,1));
@@ -378,6 +385,15 @@ class Parity {
             Check(((JokerFinal)table.Step(-2).activity).book.page==result.book.page);
             v=table.Step(2);
             Check(v.phase.StartsWith("Draw history")&&!v.detail.Contains("JK")&&v.detail.Split('\n').Length<=60);
+            var page=(JokerPage)v.activity;
+            var original=v.detail;
+            Check(v.drawNotice==null&&page.Detail(0,"")==original);
+            foreach(int lang in new[]{1,2}){
+                var lines=page.Detail(lang,v.detail).Split('\n');
+                Check(lines.Length==Math.Min(60,v.drawNumber+1)&&lines[0].StartsWith("第 "+v.drawNumber+" 回合"));
+                Check(lines.All(line=>!line.Contains("JK")&&!line.Contains("drew from")));
+                Check(page.Option(lang,v.options[0])=="本局排名");
+            }
             v=table.Step(0);
             Check(v.pairRank==null&&v.sourceSeat==-1&&v.targetSeat==-1);
             var finished=v;
@@ -395,6 +411,9 @@ class Parity {
             Check(v.names.SequenceEqual(finished.names)&&v.actors.SequenceEqual(finished.actors)&&v.active==finished.active&&
                 v.detail==finished.detail&&same.losses.SequenceEqual(result.losses)&&same.order.SequenceEqual(result.order)&&
                 same.nextCount==lineup.names.Length);
+            v=table.Step(2);
+            Check(v.detail==original&&((JokerPage)v.activity).Detail(2,"")==page.Detail(2,""));
+            v=table.Step(0);
             v=table.Step(3);
             Check(v.names.SequenceEqual(lineup.names)&&v.actors.SequenceEqual(lineup.actors));
             v=table.Step(Array.IndexOf(v.options,"Back"));
