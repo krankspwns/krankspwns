@@ -23,7 +23,12 @@ public sealed partial class PartyTable {
         customStrike=true;
         bool hidden=reduce||privacy.Hidden;
         float sinceHit;
-        if(show.style=="shark"||show.style=="ninja"){
+        if(show.style=="blackhole"){
+            int i=(int)(elapsed/CrownBlackHole.Interval);
+            sinceHit=elapsed-i*CrownBlackHole.Interval-CrownBlackHole.Impact;
+            if(hidden||i<0||i>=targets.Length||sinceHit<0||sinceHit>=.42f){targets=null;elapsed=-1;return;}
+            strikeTarget[0]=targets[i];
+        }else if(show.style=="shark"||show.style=="ninja"){
             float first=show.style=="ninja"?CrownNinja.Impact(show.tier):CrownShark.First;
             float spacing=show.style=="ninja"?CrownNinja.Interval:CrownShark.Interval;
             sinceHit=-1;
@@ -138,7 +143,20 @@ public sealed partial class PartyTable {
                 CrownSaucer.Lift(contact-age):(height:0f,tilt:0f);
             bool lead=Array.IndexOf(state.champions,i)>=0;
             Color bg=hit?crownLoss:crownFelt;
-            Box(new Rect(x,y,pitch-9,104),bg);
+            var tile=new Rect(x,y,pitch-9,104);
+            var matrix=GUI.matrix;
+            int well=show.style=="blackhole"&&!reduce&&!privacy.Hidden?Array.IndexOf(show.targets,i):-1;
+            float shade=0;
+            if(well>=0){
+                var pull=new CrownBlackHole(age-show.cascade,show.tier,well);
+                if(pull.Charging){
+                    var pose=pull.Tile();
+                    GUIUtility.RotateAroundPivot(pose.angle,tile.center);
+                    GUIUtility.ScaleAroundPivot(Vector2.one*pose.scale,tile.center);
+                    shade=1-pose.opacity;
+                }
+            }
+            Box(tile,bg);
             string[] hand=show.cards[i];
             int shark=show.style=="shark"?Array.IndexOf(show.targets,i):-1;
             int side=CrownShark.Direction(i,columnsPerRow);
@@ -178,16 +196,21 @@ public sealed partial class PartyTable {
                     }
                 }
             }
-            if(flip<.5f)continue;
+            if(flip<.5f){GUI.matrix=matrix;continue;}
             float left=x+145,w=pitch-162;
             Label(new Rect(left,y+4,w,29),state.names[i],18,Color.white);
             Label(new Rect(left,y+33,w,31),hit?"LOST   +"+show.penalty:lead?"LEAD":show.tier==0?"DRAW":"",17,Gold);
             Label(new Rect(left,y+65,w,32),"Call   "+show.predictions[i],15,Color.white);
             Label(new Rect(x+4,y+72,138,29),show.labels[i],14,Color.white);
+            if(shade>0)Box(tile,new Color(.02f,0,.06f,shade));
+            GUI.matrix=matrix;
         }
         if(Event.current.type==EventType.Repaint){
             meteorSample=default;
             ninjaSample=default;
+            holeSample=default;
+            if(show.style=="blackhole"&&!reduce&&!privacy.Hidden)
+                DrawBlackHoles(show,age-show.cascade,columnsPerRow,pitch);
             if(show.style=="ninja"&&!reduce&&!privacy.Hidden&&show.targets.Length>0)
                 DrawNinjas(show,age-show.cascade,columnsPerRow,pitch,state.champions[0]);
             if(show.style=="shark"&&!reduce&&!privacy.Hidden)

@@ -15,6 +15,7 @@ partial class Parity {
         CheckComet();
         CheckMeteors();
         CheckNinja();
+        CheckBlackHole();
         CheckSharks();
         CrownMatch.CheckDoubleHit();
         CrownMatch.CheckSession();
