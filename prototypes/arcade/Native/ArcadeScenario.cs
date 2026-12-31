@@ -165,6 +165,25 @@ public sealed partial class PartyTable {
                     yield return Choose("Vote REAL");
                     Expect(Read().detail.Contains("Original evidence")&&Read().activity is GalleryExhibit reveal&&reveal.verdict!=null,"No reveal");
                     capture(route);
+                    var original=((GalleryExhibit)Read().activity).record;
+                    Expect(original?.claims[0]=="Check the seal","Missing archived claim");
+                    int lotCount=1;
+                    while(Read().options.Contains("Next lot")){
+                        Expect(++lotCount<=5,"Gallery failed to settle");
+                        yield return Choose("Next lot");
+                        if(Read().draft==null)yield return 0;
+                        yield return Choose("Claim Unsure");
+                        yield return Choose("Vote FAKE");
+                        Expect(Read().champions==null&&((GalleryExhibit)Read().activity).lieTeam==null,"Early team reveal");
+                    }
+                    yield return Choose("Standings");
+                    Expect(Read().activity is GalleryExhibit final&&final.lieTeam.Count(x=>x)==4&&
+                        Read().champions.Length>0&&Read().secret==null,"Missing Gallery teams");
+                    capture("gallery-standings");
+                    yield return Choose("Case files");
+                    for(int i=1;i<lotCount;i++)yield return Choose("Previous lot");
+                    Expect(((GalleryExhibit)Read().activity).record==original&&original.claims[0]=="Check the seal","Lost first lot");
+                    yield return Choose("Back");
                     break;
             }
             yield return -3;
