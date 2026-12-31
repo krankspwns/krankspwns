@@ -2,6 +2,21 @@ using System;
 static class DisplayChecks {
     static void Check(bool ok){if(!ok)throw new Exception("Display invariant");}
     public static void Run(){
+        for(int flags=0;flags<4;flags++){
+            var options=TablePreferences.Decode(flags);
+            Check(options.Encode()==flags&&options.calm==(flags%2==1));
+            Check(options.Audible(false)==(flags<2)&&!options.Audible(true));
+        }
+        Check(TablePreferences.Decode(-1).Encode()==0&&TablePreferences.Decode(4).Encode()==0);
+        var samples=TablePreferences.Tap();
+        Check(samples.Length==1200&&samples[0]==0&&samples[samples.Length-1]==0);
+        double early=0,late=0;
+        for(int i=0;i<samples.Length;i++){
+            Check(Math.Abs(samples[i])<.36);
+            if(i<300)early+=Math.Abs(samples[i]);
+            if(i>=900)late+=Math.Abs(samples[i]);
+        }
+        Check(early>1&&late<early*.02);
         foreach(char suit in "SHDC")foreach(char rank in "23456789TJQKA"){
             string face=rank=='T'?"10":rank.ToString();
             Check(CardArt.Decode(face+suit,false)==(face,suit));
@@ -33,6 +48,30 @@ static class DisplayChecks {
             Check(x>=57&&x<=1223);
             if(i>0)Check(x-CardArt.CrownCenter(i-1)==(i==1||i==2||i==4?171:123));
         }
+        string Hint(string game,string phase,params string[] buttons)=>
+            PracticeGuide.Hint(game,phase,buttons,false,false,false);
+        Check(Hint("arcade","Morning roll call","Lock hand")==null);
+        Check(Hint("grand-con","Meeting 3","Skip").Contains("vote"));
+        Check(Hint("gallery","Lot 3","Confirm REAL").Contains("Confirm"));
+        Check(Hint("crown-clash","Calls","Skip call").Contains("Predict"));
+        Check(Hint("bridge","Auction   /   15 points","Pass").Contains("Bid"));
+        Check(Hint("last-train","Morning roll call").Contains("visits"));
+        Check(Hint("last-laugh","Turn 7 PRIVATE","Card 1").Contains("Pick"));
+        Check(!Hint("last-laugh","Turn 7 PRIVATE","Card 1").Contains("PRIVATE"));
+        Check(PracticeGuide.Hint("gallery",null,null,false,false,true).Contains("claim"));
+        Check(PracticeGuide.Hint("bridge",null,new[]{"AS"},false,true,false).Contains("suit"));
+        Check(PracticeGuide.Hint("grand-con",null,null,true,false,false).Contains("destination"));
+        void Translated(string text){
+            Check(new TableLanguage(0).Guide(text)==text);
+            for(int i=1;i<=2;i++){
+                string value=new TableLanguage(i).Guide(text);
+                Check(!string.IsNullOrEmpty(value)&&value!=text);
+            }
+        }
+        Translated(Hint("last-train","Morning roll call"));
+        Translated(Hint("gallery","Lot 3","Confirm FAKE"));
+        Check(new TableLanguage(2).Guide("Grand Con Gallery")=="驚天騙局 · 畫廊");
+        Check(new TableLanguage(1).Guide("Grand Con Gallery")=="惊天骗局 · 画廊");
         var guide=new PracticeGuide();
         Check(!guide.Open);
         var titles=new System.Collections.Generic.HashSet<string>();
@@ -40,9 +79,41 @@ static class DisplayChecks {
             guide.Show(id);
             var page=guide.Current;
             Check(guide.Open&&titles.Add(page.title)&&page.goal.Length<=100&&page.steps.Length==3);
+            Translated(page.title);Translated(page.goal);
+            foreach(var step in page.steps){Translated(step.heading);Translated(step.text);}
             foreach(var step in page.steps)
                 Check(step.heading.Length<=28&&step.text.Length>0&&step.text.Length<=180);
+            Check(guide.Active==null&&guide.Index==-1&&guide.Solved==0);
+            guide.Go(3);Check(guide.Index==-1);
+            var keys=new System.Collections.Generic.HashSet<int>();
+            for(int index=0;index<3;index++){
+                guide.Go(index);
+                var ex=guide.Active;
+                Check(ex.prompt.Length<=140&&ex.reason.Length<=150&&keys.Add(ex.correct));
+                Check(ex.choices.Length==3&&ex.correct>=0&&ex.correct<3);
+                foreach(var choice in ex.choices)Check(choice.Length<=35);
+                guide.Choose(-1);guide.Choose(3);Check(guide.Answer==-1);
+                int wrong=(ex.correct+1)%3;
+                guide.Choose(wrong);
+                Check(guide.Solved==index&&guide.Answer==wrong);
+                Translated(ex.prompt);Translated(ex.reason);
+                foreach(var choice in ex.choices)Translated(choice);
+                for(int code=1;code<=2;code++){
+                    var lang=new TableLanguage(code);
+                    var choices=new System.Collections.Generic.HashSet<string>();
+                    foreach(var choice in ex.choices)Check(choices.Add(lang.Guide(choice)));
+                    Check(guide.Answer==wrong&&guide.Index==index&&guide.Active==ex);
+                }
+                guide.Go(-1);guide.Go(index);
+                Check(guide.Answer==wrong);
+                guide.Choose(ex.correct);guide.Choose(wrong);
+                Check(guide.Solved==index+1&&guide.Answer==ex.correct);
+            }
+            guide.Show(id);guide.Go(0);
+            Check(guide.Answer==-1&&guide.Solved==0);
             guide.Close();
+            guide.Go(0);guide.Choose(0);
+            Check(guide.Active==null&&guide.Solved==0);
             Check(!guide.Open);
         }
         foreach(string id in new string[]{null,"arcade","unknown"}){
