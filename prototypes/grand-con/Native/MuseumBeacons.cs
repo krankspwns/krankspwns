@@ -85,15 +85,20 @@ public sealed partial class MuseumCanvas {
         piece.SetPropertyBlock(beaconTint);
         piece.gameObject.SetActive(true);
     }
+    bool PrepareTint(){
+        if(beaconFinish)return true;
+        var shader=Resources.Load<Shader>("Museum/Impact");
+        if(!shader||!shader.isSupported)return false;
+        beaconFinish=new Material(shader);
+        beaconTint=new MaterialPropertyBlock();
+        return true;
+    }
     internal void DrawMarkers(MuseumFloor f,bool calm){
         int count=0;
         for(int i=0;i<(f.jobs?.Length??0);i++){
             if(!f.Marker(i,Time.unscaledTime,calm,out var b))continue;
-            if(!beaconFinish){
-                var shader=Resources.Load<Shader>("Museum/Impact");
-                if(!shader||!shader.isSupported)break;
-                beaconFinish=new Material(shader);
-                beaconTint=new MaterialPropertyBlock();
+            if(!PrepareTint())break;
+            if(!jobRing){
                 jobRing=MarkerMesh(28,8,1.1f,.1f);
                 dropRing=MarkerMesh(32,8,1.6f,.12f);
                 column=MarkerMesh(12,0,.22f,0);

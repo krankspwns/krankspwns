@@ -7,9 +7,10 @@ using UnityEngine;
 sealed partial class MuseumFloor {
     public readonly struct Signal {
         public readonly Point at;
-        public readonly float radius,opacity;
+        public readonly float radius,opacity,tapRemaining;
         public Signal(Point at,long elapsed,bool knockout){
             this.at=at;
+            tapRemaining=!knockout&&elapsed>=0&&elapsed<700?(700-elapsed)/1000f:0;
             int life=knockout?1200:600;
             float k=elapsed/(float)life;
             radius=knockout?18+24*k:6+13*k;
@@ -17,6 +18,18 @@ sealed partial class MuseumFloor {
         }
     }
     public Signal ping,impact;
+    // The web plan fades in 600 ms, but the destination in the room lasts 700 ms.
+    public (float scale,float alpha) TapRing(float seconds,bool calm){
+        float remaining=ping.tapRemaining-Math.Max(0,seconds);
+        if(remaining<=0||feed!=null||grip!=null||center.Distance(ping.at)>vision)return default;
+        float alpha=remaining/.7f;
+        return calm?(2.1f,1f):(1+2.2f*(1-alpha),alpha);
+    }
+    // The snapshot already contains only trails visible to this player.
+    public float TrailAlpha(int index,float seconds){
+        if(ghost||feed!=null||grip!=null||prints==null||index<0||index>=prints.Length)return 0;
+        return .8f*Math.Max(0,prints[index].opacity-Math.Max(0,seconds)/18f);
+    }
     // First-person dimensions are in scene units. The plan uses a separate arc.
     public (float scale,float alpha) ImpactRing(float seconds,bool calm){
         float alpha=impact.opacity-Math.Max(0,seconds)/1.2f;
