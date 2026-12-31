@@ -474,6 +474,16 @@ public sealed partial class PartyTable {
             Expect(Read()==v,"Cancelling leave changed the practice view");
             switch(route){
                 case "crown-clash":
+                    var dealtCards=Read().cards;
+                    for(int repeat=0;repeat<2;repeat++){
+                        var gesture=(CrownArrange)Read().activity;
+                        Expect(gesture.Begin(0,199,450,0,21),"Cannot press high card");
+                        yield return -2;
+                        Expect(Read().activity==gesture&&gesture.Point(6,1081,450,.2f,21,true),"Interrupted swap");
+                        yield return -2;
+                        Expect(Read().cards[0]==dealtCards[repeat==0?6:0]&&Read().cards[6]==dealtCards[repeat==0?0:6]
+                            &&Read().selected==-1,"Wrong hand after drag");
+                    }
                     yield return Choose("Auto arrange");
                     Expect(Read().cards?.Length==7,"Incomplete deal");
                     capture(route);
@@ -535,7 +545,7 @@ public sealed partial class PartyTable {
                     yield return FrameOnly;
                     capture("crown-session");
                     yield return Choose("Deal again");
-                    Expect(Read().activity==null,"Stale call sheet after redeal");
+                    Expect(Read().activity is CrownArrange cleanHand&&cleanHand.source==-1&&!cleanHand.submitted,"Stale call sheet after redeal");
                     Expect(Read().cards?.Length==7,"Redeal failed");
                     break;
                 case "last-train":

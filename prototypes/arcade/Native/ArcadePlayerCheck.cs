@@ -463,6 +463,19 @@ public sealed partial class PartyTable {
                 }
                 Expect(book.auction?faces<2500:faces>11000,"Unexpected review card coverage");
             }
+            if(key=="crown-clash"){
+                Expect(state.activity is CrownArrange readyHand&&readyHand.source<0,"Unexpected drag after auto arrange");
+                var area=Display();
+                for(int i=0;i<7;i++){
+                    int facePixels=0;
+                    for(int y=399;y<501;y+=4)for(int dx=-47;dx<48;dx+=4){
+                        int row=Screen.height-1-(int)(area.y+y*area.scale);
+                        var pixel=pixels[row*Screen.width+(int)(area.x+(CardArt.CrownCenter(i)+dx)*area.scale)];
+                        if(pixel.r>185&&pixel.g>185&&pixel.b>170)facePixels++;
+                    }
+                    Expect(facePixels>200,"Missing arrangement card "+i);
+                }
+            }
             if(key=="crown-grid"){
                 var board=(CrownCalls)state.activity;
                 var area=Display();
