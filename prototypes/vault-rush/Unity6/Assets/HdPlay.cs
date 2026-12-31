@@ -28,9 +28,11 @@ public partial class Encounter
         UnityEngine.SceneManagement.SceneManager.LoadScene(0);
     }
     // The web's Map · Classic / Map · HD button. Off when a launch flag or the Classic lighting fixes the map.
-    void MapButton(float x,float y,float w,float h){
+    // True when it switched: the room link has gone to the next scene, so the caller draws nothing more (hd-play-005 M2).
+    bool MapButton(float x,float y,float w,float h){
         bool fixedMap=MapForced||!Refined;
-        if(Press("note",(HdOn?"Map · HD":"Map · Classic")+(fixedMap?"":"  ↔"),x,y,w,h,13,fixedMap))SwitchMap(!HdOn);
+        if(!Press("note",(HdOn?"Map · HD":"Map · Classic")+(fixedMap?"":"  ↔"),x,y,w,h,13,fixedMap))return false;
+        SwitchMap(!HdOn);return true;
     }
     HdMap hd;
     readonly List<Vector3> crowd=new();

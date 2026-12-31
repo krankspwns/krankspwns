@@ -35,8 +35,11 @@ public partial class Encounter
         int n=people.Count;
         // The web's lobby lens: further back for a bigger party, aimed left so the panel has room.
         float aspect=Max(.5f,view.aspect),dist=(n>8?8.6f:n>2?7:6)*Max(1,1.92f/aspect),ax=-dist*.168f*aspect;
-        var eye=new Vector3(ax+Sin(Time.time*.16f)*.3f,n>4?4:n>2?2.7f:2.1f,-(dist+1.1f));
-        view.orthographic=false;view.transform.position=eye;view.transform.LookAt(new Vector3(ax,1.25f,0));
+        // With two or three rows the lens rises and looks further down than the web's, so the rows and their
+        // name plates don't hide each other (hd-play-005 L1). Up to four players it is the web's lens.
+        bool rows3=n>8,rows2=n>4&&!rows3;
+        var eye=new Vector3(ax+Sin(Time.time*.16f)*.3f,rows3?10:rows2?7:n>2?2.7f:2.1f,-(dist+1.1f));
+        view.orthographic=false;view.transform.position=eye;view.transform.LookAt(new Vector3(ax,rows3?0:rows2?.3f:1.25f,rows3?2:rows2?1.2f:0));
         view.fieldOfView=n>2?55:42;view.nearClipPlane=.19f;
 
         lobbyNames.Clear();
@@ -66,11 +69,13 @@ public partial class Encounter
         }
         for(int i=n;i<lobbyRings.Count;i++)lobbyRings[i].enabled=false;
     }
-    // Web lobby places, turned into this scene's axes (its z runs the other way). Past eight players the
-    // rows spread a little wider and deeper than the web's, so the back rows stay in sight.
+    // Web lobby places, turned into this scene's axes (its z runs the other way). With more than four players
+    // the rows sit deeper than the web's, and wider past eight, so the back rows stay in sight.
     static Vector3 Slot(int i,int n){
-        int lane=i/4,inRow=Min(4,n-lane*4);float across=n>8?1.9f:1.69f,deep=n>8?2.05f:1.72f;
-        return new Vector3((i%4-(inRow-1)/2f)*across,.018f,-(1.2f-lane*deep));
+        int lane=i/4,inRow=Min(4,n-lane*4);float across=n>8?1.9f:1.69f,deep=n>8?2.6f:n>4?2.2f:1.72f;
+        // The second row sits half a place over, so its faces show between the heads in front.
+        float shift=n>4&&lane==1?across/2:0;
+        return new Vector3((i%4-(inRow-1)/2f)*across+shift,.018f,-(1.2f-lane*deep));
     }
     void Retire(string id){
         if(actors.TryGetValue(id,out var a))a.Drop();
@@ -107,15 +112,20 @@ public partial class Encounter
         // Names over the party, behind the panel. Back rows get smaller plates, long names are cut, and a
         // plate that would cover one in front steps up a row (hd-play-004 L1, twelve seats).
         plates.Clear();placed.Clear();
-        float nearest=float.MaxValue;
-        foreach(var (head,name) in lobbyNames){var v=view.WorldToScreenPoint(head);if(v.z>=.3f){plates.Add((ScreenUI(v),v.z,name,default,0));nearest=Min(nearest,v.z);}}
+        float nearest=float.MaxValue,focal=paint.H/(2*Tan(view.fieldOfView*Deg2Rad/2));
+        // In a big party faces count as taken, so a plate moves off the head behind it, never its own.
+        faces.Clear();
+        foreach(var (head,_) in lobbyNames){var v=view.WorldToScreenPoint(head-Vector3.up*.65f);float r=v.z<.3f?0:.42f*focal/v.z;var c=ScreenUI(v);faces.Add(new Rect(c.x-r,c.y-r,2*r,2*r));}
+        bool avoid=lobbyNames.Count>4;
+        for(int k=0;k<lobbyNames.Count;k++){var v=view.WorldToScreenPoint(lobbyNames[k].head);if(v.z>=.3f){plates.Add((ScreenUI(v),v.z,lobbyNames[k].name,new Rect(k,0,0,0),0));nearest=Min(nearest,v.z);}}
         plates.Sort((a,b)=>a.z.CompareTo(b.z));
         for(int i=0;i<plates.Count;i++){
-            var t=plates[i];bool crowd=plates.Count>8;float size=Clamp((crowd?10.5f:12)*nearest/t.z,9,12),high=size*2.15f;
+            var t=plates[i];int own=(int)t.box.x;bool crowd=plates.Count>8;float size=Clamp((crowd?10.5f:12)*nearest/t.z,9,12),high=size*2.15f;
             // In a big party bots go by their first name; the Players sheet still says Bot.
             string shown=Fit(crowd&&t.name.EndsWith(" • Bot")?t.name[..^6]:t.name,size*(crowd?6:7.2f),size);float wide=paint.Width(shown,size)+size*1.6f;
             var box=new Rect(t.at.x-wide/2,t.at.y-high/2,wide,high);
-            for(int tries=0;tries<4&&placed.Exists(o=>o.Overlaps(box));tries++)box.y-=high+2;
+            bool Taken(Rect b){if(placed.Exists(o=>o.Overlaps(b)))return true;if(avoid)for(int f=0;f<faces.Count;f++)if(f!=own&&faces[f].width>0&&faces[f].Overlaps(b))return true;return false;}
+            for(int tries=0;tries<5&&Taken(box);tries++)box.y-=high*.55f;
             placed.Add(box);plates[i]=(t.at,t.z,shown,box,size);
         }
         // Not under an open sheet, where they showed through the dimming.
@@ -153,11 +163,12 @@ public partial class Encounter
             // Mode and map share a row, as on the web.
             float halfRow=(inner-gap)/2;
             if(Press(canSwitch?"lob_invite":"note",mode+(canSwitch?"  ↔":""),left,at,halfRow,row-2,13,!canSwitch))Order(new JObject{["action"]="teams",["team"]=!team});
-            MapButton(left+halfRow+gap,at,halfRow,row-2);
+            if(MapButton(left+halfRow+gap,at,halfRow,row-2))return;
             at+=row-2+gap;
             desc=team?"Assign teams in Players.":even?"Tap to switch to teams.":"Teams require an even party.";
         }else{
-            MapButton(left,at,inner,row-2);at+=row-2+gap;
+            if(MapButton(left,at,inner,row-2))return;
+            at+=row-2+gap;
             desc=team&&me!=null?"Your team · "+(Num(me,"side")==1?"Coral":"Jade"):"Waiting for the host to start the run.";
         }
         paint.Text(desc,x+w/2,at+8,11.5f,Hex(0xc0d3e7),1,0);
@@ -184,7 +195,7 @@ public partial class Encounter
     }
     string shownNotice;
     readonly List<(Vector2 at,float z,string name,Rect box,float size)> plates=new();
-    readonly List<Rect> placed=new();
+    readonly List<Rect> placed=new(),faces=new();
 
     // The Players sheet: bots for the host, Jade and Coral columns in team mode.
     void Roster(List<JToken> people,bool host,bool team){

@@ -1,16 +1,12 @@
 {
-  "id": "hd-play-005",
-  "original_id": "hd-play-004",
+  "id": "hd-play-006",
+  "original_id": "hd-play-005",
   "mode": "quick",
-  "focus": "Rerun the full quick suite with the crown preload fix, then check the twelve-seat lobby, the removed water-step spray, the Classic and HD map switch, and the web's own view of the Sunbreaker hammer. No timed suites.",
+  "focus": "Rerun the quick suite, then the lobby map switch without exceptions and the new lobby lens for big parties. No timed suites.",
   "audit_checks": [
-    "Q1 Quick suite end to end: both pilots, crowd, mixed play and gallery. No ArgumentNullException or other exception in any player log.",
-    "L1 Lobby at 8, 9 and 12 seats, 1280x720 and 1160x536: every name plate readable, none covering another or a face in the row in front, rings not touching, back row in sight beside the panel. Bots past eight players show their first name only.",
-    "L2 Open the Players sheet and the remove confirmation at 12 seats: no name plates showing through the dimming.",
-    "M1 Map switch: launch with -room and no map flag on a clean PlayerPrefs. It must start on Classic. Switch to HD and back from the entry card, as host in the lobby and as guest in the lobby.",
-    "M2 After each lobby switch: same room code, same seat, same host, same party, no second seat for you in the host's list, and the guest's lobby keeps polling. Then start and finish a short match on Classic with two Unity clients.",
-    "M3 Quit and relaunch with -room: the last map picked is kept. With -classicMap, -hdMap, VAULT_MAP=classic or VAULT_MAP=hd the map follows the flag and the button is greyed. Pilots with no flag stay on HD.",
-    "D1 View 10 on HD: the pale puffs on the water steps should be gone, with contact shadows under players still drawn. On Classic the cascade spray and forge sparks should still show.",
-    "D2 Sunbreaker hammer: photograph the web game in ordinary HD play with a player standing near the view 15 spot, and Unity at the same spot. Report whether the web also shows the gold hammer head. Do not change anything."
+    "Q1 Quick suite end to end with no player exception in any log.",
+    "M2 Switch Classic to HD and back from the entry card, as host in the lobby and as guest in the lobby. Zero exceptions in every log. Same code, seat, host and party after each switch.",
+    "L1 Lobby at 4, 5, 8, 9 and 12 seats, 1280x720 and 1160x536. Every name plate readable, none covering another plate or another player's face, rings apart, no avatar hidden behind another, the party clear of the panel and inside the window. Report any plate that stepped far from its avatar.",
+    "L2 At 4 seats or fewer the lens should still match the web lobby. Photograph 2 and 4 seats beside the web lobby."
   ]
 }
