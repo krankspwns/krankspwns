@@ -14,6 +14,8 @@ public sealed partial class PartyTable {
             Debug.LogError("Missing functional check directory");
             Application.Quit(1);return;
         }
+        // The functional player must exercise animated samples even when motion is off locally.
+        checkingOptions=true;
         checkDirectory=args[flag+1];
         Application.logMessageReceived+=CheckLog;
         StartCoroutine(CheckPlayer());
@@ -512,7 +514,27 @@ public sealed partial class PartyTable {
             Debug.Log("ARCADE_FRAME "+key);
         }finally{Destroy(frame);}
     }
+    void CheckOptions(){
+        int before=PlayerPrefs.GetInt(PreferencesKey,-1);
+        Expect(tapSource&&tapClip&&tapSource.clip==tapClip&&tapClip.samples==1200&&
+            tapClip.frequency==TablePreferences.Rate,"Missing table tap");
+        Expect(UnityEngine.Object.FindAnyObjectByType<AudioListener>(),"Missing shared listener");
+        muted=reduce=true;
+        SaveOptions();
+        Expect(AudioListener.volume==0,"Effects toggle did not silence the player");
+        muted=reduce=false;
+        SaveOptions();
+        Expect(AudioListener.volume==originalVolume,"Effects level did not recover");
+        privacy.Cover();
+        ApplySound();
+        Expect(AudioListener.volume==0,"Covered table is audible");
+        privacy.Reveal();
+        ApplySound();
+        Expect(!privacy.Hidden&&AudioListener.volume==originalVolume,"Revealed table stayed muted");
+        Expect(PlayerPrefs.GetInt(PreferencesKey,-1)==before,"Check modified player preferences");
+    }
     IEnumerator CheckPlayer(){
+        bool optionsChecked=false;
         var steps=Scenario(()=>state,CaptureTable,StagePose).GetEnumerator();
         float start=Time.realtimeSinceStartup;
         bool passed=false;
@@ -521,6 +543,7 @@ public sealed partial class PartyTable {
             try{
                 Expect(error==null&&checkFailure==null,error??checkFailure);
                 Expect(!privacy.Hidden,"Functional check interrupted by a hidden table");
+                if(!optionsChecked){CheckOptions();optionsChecked=true;}
                 Expect(Time.realtimeSinceStartup-start<120,"Functional check timeout");
                 if(waiting||pending!=null||state==null||Time.time-changed<.9f)continue;
                 if(!steps.MoveNext()){passed=true;break;}

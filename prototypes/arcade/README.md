@@ -15,6 +15,8 @@ The arcade branch assembles these six branches and the avatars branch. Shared ar
 
 In Crown Clash the four groups from left to right score high card, low card, closest to 10.5 and strongest pattern. Tap two faces to swap them. In all three card games the Joker, when present, uses JK and a crown. Each standard suit has a distinct shape.
 
+The **Motion** and **Effects** buttons remember your choices on this device for the current Unity player. Effects controls button taps and Last Train footsteps. Hiding the table, switching apps or pausing silences the player until you reveal the table. The functional check uses its own temporary options and leaves saved choices intact.
+
 Select **Rules** in the practice toolbar or press **F1** for the current game’s objective and three steps. Close the private card first. Choose **Return to table**, press **Esc** or press **F1** again to close the guide. Timers continue while you read.
 
 ## Reproduce
