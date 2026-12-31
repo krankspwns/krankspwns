@@ -22,6 +22,7 @@ public sealed partial class TrainMatch {
         "Once per journey, give a traveller two votes instead of one.",
         "Give a sleeping pill. The traveller cannot act or be attacked. Change targets each night.",
         "If the Medic goes out, take over their remaining medicine next night."};
+    internal static string RoleHelp(string role)=>Help[Array.FindIndex(Roles,r=>r.Equals(role,StringComparison.OrdinalIgnoreCase))];
     readonly string[] names={"You","Ollie","Mochi","Casper","Fenn","Pip"},actors={"cat","owl","panda","ghost","fox","rabbit"};
     readonly Random rng;
     readonly List<Action> actions=new();
@@ -137,14 +138,22 @@ public sealed partial class TrainMatch {
         ledger+="\n"+(removed<0?"Nobody removed":Name(removed)+" removed");
         Remove(removed);phase="result";
     }
+    TrainJourney shared;
     public PartyTable.View Step(int index){
+        if(shared!=null){
+            var view=shared.Step(index);
+            if(!shared.Exit)return view;
+            shared=null;index=-1;
+        }
         if(index>=0)actions[index]();
+        if(shared!=null)return shared.Step(-1);
         actions.Clear();var labels=new List<string>();
         void Add(string label,Action a){labels.Add(label);actions.Add(a);}
         var v=new PartyTable.View{title="LAST TRAIN",game="last-train",train=true,actors=actors,names=names};
         if(phase=="menu"){
             v.phase="Choose your role";v.detail="Find the Saboteur before the Crew or the Passengers disappear.";
             foreach(int role in Enumerable.Range(0,Roles.Length))Add(Roles[role],()=>Start(role));
+            Add("Shared night",()=>shared=new TrainJourney(actors[0],rng));
         }else{
             int role=roles[0];
             v.title+="   /   Night "+round;

@@ -4,6 +4,7 @@ using System.Text.Json;
 public sealed partial class TrainMatch {
     static void Main(){
         SpecialChecks();
+        TrainJourney.CheckJourneys();
         var rng=new Random(836);
         var m=new TrainMatch("fox",rng);
         var view=m.Step(-1);
@@ -26,7 +27,7 @@ public sealed partial class TrainMatch {
             }
             if(m.phase!="end"||!view.detail.Contains("Saboteur"))throw new Exception("Missing result");
             view=m.Step(1);
-            if(view.options.Length!=Roles.Length)throw new Exception("Replay");
+            if(view.options.Length!=Roles.Length+1)throw new Exception("Replay");
         }
     }
 }
