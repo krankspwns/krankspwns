@@ -78,6 +78,17 @@ public sealed partial class PartyTable {
     float savedYaw;
     bool savedInside;
     void StagePose(string sample){
+        if(sample.StartsWith("example-")){
+            bool retry=sample=="example-retry-"+state.game;
+            if(retry){
+                OpenGuide();
+                guide.Go(0);
+            }
+            Expect(guide.Open&&guide.Active!=null&&!privateOpen,"Missing public guide");
+            int answer=guide.Active.correct;
+            guide.Choose(retry?(answer+1)%3:answer);
+            return;
+        }
         if(IsGallerySample(sample)){
             savedMotion=reduce;
             if(sample=="gallery-dossier"){
@@ -267,6 +278,20 @@ public sealed partial class PartyTable {
             frame.ReadPixels(new Rect(0,0,Screen.width,Screen.height),0,0);
             frame.Apply();
             var pixels=frame.GetPixels32();
+            if(key.StartsWith("example-")){
+                bool retry=key=="example-retry-"+state.game;
+                Expect(!privateOpen&&guide.Open&&guide.Solved==(retry?0:1),"Guide feedback mismatch");
+                int gold=0;
+                var d=Display();
+                int left=80+guide.Answer*380;
+                for(int y=335;y<400;y+=3)for(int x=left+10;x<left+350;x+=4){
+                    int row=Screen.height-1-(int)(d.y+y*d.scale);
+                    var px=pixels[row*Screen.width+(int)(d.x+x*d.scale)];
+                    if(px.r>200&&px.g>135&&px.b<175)gold++;
+                }
+                Expect(gold>850,"Missing highlighted guide answer");
+                if(!retry)guide.Close();
+            }
             if(key=="gallery-claims")Expect(!privateOpen&&!galleryCardVisible&&savedGallery==null,"Dossier remained visible");
             if(IsGallerySample(key))CheckGallery(key,pixels);
             if(key=="last-train")Expect(stage.PatrolClosed()&&Mathf.Abs(seats[0].root.position.y-.42f)<.01f,"Patrol did not release the table");
