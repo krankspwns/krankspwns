@@ -217,6 +217,27 @@ public sealed partial class PartyTable {
         Expect(resumed.text=="Private"&&resumed.Sketch==sketch&&resumed.Reports[0].message=="Changed","Lost journey");
         Expect(resumed.Person(1).text=="Window"&&resumed.Person(1).mark==TrainNotebook.Mark.Trust&&
             resumed.Person(2).text=="","Notes changed passenger");
+        var guest=Journal(1,original);
+        Expect(guest.PrivateText(2)==guest.secret,"Old card fallback");
+        const string head="inspector\nTeam votes   /   🌙";
+        const string tail="\nTeam   /   Night 1   /   check   /   Sample";
+        guest.secret=head+"\nNight 1   /   check   /   Sample"+tail;
+        guest.journal.cardRole="inspector";
+        guest.journal.cardStart=head.Length;
+        table.BindRoomActivity(guest);
+        Expect(guest.PrivateText(0)==guest.secret&&guest.PrivateText(1).StartsWith("检查员")&&
+            guest.PrivateText(2).Contains("第 1 夜   /   查驗   /   Guest 的查驗結果為好人。")&&
+            guest.PrivateText(2).EndsWith(tail),"Translated guest clue or team text");
+        guest.secret+="\nLetter";
+        Expect(guest.PrivateText(1).EndsWith(tail+"\nLetter"),"Lost appended letter");
+        guest.secret="Other panel";
+        Expect(guest.PrivateText(2)==guest.secret,"Stale private text");
+        var mismatch=Journal(1,original);
+        mismatch.secret=head+"\nNight 1   /   check   /   Other";
+        mismatch.journal.cardRole="inspector";
+        mismatch.journal.cardStart=head.Length;
+        table.BindRoomActivity(mismatch);
+        Expect(mismatch.PrivateText(1)==mismatch.secret,"Mismatched report replaced another panel");
         var fresh=Journal(2,original).notebook;
         Expect(fresh.text==""&&fresh.Person(2).text==""&&fresh.Sketch!=sketch,"Notes crossed journeys");
         table.BindRoomActivity(new View());

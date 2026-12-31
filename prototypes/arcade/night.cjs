@@ -176,11 +176,14 @@ function teamStatus(s){
  }
  return lines;
 }
-function reports(s,rows=journalReports(s)){
+function cardHeader(s){
  const supplies=s.me.role==='medic'&&s.me.alive&&s.me.medicine;
  const card=[s.me.role,...teamStatus(s)];
  if(supplies)card.push('Heal '+(supplies.heal?'available':'used')+'   /   Poison '+(supplies.poison?'available':'used'));
- return card.concat(rows.slice().reverse().map(r=>'Night '+r.night+'   /   '+r.kind+'   /   '+r.message)).join('\n');
+ return card.join('\n');
+}
+function reports(s,rows=journalReports(s),header=cardHeader(s)){
+ return [header,...rows.slice().reverse().map(r=>'Night '+r.night+'   /   '+r.kind+'   /   '+r.message)].join('\n');
 }
 function teamChat(s){
  const m=s.me;
@@ -191,4 +194,4 @@ function teamChat(s){
  return {teamRound:s.round,incoming:m.whispers.length-sent,
    teamLog:['Team only    /    '+sent+' of 6 sent',...teamStatus(s),...lines].join('\n')};
 }
-module.exports={teamChat,controls,reports,journalReports,visitAfter};
+module.exports={teamChat,controls,cardHeader,reports,journalReports,visitAfter};

@@ -198,8 +198,9 @@ function roomSeat(user,requestSeat=request){
    }
    if(n===1){
      const night=require('./night.cjs'),reports=night.journalReports(s);
-     v.secret=night.reports(s,reports);
-     Object.assign(v.journal,{enabled:true,reports});
+     const header=night.cardHeader(s);
+     v.secret=night.reports(s,reports,header);
+     Object.assign(v.journal,{enabled:true,reports,cardStart:header.length,cardRole:s.me.role});
      v.secret+=require('./train-social.cjs').questCard(s.me.quest);
      if(s.paused){
        v.phase='Paused';

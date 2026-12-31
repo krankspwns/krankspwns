@@ -244,6 +244,7 @@ module.exports=async function trainMessages(){
    if(action==='lastWords')R.lastWords(room,me,args.text);
    return {...R.view(room,me),code:'TEST',...(action==='create'?{tok:'fixture'}:{})};
  });
+ me.reports=[{type:'watch',round:1,targetId:null},{type:'check-blocked',round:2}];
  R.whisper(room,ally,'Team signal');
  await client(-1);
  const v=await client(1);
@@ -252,6 +253,9 @@ module.exports=async function trainMessages(){
  const chat=await client(v.journal.teamPlusOne-1);
  assert.equal(chat.textLimit,160);
  for(const screen of [v,chat]){
+   assert.equal(screen.journal.cardRole,me.role);
+   assert(screen.secret.slice(screen.journal.cardStart).startsWith('\nNight 2   /   blocked'));
+   assert(screen.secret.indexOf('Team signal')>screen.journal.cardStart);
    assert(screen.journal.teamLog.includes('Team votes')&&screen.secret.includes('Team votes'));
    assert(!screen.detail.includes('Team votes')&&!screen.options.join(' ').includes('Pending'));
  }
