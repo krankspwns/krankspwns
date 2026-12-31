@@ -32,7 +32,7 @@ partial class MuseumMatch {
         if(index==-2&&target==null)MoveOnFloor(elapsed);else floor=null;
         if(!practice)Tick(elapsed);
         if(target is Point destination&&phase=="live"&&previous=="live"&&puzzle==null){
-            pingAt=destination;pingUntil=now+600;
+            pingAt=destination;pingUntil=now+700;
             notice=null;Go(me,destination);
         }
         if(previous!=phase||wasAlive!=me.alive||inPuzzle!=(puzzle!=null)){CloseChat();index=-2;}
@@ -206,7 +206,7 @@ partial class MuseumMatch {
             outage=sabotageEnd>now?world.closed?.name??"Lights":null,outageSeconds=sabotageEnd>now?SecondsLeft(sabotageEnd):0,
             pulling=holding?Helpers(me.hold):0,notification=notice,
             attacker=showEvent?witnessAttacker:null,victim=showEvent?witnessVictim:null,
-            ping=pingUntil>now?new MuseumFloor.Signal(pingAt,now-pingUntil+600,false):default,
+            ping=pingUntil>now?new MuseumFloor.Signal(pingAt,now-pingUntil+700,false):default,
             impact=showEvent?new MuseumFloor.Signal(impactAt,now-witnessedUntil+5000,true):default,
             guests=guests.OrderByDescending(g=>g.down).ThenBy(g=>g.pos.y).ToArray(),
             jobs=markers.ToArray(),prints=prints.ToArray(),route=me.path?.ToArray()??Array.Empty<Point>()};

@@ -24,6 +24,18 @@ partial class MuseumMatch {
         Require(scene.ImpactRing(0,false)==default,"CCTV impact leak");
         scene.feed=null;scene.grip=new MuseumGrip();
         Require(scene.ImpactRing(0,false)==default,"Statue impact leak");
+        var target=new MuseumFloor{center=start,ping=new MuseumFloor.Signal(start.Offset(130,0),0,false),
+            prints=new[]{(start,1f)}};
+        Require(target.TapRing(0,false)==(1f,1f)&&target.TapRing(.35f,false)==(2.1f,.5f),"First-person tap curve");
+        Require(target.TapRing(.65f,true)==(2.1f,1f)&&target.TapRing(.7f,true)==default,"Still tap duration");
+        target.vision=110;
+        Require(target.TapRing(0,false)==default,"Blackout tap range");
+        target.vision=260;target.ghost=true;
+        Require(target.TrailAlpha(0,0)==0,"Ghost prints");
+        target.ghost=false;target.feed=Array.Empty<MuseumFloor.Guest>();
+        Require(target.TrailAlpha(0,0)==0&&target.TapRing(0,false)==default,"CCTV floor cues");
+        target.feed=null;target.grip=new MuseumGrip();
+        Require(target.TrailAlpha(0,0)==0&&target.TapRing(0,false)==default,"Statue floor cues");
         long time=100000;
         foreach(int observer in new[]{0,1,2,3,4}){
             var m=new MuseumMatch("cat",()=>time,new Random(37));
@@ -57,6 +69,8 @@ partial class MuseumMatch {
         Require(ping.opacity==1&&ping.radius==6&&ping.at.Equals(end),"Tap signal");
         time+=300;ping=((MuseumFloor)game.Step(-2).activity).ping;
         Require(ping.opacity==.5f&&ping.radius==12.5f,"Tap fade");
-        time+=300;Require(((MuseumFloor)game.Step(-2).activity).ping.opacity==0,"Tap expiry");
+        time+=300;ping=((MuseumFloor)game.Step(-2).activity).ping;
+        Require(ping.opacity==0&&ping.tapRemaining==.1f,"Plan expires before first-person tap");
+        time+=100;Require(((MuseumFloor)game.Step(-2).activity).ping.tapRemaining==0,"First-person expiry");
     }
 }

@@ -34,6 +34,12 @@ partial class MuseumMatch {
                 var edge=f.LightUV(plan,plan.X(f.center)+f.vision*plan.sx,plan.Y(f.center)-f.vision*plan.sy);
                 Require(center==(.5f,.5f)&&Math.Abs(edge.u-1)<.0001&&Math.Abs(edge.v-1)<.0001,"Sight projection");
             }
+            Require(f.TrailAlpha(-1,0)==0&&f.TrailAlpha(f.prints.Length,0)==0,"Invalid print");
+            for(int i=0;i<f.prints.Length;i++){
+                Require(Math.Abs(f.TrailAlpha(i,0)-.8f*(1-ms/18000f))<.00001,"First-person fade");
+                Require(f.TrailAlpha(i,18)==0,"Print expiration between samples");
+                Require(Math.Abs(f.TrailAlpha(i,.1f)-.8f*Math.Max(0,1-(ms+100)/18000f))<.00001,"Subframe fade");
+            }
             Emit(new{trailCase=ms,ghost,dark,x,f.vision,prints=f.prints.Select(t=>new{t.at.x,t.at.y,t.opacity})});
         }
         m.sabotageEnd=m.now+1000;
