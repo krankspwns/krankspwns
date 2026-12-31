@@ -4,7 +4,7 @@ const spots=[[18,20],[50,14],[82,24],[14,55],[86,58],[30,86],[70,84]].map(([x,y]
 let events=0,timeoutBallots=0,approaches=0,trails=0,cameras=0;
 let botChecks=0,paths=0,wins=0,votes=0,matches=0,meetings=0;
 const sites=[...R.W.STATIONS,...R.W.TRANSPORT,...R.W.JOINTS,R.W.EMERGENCY,R.W.CCTV];
-let circuits=0,completed=0;
+let circuits=0,completed=0,delayed=0;
 async function verify(){
 for await(const line of require('node:readline').createInterface({input:process.stdin})){
  const a=JSON.parse(line);
@@ -110,6 +110,24 @@ for await(const line of require('node:readline').createInterface({input:process.
    const players=Array.from({length:a.bad+a.good},(_,i)=>({alive:true,team:i<a.bad?'thief':'staff'}));
    assert.equal(a.winner,R.win({players,joints:[{done:a.done>=1},{done:a.done>=2}]}));wins++;continue;
  }
+ if(a.delayed){
+   const clock=Date.now;
+   try{
+     let now=30000;
+     Date.now=()=>now;
+     const players=Array.from({length:a.delayed},(_,i)=>({id:String(i),alive:true,team:i===1?'thief':'staff',jobs:[{done:false}]}));
+     const room={players,step:0,chat:[],history:[],phase:'discussion',deadline:now+a.seconds*1000};
+     now=room.deadline-1;R.tick(room);assert.equal(room.phase,'discussion');
+     now++;R.tick(room);assert.equal(room.phase,'voting');assert.equal(room.deadline-now,25000);
+     if(a.submitted)R.vote(room,players[0],{step:room.step,targetId:'1'});
+     now=room.deadline+(a.submitted?5000:0);R.tick(room);
+     assert.equal(room.phase,'verdict');
+     assert.deepEqual(room.verdict.ballots.map(b=>Number(b.target??-1)),a.ballots);
+     assert.equal(room.deadline-now,a.duration);
+     delayed++;
+   }finally{Date.now=clock;}
+   continue;
+ }
  if(a.timeoutBallot){
    const clock=Date.now;
    try{
@@ -157,13 +175,13 @@ for await(const line of require('node:readline').createInterface({input:process.
 require("./routes.cjs").finish();
 require("./repairs.cjs").finish();
 require("./statues.cjs").finish();
-assert.equal(timeoutBallots,8);
+assert.equal(delayed,18);assert.equal(timeoutBallots,8);
 assert.equal(approaches,240);
 assert.equal(trails,48);assert.equal(events,30);
 assert.equal(cameras,5);
 assert.equal(circuits,4096);
 assert.equal(completed,400);
 assert.deepEqual([paths,wins,votes,matches],[176,108,500,48]);
-assert.equal(botChecks,800);console.log({botChecks,circuits,completed,paths,wins,votes,matches,meetings});
+assert.equal(botChecks,800);console.log({delayed,botChecks,circuits,completed,paths,wins,votes,matches,meetings});
 }
 verify().catch(e=>{console.error(e);process.exitCode=1;});

@@ -148,8 +148,9 @@ partial class MuseumMatch {
         t+=1000;v.draft="my unsent note";Click("Suspect Finn");
         Require(v.draft=="my unsent note"&&((MuseumDiscussion)v.activity).lines[0].EndsWith("I suspect Finn"),"Quick suspect destroyed draft");
         Require(!roster.lines.Any(line=>line.Contains("Café")),"Snapshot mutated");
-        t=m.lastMeeting+9999;v=m.Step(-2);Require(!v.options.Contains("Begin vote"),"Early vote");
-        t++;v=m.Step(-2);Click("Begin vote");
+        t=m.lastMeeting+9999;v=m.Step(-2);Require(!v.options.Contains("Begin vote")&&((MuseumDiscussion)v.activity).advanceWait==1,"Early vote");
+        for(int language=0;language<3;language++)Require(new MuseumText(language).AdvanceClock(1).Contains("1"),"Advance countdown");
+        t++;v=m.Step(-2);Require(((MuseumDiscussion)v.activity).advanceWait==0,"Delayed advance");Click("Begin vote");
         Require(v.draft==null&&!v.options.Contains("Lex")&&!v.detail.Contains("Café"),"Voting leak");
         Click("Finn");Click("Skip");Click("Finn");
         Require(m.sealedVotes.Count==0&&!v.options.Contains("Seal vote / Skip"),"Draft counted");
@@ -183,7 +184,7 @@ partial class MuseumMatch {
         Require(!v.map.Any(tile=>tile.label=="Finn")&&!v.options.Any(a=>a.Contains("Report")),"Ghost privacy");
         Click("Ghost chat");v.draft="ghost secret";Click("Send message");
         Require(v.detail.Contains("ghost secret")&&m.chat.Count==0,"Ghost channel");
-        Require(v.activity is MuseumDiscussion g&&g.ghosts&&!g.present[0]&&g.lines.Length==1,"Wrong ghost roster");
+        Require(v.activity is MuseumDiscussion g&&g.ghosts&&g.seconds==0&&!g.present[0]&&g.lines.Length==1,"Wrong ghost roster");
         v.draft="hidden draft";
         Click("Close chat");Require(v.map!=null&&v.draft==null&&!v.detail.Contains("ghost secret"),"Close chat");
         Click("Ghost chat");Require(v.draft=="hidden draft","Reopened ghost draft");
@@ -193,7 +194,14 @@ partial class MuseumMatch {
         Click("Ghost chat");Require(v.draft==""&&v.detail.Contains("ghost secret"),"Ghost draft crossed meeting");
         t=m.deadline;v=m.Step(-2);
         Require(v.draft==null&&v.activity is MuseumBallots board&&!board.eligible&&!v.options.Contains("Skip"),"Ghost vote");
+        Click("Ghost chat");
+        var outChat=(MuseumDiscussion)v.activity;
+        Require(outChat.call==null&&outChat.seconds==25&&outChat.clockPhase=="voting","Ghost voting clock");
+        for(int lang=0;lang<3;lang++)Require(new MuseumText(lang).GhostClock(outChat).Contains("25"),"Ghost timer translation");
         t+=650;v=m.Step(-2);
+        Click("Ghost chat");
+        Require(v.activity is MuseumDiscussion resultChat&&resultChat.seconds==8&&resultChat.clockPhase=="verdict","Ghost verdict clock");
+        Click("Close chat");
         Require(!m.history.Last().result.messages.Any(x=>x.Contains("ghost secret")),"Ghost entered translated history");
         Require(m.phase=="verdict"&&!m.history.Last().text.Contains("ghost secret")&&!v.detail.Contains("You voted"),"Private history leak");
     }
