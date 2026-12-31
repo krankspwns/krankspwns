@@ -7,6 +7,7 @@ let circuits=0,completed=0;
 async function verify(){
 for await(const line of require('node:readline').createInterface({input:process.stdin})){
  const a=JSON.parse(line);
+ if("routeCase" in a){require("./routes.cjs")(a);continue;}
  if(a.bot){require("./bots.cjs")(a);botChecks++;continue;}
  if('path' in a){
    const {d,j,k,path}=a;
@@ -30,6 +31,7 @@ for await(const line of require('node:readline').createInterface({input:process.
  assert(R.proofValid({kind:['wires','memory','scan','circuit'][kind],puzzle},kind===2?answers.map(i=>spots[i]):answers));
  completed++;
 }
+require("./routes.cjs").finish();
 assert.equal(circuits,4096);
 assert.equal(completed,400);
 assert.deepEqual([paths,wins,votes,matches],[176,108,500,48]);

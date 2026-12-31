@@ -58,20 +58,42 @@ partial class MuseumMatch {
         int joint=System.Array.IndexOf(jointPlans,j);
         return joint>=0?pulls[joint]<6000:!j.done;
     }
+    static bool AtRouteEnd(Player p)=>p.path==null||p.path.Count==0||p.pos.Distance(p.path.Last())<6;
+    // The web rules count the destination as standing when at most 40
+    // units of the actual path remain, even on the last turn around a wall.
+    bool CanStart(Player p,Point station){
+        Point here=p.pos;
+        if(p.path!=null){
+            double left=0;
+            foreach(var point in p.path){
+                left+=here.Distance(point);
+                if(left>40)return Near(p,station);
+                here=point;
+            }
+        }
+        return here.Distance(station)<=48&&world.Line(here,station);
+    }
     void Think(Player p){
         if(p.think>now||!p.alive&&p.thief)return;
         p.think=now+650;
         if(Investigate(p)||p.thief&&ThiefAction(p))return;
         if(p.working!=null){
             if(now>=p.finishAt){
-                if(Near(p,p.working.site.at))p.working.done=true;
+                var task=p.working;
                 p.working=null;
+                long age=now-p.finishAt+MuseumTasks.BotDuration(task.site.kind);
+                if(age<=MuseumTasks.ChallengeLimit&&!task.done&&Near(p,task.site.at))task.done=true;
+                else{
+                    // Expired or displaced challenges must be opened again at the station.
+                    p.plan=null;
+                    Go(p,task.site.at);
+                }
             }
             return;
         }
         if(p.bag!=null){
-            if(p.pos.Distance(p.bag.dest.at)<42&&world.Line(p.pos,p.bag.dest.at))Deliver(p);
-            else if(p.path==null||p.path.Count==0)Go(p,p.bag.dest.at);
+            if(p.pos.Distance(p.bag.dest.at)<42&&CanStart(p,p.bag.dest.at))Deliver(p);
+            else if(AtRouteEnd(p))Go(p,p.bag.dest.at);
             return;
         }
         if(p.plan==null||!Pending(p.plan)){
@@ -80,11 +102,11 @@ partial class MuseumMatch {
             p.plan=PickBot(options);
         }
         var job=p.plan;
-        if(p.pos.Distance(job.site.at)>=40||!world.Line(p.pos,job.site.at)){
-            if(p.path==null||p.path.Count==0)Go(p,job.site.at);
+        if(p.pos.Distance(job.site.at)>=40||!CanStart(p,job.site.at)){
+            if(AtRouteEnd(p))Go(p,job.site.at);
             return;
         }
-        p.path=null;
+        if(job.dest==null)p.path=null;
         int joint=System.Array.IndexOf(jointPlans,job);
         if(joint>=0)p.hold=joint;
         else if(job.dest!=null)p.bag=job;
