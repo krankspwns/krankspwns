@@ -6,6 +6,7 @@ public sealed partial class TrainMatch {
         NotebookChecks();
         SpecialChecks();
         CheckSequentialBots();
+        TrainJourney.DialogueChecks();
         TrainJourney.BotChecks();
         TrainJourney.TeamChecks();
         TrainJourney.CheckJourneys();

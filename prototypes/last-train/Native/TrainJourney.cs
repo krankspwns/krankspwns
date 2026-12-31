@@ -53,7 +53,7 @@ sealed partial class TrainJourney {
         roles=team.Take(1).Concat(team.Skip(1).OrderBy(_=>random.Next())).ToArray();
         ResetGuess();ResetEvents();ResetSpirit();
         alive=Enumerable.Repeat(true,size).ToArray();
-        last=Enumerable.Repeat(-1,size).ToArray();ResetEvidence();
+        last=Enumerable.Repeat(-1,size).ToArray();ResetEvidence();nightClaims=null;
         sights=new int[size];spent=new bool[size];
         ResetHonours();log.Clear();reports.Clear();winner=null;round=0;leader=-1;
         healed=poisoned=false;phase="briefing";
@@ -134,16 +134,17 @@ sealed partial class TrainJourney {
         foreach(int i in Live.Where(i=>i!=0))Bot(i,true);
     }
     void Dawn(){
+        nightClaims=new string[size];
         FinishSearch(timed?Math.Min(now(),deadline):now());
         foreach(int i in Live){
             var m=night.moves[i];
             last[i]=m.power=="pill"||m.power=="guard"||m.power=="post"?m.target:-1;
+            if(m.power=="check"&&!night.Stopped(i))checks[i].Add((m.target,night.Suspicious(m.target),round));
+            if(i!=0){nightClaims[i]=ReportClaim(i);continue;}
             if(night.Stopped(i)){
-                if(i==0)PrivateReport(night.sleep==0?"sleep":"blocked",night.sleep==0?"You slept through the night.":"Your power was blocked.");
+                PrivateReport(night.sleep==0?"sleep":"blocked",night.sleep==0?"You slept through the night.":"Your power was blocked.");
                 continue;
             }
-            if(m.power=="check")checks[i].Add((m.target,night.Suspicious(m.target),round));
-            if(i!=0)continue;
             string clue=m.power switch{
                 "check"=>Name(m.target)+(night.Suspicious(m.target)?" read as bad":" read as good"),
                 "manifest"=>Name(m.target)+(night.Walked(m.target)?" walked":" stayed in"),
@@ -151,8 +152,7 @@ sealed partial class TrainJourney {
                 "post"=>"Visitors to "+Name(m.target)+": "+string.Join(", ",night.Visitors(0).Select(Name).DefaultIfEmpty("none")),
                 _=>null};
             if(m.power=="glimpse"){
-                var group=Live.Where(j=>j!=0&&!Bad(roles[j])).OrderBy(_=>random.Next()).Take(BadCount==1?2:1)
-                    .Append(Pick(Live.Where(j=>Bad(roles[j])))).OrderBy(_=>random.Next());
+                var group=Glimpse(i);
                 clue="One Saboteur among "+string.Join(", ",group.Select(Name));
             }
             if(clue!=null){

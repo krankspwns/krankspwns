@@ -24,7 +24,8 @@ sealed partial class TrainJourney {
         m.night=new TrainNight(m.roles,m.Live);
         m.night.gag=1;
         m.Debate(-1);
-        if(m.speeches.Count!=0)throw new Exception("Silenced Inspector spoke");
+        if(m.speeches.Count!=m.size-2||!m.ledger.Contains("Ollie is silenced")||m.ledger.Contains("Ollie    "))
+            throw new Exception("Silenced Inspector spoke");
         var rolesToTest=new[]{"inspector","medic","witness","guard","brave","signalman","porter","conductor","careful","steward","speaker","saboteur"};
         for(int n=0;n<1200;n++){
             m.size=5+rng.Next(8);m.Start("passenger");m.round=4;
