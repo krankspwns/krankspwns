@@ -52,7 +52,8 @@ public static class CrownRules {
         return winner;
     }
     public sealed class Result {
-        public int[] losers;
+        public int[] losers,champions;
+        public int Tier=>Math.Min(3,champions.Length);
         public int penalty;
         public string[][] effective;
         public string[] labels;
@@ -65,7 +66,10 @@ public static class CrownRules {
         var lost=Enumerable.Range(0,hands.Length).Where(i=>bust?v[i]>21:v[i]==worst).ToArray();
         int bonus=row==3?v.Where(x=>x!=worst).Sum(x=>bonuses[x]):2*v.Count(x=>x==(row==0?14:row==1?2:21));
         bool tie=lost.Length==hands.Length;
-        return new Result{effective=effective,losers=tie?Array.Empty<int>():lost,penalty=tie?0:Math.Max(1,bonus),
+        int Strength(int x)=>row==1?-x:row==2&&x>21?-200-x:x;
+        int best=v.Max(Strength);
+        var champions=Enumerable.Range(0,v.Length).Where(i=>Strength(v[i])==best).ToArray();
+        return new Result{effective=effective,champions=champions,losers=tie?Array.Empty<int>():lost,penalty=tie?0:Math.Max(1,bonus),
             labels=v.Select(x=>row==3?patterns[x]:row==2?(x/2.0).ToString("0.#")+(x>21?" bust":""):"").ToArray()};
     }
     public static void Shuffle(string[] a,Random rng){

@@ -6,10 +6,12 @@ using static CrownRules;
 class Parity {
     static void Check(bool ok){if(!ok)throw new Exception("Crown practice mismatch");}
     static void Main(){
+        CrownMatch.CheckClocks();
+        CrownMatch.CheckSession();
         var rng=new Random(20);
         void Test(int row,string[][] hands){
             var r=Evaluate(row,hands);
-            Console.WriteLine(JsonSerializer.Serialize(new {row,hands,r.losers,r.effective,r.penalty}));
+            Console.WriteLine(JsonSerializer.Serialize(new {row,hands,r.losers,r.effective,r.penalty,r.champions,r.Tier}));
         }
         Test(3,new[]{"AS 2S 3S","10C JC QC","5S 5C 5D","2D 4S 6C"}.Select(s=>s.Split(' ')).ToArray());
         Test(2,new[]{"10S 4H","9C 5C","8H 6H","7S 8S"}.Select(s=>s.Split(' ')).ToArray());
@@ -41,6 +43,7 @@ class Parity {
             Check(hand.actors.Length==size&&hand.cards.Length==7&&(wild||!hand.cards.Contains("JK")));
             var phase=table.Step(7);
             for(int j=0;j<4;j++){Check(phase.options.Length==size);phase=table.Step(size-1);}
+            phase=table.Step(0);
             for(int j=0;j<4;j++){Check(phase.detail.Split('\n').Length==size);phase=table.Step(0);}
             Check(phase.detail.Split('\n').Length==size&&table.Step(1).phase=="Practice settings");
         }
@@ -58,6 +61,7 @@ class Parity {
                 Check(v.hits==null&&v.options.Length==4);
                 v=match.Step(j);
             }
+            v=match.Step(0);
             int correct=0;
             for(int j=0;j<4;j++){
                 if(v.hits.Contains(j+1))correct++;

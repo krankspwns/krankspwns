@@ -145,12 +145,13 @@ public sealed partial class PartyTable : MonoBehaviour {
     if(state.poll&&!waiting&&!privateOpen&&!Input.GetMouseButton(0)&&Time.realtimeSinceStartup-lastPoll>.5f)Send(-2);
     stage.Animate(reduce?0:Time.time);
     float phaseTime=Mathf.Clamp01((Time.time-changed)/.84f);
-    stage.Strike(reduce?null:state.hits,seats,phaseTime);
+    stage.Strike(reduce?null:state.hits,state.champions,seats,phaseTime,SeatScale);
     float t=reduce?0:Time.time;
     float impact=reduce?0:Mathf.Sin(Mathf.Clamp01((Time.time-changed)*2.3f)*Mathf.PI);
 
     for(int i=0;i<seats.Length;i++){
-       float lift=i==state.active?impact:0;
+       bool leads=state.champions==null?i==state.active:Array.IndexOf(state.champions,i)>=0;
+       float lift=leads?impact:0;
        bool hit=!reduce&&state.hits!=null&&Array.IndexOf(state.hits,i)>=0;
        float recoil=hit?Mathf.Sin(Mathf.Clamp01((phaseTime-.45f)*2)*Mathf.PI):0;
        var a=seats[i];
