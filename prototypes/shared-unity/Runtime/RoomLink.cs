@@ -33,6 +33,15 @@ public sealed class RoomLink {
     long nextPoll,receivedAt;
     bool polling;
     int quietPolls,quietVersion=-1;
+    // State fields copied into every action, as each web table does. The card
+    // games send match, board and deal step. Crown Clash and Last Train also
+    // send version, round, step and turn.
+    public string[] echo={"match","board","dealStep"};
+    public readonly Dictionary<string,object> fixedFields=new();
+    public string pollQuery="";
+    // Room-api tables wear a character with the equip action. Crown Clash and
+    // Last Train take the character with create and join instead.
+    public bool wearByEquip=true;
     public RoomLink(string baseUrl,string game,IRoomTransport transport,Func<long> clock){
         endpoint=baseUrl.TrimEnd('/')+"/api/"+game;
         this.transport=transport;this.clock=clock;
@@ -72,6 +81,7 @@ public sealed class RoomLink {
         if(code!=null)payload["code"]=code.Trim().ToUpperInvariant();
         if(!string.IsNullOrEmpty(recovery))payload["recoveryCode"]=recovery.Trim();
         if(avatar!=null)payload["avatar"]=avatar;
+        foreach(var kv in fixedFields)payload[kv.Key]=kv.Value;
         Post(payload,false,(status,text)=>replies.Enqueue(()=>{
             busy=false;
             if(status!=200){error=Message(status,text);return;}
@@ -81,7 +91,7 @@ public sealed class RoomLink {
             state=null;Adopt(data);connected=true;nextPoll=clock()+1100;
             // Wear the character chosen in this player, as the web table's
             // equip control does. Every catalog character is free to wear.
-            if(avatar!=null&&KnownCharacter(avatar)&&state.Map("social").Map("cos").Map(seat.pid).Text("av")!=avatar)wear=avatar;
+            if(wearByEquip&&avatar!=null&&KnownCharacter(avatar)&&state.Map("social").Map("cos").Map(seat.pid).Text("av")!=avatar)wear=avatar;
         }));
         return true;
     }
@@ -93,11 +103,8 @@ public sealed class RoomLink {
         var owner=seat;
         var payload=new Dictionary<string,object>{
             ["action"]=action,["code"]=owner.code,["pid"]=owner.pid,["tok"]=owner.tok,["requestId"]=RequestId()};
-        if(state!=null){
-            if(state.Has("match"))payload["match"]=state.Int("match");
-            if(state.Has("board"))payload["board"]=state.Int("board");
-            if(state.Has("dealStep"))payload["dealStep"]=state.Text("dealStep");
-        }
+        if(state!=null)foreach(string key in echo)if(state.TryGetValue(key,out var value)&&value!=null)payload[key]=value is double d&&d==Math.Floor(d)?(object)(long)d:value;
+        foreach(var kv in fixedFields)payload[kv.Key]=kv.Value;
         if(extra!=null)foreach(var kv in extra)payload[kv.Key]=kv.Value;
         Post(payload,true,(status,text)=>replies.Enqueue(()=>{
             busy=false;
@@ -111,7 +118,7 @@ public sealed class RoomLink {
             if(status==0){
                 interrupted=true;
                 error="The connection stopped. We are checking whether your choice was saved.";
-            }else error=Message(status,text);
+            }else{error=Message(status,text);errorUntil=clock()+3500;}
             nextPoll=0;
         }));
         return true;
@@ -127,16 +134,19 @@ public sealed class RoomLink {
     // Apply replies, then start a poll when one is due. Returns true if the
     // state changed, so the caller can rebuild its view.
     string wear;
+    long errorUntil;
     public bool Pump(){
         int before=version;bool hadError=error.Length>0,changed=false;
         while(replies.TryDequeue(out var apply)){apply();changed=true;}
+        // A refused action shows its reason briefly, as the web tables do.
+        if(errorUntil>0&&clock()>=errorUntil&&!interrupted&&!busy){errorUntil=0;if(connected)error="";}
         if(wear!=null&&!busy&&seat!=null){
             var key=wear;wear=null;
             Act("equip",new Dictionary<string,object>{["kind"]="av",["key"]=key});
         }
         if(seat!=null&&!busy&&!polling&&clock()>=nextPoll){
             polling=true;var owner=seat;
-            transport.Send("GET",endpoint+"?code="+Uri.EscapeDataString(owner.code)+"&pid="+Uri.EscapeDataString(owner.pid),null,owner.tok,
+            transport.Send("GET",endpoint+"?code="+Uri.EscapeDataString(owner.code)+"&pid="+Uri.EscapeDataString(owner.pid)+pollQuery,null,owner.tok,
                 (status,text)=>replies.Enqueue(()=>{
                     polling=false;
                     if(seat!=owner)return;
@@ -157,6 +167,8 @@ public sealed class RoomLink {
         }
         return changed||version!=before||hadError!=(error.Length>0);
     }
+    // The server's clock now, estimated from the last reply.
+    public long ServerNow()=>state==null?0:state.Long("now")+(clock()-receivedAt);
     // Milliseconds left before a server deadline, using the reply's clock.
     public long Remaining(long deadline){
         if(deadline<=0||state==null)return -1;
