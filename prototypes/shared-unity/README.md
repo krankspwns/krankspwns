@@ -9,3 +9,9 @@ The shared desktop harness renders a table with the built-in Unity pipeline. It 
 ## Fitting room motion
 
 Run `node prototypes/shared-unity/export-motion.cjs --check` from the repository root with Playwright Chromium available. Set `CHROMIUM_PATH` to use an installed Chromium. The exporter reads the local character files and animation code, checks the roster hierarchy and tests reconstructed world transforms at 17 times per clip. Omit `--check` to regenerate after changing the source models or clips. Run `dotnet run --project prototypes/shared-unity/Tests/Collection.csproj` for the resource and interpolation checks. Native player testing is still required.
+
+## Accessory inspection
+
+Open Characters, Shop or Royal Shop and choose Accessories. Drag the item, use the arrow keys to browse, or press Escape to return to the character. Motion off disables automatic rotation. Inspection is local and leaves equipment, purchases and room messages unchanged.
+
+Run `CHROMIUM_PATH=/usr/bin/chromium node prototypes/shared-unity/export.cjs --gear --check` from the repository root with Playwright and Chromium. This checks the 14 converted models against the legacy GLBs and the shared catalog. Omit `--check` to regenerate the accessory files after a source change. The standalone models are centered for inspection and still need socket alignment for wearable equipment.

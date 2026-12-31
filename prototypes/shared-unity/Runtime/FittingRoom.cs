@@ -30,6 +30,7 @@ partial class PartyTable {
         Label(new Rect(x,564,414,36),Caption(i==0?"Original":"In game"),21,i==0?Color.white:Gold);
     }
     void DrawFitting(){
+        if(gear!=null){DrawGear();return;}
         string id=state.actors[0],look=FittingCatalog.Look(id);
         bool paired=look!=null&&compareLooks;
         var e=Event.current;
@@ -55,12 +56,13 @@ partial class PartyTable {
         Label(new Rect(25,71,855,49),(offline?.CollectionHeading(language,state.phase)??state.phase)+(look==null?"":"    /    "+look),23,Gold);
         Box(new Rect(18,603,870,185),Ink);
         Label(new Rect(35,608,836,63),offline?.CollectionCopy(language,state.detail)??state.detail,19,Color.white);
-        if(look!=null&&Button(new Rect(66,674,340,44),Caption(paired?"View in 3D":"Compare outfits"))){
+        if(look!=null&&Button(new Rect(35,674,270,44),Caption(paired?"View in 3D":"Compare outfits"))){
             compareLooks=!compareLooks;turning=false;
         }
-        if(Button(new Rect(438,674,380,44),Caption(paired?(closeLook?"Full view":"Close-up"):"Face forward"))){
+        if(Button(new Rect(315,674,270,44),Caption(paired?(closeLook?"Full view":"Close-up"):"Face forward"))){
             if(paired)closeLook=!closeLook;else turnAngle=0;
         }
+        if(Button(new Rect(595,674,275,44),Caption("Accessories"))&&!waiting){InspectGear(0);return;}
         int first=state.fitting;
         float w=844f/first;
         for(int i=0;i<first;i++)

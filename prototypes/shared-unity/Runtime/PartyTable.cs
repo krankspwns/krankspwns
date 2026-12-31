@@ -112,6 +112,7 @@ public sealed partial class PartyTable : MonoBehaviour {
     catch(Exception e){error=e.Message;}
  }
  void OnDestroy(){
+    CloseGear();
     DisposeOptions();
     if(tableFont)Destroy(tableFont);
     ClearPhotos();
@@ -188,7 +189,7 @@ public sealed partial class PartyTable : MonoBehaviour {
  }
  bool releaseInput;
  void CoverTable(){
-    turning=false;
+    turning=false;gearTurning=false;
     privateOpen=false;
     guide.Close();
     leave.Cancel();
@@ -227,7 +228,7 @@ public sealed partial class PartyTable : MonoBehaviour {
     string game=state.game??Application.productName;
     string key=game+":"+string.Join(",",state.actors);
     if(stageKey==key)return;
-    stageKey=key;
+    stageKey=key;CloseGear();
     ClearPhotos();
     turning=false;turnAngle=0;
     previewAge=0;
@@ -251,7 +252,7 @@ public sealed partial class PartyTable : MonoBehaviour {
     if(cam)FitCamera();
     bool escape=Input.GetKeyDown(KeyCode.Escape);
     bool help=Input.GetKeyDown(KeyCode.F1);
-    if(escape){leave.Cancel();privateOpen=false;guide.Close();}
+    if(escape){CloseGear();leave.Cancel();privateOpen=false;guide.Close();}
     else if(help&&!leave.Open&&!privacy.Hidden){
        if(guide.Open)guide.Close();
        else OpenGuide();
@@ -260,7 +261,11 @@ public sealed partial class PartyTable : MonoBehaviour {
     if(!escape&&!help&&!leave.Open&&!guide.Open&&!privacy.Hidden&&!waiting&&!privateOpen&&state!=null){
        bool taskInput=false;ReadTaskKeys(ref taskInput);
        bool ownsArrows=taskInput||state.fitting>0;ReadFloorKeys(ref ownsArrows);
-       if(state.fitting>0){
+       if(gear!=null){
+          taskInput=true;
+          if(Input.GetKeyDown(KeyCode.LeftArrow))InspectGear(gearIndex-1);
+          else if(Input.GetKeyDown(KeyCode.RightArrow))InspectGear(gearIndex+1);
+       }else if(state.fitting>0){
           if(Input.GetKeyDown(KeyCode.LeftArrow))Send(0);
           else if(Input.GetKeyDown(KeyCode.RightArrow))Send(1);
        }
@@ -310,6 +315,7 @@ public sealed partial class PartyTable : MonoBehaviour {
 
     for(int i=0;i<seats.Length;i++){
        if(state.fitting>0){
+           if(gear!=null){RotateGear(Time.unscaledDeltaTime);continue;}
            var model=seats[i];
            float delta=reduce||privacy.Hidden||compareLooks?0:Time.deltaTime;
            model.Preview(ref previewClip,ref previewAge,delta,reduce);
