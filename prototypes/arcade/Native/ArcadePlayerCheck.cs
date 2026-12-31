@@ -100,9 +100,9 @@ public sealed partial class PartyTable {
     int languageBefore;
     View savedBridge;
     void StagePose(string sample){
-        if(sample=="bridge-progress"){
-            savedBridge=state;
-            state=BridgeMatch.CollectedTrick(state.actors[0]);
+        if(sample=="bridge-progress"||sample=="bridge-flight"||sample=="bridge-calm"){
+            savedBridge=state;savedMotion=reduce;reduce=sample=="bridge-calm";
+            state=BridgeMatch.CollectedTrick(state.actors[0],sample!="bridge-progress");
             state.poll=false;
             return;
         }
@@ -394,6 +394,19 @@ public sealed partial class PartyTable {
                 Expect(button.r>.8f&&button.g>.55f&&button.b<.6f,"Missing Stay button");
                 leave.Cancel();
             }
+            if(key=="bridge-flight"||key=="bridge-calm"){
+                var live=(BridgeTable)state.activity;
+                var flight=live.flights[0];
+                float progress=flight.Progress(live.clock(),reduce);
+                Expect(live.cards.Length==1&&(key=="bridge-calm"?progress==1:progress>.75f&&progress<.95f),"Wrong lead timing");
+                var area=Display();
+                float x=Mathf.Lerp(flight.x,883.5f,progress);
+                float y=Mathf.Lerp(flight.y,467.5f,progress);
+                // Sample the paper to the left of the rank.
+                var paper=frame.GetPixel((int)(area.x+(x-22)*area.scale),Screen.height-1-(int)(area.y+(y-16)*area.scale));
+                Expect(paper.r>.85f&&paper.g>.8f&&paper.b>.7f,"Missing played card");
+                state=savedBridge;savedBridge=null;reduce=savedMotion;
+            }
             if(key=="bridge-lead"||key=="bridge-progress"){
                 var live=(BridgeTable)state.activity;
                 var area=Display();
@@ -405,7 +418,7 @@ public sealed partial class PartyTable {
                 Expect(Filled(74)==(live.declarerWon>0)&&Filled(774)==(live.defendersWon>0),"Wrong visible trick count");
                 if(key=="bridge-progress"){
                     Expect(savedBridge!=null&&live.remaining==12&&live.declarerWon+live.defendersWon==1,"Wrong collected trick");
-                    state=savedBridge;savedBridge=null;
+                    state=savedBridge;savedBridge=null;reduce=savedMotion;
                 }
             }
             if(key=="bridge-review"||key=="bridge-history"){

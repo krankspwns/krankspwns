@@ -4,14 +4,16 @@ using System.Linq;
 
 // Freeze a separate deal during collection, after the called card is played.
 public sealed partial class BridgeMatch {
-    internal static PartyTable.View CollectedTrick(string avatar){
-        var match=new BridgeMatch(avatar,new Random(149),()=>10000);
+    internal static PartyTable.View CollectedTrick(string avatar,bool leading=false){
+        long time=10000;
+        var match=new BridgeMatch(avatar,new Random(149),()=>time);
         match.Start(2);
         foreach(var bid in new[]{"3N","P","P","P"})match.Move(bid);
-        string called=match.d.Hands[0][0];
+        string called=match.d.Hands[0][6];
         match.Move(called);
         match.Move(called);
-        for(int i=0;i<3;i++)match.Move(match.d.Options()[0]);
+        if(!leading)for(int i=0;i<3;i++)match.Move(match.d.Options()[0]);
+        time+=leading?160:550;
         return match.Step(-2);
     }
 }
@@ -587,9 +589,11 @@ public sealed partial class PartyTable {
                         leadTable.defendersWon==null&&Read().secret.Contains("You called your own card"),"Solo totals disclosed");
                     var liveLead=Read();
                     capture("bridge-lead");
-                    pose("bridge-progress");
-                    yield return FrameOnly;
-                    capture("bridge-progress");
+                    foreach(string sample in new[]{"bridge-flight","bridge-calm","bridge-progress"}){
+                        pose(sample);
+                        yield return FrameOnly;
+                        capture(sample);
+                    }
                     Expect(Read()==liveLead,"Collection fixture replaced the live deal");
                     yield return leadTable.choice.Tap(leadTable.hand[0]);
                     for(int remaining=12;Read().activity is BridgeTable;remaining--){
