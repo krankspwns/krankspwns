@@ -25,6 +25,7 @@ public sealed partial class PartyTable : MonoBehaviour {
  void Start(){
     Application.targetFrameRate=60;
     InitOptions();
+    InitLanguage();
     try{
        if(nativeGames.TryGetValue(Application.productName,out var factory)){
           local=factory(null);
@@ -75,6 +76,7 @@ public sealed partial class PartyTable : MonoBehaviour {
  }
  void OnDestroy(){
     DisposeOptions();
+    if(tableFont)Destroy(tableFont);
     ClearPhotos();
     seat?.Dispose();
     foreach(var mark in marks)if(mark)Destroy(mark);
@@ -290,6 +292,7 @@ public sealed partial class PartyTable : MonoBehaviour {
  static void Box(Rect r, Color c){GUI.color=c;GUI.DrawTexture(r,Texture2D.whiteTexture);GUI.color=Color.white;}
  static void Label(Rect rect,string text,int size,Color c){
     var s=new GUIStyle(GUI.skin.label){fontSize=size,alignment=TextAnchor.MiddleCenter,wordWrap=true,richText=false};
+    if(tableFont)s.font=tableFont;
     s.normal.textColor=c;GUI.Label(rect,text,s);
  }
  bool Button(Rect rect,string text,bool accent=false){
@@ -364,9 +367,9 @@ public sealed partial class PartyTable : MonoBehaviour {
     }
     GUI.matrix=Matrix4x4.TRS(new Vector3(display.x,display.y,0),Quaternion.identity,new Vector3(display.scale,display.scale,1));
     if(privacy.Hidden){
-       Label(new Rect(220,270,840,90),"Table hidden",38,Gold);
-       Label(new Rect(220,360,840,60),"Turn timers keep running.",22,Color.white);
-       if(privacy.CanReveal&&Button(new Rect(465,460,350,76),"Show table",true)){privacy.Reveal();ApplySound();}
+       Label(new Rect(220,270,840,90),Caption("Table hidden"),38,Gold);
+       Label(new Rect(220,360,840,60),Caption("Turn timers keep running."),22,Color.white);
+       if(privacy.CanReveal&&Button(new Rect(465,460,350,76),Caption("Show table"),true)){privacy.Reveal();ApplySound();}
        return;
     }
     if(error!=null||state==null){GUI.Label(new Rect(20,20,900,90),error??"Setting the table...");return;}
@@ -374,10 +377,11 @@ public sealed partial class PartyTable : MonoBehaviour {
     bool playing=false;DrawActivity(ref playing);if(playing)return;
     Box(new Rect(0,0,1280,63),Ink);
     DrawOptions();
+    DrawLanguage();
     bool hint=turnHints&&CanGuide&&turnHint!=null;
-    Label(new Rect(396,8,CanGuide?364:480,55),HeaderTitle,hint?17:CanGuide?23:27,hint?new Color(.52f,1,.86f):Gold);
-    if(CanGuide&&Button(new Rect(766,10,106,42),"Rules")){OpenGuide();return;}
-    if(Button(new Rect(880,10,108,42),"Hide")){CoverTable();return;}
+    Label(new Rect(396,8,CanGuide?364:480,55),HomeScreen||state.fitting>0?Caption(HeaderTitle):HeaderTitle,hint?17:CanGuide?23:27,hint?new Color(.52f,1,.86f):Gold);
+    if(CanGuide&&Button(new Rect(766,10,106,42),Caption("Rules"))){OpenGuide();return;}
+    if(Button(new Rect(880,10,108,42),Caption("Hide"))){CoverTable();return;}
     if(state.fitting>0){DrawFitting();return;}
     for(int i=0;i<seats.Length;i++){
        float x=640+(i-(seats.Length-1)*.5f)*1.95f*SeatScale*800/7.1f;
@@ -385,8 +389,8 @@ public sealed partial class PartyTable : MonoBehaviour {
        Label(new Rect(x-105*SeatScale,259,210*SeatScale,40),state.names[i],seats.Length>8?16:20,i==state.active?Gold:Color.white);
     }
     Box(new Rect(18,305,1244,483),Ink);
-    Label(new Rect(40,315,1200,50),state.phase,28,Gold);
-    if(state.arcade&&!privateOpen&&Button(new Rect(284,10,106,42),menu!=null&&menu.game!="arcade"?"Back":"Games")&&!waiting)Send(-3);
+    Label(new Rect(40,315,1200,50),HomeScreen?Caption(state.phase):state.phase,28,Gold);
+    if(state.arcade&&!privateOpen&&Button(new Rect(284,10,106,42),Caption(menu!=null&&menu.game!="arcade"?"Back":"Games"))&&!waiting)Send(-3);
     bool handled=false;
     DrawCrownPanel(ref handled);if(handled)return;
     DrawGalleryPanel(ref handled);if(handled)return;
@@ -411,22 +415,25 @@ public sealed partial class PartyTable : MonoBehaviour {
     else {
     float inset=0;DrawIllustration(ref inset);DrawTrainBallot(ref inset);
     var layout=new GUIStyle(GUI.skin.label){fontSize=21,wordWrap=true,richText=false};
-    float height=Mathf.Max(180,layout.CalcHeight(new GUIContent(state.detail),1120-inset)+16);
+    string detail=HomeScreen&&offline!=null?offline.HomeCopy(language,state.detail,socketPath!=null):state.detail;
+    if(tableFont)layout.font=tableFont;
+    float height=Mathf.Max(180,layout.CalcHeight(new GUIContent(detail),1120-inset)+16);
     scroll=GUI.BeginScrollView(new Rect(55+inset,370,1170-inset,state.draft==null?184:125),scroll,new Rect(0,0,1130-inset,height));
-    Label(new Rect(0,0,1130-inset,height),state.detail,21,Color.white);
+    Label(new Rect(0,0,1130-inset,height),detail,21,Color.white);
     GUI.EndScrollView();
     }
     if(privateOpen){
        Box(new Rect(18,305,1244,483),Ink);
        var secretStyle=new GUIStyle(GUI.skin.label){fontSize=22,wordWrap=true,richText=false};
+       if(tableFont)secretStyle.font=tableFont;
        float h=Mathf.Max(336,secretStyle.CalcHeight(new GUIContent(state.secret),1100)+18);
        privateScroll=GUI.BeginScrollView(new Rect(60,330,1160,344),privateScroll,new Rect(0,0,1120,h));
        Label(new Rect(0,0,1120,h),state.secret,22,Gold);
        GUI.EndScrollView();
-       if(Button(new Rect(465,690,350,65),"Hide private card",true)) privateOpen=false;
+       if(Button(new Rect(465,690,350,65),Caption("Hide private card"),true)) privateOpen=false;
        return;
     }
-    if(!waiting&&!String.IsNullOrEmpty(state.secret)&&Button(new Rect(1000,16,235,49),"Private card")){privateScroll=Vector2.zero;privateOpen=true;}
+    if(!waiting&&!String.IsNullOrEmpty(state.secret)&&Button(new Rect(1000,16,235,49),Caption("Private card"))){privateScroll=Vector2.zero;privateOpen=true;}
     if(state.draft!=null){
        var style=new GUIStyle(GUI.skin.textField){fontSize=21,richText=false,alignment=TextAnchor.MiddleLeft};
        Label(new Rect(48,503,180,50),state.draftLabel??"Your claim",19,Gold);
@@ -444,12 +451,12 @@ public sealed partial class PartyTable : MonoBehaviour {
     for(int i=0;i<count;i++){
        int index=i+page*size;
        float w=1160f/cols;
-       if(Button(new Rect(60+i%cols*w,566+i/cols*82,w-10,72),state.options[index],index==total-1)&&!waiting)Send(index);
+       if(Button(new Rect(60+i%cols*w,566+i/cols*82,w-10,72),HomeScreen?Caption(state.options[index]):state.options[index],index==total-1)&&!waiting)Send(index);
     }
     if(total>size){
-       if(page>0&&Button(new Rect(60,736,210,40),"Previous"))page--;
+       if(page>0&&Button(new Rect(60,736,210,40),Caption("Previous")))page--;
        Label(new Rect(480,736,320,40),$"{page+1} / {(total+size-1)/size}",18,Gold);
-       if((page+1)*size<total&&Button(new Rect(1010,736,210,40),"Next"))page++;
+       if((page+1)*size<total&&Button(new Rect(1010,736,210,40),Caption("Next")))page++;
     }
  }
 }
