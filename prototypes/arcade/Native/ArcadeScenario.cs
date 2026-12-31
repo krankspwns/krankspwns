@@ -350,6 +350,9 @@ public sealed partial class PartyTable {
                     Expect(Read().activity is CrownShowdown show&&show.targets.SequenceEqual(Read().hits.Take(3))&&
                         show.predictions[0]==Read().names[1],"Wrong call or strike targets");
                     capture("crown-showdown");
+                    pose("calls-first");
+                    yield return FrameOnly;
+                    capture("calls-first");
                     foreach(string sample in new[]{"swords-fan","swords-impact","swords-reduced","hammer-charge","hammer-rebound","hammer-crush","hammer-reduced",
                         "ice-draw","ice-frozen","ice-shatter","ice-reduced","cannon-fuse","cannon-opening","cannon-final","cannon-impact","cannon-reduced",
                         "saucer-scan","saucer-lift","saucer-impact","saucer-reduced",
@@ -373,7 +376,11 @@ public sealed partial class PartyTable {
                     }
                     for(int i=0;i<3;i++)yield return Choose("Reveal next row");
                     yield return Choose("Standings");
+                    pose("calls-final");
+                    yield return FrameOnly;
+                    capture("calls-final");
                     yield return Choose("Deal again");
+                    Expect(Read().activity==null,"Stale call sheet after redeal");
                     Expect(Read().cards?.Length==7,"Redeal failed");
                     break;
                 case "last-train":

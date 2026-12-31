@@ -79,6 +79,12 @@ public sealed partial class PartyTable {
     bool savedInside;
     int languageBefore;
     void StagePose(string sample){
+        if(sample=="calls-first"||sample=="calls-final"){
+            var sheet=(state.activity as CrownShowdown)?.sheet??state.activity as CrownCallSheet;
+            Expect(sheet!=null&&!privateOpen,"Missing public calls");
+            OpenCalls(sheet);
+            return;
+        }
         if(sample.StartsWith("ballot-")){
             SetLanguage(sample=="ballot-zh"?1:2,false);
             return;
@@ -312,6 +318,12 @@ public sealed partial class PartyTable {
             frame.ReadPixels(new Rect(0,0,Screen.width,Screen.height),0,0);
             frame.Apply();
             var pixels=frame.GetPixels32();
+            if(key=="calls-first"||key=="calls-final"){
+                Expect(privateOpen&&openCalls!=null&&openCalls.Count==state.names.Length&&
+                    openCalls.rows==(key=="calls-first"?1:4),"Wrong public call sheet");
+                Expect(openCalls.Target(0,0)==1&&openCalls.Target(0,3)==-1,"Wrong call history");
+                privateOpen=false;openCalls=null;
+            }
             if(key.StartsWith("ballot-")){
                 Expect(key=="ballot-"+language.Code&&tableFont&&!privateOpen,"Missing localized ballot");
                 var ballot=(GalleryExhibit)state.activity;
