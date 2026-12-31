@@ -335,7 +335,7 @@ public sealed partial class PartyTable {
             var fitting=Read();
             Expect(fitting.fitting>0&&fitting.actors[0]==id,"Wrong fitting model for "+id);
             Expect(fitting.options.Contains("Equip")==(group=="Characters"),"Unexpected access for "+id);
-            foreach(string sample in new[]{"idle","walk-a","walk-b","celebrate","compare","close"}){
+            foreach(string sample in new[]{"idle","walk-a","walk-b","jump-a","jump-b","celebrate","compare","close"}){
                 if(id=="witch"&&sample=="compare")break;
                 pose(sample);
                 yield return FrameOnly;

@@ -243,8 +243,8 @@ public sealed partial class PartyTable {
         Expect(!reduce&&state.fitting>0,"Need an animated preview");
         compareLooks=sample=="compare"||sample=="close";
         closeLook=sample=="close";
-        previewClip=sample.StartsWith("walk-")?1:sample=="celebrate"?2:0;
-        previewAge=sample=="walk-a"?.10f:sample=="walk-b"?.47f:sample=="celebrate"?.37f:0;
+        previewClip=sample.StartsWith("jump-")?RosterMotion.Jump:sample.StartsWith("walk-")?1:sample=="celebrate"?2:0;
+        previewAge=sample=="jump-b"?.43f:sample=="walk-a"?.10f:sample=="walk-b"?.47f:sample=="celebrate"?.37f:0;
         turnAngle=state.actors[0]=="cat"?0:30;
     }
     void CheckPreview(string key,Color32[] pixels){
@@ -262,7 +262,7 @@ public sealed partial class PartyTable {
             Expect(visible,"Missing rendered model for "+key);
             Debug.Log("ARCADE_POSE "+key+" "+previewLabels[previewClip]+" "+previewAge);
         }
-        if(!compareLooks&&previewClip!=1)return;
+        if(!compareLooks&&previewClip!=1&&previewClip!=RosterMotion.Jump)return;
         // Sample the preview only, excluding controls, title and sidebar.
         var d=Display();
         var rgb=new byte[200*96*3];
@@ -272,7 +272,7 @@ public sealed partial class PartyTable {
             var pixel=pixels[row*Screen.width+(int)(d.x+x*d.scale)];
             rgb[n++]=pixel.r;rgb[n++]=pixel.g;rgb[n++]=pixel.b;
         }
-        if(key.EndsWith("-walk-a")||key.EndsWith("-compare"))priorPreview=rgb;
+        if(key.EndsWith("-walk-a")||key.EndsWith("-jump-a")||key.EndsWith("-compare"))priorPreview=rgb;
         else{
             Expect(ChangedPreview(priorPreview,rgb),"Unchanged preview for "+key);
             priorPreview=null;
