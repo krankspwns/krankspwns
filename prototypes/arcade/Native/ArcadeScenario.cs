@@ -191,7 +191,7 @@ public sealed partial class PartyTable {
         }
         return v;
     }
-    static bool IsFloorSample(string key)=>key=="museum-guests"||key.StartsWith("museum-statue-")||key=="museum-signals"||key=="museum-jobs"||key=="museum-guide"||key=="museum-lit"||key=="museum-blackout"||key=="museum-exhibit"||key=="museum-inspect"||key=="museum-ghost"||key=="museum-cctv";
+    static bool IsFloorSample(string key)=>(key=="museum-guests"||key=="museum-close")||key.StartsWith("museum-statue-")||key=="museum-signals"||key=="museum-jobs"||key=="museum-guide"||key=="museum-lit"||key=="museum-blackout"||key=="museum-exhibit"||key=="museum-inspect"||key=="museum-ghost"||key=="museum-cctv";
     static View FloorFixture(View live,string key){
         if(key.StartsWith("museum-statue-")){
             bool pulling=key=="museum-statue-pulling";
@@ -240,13 +240,13 @@ public sealed partial class PartyTable {
                 new MuseumFloor.Guest(floor.center,"You",1,false,own:true),
                 new MuseumFloor.Guest(victim,"Down",2,false,down:true)
             };
-        }else if(key=="museum-guests"){
+        }else if(key=="museum-guests"||key=="museum-close"){
             floor.center=new MuseumWorld.Point(280,300);
             floor.vision=260;
             floor.guests=new[]{
                 new MuseumFloor.Guest(floor.center,"You",0,false,own:true),
                 new MuseumFloor.Guest(floor.center.Offset(-45,-90),"Walk",6,false,moving:true),
-                new MuseumFloor.Guest(floor.center.Offset(0,-90),"Carrier",3,true),
+                new MuseumFloor.Guest(floor.center.Offset(0,key=="museum-close"?-25:-90),"Carrier",3,true),
                 new MuseumFloor.Guest(floor.center.Offset(45,-90),"Rest",11,false,down:true)
             };
         }else if(key=="museum-ghost"){
@@ -520,7 +520,7 @@ public sealed partial class PartyTable {
                     capture(route);
                     foreach(string sample in new[]{"museum-discussion","museum-ghost-chat","museum-voting",
                         "museum-verdict","museum-tie","museum-skip","museum-winners","museum-roles","museum-history",
-                        "museum-inspect","museum-statue-wait","museum-statue-pulling","museum-signals","museum-guests","museum-ghost","museum-cctv","museum-exhibit","museum-lit","museum-blackout"}){
+                        "museum-inspect","museum-statue-wait","museum-statue-pulling","museum-signals","museum-guests","museum-close","museum-ghost","museum-cctv","museum-exhibit","museum-lit","museum-blackout"}){
                         pose(sample);
                         yield return FrameOnly;
                         capture(sample);

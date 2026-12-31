@@ -105,7 +105,7 @@ public sealed partial class PartyTable {
             savedMuseum=state;
             savedInspect=inspectFloor;
             savedYaw=museumYaw;savedInside=inMuseum;
-            if(sample=="museum-guests"){inMuseum=true;museumYaw=0;}
+            if(sample=="museum-guests"||sample=="museum-close"){inMuseum=true;museumYaw=0;}
             savedDirections=directionsPage;
             state=FloorFixture(state,sample);
             directionsPage=sample=="museum-guide"?(((MuseumFloor)state.activity).selected-1)/6:
@@ -351,6 +351,8 @@ public sealed partial class PartyTable {
             }
             if(IsFloorSample(key)){
                 Expect(stage.CheckInterior((MuseumFloor)state.activity),"Incorrect visitor camera or guest visibility for "+key);
+                if(key=="museum-guests"||key=="museum-close")
+                    Expect(guestLabelCount==(key=="museum-close"?1:2),"Unexpected overhead labels in "+key);
                 Expect(museumFloorArt&&savedMuseum!=null,"Missing museum floor art or live table");
                 Expect(museumGuests&&museumGuests.width==1024&&museumGuests.height==1024,"Guest sheet missing or rescaled");
                 Expect(museumExhibits&&normalSight&&limitedSight,"Missing exhibits or vision textures");
@@ -543,6 +545,15 @@ public sealed partial class PartyStage {
         foreach(var guest in floor.guests)if(floor.ShowVisitor(guest)){
             var model=rigs[guest.look+(guest.down?12:0)];
             if(model==null||!model.root.gameObject.activeInHierarchy||!model.stride.visible)return false;
+            if(!visitorShader||!visitorShader.isSupported||model.parts.Length==0)return false;
+            float coverage=(float)floor.Opacity(guest);
+            if(model.coverage!=coverage)return false;
+            var properties=new MaterialPropertyBlock();
+            foreach(var piece in model.parts){
+                if(piece.sharedMaterial.shader!=visitorShader)return false;
+                piece.GetPropertyBlock(properties);
+                if(coverage==1?!properties.isEmpty:properties.GetFloat("_Coverage")!=coverage)return false;
+            }
             if(model.bag.gameObject.activeInHierarchy!=(guest.bag&&!guest.down))return false;
             var point=InteriorPoint(guest.pos.x,guest.down?5:0,guest.pos.y);
             if(Vector3.Distance(model.root.localPosition,point)>.001f)return false;
