@@ -53,6 +53,10 @@ In Last Train local rooms, choose Letters and an eligible human traveller to sen
 
 In a Last Train local room, the lead Saboteur enters a cabin to commit an attack. Other Saboteurs mark their choice at a door. A role power keeps the existing attack choice. Open Private card for team choices, receiver logs, visitors and role clues. After elimination, choose Ghost guess to select targets, undo choices and lock the list. Ghost whisper lets you send one word to a living traveller with an optional subject.
 
+In local Last Train rooms, eligible travellers can choose Listen at door during the first night phase. Flip heads and hold Space or the lean button to keep the needle in green for eight seconds. After two tails, rub 15 times for another flip, then 25 for the final attempt. Passengers search for receiver parts instead.
+
+Eliminated travellers can choose Ghost climb. Starting closes the unused whisper option. Use WASD or arrows to move, Space to jump and Q or E to turn. Gold platforms save checkpoints. Back returns to the table and Resume climb restores the current attempt in the same session. At the peak, choose one role to reveal on the private card.
+
 Opening the built arcade player without the launcher selects offline practice. All six practice tables run in C#. Characters, Shop and Royal Shop work offline with session-only free equipment and preview-only paid items. Use the Node launcher for local rooms. The Grand Con is a playtest with 5–12 seats including bots. In the museum briefing choose Practice tasks to rehearse or Enter museum to play. Click a room on the map or choose its name from the actions. The build script uses Node for validation. The original JS version remains available for comparison. The tests exercise the data exchanged with Unity. They do not run the Unity player.
 
 ## Remaining acceptance work

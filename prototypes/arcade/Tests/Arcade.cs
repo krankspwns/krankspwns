@@ -22,6 +22,7 @@ public sealed partial class PartyTable {
         Expect(poll.draft==first.draft,"Lost draft during poll");
         var other=Form("two");other.RestoreEditor(poll);
         Expect(other.draft=="","Draft exposed after recipient change");
+        CheckRoomChallenges();
         CheckSeats();
         int actions=0;
         for(int repeat=0;repeat<24;repeat++){

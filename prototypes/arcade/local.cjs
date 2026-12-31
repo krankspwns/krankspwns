@@ -11,7 +11,7 @@ function server(path){
       for await(const raw of readline.createInterface({input:socket})){
         const input=require('../shared-unity/room-input.cjs')(raw,last);
         const action=input.index;
-        if(!Number.isSafeInteger(action)||action< -3||action>=0&&(!last||action>=last.options.length))break;
+        if(!Number.isSafeInteger(action)||action< -4||action>=0&&(!last||action>=last.options.length))break;
         last=await seat(action,input.text);
         if(action===-3)break;
         socket.write(JSON.stringify(last)+'\n');

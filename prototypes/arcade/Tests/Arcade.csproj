@@ -3,6 +3,7 @@
     <TargetFramework>net8.0</TargetFramework>
     <OutputType>Exe</OutputType>
     <LangVersion>9</LangVersion>
+    <DefineConstants>$(DefineConstants);ARCADE_TESTS</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../shared-unity/Runtime/PracticeRouting.cs;../../shared-unity/Runtime/PracticeSeats.cs;../../shared-unity/Runtime/PartyText.cs;../../shared-unity/Runtime/OfflineRoom.cs;../../shared-unity/Runtime/CollectionData.cs;../Native/ArcadeScenario.cs" />

@@ -17,6 +17,7 @@ async function request(n,action,args){
  return result;
 }
 function roomSeat(user){
+ const activities=require('./activities.cjs')();
  const ghost=require("./ghost.cjs")();
  let whispering=false,showFloor=false,box=false,recipient=null,serial=0,page=0;
  function closeBox(){
@@ -67,6 +68,7 @@ function roomSeat(user){
      });
      v.submitPlusOne=v.options.length;
    }
+   if(n===1)activities.sync(s,v);
    const letters=n===1?s.me.letters||[]:[];
    function mailButton(){
      const unread=letters.filter(m=>!m.read).length;
@@ -164,6 +166,7 @@ function roomSeat(user){
        if(host)doIt('Resume','resume');
        return v;
      }
+     if(activities.draw(s,v,add,send))return v;
      if(ghost.draw(s,v,add,send))return v;
      if(s.phase==='briefing'&&!s.me.ready)doIt('Ready','ready');
      if(s.phase==='night'&&s.me.alive){
@@ -226,7 +229,8 @@ function roomSeat(user){
      closeBox();seat=s=round=undefined;return;
    }
    try{
-     if(i===-2&&seat)await send('state');
+     if(i===-4&&seat&&n===1)await activities.complete(s,send);
+     else if(i===-2&&seat)await send('state');
      else if(i>=0)await actions[i](text);
    }catch(e){
      notice=e.message;until=Date.now()+3500;
