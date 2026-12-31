@@ -12,6 +12,14 @@ No game has native player sign-off yet. Offline checks cover rules and menu rout
 | Gallery | C# practice for 4–12 seats with eight illustrated cases, opening artwork and seller statements, rotating forgers, guided and timed turns, editable claims, private bot audits, animated verdicts and clue reveals, case files and team standings with confetti | Unity player checks, artwork and reveal animation review, live room timing and owner-authorized rooms |
 | Shared | 46 converted avatars with four fitting room clips each, 14 accessories with animated character try-on, prototype stages, private views, six practice guides with 18 interactive examples and optional turn hints, saved motion and effects choices, privacy muting, English and Chinese practice menus, native practice routing, desktop menu, character selector, shop previews, local room service and direct C# guest client | Native socket verification, legacy UI and animation parity, avatar equipment, accessibility, audio, guided turns on the table, per-game translations, touch and mobile builds, guest/account access, inventory, progression, friends, invites, shops and room services |
 
+## The Grand Con guest movement
+
+Commit `4d09930` smooths visible guests between known positions. Shutters, obstacles, visibility changes, long jumps, reduced motion and changes between a guest and a body bypass smoothing. Labels follow the rendered model and stay hidden near the viewer. Practice interactions, CCTV and the floor plan still use the latest simulation position.
+
+Simulated 30, 60 and 120 Hz frames reached each 10 Hz position without overshoot. The museum tests passed 38,240 boundary samples, 126 routes, 800 bot checks, 48 matches and 156 meetings. The six-game suite, launch checks, asset validation, local rooms and rules passed. Compilation against Unity references returned 16 warnings and zero errors.
+
+The web renderer can predict movement beyond the latest sample. Unity deliberately stops at the last visible position to avoid guessing through a wall. Native motion, perceived delay, label placement and live networking remain unverified. Next, review the museum's interaction cues and event effects.
+
 ## Gallery opening
 
 Gallery commit `ed08a8f` presents the lot artwork, round number and seller’s claim together during clue changes. Timed games show the remaining fraction of the 30 seconds. Guided games explain immediate delivery after confirmation. Personal questions and team instructions stay on the private card. Guided rounds with a bot forger still go straight to discussion.
