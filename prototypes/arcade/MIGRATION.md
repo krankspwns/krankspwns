@@ -4,7 +4,7 @@ No game has native player sign-off yet. Offline simulation results cover game ru
 
 | Area | Implemented and checked in source | Remaining work |
 |---|---|---|
-| Last Laugh | C# practice for 3–6 seats, manual reordering, shuffle, locked hands, edge-biased bots, 20/40/60 second turns, timed bot draws, pair removal, placements, rematch and loss counts. Both standalone and arcade route to the native module. | Deal and pair animation, full table presentation and owner-authorized rooms |
+| Last Laugh | C# practice for 3–6 seats, manual reordering, shuffle, locked hands, edge-biased bots, 20/40/60 second turns, timed bot draws, pair removal, placements, rematch and loss counts. Both standalone and arcade route to the native module. Covered draw choices, tap-to-move hand, staggered dealing, face-down handoff and rank-only pair reveal are implemented with reduced motion. | Unity visual and interaction checks, full table presentation and owner-authorized rooms |
 | Crown Clash | JS-backed practice and isolated guest room tests through predictions, reveals and redeal | Native practice, multiplayer recovery, settings, attacks and stage parity |
 | Last Train | JS-backed sequential practice with 11 roles and local guest room journey tests | Native client, complete role and event coverage, cabin and corridor scenes, lounge, ghost activities and voice |
 | Hidden Alliance | JS-backed bidding, calls, tricks and boards | Native practice, complete modes, visuals and owner-authorized rooms |
@@ -27,4 +27,4 @@ The first C# parity run matched 4,724 draws across 120 games. Runtime sources co
 
 ## Next work
 
-Add native Last Laugh hidden-card selection, deal and pair animations, motion-off handling and clear last-draw feedback. Preserve timer and hand-lock invariants. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
+Port the Crown Clash practice engine to native C# with deterministic web comparisons for row scoring, predictions and ties. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
