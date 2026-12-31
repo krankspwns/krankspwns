@@ -17,7 +17,7 @@ internal sealed class PracticeGuide {
             ("Check a claim","Audit a player to see their original clue on your private card. Compare it with their claim. To post, type a claim, pick an opinion and press Share claim."),
             ("Decide","Press Start vote when ready. Choose REAL or FAKE, then confirm. A tie rejects the lot. Check the case file to see what changed.")),
         ["crown-clash"]=new Page("Crown Clash","Keep your penalty score low. The lowest total after four rows wins.",
-            ("Arrange seven cards","Tap two cards to swap them or use Auto arrange. The first card competes for high rank and the second for low rank."),
+            ("Arrange seven cards","Tap to place or return a card. Drag to move or swap. The first slot plays high and the second plays low."),
             ("Build the last two rows","Place the pair closest to 10.5 in slots 3 and 4. Save your strongest three-card pattern for slots 5 through 7. Lock your hand when ready."),
             ("Call the losers","Predict which opponent will lose each row, or skip a call. Check the reveal for penalties and correct calls before the next row.")),
         ["bridge"]=new Page("Hidden Alliance","The declarer and a hidden partner must win six tricks plus the bid level.",
@@ -64,7 +64,7 @@ internal sealed class PracticeGuide {
                 if(Starts("Lot ")&&!Has("Back"))return "Check your private card for this lot.";
                 break;
             case "crown-clash":
-                if(Has("Lock hand"))return "Swap two cards or auto arrange, then lock.";
+                if(Has("Lock hand"))return "Place all seven cards or auto arrange, then lock.";
                 if(Has("Skip call"))return "Predict the loser of this row or skip.";
                 if(Has("Reveal now"))return "Review calls before revealing the rows.";
                 if(Has("Reveal next row"))return "Check penalties, then reveal the next row.";
