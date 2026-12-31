@@ -12,6 +12,16 @@ No game has native player sign-off yet. Offline checks cover rules and menu rout
 | Gallery | C# practice for 4–12 seats with eight illustrated cases, rotating forgers, guided and timed turns, editable claims, private bot audits, verdicts, case files and team standings | Unity player checks, artwork and reveal animation review, live room timing and owner-authorized rooms |
 | Shared | 46 converted avatars with three fitting room clips each, prototype stages, private views, six practice guides, offline practice menu, native practice routing, desktop menu, character selector, shop previews, local room service and direct C# guest client | Native socket verification, legacy UI and animation parity, avatar equipment, accessibility, audio, interactive tutorials, languages, touch and mobile builds, guest/account access, inventory, progression, friends, invites, shops and room services |
 
+## Crown Clash Dragon attack
+
+Crown commit `fafa699` adds all three Dragon tiers. The dragon flies from the leader or combined origin, draws back, charges at the jaw and fires along a curved path. The shared clock pauses on each of up to three impacts. Further losers get their burn marks after the last climb. Settled scores and reduced motion use the existing reveal rules.
+
+Chromium 156 reproduced all three illustrated sheets with `CHROMIUM_PATH=/usr/bin/chromium node prototypes/crown-clash/export-dragon.cjs --check`. Each uses 16 body poses, eight jaw poses and eight fire samples. The Crown suite covered mirrored targets, staggered starts, charge and shot continuity, freeze, additional losers and repeat scoring. The legacy comparison passed 2,360 rows including 310 joker cases and 500 bot evaluations.
+
+All 24 integrated practice checks passed across 2,534 actions. The Unity reference build, local room checks, launch paths and rule comparisons passed.
+
+Seven captures await native verification. Check jaw alignment, tail clearance, fire and recoil timing and reduced motion. The sampled body approximates spine motion and turning. Sparks are deterministic and the player omits the browser's one-frame presentation delay. The articulated rig, camera, sound and visual parity remain open.
+
 ## Crown Clash Eagle attack
 
 Crown commit `6b6ae08` adds Sky Eagle, Phoenix Hawk and Solar Thunderbird. A quadratic flight path connects the revealed cards or combined leader position to each losing hand. Up to three birds launch 450 ms apart. The dive pauses the shared animation clock while three, five or seven talon strikes follow wall time. Each cut triggers recoil. The mark appears after the bank and the bird climbs away.
@@ -178,7 +188,7 @@ The C# checks cover three tiers with four losers, staggered arrival, impact at 1
 
 The practice call grid fits all eleven opponents and Skip on one page. It shows only the local predictions. Each revealed row displays the cards, joker substitutions, calls, leaders and penalties. Cards turn over at 90 ms intervals with a 700 ms cap on the stagger. Up to three losing seats receive animated strikes. All losses still count. Reduced motion shows the settled board immediately.
 
-The C# suite checked 2,360 rows and 500 bot evaluations, including 310 rows with jokers. It covered the 18 style selections and repeated deals, plus seat counts from two to twelve. The shared player check now selects an opponent, checks the public prediction and requests captures of calls and the reveal. The 34 overlay and glow PNGs match the legacy files byte for byte. Shark bites use a procedural edge. Styles other than Swords, Hammer, Ice, Cannon, Saucer, Comet, Meteors, Shark, Ninja, Black Hole, Katana, Kitsune, Wolf, Cards, Kraken, Thunder and Eagle still use the shared strike. Themed figures, tie clashes, damage masks and native visual verification remain open.
+The C# suite checked 2,360 rows and 500 bot evaluations, including 310 rows with jokers. It covered the 18 style selections and repeated deals, plus seat counts from two to twelve. The shared player check now selects an opponent, checks the public prediction and requests captures of calls and the reveal. The 34 overlay and glow PNGs match the legacy files byte for byte. Shark bites use a procedural edge. All 18 styles now have individual strikes. Themed figures, tie clashes, damage masks and native visual verification remain open.
 
 ## Gallery public claims
 
@@ -380,5 +390,5 @@ The expanded C# parity run matched 16,117 draws across 240 games. The legacy JS 
 
 ## Next work
 
-Continue the Crown Clash dragon attack. Run the expanded 134-frame functional check when a licensed Unity environment is available. Gallery practice passed 180 headless matches, including 641 lot decisions and 53 tied votes. The claim editor counts 180 Unicode code points. Guided mode permits immediate edits, timed mode enforces the two-second delay. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
+Continue Crown Clash tie clashes and Grand Con presentation. Run the expanded 141-frame functional check when a licensed Unity environment is available. Gallery practice passed 180 headless matches, including 641 lot decisions and 53 tied votes. The claim editor counts 180 Unicode code points. Guided mode permits immediate edits, timed mode enforces the two-second delay. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
 Crown Clash matched 2,360 rows and 500 bot evaluations. Hidden Alliance matched 5,539 legal action sets and bot decisions over 120 deals. Use the same test commands as Last Laugh in crown-clash and bridge.

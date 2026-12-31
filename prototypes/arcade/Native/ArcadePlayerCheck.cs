@@ -51,6 +51,8 @@ public sealed partial class PartyTable {
                 "swords-impact"=>1.87f,"hammer-charge"=>.78f,"hammer-rebound"=>1.68f,"hammer-crush"=>2.10f,
                 "ice-draw"=>.94f,"ice-frozen"=>2.24f,"ice-shatter"=>2.46f,
                 "cannon-fuse"=>.95f,"cannon-opening"=>1.27f,"cannon-final"=>1.71f,"cannon-impact"=>2.16f,
+                "dragon-rise"=>.55f,"dragon-coil"=>.86f,"dragon-charge"=>1.32f,"dragon-launch"=>1.68f,
+                "dragon-impact"=>1.94f,"dragon-climb"=>2.64f,
                 "eagle-sky"=>.30f,"eagle-phoenix"=>.74f,"eagle-dive"=>.98f,"eagle-bank"=>1.27f,
                 "eagle-talons"=>1.50f,"eagle-climb"=>1.67f,
                 "thunder-cloud"=>.65f,"thunder-twins"=>2.56f,"thunder-overlap"=>1.29f,"thunder-pillar"=>2.84f,
@@ -216,6 +218,16 @@ public sealed partial class PartyTable {
                     "thunder-pillar"=>(3,4,1,0),"thunder-release"=>(3,3,1,2),"thunder-arcs"=>(0,0,0,2),_=>(0,0,0,0)
                 };
                 Expect(thunderSample==storm,"Unexpected storm draws for "+key+" "+thunderSample);
+                var dragon=key switch {
+                    "dragon-rise" or "dragon-coil" or "dragon-climb"=>(1,0,0,0),
+                    "dragon-charge" or "dragon-launch"=>(1,1,0,0),
+                    "dragon-impact"=>(1,0,33,2),_=>(0,0,0,0)
+                };
+                Expect(dragonSample==dragon,"Unexpected Dragon draws for "+key+" "+dragonSample);
+                if(key.StartsWith("dragon-")&&!reduce){
+                    var sheet=dragonSheets[((CrownShowdown)state.activity).tier-1];
+                    Expect(sheet&&sheet.width==2048&&sheet.height==2048,"Missing Dragon sheet");
+                }
                 var bird=key switch {
                     "eagle-sky"=>(1,1,0,1),"eagle-phoenix"=>(1,1,0,0),"eagle-dive"=>(1,1,0,0),
                     "eagle-bank"=>(1,1,3,0),"eagle-talons"=>(1,1,7,0),"eagle-climb"=>(1,1,7,2),_=>(0,0,0,0)

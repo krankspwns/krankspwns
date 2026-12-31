@@ -18,13 +18,14 @@ public sealed partial class PartyTable {
         return changed>before.Length/3000;
     }
     // An isolated visual fixture, never fed back into the match or its scoring.
-    static bool IsStrike(string sample)=>sample.StartsWith("eagle-")||sample.StartsWith("thunder-")||sample.StartsWith("kraken-")||sample.StartsWith("cards-")||sample.StartsWith("wolf-")||sample.StartsWith("kitsune-")||sample.StartsWith("katana-")||sample.StartsWith("blackhole-")||sample.StartsWith("ninja-")||sample.StartsWith("shark-")||sample.StartsWith("meteors-")||sample.StartsWith("swords-")||sample.StartsWith("hammer-")||sample.StartsWith("ice-")||sample.StartsWith("cannon-")||sample.StartsWith("comet-")||sample.StartsWith("saucer-");
+    static bool IsStrike(string sample)=>sample.StartsWith("dragon-")||sample.StartsWith("eagle-")||sample.StartsWith("thunder-")||sample.StartsWith("kraken-")||sample.StartsWith("cards-")||sample.StartsWith("wolf-")||sample.StartsWith("kitsune-")||sample.StartsWith("katana-")||sample.StartsWith("blackhole-")||sample.StartsWith("ninja-")||sample.StartsWith("shark-")||sample.StartsWith("meteors-")||sample.StartsWith("swords-")||sample.StartsWith("hammer-")||sample.StartsWith("ice-")||sample.StartsWith("cannon-")||sample.StartsWith("comet-")||sample.StartsWith("saucer-");
     static View StrikeFixture(View live,string sample){
         var (round,style,label)=sample.Split('-')[0] switch {
             "hammer"=>(5,"fist","Titan hammer"),
             "ice"=>(16,"ice","Ice lance"),
             "swords"=>(14,"swords","Sword volley"),
             "saucer"=>(2,"ufo","Orbital strike"),
+            "dragon"=>(7,"dragon","Dragon"),
             "eagle"=>(18,"eagle",sample=="eagle-sky"?"Sky Eagle":sample=="eagle-phoenix"?"Phoenix Hawk":"Solar Thunderbird"),
             "thunder"=>(11,"thunder",sample=="thunder-cloud"?"Storm cloud":sample=="thunder-twins"?"Supercell":"Skyfall"),
             "kraken"=>(3,"kraken",sample=="kraken-abyss"?"Abyssal Kraken":sample=="kraken-coral"?"Coral Empress":"Eldritch Leviathan"),
@@ -40,8 +41,8 @@ public sealed partial class PartyTable {
             "cannon"=>(9,"cannon","Imperial siege"),
             _=>throw new InvalidOperationException("Unknown fixture")
         };
-        bool twins=sample=="meteors-twins"||sample=="meteors-first"||sample=="meteors-second"||sample=="wolf-blood"||sample=="cards-crown"||sample=="kraken-coral"||sample=="thunder-twins"||sample=="eagle-phoenix";
-        bool solo=sample=="wolf-frost"||sample=="cards-ace"||sample=="kraken-abyss"||sample=="thunder-cloud"||sample=="eagle-sky";
+        bool twins=sample=="dragon-coil"||sample=="meteors-twins"||sample=="meteors-first"||sample=="meteors-second"||sample=="wolf-blood"||sample=="cards-crown"||sample=="kraken-coral"||sample=="thunder-twins"||sample=="eagle-phoenix";
+        bool solo=sample=="dragon-rise"||sample=="wolf-frost"||sample=="cards-ace"||sample=="kraken-abyss"||sample=="thunder-cloud"||sample=="eagle-sky";
         string[][] hands={new[]{"AS"},new[]{solo?"KH":"AH"},new[]{twins||solo?"8D":"AD"},new[]{"3C"}};
         int row=style=="shark"?3:0;
         if(row==3)hands=new[]{new[]{"AS","AH","AD"},new[]{"KS","KH","KD"},
@@ -169,6 +170,7 @@ public sealed partial class PartyTable {
                         "saucer-scan","saucer-lift","saucer-impact","saucer-reduced",
                         "comet-approach","comet-first","comet-blast","comet-reduced",
                         "meteors-shower","meteors-twins","meteors-first","meteors-second","meteors-impact","meteors-reduced",
+                        "dragon-rise","dragon-coil","dragon-charge","dragon-launch","dragon-impact","dragon-climb","dragon-reduced",
                         "eagle-sky","eagle-phoenix","eagle-dive","eagle-bank","eagle-talons","eagle-climb","eagle-reduced",
                         "thunder-cloud","thunder-twins","thunder-overlap","thunder-pillar","thunder-release","thunder-arcs","thunder-reduced",
                         "kraken-rise","kraken-abyss","kraken-coral","kraken-squeeze","kraken-impact","kraken-sink","kraken-reduced",
