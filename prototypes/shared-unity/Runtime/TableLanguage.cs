@@ -31,6 +31,7 @@ readonly partial struct TableLanguage {
             "Effects on"=>t?"音效已開":"音效已开",
             "Effects off"=>t?"音效已關":"音效已关",
             "Back"=>"返回",
+            "Accessories"=>t?"飾品":"饰品",
             "Games"=>t?"遊戲":"游戏",
             "Rules"=>t?"規則":"规则",
             "Hide"=>t?"隱藏":"隐藏",
