@@ -4,6 +4,14 @@ using static MuseumWorld;
 
 partial class MuseumMatch {
     static void FloorChecks(){
+        Require(Rooms.Select(room=>MuseumFloor.Exhibit(room.name)).SequenceEqual(new[]{4,0,2,3,5,7}),"Wrong exhibit");
+        foreach(bool delivery in new[]{false,true}){
+            float t=delivery?.3f:.6f;
+            float radius=delivery?16:9,amplitude=delivery?2:.72f;
+            Require(Math.Abs(MuseumFloor.Radius(delivery,t*1.570796f,false)-radius-amplitude)<.001,"Pulse peak");
+            Require(Math.Abs(MuseumFloor.Radius(delivery,t*4.712389f,false)-radius+amplitude)<.001,"Pulse minimum");
+            Require(MuseumFloor.Radius(delivery,t,true)==radius,"Motion off");
+        }
         var m=new MuseumMatch("cat",()=>100000,new Random(35));
         var v=m.Step(-1);
         m.Step(Array.IndexOf(v.options,"Enter museum"));
@@ -20,8 +28,20 @@ partial class MuseumMatch {
             m.me.pos=new Point(x,240);
             m.sabotageEnd=dark?120000:0;
             var f=(MuseumFloor)m.Render().activity;
-            Emit(new{trailCase=ms,ghost,dark,x,prints=f.prints.Select(t=>new{t.at.x,t.at.y,t.opacity})});
+            foreach(bool close in new[]{false,true}){
+                var plan=new MuseumFloor.Projection(f.center,close);
+                var center=f.LightUV(plan,plan.X(f.center),plan.Y(f.center));
+                var edge=f.LightUV(plan,plan.X(f.center)+f.vision*plan.sx,plan.Y(f.center)-f.vision*plan.sy);
+                Require(center==(.5f,.5f)&&Math.Abs(edge.u-1)<.0001&&Math.Abs(edge.v-1)<.0001,"Sight projection");
+            }
+            Emit(new{trailCase=ms,ghost,dark,x,f.vision,prints=f.prints.Select(t=>new{t.at.x,t.at.y,t.opacity})});
         }
+        m.sabotageEnd=m.now+1000;
+        Require(m.Vision(p[1])==260&&m.Vision(m.me)==110,"Blackout roles");
+        m.world.closed=Doors[0];
+        Require(m.Vision(m.me)==260,"Door dimmed sight");
+        m.world.closed=null;m.sabotageEnd=m.now;
+        Require(m.Vision(m.me)==260,"Sight did not recover");
         m.me.alive=true;
         m.me.jobs.Clear();
         var transport=new Job(Crates[0],Crates[2]);
@@ -33,6 +53,7 @@ partial class MuseumMatch {
         var jobs=((MuseumFloor)m.Render().activity).jobs;
         Require(jobs.Length==4&&jobs[0].at.Equals(Crates[0].at)&&jobs[1].at.Equals(Stations[2].at)
             &&jobs[2].at.Equals(Statues[1].at)&&jobs[3].at.Equals(Crates[2].at),"Private and shared markers");
+        Require(jobs.Select(j=>MuseumFloor.Badge(j.symbol)).SequenceEqual(new[]{9,8,10,11}),"Job badges");
         m.Deliver(m.me);
         Require(((MuseumFloor)m.Render().activity).jobs.Length==2,"Stale transport markers");
         foreach(var site in Stations.Concat(Crates).Concat(Controls).Concat(Statues)){

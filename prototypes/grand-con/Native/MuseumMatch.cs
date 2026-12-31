@@ -132,7 +132,8 @@ partial class MuseumMatch {
         int shown=range==58?55:range==55?55:range-1;
         return Near(me,target,shown)&&CanStart(me,target,range);
     }
-    bool Sees(Player p,Point pt)=>Near(p,pt,!p.thief&&sabotageEnd>now&&world.closed==null?110:260);
+    int Vision(Player p)=>!p.thief&&sabotageEnd>now&&world.closed==null?110:260;
+    bool Sees(Player p,Point pt)=>Near(p,pt,Vision(p));
     bool OnCamera(Player watcher,Point pt)=>watcher.alive&&watcher.camera>now&&Room(pt)!="Hallway";
     bool Witnesses(Player watcher,Point attacker,Point victim)=>
         (Sees(watcher,attacker)&&Sees(watcher,victim))||
