@@ -21,10 +21,12 @@ public partial class AvatarRig
     public Transform Joint(string name) => Array.Find(bones, b => b.name == name);
     static Vector3 Read3(BinaryReader r) => new Vector3(r.ReadSingle(), r.ReadSingle(), -r.ReadSingle());
 
-    public AvatarRig(string id)
+    public AvatarRig(string id):this(id,"Roster/"){}
+    internal static AvatarRig Accessory(int index)=>new AvatarRig(GearCatalog.Items[index].id,"Gear/");
+    AvatarRig(string id,string folder)
     {
         root = new GameObject(id).transform;
-        id="Roster/"+id;
+        id=folder+id;
         // Exported models are single-member gzip files. Use the bounded
         // uncompressed size hint to avoid oversized or repeated buffer growth.
         var packed=Resources.Load<TextAsset>(id).bytes;

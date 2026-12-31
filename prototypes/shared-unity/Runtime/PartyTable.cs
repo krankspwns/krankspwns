@@ -112,6 +112,7 @@ public sealed partial class PartyTable : MonoBehaviour {
     catch(Exception e){error=e.Message;}
  }
  void OnDestroy(){
+    CloseGear();DisposePracticePiece();
     DisposeOptions();
     if(tableFont)Destroy(tableFont);
     ClearPhotos();
@@ -188,7 +189,7 @@ public sealed partial class PartyTable : MonoBehaviour {
  }
  bool releaseInput;
  void CoverTable(){
-    turning=false;
+    CancelRotation();
     privateOpen=false;
     guide.Close();
     leave.Cancel();
@@ -225,11 +226,12 @@ public sealed partial class PartyTable : MonoBehaviour {
  float SeatScale=>Mathf.Min(1f,5.7f/seats.Length);
  void LayoutStage(){
     string game=state.game??Application.productName;
-    string key=game+":"+string.Join(",",state.actors);
+    int accessory=PracticeAccessory(state);
+    string key=game+":"+accessory+":"+string.Join(",",state.actors);
     if(stageKey==key)return;
-    stageKey=key;
+    stageKey=key;CloseGear();DisposePracticePiece();
     ClearPhotos();
-    turning=false;turnAngle=0;
+    CancelRotation();turnAngle=0;
     previewAge=0;
     if(state.fitting==0){compareLooks=false;closeLook=false;previewClip=0;}
     cam.backgroundColor=state.train?new Color(.045f,.16f,.17f):new Color(.065f,.095f,.23f);
@@ -243,6 +245,7 @@ public sealed partial class PartyTable : MonoBehaviour {
        if(state.fitting>0)actor.PreparePreview(state.actors[i]);
        stage.Base(actor.root.position,state.fitting>0?actor.root.localScale.x:SeatScale);
     }
+    DressPracticeSeat(accessory);
  }
  partial void ReadTaskKeys(ref bool handled);
  partial void ReadFloorKeys(ref bool ownsArrows);
@@ -251,19 +254,16 @@ public sealed partial class PartyTable : MonoBehaviour {
     if(cam)FitCamera();
     bool escape=Input.GetKeyDown(KeyCode.Escape);
     bool help=Input.GetKeyDown(KeyCode.F1);
-    if(escape){leave.Cancel();privateOpen=false;guide.Close();}
+    if(escape){CancelRotation();CloseGear();leave.Cancel();privateOpen=false;guide.Close();}
     else if(help&&!leave.Open&&!privacy.Hidden){
        if(guide.Open)guide.Close();
        else OpenGuide();
     }
     else if(guide.Open&&!privacy.Hidden)ReadGuideKeys();
-    if(!escape&&!help&&!leave.Open&&!guide.Open&&!privacy.Hidden&&!waiting&&!privateOpen&&state!=null){
+    if(!escape&&!help&&!fittingDrag.Active&&!leave.Open&&!guide.Open&&!privacy.Hidden&&!waiting&&!privateOpen&&state!=null){
        bool taskInput=false;ReadTaskKeys(ref taskInput);
        bool ownsArrows=taskInput||state.fitting>0;ReadFloorKeys(ref ownsArrows);
-       if(state.fitting>0){
-          if(Input.GetKeyDown(KeyCode.LeftArrow))Send(0);
-          else if(Input.GetKeyDown(KeyCode.RightArrow))Send(1);
-       }
+       if(state.fitting>0)taskInput|=FittingKeys();
        if(!taskInput&&state.draft==null)for(int k=0;k<10;k++){
           int slot=page*10+k;
           if(slot<state.options.Length&&Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha0+(k+1)%10))){Send(slot);break;}
@@ -278,6 +278,7 @@ public sealed partial class PartyTable : MonoBehaviour {
        var next=pending;pending=null;
        next.RestoreEditor(state);
        BindRoomActivity(next);
+       BindCrownRoom(next);
        PlayCards(next);
        if(state==null||(!state.poll&&!(privateOpen&&next.refreshPrivate))||state.game!=next.game||state.phase!=next.phase){
           changed=Time.time;scroll=Vector2.zero;page=0;privateOpen=false;
@@ -310,6 +311,7 @@ public sealed partial class PartyTable : MonoBehaviour {
 
     for(int i=0;i<seats.Length;i++){
        if(state.fitting>0){
+           if(gear!=null){RotateGear(Time.unscaledDeltaTime);continue;}
            var model=seats[i];
            float delta=reduce||privacy.Hidden||compareLooks?0:Time.deltaTime;
            model.Preview(ref previewClip,ref previewAge,delta,reduce);

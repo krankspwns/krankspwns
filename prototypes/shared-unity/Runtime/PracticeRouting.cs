@@ -61,9 +61,15 @@ public sealed partial class PartyTable {
  static readonly System.Collections.Generic.Dictionary<string,Func<string,Step>> nativeGames=new();
  public static void Register(string game,Func<string,Step> factory)=>nativeGames[game]=factory;
  partial void BindRoomActivity(View next);
+ partial void BindCrownRoom(View next);
  Step local;
  OfflineRoom offline;
  View menu,pending;
+ int PracticeAccessory(View view){
+    if(offline==null||view==null||view.localRoom||view.fitting!=0||view.actors==null||view.actors.Length==0)return -1;
+    if(view.game!="arcade"&&(menu==null||local==null))return -1;
+    return offline.AccessoryFor(view.actors[0]);
+ }
  void LocalAction(int index){
     if(index==-3&&menu!=null){
        pending=menu;menu=null;local=null;

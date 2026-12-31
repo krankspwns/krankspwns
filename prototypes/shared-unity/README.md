@@ -9,3 +9,11 @@ The shared desktop harness renders a table with the built-in Unity pipeline. It 
 ## Fitting room motion
 
 Run `node prototypes/shared-unity/export-motion.cjs --check` from the repository root with Playwright Chromium available. Set `CHROMIUM_PATH` to use an installed Chromium. The exporter reads the local character files and animation code, checks the roster hierarchy and tests reconstructed world transforms at 17 times per clip. Omit `--check` to regenerate after changing the source models or clips. Run `dotnet run --project prototypes/shared-unity/Tests/Collection.csproj` for the resource and interpolation checks. Native player testing is still required.
+
+## Accessory inspection
+
+Open Characters, Shop or Royal Shop and choose Accessories. Drag the model or use Shift with the left and right arrows to turn it. Home faces forward. Unmodified arrows browse the current list. Escape closes the accessory viewer. Dragging captures one pointer until release or cancellation. Motion off disables automatic rotation. Inspection is local and leaves equipment, purchases and room messages unchanged.
+
+Run `CHROMIUM_PATH=/usr/bin/chromium node prototypes/shared-unity/export.cjs --gear --check` from the repository root with Playwright and Chromium. This checks the 14 converted models against the legacy GLBs and the shared catalog. Omit `--check` to regenerate the accessory files after a source change. Select Try on to see the item on the current character. Idle, Walk, Celebrate and Jump animate the selected character with the item attached. Motion off shows a still pose. Item only returns to the standalone view. Trying on an item is a local preview and makes no change to inventory or equipment.
+
+Run `CHROMIUM_PATH=/usr/bin/chromium node prototypes/shared-unity/export-tryon.cjs --check` to verify all 644 fits. The exporter calls the legacy fitting function for every pair and compares converted vertices in the rest pose and at 17 times per animation. It measures separate framing for jumps and the other three clips. Run the motion export check as well to verify the joint transforms used by the player. The socket and the accessory keep separate transforms to preserve nonuniform scaling. After changing either roster or accessory geometry, regenerate both asset sets as needed before regenerating GearFits.json without `--check`.
