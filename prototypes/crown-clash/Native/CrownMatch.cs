@@ -19,7 +19,7 @@ public sealed partial class CrownMatch {
     public CrownMatch(string avatar,Random random=null,Func<long> clock=null){
         var watch=System.Diagnostics.Stopwatch.StartNew();
         now=clock??(()=>watch.ElapsedMilliseconds);
-        if(!string.IsNullOrEmpty(avatar))actors[0]=avatar;
+        PracticeSeats.Equip(actors,avatar);
         rng=random??new Random();ResetSession();
     }
     void Deal(){
