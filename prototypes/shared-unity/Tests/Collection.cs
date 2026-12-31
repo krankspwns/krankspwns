@@ -9,6 +9,17 @@ class CollectionCheck {
         MotionChecks.Run();
         var room=new OfflineRoom();
         var home=room.Step(-1);
+        var en=new TableLanguage(0);
+        Check(en.Code=="en"&&en.Next.Code=="zh"&&en.Next.Next.Code=="zht"&&en.Next.Next.Next.Code=="en");
+        Check(new TableLanguage(99).index==0&&new TableLanguage(-1).index==0);
+        foreach(var lang in new[]{en.Next,en.Next.Next}){
+            Check(home.options.All(key=>lang.Caption(key)!=key&&en.Caption(key)==key));
+            Check(home.options.Select(lang.Caption).Distinct().Count()==home.options.Length);
+            Check(lang.Caption("AS")=="AS"&&lang.Caption("Guest 2")=="Guest 2");
+            Check(room.HomeCopy(lang,home.detail,true).Contains("Fox")&&room.HomeCopy(lang,home.detail,true).Contains("Mac"));
+            Check(!room.HomeCopy(lang,home.detail,false).Contains("Mac"));
+            Check(!room.HomeCopy(lang,"Local room unavailable. Practice is still available.",true).Contains("Mac"));
+        }
         var all=new HashSet<string>();
         string equipped=home.actors[0];
         Check(home.routes.Length==6&&home.routes.Distinct().Count()==6);
@@ -20,6 +31,12 @@ class CollectionCheck {
             for(int i=view.options.Length-1;i>=offset;i--){
                 var direct=room.Step(i);
                 Check(direct.names[0]==view.options[i]);
+                foreach(var lang in new[]{en.Next,en.Next.Next}){
+                    Check(room.CollectionHeading(lang,direct.phase).StartsWith(direct.names[0]));
+                    Check(room.CollectionCopy(lang,direct.detail)!=direct.detail);
+                    Check(room.CollectionCopy(en,direct.detail)==direct.detail);
+                    Check(direct.options.Take(offset).All(s=>lang.Caption(s)!=s));
+                }
                 Check((FittingCatalog.Look(direct.actors[0])!=null)==(group<2));
             }
             view=room.Step(Array.IndexOf(view.options,view.names[0],offset));
