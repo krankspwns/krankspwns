@@ -67,10 +67,10 @@ public sealed partial class PartyTable : MonoBehaviour {
           if(Application.productName!="arcade")throw new InvalidOperationException("Missing practice module.");
           pending=new View{
              title="THE GAME ROOM",game="arcade",phase="Offline practice",
-             detail="Museum tasks only for The Grand Con. Use the desktop launcher for full museum matches, shops and local rooms.",
+             detail="Use the desktop launcher for shops and local rooms.",
              actors=new[]{"fox","panda","rabbit","ninja"},names=new[]{"You","Mochi","Pip","Kira"},
-             options=new[]{"Crown Clash","Last Train","Hidden Alliance","Last Laugh","Museum tasks","Gallery"},
-             routes=new[]{"crown-clash","last-train","bridge","last-laugh","museum-tasks","gallery"}
+             options=new[]{"Crown Clash","Last Train","Hidden Alliance","Last Laugh","The Grand Con","Gallery"},
+             routes=new[]{"crown-clash","last-train","bridge","last-laugh","grand-con","gallery"}
           };
           foreach(var route in pending.routes)if(!nativeGames.ContainsKey(route))
              throw new InvalidOperationException("Missing practice module: "+route);
