@@ -25,8 +25,7 @@ sealed class CrownKitsune {
     public float Clock(float elapsed){
         foreach(var f in flights){
             if(elapsed<=f.hit)break;
-            float ramp=pause*1.8f,t=elapsed-f.hit-pause,k=Unit(t/ramp);
-            elapsed=f.hit+ramp*(.3f*k+.7f*k*k*k/3)+Math.Max(0,t-ramp);
+            elapsed=CrownShowdown.Recover(elapsed,f.hit,pause);
         }
         return elapsed;
     }

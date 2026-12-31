@@ -18,10 +18,18 @@ sealed class CrownShowdown {
     public readonly string[] labels,predictions;
     public readonly float cascade;
     public readonly CrownKitsune kitsune;
+    public readonly CrownWolf wolf;
+    // Integrate the legacy post-freeze speed curve over 1.8 pause lengths.
+    public static float Recover(float elapsed,float hit,float pause){
+        if(elapsed<=hit)return elapsed;
+        float ramp=pause*1.8f,t=elapsed-hit-pause,k=Math.Min(1,Math.Max(0,t/ramp));
+        return hit+ramp*(.3f*k+.7f*k*k*k/3)+Math.Max(0,t-ramp);
+    }
     public float Contact(int seat){
         int index=Array.IndexOf(targets,seat);
         if(index<0)index=targets.Length-1;
         return cascade+(style switch {
+            "wolf"=>wolf.Impact(index)+(seat!=targets[index]?1.22f+(tier==3?.12f:.09f)*1.84f:0),
             "kitsune"=>kitsune.Impact(index)+(seat!=targets[index]?.84f:0),
             "katana"=>CrownKatana.Impact(tier,index)+(index>=0&&seat!=targets[index]?.65f:0),
             "blackhole"=>CrownBlackHole.Impact+index*CrownBlackHole.Interval+(index>=0&&seat!=targets[index]?1.5f:0),
@@ -49,6 +57,7 @@ sealed class CrownShowdown {
         if(tier==0)return;
         int index=(round*5+row*3+result.losers.Length)%styles.Length;
         style=styles[index];mark=marks[index];
+        if(style=="wolf")wolf=new CrownWolf(tier,result.champions[0],targets,shown);
         if(style=="kitsune")kitsune=new CrownKitsune(tier,result.champions[0],targets,shown);
     }
 }
