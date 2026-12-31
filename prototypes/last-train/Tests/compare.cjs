@@ -4,6 +4,8 @@ let steps=0,finished=0,runoffs=0;
 require('node:readline').createInterface({input:process.stdin}).on('line',s=>{
  const t=JSON.parse(s);
  if(t.patrol)return require("./corridor.cjs")(t);
+ if(t.course)return require("./climb.cjs")(t);
+ if(t.spirit)return require("./spirit.cjs")(t);
  if(t.eventCase)return require("./events.cjs")(t);
  if(t.shared)return require("./shared.cjs").check(t);
  if(t.ghostCase)return require("./shared.cjs").ghost(t);

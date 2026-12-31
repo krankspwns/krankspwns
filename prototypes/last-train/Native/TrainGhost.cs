@@ -3,7 +3,7 @@ using System.Linq;
 
 // Sequential practice has one Saboteur, so only good ghosts can act before the finale.
 public sealed partial class TrainMatch {
-    static readonly string[] Words={"Liar","Trust","Saboteur","Good","Watch","Protect","Vote","Wait"};
+    internal static readonly string[] Words={"Liar","Trust","Saboteur","Good","Watch","Protect","Vote","Wait"};
     string ghostPage,word,delivery;
     int guess,recipient,about;
     void ResetGhost(){

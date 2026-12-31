@@ -38,6 +38,7 @@ sealed partial class TrainJourney {
         }
         int removed=night.signal&&top.Length>1?-1:Pick(top.Length==0&&runoff?candidates:top);
         ledger+="\n"+(removed<0?"Nobody removed":Name(removed)+" removed");
+        SettlePrediction(removed);
         if(removed>=0)Remove(new[]{removed},false);
         phase="result";
     }
@@ -61,6 +62,7 @@ sealed partial class TrainJourney {
         if(role=="witness")card+="\nSightings left: "+(2-sights[0]);
         if(spent[0])card+="\nOne-use power spent";
         if(alive[0]&&phase=="responses"&&role=="medic"&&!night.Stopped(0))card+="\nAttack target: "+Name(night.attack);
+        if(!alive[0]&&!eventsOn)card+="\nPractice coins    "+coins[0];
         return card+"\n"+string.Join("\n",reports);
     }
     public PartyTable.View Step(int index){
@@ -150,7 +152,7 @@ sealed partial class TrainJourney {
         else if(phase=="moves"||phase=="responses")Corridor(v);
         if(roles!=null&&!alive[0]&&winner==null&&!locked&&(phase=="morning"||phase=="result"||phase=="lounge"))
             Add("Ghost guess",OpenGuess);
-        Social(v);EventBanner(v);
+        Social(v);Spirit(v);EventBanner(v);
         v.options=labels.ToArray();return v;
     }
     void NightActions(bool response){

@@ -69,7 +69,7 @@ sealed partial class TrainJourney {
             return true;
         }
         if(!TimedFloor||now()<deadline)return false;
-        guessing=false;social=null;
+        guessing=false;social=spirit=null;
         if(phase=="vote")Ballot(-1,false);else Debate(-1);
         return true;
     }

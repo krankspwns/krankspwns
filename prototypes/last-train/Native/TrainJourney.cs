@@ -49,7 +49,7 @@ sealed partial class TrainJourney {
         while(team.Count<size)
             team.Add(Passengers.Where(r=>!team.Contains(r)).Append("passenger").OrderBy(_=>random.Next()).First());
         roles=team.Take(1).Concat(team.Skip(1).OrderBy(_=>random.Next())).ToArray();
-        ResetGuess();ResetEvents();
+        ResetGuess();ResetEvents();ResetSpirit();
         alive=Enumerable.Repeat(true,size).ToArray();
         last=Enumerable.Repeat(-1,size).ToArray();known=last.ToArray();
         sights=new int[size];spent=new bool[size];
@@ -165,6 +165,6 @@ sealed partial class TrainJourney {
         if(night.gag>=0&& !outs.Contains(night.gag))ledger+="\n"+Name(night.gag)+" cannot speak today.";
         log.Add("Night "+round+"    Attack: "+Name(night.attack)+(planted&&night.executor==0&&night.attack==proposed?" (bomb)":"")+"\n"+string.Join("\n",Live.Where(i=>night.moves[i].power!="pass")
             .Select(i=>Name(i)+"   "+night.moves[i].power+(night.moves[i].target<0?"":"   "+Name(night.moves[i].target))+(night.Stopped(i)?" (stopped)":"")))+"\n"+ledger);
-        Remove(outs,true);GiveClues();phase="morning";
+        Remove(outs,true);GiveClues();DeliverMessages();phase="morning";
     }
 }
