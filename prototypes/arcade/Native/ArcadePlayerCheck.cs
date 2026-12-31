@@ -51,6 +51,8 @@ public sealed partial class PartyTable {
                 "swords-impact"=>1.87f,"hammer-charge"=>.78f,"hammer-rebound"=>1.68f,"hammer-crush"=>2.10f,
                 "ice-draw"=>.94f,"ice-frozen"=>2.24f,"ice-shatter"=>2.46f,
                 "cannon-fuse"=>.95f,"cannon-opening"=>1.27f,"cannon-final"=>1.71f,"cannon-impact"=>2.16f,
+                "kraken-rise"=>.18f,"kraken-abyss"=>.9f,"kraken-coral"=>.9f,"kraken-squeeze"=>1.105f,
+                "kraken-impact"=>1.64f,"kraken-sink"=>2.0f,
                 "cards-ace"=>.69f,"cards-crown"=>.69f,"cards-orbit"=>.75f,"cards-slam"=>.97f,
                 "cards-impact"=>1.39f,"cards-fade"=>1.66f,
                 "wolf-frost"=>.76f,"wolf-blood"=>.76f,"wolf-lunge"=>.99f,"wolf-bite"=>1.22f,"wolf-claws"=>1.41f,"wolf-fade"=>1.70f,
@@ -200,6 +202,13 @@ public sealed partial class PartyTable {
                     "cards-slam"=>(10,1,1,0),"cards-impact"=>(10,1,1,6),"cards-fade"=>(0,0,0,6),_=>(0,0,0,0)
                 };
                 Expect(tarotSample==tarot,"Unexpected tarot draws for "+key+" "+tarotSample);
+                var kraken=key switch {
+                    "kraken-rise"=>(1,0,1,0),"kraken-abyss"=>(1,4,1,0),"kraken-coral"=>(1,6,1,0),
+                    "kraken-squeeze"=>(1,8,1,0),"kraken-impact"=>(1,8,1,1),"kraken-sink"=>(0,0,0,1),_=>(0,0,0,0)
+                };
+                Expect(krakenSample==kraken,"Unexpected Kraken draws for "+key+" "+krakenSample);
+                if(key.StartsWith("kraken-")&&!reduce)
+                    Expect(krakenSheet&&krakenSheet.width==2048&&krakenSheet.height==2048,"Missing Kraken sheet");
                 if(key.StartsWith("cards-")&&!reduce)
                     Expect(tarotSheet&&tarotSheet.width==2048&&tarotSheet.height==2048,"Missing tarot sheet");
                 if(key.StartsWith("wolf-")&&!reduce){
