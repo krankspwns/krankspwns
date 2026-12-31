@@ -26,23 +26,31 @@ sealed partial class TrainJourney {
     bool DoubleBallot(int i,int choice,bool requested)=>choice>=0&&roles[i]=="speaker"&&!spent[i]&&(i!=0||requested);
     void Ballot(int target,bool doubleVote){
         var lines=new List<string>();
+        var votes=new List<(string voter,string target,int weight)>();
         var tally=new int[size];
         foreach(int i in Live){
             int choice=i==0?target:BotVote(i);
             bool boost=DoubleBallot(i,choice,doubleVote);
             if(boost)spent[i]=true;
             if(choice>=0)tally[choice]+=boost?2:1;
+            votes.Add((Name(i),choice<0?"Skip":Name(choice),boost?2:1));
             lines.Add(Name(i)+"    "+(choice<0?"Skip":Name(choice))+(boost?" ×2":""));
         }
         ledger=string.Join("\n",lines);log.Add("Ballot "+round+"\n"+ledger);
-        if(currentEvent=="sealed")ledger="Ballots sealed";
+        publicVotes=currentEvent=="sealed"?null:votes.ToArray();
+        if(publicVotes==null)ledger="Ballots sealed";
         int max=tally.Max();
         var top=candidates.Where(i=>max>0&&tally[i]==max).ToArray();
         if(top.Length>1&&!night.signal&&!runoff){
+            outcome="Vote again between "+string.Join(", ",top.Select(Name))+".";
+            ballotText=ledger;
             candidates=top;runoff=true;SetPhase("tie",7,5);return;
         }
         int removed=night.signal&&top.Length>1?-1:Pick(top.Length==0&&runoff?candidates:top);
         ledger+="\n"+(removed<0?"Nobody removed":Name(removed)+" removed");
+        ballotText=ledger;
+        outcome=night.signal&&top.Length>1?"Signal Stop prevented a runoff.":
+            removed<0?"Everyone abstained.":top.Length>1||top.Length==0?"Random choice after the runoff.":"Highest vote total.";
         SettlePrediction(removed);
         if(removed>=0)Remove(new[]{removed},false);
         VoteResult(removed);
@@ -175,6 +183,7 @@ sealed partial class TrainJourney {
         else if(phase=="moves"||phase=="responses")Corridor(v);
         if(roles!=null&&!alive[0]&&winner==null&&!locked&&(phase=="morning"||phase=="result"||phase=="lounge"))
             Add("Ghost guess",OpenGuess);
+        if((phase=="tie"||phase=="result")&&social==null&&spirit==null)PresentBallot(v);
         Social(v);Spirit(v);EventBanner(v);
         v.options=labels.ToArray();return v;
     }

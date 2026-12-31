@@ -12,6 +12,7 @@ public sealed partial class TrainMatch {
         TrainJourney.CorridorChecks();
         TrainJourney.PatrolChecks();
         TrainJourney.EventChecks();
+        TrainJourney.BallotChecks();
         TrainJourney.ClimbChecks();
         TrainJourney.SpiritChecks();
         TrainJourney.ClockChecks();

@@ -25,7 +25,7 @@ sealed partial class TrainJourney {
         if(winner==null)Begin();else phase="end";
     }
     void VoteResult(int removed){
-        removedSeat=removed;saidFarewell=false;
+        removedSeat=removed;saidFarewell=false;revealAt=now()+7000;
         if(removed>=0)SetPhase("result",20,14);
         else SetPhase("result",12,8);
     }

@@ -294,6 +294,7 @@ public sealed partial class PartyTable : MonoBehaviour {
  partial void UpdateActivity(object activity,bool interactive);
  partial void DrawActivity(ref bool playing);
  partial void DrawIllustration(ref float inset);
+ partial void DrawTrainBallot(ref float inset);
  partial void DrawBridgeChoices(ref bool handled);
  partial void DrawBridgeHand(ref bool drawn);
  partial void PrepareShowdown(ref int[] targets,ref float elapsed,ref bool customStrike);
@@ -355,7 +356,7 @@ public sealed partial class PartyTable : MonoBehaviour {
     // A Bridge hand can empty before the last trick finishes animating.
     else if(state.cards!=null&&(state.cards.Length>0||state.game=="bridge"&&state.activity!=null))DrawHand();
     else {
-    float inset=0;DrawIllustration(ref inset);
+    float inset=0;DrawIllustration(ref inset);DrawTrainBallot(ref inset);
     var layout=new GUIStyle(GUI.skin.label){fontSize=21,wordWrap=true,richText=false};
     float height=Mathf.Max(180,layout.CalcHeight(new GUIContent(state.detail),1120-inset)+16);
     scroll=GUI.BeginScrollView(new Rect(55+inset,370,1170-inset,state.draft==null?184:125),scroll,new Rect(0,0,1130-inset,height));
