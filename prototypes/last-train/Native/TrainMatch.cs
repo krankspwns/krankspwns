@@ -195,6 +195,7 @@ public sealed partial class TrainMatch {
                     Add("Pass",()=>Discuss(-1));break;
                 case "vote":
                     v.phase=runoff==null?"Vote to remove a suspect":"Runoff vote";v.detail=statements;
+                    if(alive[0])v.activity=new TrainVote(candidates.Where(i=>i!=0).ToArray(),role==11&&!doubleSpent);
                     if(alive[0])foreach(int i in candidates.Where(i=>i!=0))Add(Name(i),()=>Vote(i));
                     if(alive[0]&&role==11&&!doubleSpent)foreach(int i in candidates.Where(i=>i!=0))Add("Double "+Name(i),()=>Vote(i,true));
                     Add(alive[0]?"Skip vote":"Watch vote",()=>Vote(-1));break;
