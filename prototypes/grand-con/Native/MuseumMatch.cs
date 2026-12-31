@@ -81,7 +81,7 @@ partial class MuseumMatch {
             p.jobs.Add(new Job(Crates[p.id%6],Crates[(p.id+2)%6]));
         }
         phase="briefing";notice=reason=null;thefts=0;attack=sabotageReady=0;
-        CloseChat();ghosts.Clear();history.Clear();nextMessage=0;recovery.Clear();chat.Clear();pulls[0]=pulls[1]=0;
+        CloseChat();ghosts.Clear();history.Clear();winner=null;resultPage=0;nextMessage=0;recovery.Clear();chat.Clear();pulls[0]=pulls[1]=0;
         ClearSabotage();Spawn();publicDone=Done;publicTotal=Total;
     }
     void Spawn(){
@@ -100,7 +100,11 @@ partial class MuseumMatch {
         int thieves=Living.Count(p=>p.thief);
         var side=Winner(thieves,Living.Count()-thieves,Done,Total);
         if(side==null)return false;
-        reason=side=="thief"?"Thieves took control":thieves==0?"Staff caught every thief":"Staff secured the museum";
+        winner=side;
+        reason=side=="thief"?"The thieves took control of the museum.":thieves==0?"Every thief was caught.":"The museum is secure.";
+        publicDone=Done;publicTotal=Total;
+        foreach(var p in players){p.path=null;p.camera=0;p.working=null;p.hold=-1;}
+        grip=null;floor=null;current=null;
         phase="finished";puzzle=null;
         return true;
     }

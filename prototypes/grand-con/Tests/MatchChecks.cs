@@ -53,6 +53,7 @@ partial class MuseumMatch {
             Click("Gallery");
             int meetings=0;
             for(int tick=0;tick<1200&&m.phase!="finished";tick++){
+                Require(!(v.activity is MuseumFinale)&&v.champions==null,"Premature final reveal");
                 t+=500;
                 if(m.phase=="discussion"){
                     meetings++;t=m.lastMeeting+10000;v=m.Step(-2);Click("Begin vote");
@@ -70,9 +71,28 @@ partial class MuseumMatch {
                 }else v=m.Step(-2);
             }
             Require(m.phase=="finished","Stalled seed "+seed+" "+m.me.role+" "+m.Done+"/"+m.Total);
-            Emit(new{seats,meetings,m.reason});
+            Require(v.activity is MuseumFinale&&v.secret==null&&v.champions.Length>0,"Missing finale");
+            Require(m.players.All(p=>p.camera==0&&p.path==null&&p.working==null),"Live actions after finish");
+            var result=(MuseumFinale)v.activity;
+            Emit(new{seats,meetings,m.reason,m.winner,v.champions,m.publicDone,m.publicTotal,result.roles,
+                players=m.players.Select(p=>new{p.id,p.alive,p.role,team=p.thief?"thief":"staff",jobs=p.jobs.Select(j=>new{j.done})}),
+                joints=m.pulls.Select(n=>new{done=n>=6000}),recovery=m.recovery.Select(j=>new{j.done})});
+            Click("All roles");
+            Require(((MuseumFinale)v.activity).page==1&&v.names.Length==seats,"Role roster");
+            Require(v.options.Contains("Meeting history")==m.history.Any(),"History availability");
+            if(m.history.Any()){
+                Click("Meeting history");
+                for(int i=0;i<m.history.Count;i++){
+                    Require(v.detail==m.history[i]&&v.options.Contains("Earlier")==(i>0),"Previous meeting");
+                    Require(v.options.Contains("Later")==(i+1<m.history.Count),"Next meeting");
+                    if(i+1<m.history.Count)Click("Later");
+                }
+                while(v.options.Contains("Earlier"))Click("Earlier");
+                Require(v.detail==m.history[0],"History rewind");
+            }
+            Click("Winners");Require(((MuseumFinale)v.activity).page==0,"Return to lineup");
             Click("Play again");
-            Require(m.phase=="briefing"&&m.Done==0&&m.bodies.Count==0,"Replay");
+            Require(m.phase=="briefing"&&m.Done==0&&m.bodies.Count==0&&v.champions==null&&v.activity==null&&m.history.Count==0,"Replay");
         }
     }
 }

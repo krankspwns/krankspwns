@@ -72,6 +72,9 @@ partial class MuseumMatch {
         t+=649;v=m.Step(-2);Require(!v.detail.Contains(" voted "),"Early reveal");
         t++;v=m.Step(-2);Require(m.phase=="verdict"&&v.detail.Contains("You voted Finn"),"Vote reveal");
         t=m.deadline;v=m.Step(-2);
+        Require(v.champions.Contains(2)&&!v.champions.Contains(1),"Eliminated teammate lost the win");
+        Click("All roles");Require(((MuseumFinale)v.activity).roles[0]=="Medic","Medic reveal");
+        Click("Meeting history");
         Require(v.detail.Contains("Café Lobby")&&v.detail.Contains("voted"),"Meeting record");
         Require(m.phase=="finished"&&m.reason.Contains("caught"),"Witness vote");
         Click("Play again");Click("Enter museum");
