@@ -12,6 +12,12 @@ No game has native player sign-off yet. Offline checks cover rules and menu rout
 | Gallery | C# practice for 4–12 seats with eight illustrated cases, rotating forgers, guided and timed turns, editable claims, private bot audits, verdicts and case files | Unity player checks, artwork and reveal animation review, live room timing and owner-authorized rooms |
 | Shared | 46 converted avatars with three fitting room clips each, prototype stages, private views, six practice guides, offline practice menu, native practice routing, desktop menu, character selector, shop previews, local room service and direct C# guest client | Native socket verification, legacy UI and animation parity, avatar equipment, accessibility, audio, interactive tutorials, languages, touch and mobile builds, guest/account access, inventory, progression, friends, invites, shops and room services |
 
+## The Grand Con nearby actions
+
+The E key and the highlighted map button use the displayed action. A nearby report takes priority over a job or attack. R remains dedicated to reports. Carrying an exhibit hides personal job actions until delivery while recovery work remains available. The practice guide explains that E can trigger an attack.
+
+The tests compared 240 approaches for pickups, reports, knockouts and CCTV against the web interaction distances and the legacy server rules. They cover both sides of the 40-unit remaining walk threshold. Additional C# checks covered turns, carrying restrictions and action priority. The museum suite finished 48 seeded matches with 145 meetings. Player input timing, touch targets and network latency remain unverified.
+
 ## The Grand Con floor plan
 
 Inspect centers the map on the player for a closer look at fading footprints. Full map restores the museum overview. Both views accept walking destinations and show personal jobs, unfinished statues, recovery work and delivery targets.
