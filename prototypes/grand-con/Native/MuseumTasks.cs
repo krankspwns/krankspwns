@@ -14,6 +14,20 @@ partial class MuseumTasks {
     };
     internal (double x,double y) cursor;
     internal readonly List<(double x,double y)> hits=new();
+    bool dragging;
+    internal void ReleaseScanner()=>dragging=false;
+    internal bool DragScanner(double x,double y,bool begin){
+        if(begin)dragging=x>=0&&x<=1&&y>=0&&y<=1;
+        if(!dragging||task!=2||outcome!=null)return false;
+        Scan(x,y);
+        return true;
+    }
+    internal bool RepeatFailed=>feedback!=null&&task==1;
+    internal static (int column,int top,int height,bool reverse) WireMask(int left,int right){
+        int span=Math.Abs(right-left);
+        int column=Math.Min(span,5-span);
+        return (column,480+(span<3?(5-span)*76+24:0),16+76*span,right<left);
+    }
     long replay;
     internal long watchAge;
     internal int selected;
@@ -61,7 +75,7 @@ partial class MuseumTasks {
         repairUntil=repairEnd;
         task=kind;
         start=replay=now();
-        selected=-1;cursor=(.5,.5);hits.Clear();
+        ReleaseScanner();selected=-1;cursor=(.5,.5);hits.Clear();
         outcome=feedback=null;
         answers.Clear();
         if(task==0){target=Shuffle(6);right=Shuffle(6);answers.AddRange(Enumerable.Repeat(-1,6));}
@@ -116,7 +130,7 @@ partial class MuseumTasks {
                 if(watchAge>=4200&&!solved)foreach(int i in Enumerable.Range(0,4))Add(Colors[i],()=>Repeat(i));
                 Add("Watch again",()=>{replay=now();answers.Clear();feedback=null;});
             }else if(task==2){
-                v.detail="Drag or use arrow keys to scan each mark    "+n+" / 5";
+                v.detail=solved?"All marks scanned": "Drag or use arrow keys to scan each mark    "+n+" / "+target.Length;
             }else{
                 var cells=answers.Select((r,i)=>(i+1)+"  "+(i==2||i==5?Elbows[r]:r%2==0?"EW":"NS")).ToArray();
                 v.detail=solved?"Circuit connected":"Rotate each tile to connect IN to OUT through all six tiles.";

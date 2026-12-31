@@ -98,6 +98,7 @@ partial class PartyTable {
         Box(new Rect(18,70,1244,718),Ink);
         Label(new Rect(100,80,1080,48),state.phase,31,Gold);
         Label(new Rect(80,129,1120,72),state.detail,21,Color.white);
+        if(!museumPuzzles)museumPuzzles=Resources.Load<Texture2D>("Museum/puzzles");
         switch(m.task){
             case 0: DrawWires(m);break;
             case 1: DrawSequence(m);break;
@@ -107,15 +108,22 @@ partial class PartyTable {
         DrawTaskOption(state.options[state.options.Length-1],new Rect(195,701,245,55));
         if(System.Array.IndexOf(state.options,"Finish")>=0)Label(new Rect(840,701,245,55),"Finishing...",21,Gold);
     }
+    Texture2D museumPuzzles;
+    void PuzzleStamp(Rect area,int x,int y,int w,int h,Color tint,bool flip=false){
+        var saved=GUI.color;
+        GUI.color=tint;
+        GUI.DrawTextureWithTexCoords(area,museumPuzzles,
+            new Rect(x/1024f,1-(y+(flip?0:h))/1024f,w/1024f,(flip?-h:h)/1024f));
+        GUI.color=saved;
+    }
     void DrawWires(MuseumTasks m){
         for(int i=0;i<6;i++){
             int j=m.answers[i];
             if(j<0)continue;
             Color c=plugs[m.target[i]];
-            float y=247+i*76,end=247+j*76,bend=510+i*52;
-            Box(new Rect(438,y-4,bend-438,8),c);
-            Box(new Rect(bend-4,Mathf.Min(y,end)-4,8,Mathf.Abs(y-end)+8),c);
-            Box(new Rect(bend,end-4,846-bend,8),c);
+            var mask=MuseumTasks.WireMask(i,j);
+            float top=239+Mathf.Min(i,j)*76;
+            PuzzleStamp(new Rect(438,top,404,mask.height),6+mask.column*340,mask.top,328,mask.height,c,mask.reverse);
         }
         for(int i=0;i<12;i++){
             bool left=i<6;
@@ -124,18 +132,28 @@ partial class PartyTable {
             bool connected=left?m.answers[row]>=0:m.answers.Contains(row);
             if(left&&m.selected==row)Box(new Rect(r.x-5,r.y-5,r.width+10,r.height+10),Color.white);
             Box(r,plugs[shape]);
-            Shape(shape,new Rect(r.x+10,r.y+10,38,38),Ink);
-            Label(new Rect(r.x+46,r.y,193,r.height),MuseumTasks.Colors[shape]+(connected?"   OK":""),21,Ink);
+            Box(new Rect(r.x+2,r.y+2,r.width-4,r.height-4),connected?Color.Lerp(Ink,plugs[shape],.22f):Ink);
+            Shape(shape,new Rect(r.x+10,r.y+10,38,38),plugs[shape]);
+            Label(new Rect(r.x+46,r.y,193,r.height),MuseumTasks.Colors[shape]+(connected?"   OK":""),21,plugs[shape]);
             if(GUI.Button(r,GUIContent.none,GUIStyle.none)&&!waiting)Send(i);
         }
     }
     void DrawSequence(MuseumTasks m){
         long age=m.watchAge+(long)((Time.realtimeSinceStartup-lastPoll)*1000);
         int active=m.Flash(age);
+        if(age<4200||m.RepeatFailed)
+            Label(new Rect(355,641,570,49),age<4200?"WATCH":"TRY AGAIN",22,Gold);
+        else for(int j=0;j<m.target.Length;j++){
+            var dot=new Rect(538+j*31,656,18,18);
+            Shape(1,dot,Gold);
+            if(j>=m.answers.Count)Shape(1,new Rect(dot.x+3,dot.y+3,12,12),Ink);
+        }
         for(int i=0;i<4;i++){
             var r=new Rect(355+i%2*290,230+i/2*208,280,198);
             Color c=pads[i];
-            Box(r,active==i?c:Color.Lerp(Ink,c,.22f));
+            if(active==i&&!reduce)Box(new Rect(r.x-4,r.y-4,r.width+8,r.height+8),Color.Lerp(Ink,c,.4f));
+            Box(r,c);
+            if(active!=i)Box(new Rect(r.x+3,r.y+3,r.width-6,r.height-6),new Color(.078f,.173f,.192f));
             Shape(i,new Rect(r.x+100,r.y+25,80,80),active==i?Ink:c);
             Label(new Rect(r.x,r.y+108,r.width,75),MuseumTasks.Colors[i],active==i&&!reduce?33:25,active==i?Ink:c);
             if(GUI.Button(r,GUIContent.none,GUIStyle.none)&&!waiting&&state.options[0]==MuseumTasks.Colors[0])Send(i);
@@ -144,46 +162,44 @@ partial class PartyTable {
     }
     void DrawScanner(MuseumTasks m){
         var r=new Rect(296,212,688,458);
-        Box(r,new Color(.06f,.18f,.22f));
-        var grid=new Color(.12f,.28f,.31f);
-        for(int i=1;i<12;i++)Box(new Rect(r.x+i*r.width/12,r.y,1,r.height),grid);
-        for(int i=1;i<8;i++)Box(new Rect(r.x,r.y+i*r.height/8,r.width,1),grid);
-        foreach(int index in m.target){
+        GUI.BeginGroup(r);
+        PuzzleStamp(new Rect(0,0,r.width,r.height),0,0,688,458,Color.white);
+        for(int i=0;i<m.target.Length;i++){
+            int index=m.target[i];
             var s=MuseumTasks.Spots[index];
-            float x=r.x+(float)s.x*r.width,y=r.y+(float)s.y*r.height;
+            float x=(float)s.x*r.width,y=(float)s.y*r.height;
             bool hit=m.answers.Contains(index);
-            Box(new Rect(x-19,y-19,38,38),hit?Color.cyan:Gold);
-            Label(new Rect(x-19,y-19,38,38),hit?"OK":"+",17,Ink);
+            PuzzleStamp(new Rect(x-48,y-48,96,96),hit?928:864,32,64,64,Color.white);
+            Label(new Rect(x-20,y-20,40,40),(i+1).ToString(),18,hit?Color.white:Gold);
         }
-        float cx=r.x+(float)m.cursor.x*r.width,cy=r.y+(float)m.cursor.y*r.height;
-        Box(new Rect(r.x,cy-1,r.width,2),Color.white);
-        Box(new Rect(cx-1,r.y,2,r.height),Color.white);
+        float cx=(float)m.cursor.x*r.width,cy=(float)m.cursor.y*r.height;
+        PuzzleStamp(new Rect(cx-96,cy-96,192,192),704,0,128,128,Color.white);
+        GUI.EndGroup();
         var e=Event.current;
-        if(!waiting&&e.button==0&&(e.type==EventType.MouseDown||e.type==EventType.MouseDrag)&&r.Contains(e.mousePosition)){
-            m.Scan((e.mousePosition.x-r.x)/r.width,(e.mousePosition.y-r.y)/r.height);
+        if(e.rawType==EventType.MouseUp)m.ReleaseScanner();
+        if(!waiting&&e.button==0&&(e.type==EventType.MouseDown||e.type==EventType.MouseDrag)&&
+            m.DragScanner((e.mousePosition.x-r.x)/r.width,(e.mousePosition.y-r.y)/r.height,e.type==EventType.MouseDown)){
             e.Use();Send(-2);
         }
     }
     void DrawCircuit(MuseumTasks m){
-        Color track=new Color(.52f,.96f,.76f);
+        Color track=new Color(.56f,.95f,.74f);
+        Box(new Rect(295,205,690,470),new Color(.027f,.114f,.145f));
         for(int i=0;i<6;i++){
             float x=310+i%3*220,y=220+i/3*220;
-            var r=new Rect(x,y,220,220);
-            Box(new Rect(x+2,y+2,216,216),new Color(.09f,.23f,.29f));
-            int rotation=m.answers[i];
-            void Port(int side){
-                switch((side+rotation)%4){
-                    case 0:Box(new Rect(x+96,y,28,124),track);break;
-                    case 1:Box(new Rect(x+96,y+96,124,28),track);break;
-                    case 2:Box(new Rect(x+96,y+96,28,124),track);break;
-                    case 3:Box(new Rect(x,y+96,124,28),track);break;
-                }
-            }
-            Port(1);Port(i%3==2?0:3);
+            var r=new Rect(x+4,y+4,212,212);
+            Box(r,new Color(.216f,.38f,.416f));
+            Box(new Rect(x+6,y+6,208,208),new Color(.09f,.2f,.24f));
+            var saved=GUI.matrix;
+            GUIUtility.RotateAroundPivot(90*m.answers[i],r.center);
+            PuzzleStamp(new Rect(x+14,y+14,192,192),784,i%3==2?296:132,160,160,Color.white);
+            GUI.matrix=saved;
             if(GUI.Button(r,GUIContent.none,GUIStyle.none)&&!waiting)Send(i);
         }
-        Label(new Rect(218,300,92,60),"IN",22,track);
-        Label(new Rect(218,520,92,60),"OUT",22,track);
+        Box(new Rect(290,324,12,12),track);
+        Box(new Rect(290,544,12,12),track);
+        Label(new Rect(195,300,92,60),"IN",22,track);
+        Label(new Rect(195,520,92,60),"OUT",22,track);
     }
 }
 #endif
