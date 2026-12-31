@@ -55,6 +55,10 @@ for await(const line of require('node:readline').createInterface({input:process.
  }
  if(a.repairCase){require("./repairs.cjs")(a);continue;}
  if("statue" in a){require("./statues.cjs")(a);continue;}
+ if("guideCase" in a){
+   const route=R.W.route(sites[a.guideCase],sites[2],a.door<0?[]:[R.W.DOORS[a.door].id]);
+   assert.deepEqual(a.points,route.slice(1).map(({x,y})=>({x,y})));continue;
+ }
  if("routeCase" in a){require("./routes.cjs")(a);continue;}
  if(a.bot){require("./bots.cjs")(a);botChecks++;continue;}
  if('path' in a){

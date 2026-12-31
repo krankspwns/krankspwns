@@ -28,6 +28,7 @@ partial class MuseumMatch {
         string chosen=index>=0&&index<labels.Count?labels[index]:null;
         var target=index==-2?floor?.target:null;
         walked=false;
+        if(index==-2)ReadGuide();
         if(index==-2&&target==null)MoveOnFloor(elapsed);else floor=null;
         if(!practice)Tick(elapsed);
         if(target is Point destination&&phase=="live"&&previous=="live"&&puzzle==null){
@@ -179,6 +180,7 @@ partial class MuseumMatch {
         v.activity=floor=new MuseumFloor{center=me.pos,vision=Vision(me),
             guests=guests.OrderByDescending(g=>g.down).ThenBy(g=>g.pos.y).ToArray(),
             jobs=markers.ToArray(),prints=prints.ToArray(),route=me.path?.ToArray()??Array.Empty<Point>()};
+        GuideFloor();
         if(me.alive&&me.camera>now){
             floor.feed=Living.Where(p=>OnCamera(me,p.pos)).Select(p=>new MuseumFloor.Guest(p.pos,p.name,p.look,p.bag!=null)).ToArray();
             floor.cameraStatus="CCTV    /    "+SecondsLeft(me.camera)+"s    /    "+

@@ -48,7 +48,7 @@ partial class PartyTable {
             DrawStatue(f.grip);
             return;
         }
-        if(!privateOpen&&f.feed==null&&Button(new Rect(524,364,138,32),inspectFloor?"Full map":"Inspect"))
+        if(directionsPage<0&&!privateOpen&&f.feed==null&&Button(new Rect(524,364,138,32),inspectFloor?"Full map":"Inspect"))
             inspectFloor=!inspectFloor;
         var plan=new MuseumFloor.Projection(f.center,inspectFloor&&f.feed==null);
         float sx=plan.sx,sy=plan.sy,left=plan.left,top=plan.top;
@@ -72,8 +72,9 @@ partial class PartyTable {
             Box(new Rect(x,y+1,tile.w*sx,19),new Color(.04f,.1f,.14f,.86f));
             Label(new Rect(x,y+1,tile.w*sx,19),tile.label,13,Color.white);
         }
+        DrawDirections(f,plan);
         foreach(var p in f.route)
-            Box(new Rect(left+(float)p.x*sx-2,top+(float)p.y*sy-2,5,5),Gold);
+            Box(new Rect(left+(float)p.x*sx-2,top+(float)p.y*sy-2,5,5),Color.cyan);
         foreach(var job in f.jobs)DrawMuseumJob(job.symbol,plan.X(job.at),plan.Y(job.at));
         foreach(var print in f.prints){
             float x=left+(float)print.at.x*sx,y=top+(float)print.at.y*sy;
@@ -88,12 +89,12 @@ partial class PartyTable {
         }
         GUI.EndGroup();
         if(f.feed!=null){DrawCameras(f);return;}
+        if(DrawDestinationPicker(f))return;
         if(f.use>=0){
             if(!privateOpen&&!waiting&&Button(new Rect(675,364,365,32),"E    /    "+state.options[f.use],true))Send(f.use);
             Label(new Rect(1045,365,160,30),"R report",17,Gold);
         }else Label(new Rect(665,365,540,30),"Tap to walk    /    WASD or arrows    /    E interact    /    R report",17,Gold);
-        Label(new Rect(527,397,680,134),state.detail,18,Color.white);
-        Label(new Rect(527,532,680,24),"! Job     /     ↗ Exhibit     /     II Statue     /     Inspect to see footprints",15,Gold);
+        Label(new Rect(527,397,680,125),state.detail,18,Color.white);
     }
     void DrawCameras(MuseumFloor f){
         Label(new Rect(527,358,680,26),f.cameraStatus,17,Gold);
