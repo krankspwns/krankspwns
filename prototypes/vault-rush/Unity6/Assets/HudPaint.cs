@@ -53,13 +53,18 @@ public sealed class HudPaint
         Bleed=new Rect(-corner.x,corner.y,Screen.width/Scale,Screen.height/Scale);
         foreach(var l in layers)l.a=l.t=l.r=0;to=layers[0];
     }
+    public void Base()=>to=layers[0];
     public void Over()=>to=layers[1];
     // Above Over, for a card opened on top of a sheet.
     public void Top()=>to=layers[2];
     // Above Top, for a confirm step opened over a Top sheet (hd-play-012).
     public void Front()=>to=layers[3];
     // An opaque fill under a panel, so nothing drawn beneath shows through it, as the web's dialogs are solid.
-    public void Solid(float x,float y,float w,float h,float edge,Color c){Put("white",x+edge*.5f,y,w-edge,h,c);Put("white",x,y+edge*.5f,w,h-edge,c);}
+    // Three steps inside the panel's round corners, so no square corner shows past them (hd-play-013).
+    public void Solid(float x,float y,float w,float h,float edge,Color c){
+        float r=edge*.75f,s=r*.3f;x+=2;y+=2;w-=4;h-=4;
+        Put("white",x+r,y,w-2*r,h,c);Put("white",x,y+r,w,h-2*r,c);Put("white",x+s,y+s,w-2*s,h-2*s,c);
+    }
     public void Finish(){foreach(var l in layers){Rest(l.art,l.a);Rest(l.text,l.t);Rest(l.ring,l.r);}}
     static void Rest(List<Slot> list,int used){for(int i=used;i<list.Count;i++)if(list[i].look.on){list[i].look.on=false;list[i].box.gameObject.SetActive(false);}}
     Slot Take(List<Slot> list,ref int n,Transform parent,int kind)

@@ -1,13 +1,11 @@
 {
-  "id": "hd-play-013",
-  "original_id": "hd-play-012",
+  "id": "hd-play-014",
+  "original_id": "hd-play-013",
   "mode": "quick",
-  "focus": "Rerun the quick suite, then recheck hd-play-012's three findings on loopback copies of the site: the solid player card, the Royals confirm on its own layer, and the card after removing a friend. Never sign in to the live site or use a real account. No timed suites.",
+  "focus": "Rerun the quick suite, then recheck hd-play-013's two small findings and, only in a scratch copy, the opt-in LiveKit build fixes from the hd-play-011 retry. Never sign in to the live site or use a real account. No timed suites.",
   "audit_checks": [
-    "Q1 Quick suite end to end with no player exception in any log.",
-    "C1 Open the card for the host, a guest and a bot at 1280x720 and 1160x536 with a 16-letter name. Nothing from the Players sheet (names, Remove, + Bot, bot controls) may show through any part of the card. Also open the Leave and Remove confirms, the account card, Friends and the shop over the lobby: none may show what is under them. Photograph each.",
-    "S1 Start a fresh node Tools/net/account.cjs and launch VaultRush -site http://127.0.0.1:3195, sign in with SHOPshop12345678, open Shop, then the Royal Shop, and open one item's confirm and one pack's confirm. No catalogue text or price may show through either confirm. Cancel both; never press a top-up or browser button. Photograph each.",
-    "F2 Start a fresh node Tools/net/site.cjs and sign TestPilot (ABCDEFGHijklmnop) and Mochi (FRIENDfriend1234) in, become friends and put both in one lobby. Open Mochi's card: Already friends, Joined Sep 2026, 3 matches, 1 win. Close it, remove Mochi in Friends (two taps), reopen the card at once: it must say Add Friend. Tap it, accept from Mochi's card, reopen TestPilot's card for Mochi: Already friends. A card for someone with one match must say 1 match and 1 win.",
-    "A1 On the same fresh site.cjs, open the web's account view as TestPilot: it must open without an error in the console, with no test data changed by hand."
+    "Q1 Quick suite end to end with no player exception in any log, on the default build without LiveKit.",
+    "C1 With TestPilot signed in on a fresh site.cjs, open Mochi's card and a bot's card at 1280x720 and 1160x536: the account chip must not show over the card or its close button, and must come back when the card closes. Look at all four corners of the card, the Remove and Leave confirms and the account, Friends and shop sheets: no dark square corners past the round edge. Photograph each.",
+    "V2 Only if the owner still allows the LiveKit retry setup: in a scratch copy, run Tools/voice/add-livekit.sh with the same per-process arm64 Git and Git LFS as the retry, and build the Mac player with no hand steps. Report whether Contents/PlugIns/liblivekit_ffi.dylib is in the app (lipo -info), whether codesign --verify passes, whether the build needed any camera metadata by hand, and that a lobby on loopback with no LiveKit settings says \"Voice isn't set up on this server yet.\" Don't change global Git settings or Command Line Tools, and restore the tracked manifest and lockfile afterwards."
   ]
 }

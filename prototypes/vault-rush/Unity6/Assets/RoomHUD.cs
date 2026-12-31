@@ -515,7 +515,7 @@ public partial class Encounter {
             return;
         }
         Lobby(mid);
-        if(link!=null&&!link.failed&&lobby!=null&&(string)lobby["phase"]=="lobby"){AccountChip(VoiceControls(paint.W-86-8,12,30,true,false)-8);AccountSheet();} // account, voice, then Leave, as the web's header
+        if(link!=null&&!link.failed&&lobby!=null&&(string)lobby["phase"]=="lobby"){paint.Base();AccountChip(VoiceControls(paint.W-86-8,12,30,true,false)-8);AccountSheet();} // account, voice, then Leave, as the web's header
     }
     void Paused(float mid){
         paint.Over();drawn=100;var b=paint.Bleed;paint.Put("white",b.x,b.y,b.width,b.height,Hex(0x060c1d,.62f));

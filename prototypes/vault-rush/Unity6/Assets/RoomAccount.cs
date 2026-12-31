@@ -16,7 +16,9 @@ public partial class Encounter
 
     // Top right, left of Leave in the lobby, as the web's account button sits in its header.
     void AccountChip(float right){
-        if(automation!="")return;
+        // Under the sheets and cards, and hidden while a player's card is open, so it can't cover its close button (hd-play-013).
+        if(automation!=""||(rosterOpen&&profileId!=null))return;
+        paint.Base();
         var a=Account;bool on=a.SignedIn,use=on&&CanLinkSeat;string word=use?"Use account":on?a.Nick==""?"Your account":a.Nick:"Sign in";
         float face=on?22:0,w=Min(170,paint.Width(word,12)+28+face),x=right-w;
         if(Press(on?"note":"lob_invite","",x,12,w,30)){if(use)LinkSeat();else{accountOpen=true;sheet=on?Sheet.Mine:Sheet.SignIn;a.error=null;if(!on)OpenSignIn();}}
