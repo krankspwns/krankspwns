@@ -28,12 +28,17 @@ public sealed partial class PartyTable {
     partial void SampleCrownTime(ref float age){
         if(savedCrown!=null)age=strikeAge;
     }
+    View savedTrain;
     View savedJoker;
     int savedWatchPage;
     View savedMuseum;
     bool savedInspect;
     int savedDirections;
     void StagePose(string sample){
+        if(IsTrainSample(sample)){
+            savedTrain=state;state=TrainSample(state,sample);
+            return;
+        }
         if(IsJokerSample(sample)){
             savedWatchPage=jokerWatchPage;jokerWatchPage=0;
             savedJoker=state;state=JokerFixture(state,sample);
@@ -196,6 +201,17 @@ public sealed partial class PartyTable {
             frame.ReadPixels(new Rect(0,0,Screen.width,Screen.height),0,0);
             frame.Apply();
             var pixels=frame.GetPixels32();
+            if(IsTrainSample(key)){
+                var display=Display();
+                int bright=0;
+                for(int y=411;y<545;y++)for(int x=65;x<750;x+=2){
+                    int row=Screen.height-1-(int)(display.y+y*display.scale);
+                    var pixel=pixels[row*Screen.width+(int)(display.x+x*display.scale)];
+                    if(pixel.r>180&&pixel.g>150)bright++;
+                }
+                Expect(bright>130,"Missing train ballot content");
+                state=savedTrain;savedTrain=null;
+            }
             if(IsJokerSample(key)){
                 var display=Display();
                 int paper=0;

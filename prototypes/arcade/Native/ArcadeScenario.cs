@@ -6,6 +6,16 @@ public sealed partial class PartyTable {
     static void Expect(bool ok,string message){
         if(!ok)throw new InvalidOperationException(message);
     }
+    static bool IsTrainSample(string key)=>key=="train-sealed"||key=="train-open";
+    static View TrainSample(View live,string key){
+        bool hidden=key=="train-sealed";
+        string[] names=live.names.Select(n=>n.Replace(" OUT","")).ToArray();
+        var rows=names.Select((name,i)=>(name,i==0?"Skip":names[1],i==2?2:1)).ToArray();
+        return new View{game=live.game,title=live.title,phase="Ballot result",train=true,
+            names=names,actors=live.actors,detail=hidden?"Votes open in the final journey log.":"Highest vote total.",
+            activity=new TrainBallot(names[1]+" removed",hidden?null:rows,hidden?null:"Good"),
+            options=new[]{"Continue","React","Write letter"}};
+    }
     static bool IsJokerPrivateSample(string key)=>key=="joker-watch"||key=="joker-got"||key=="joker-lost";
     static bool IsJokerSample(string key)=>key=="joker-final"||key=="joker-pairs"||IsJokerPrivateSample(key);
     // Only simulated deals can populate the private screenshot fixtures.
@@ -318,6 +328,11 @@ public sealed partial class PartyTable {
                     yield return Choose("Continue");
                     Expect(Read().phase=="Morning roll call"&&Read().actors.Length==12,"Shared night did not resolve");
                     capture(route);
+                    foreach(string sample in new[]{"train-open","train-sealed"}){
+                        pose(sample);
+                        yield return FrameOnly;
+                        capture(sample);
+                    }
                     break;
                 case "bridge":
                     yield return Choose("Turn    60s");

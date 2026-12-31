@@ -47,11 +47,18 @@ public sealed partial class PartyTable {
             string staged=null;
             void Capture(string key){
                 Expect(seen.Add(key),"Duplicate capture");
-                if(key.StartsWith("fitting-")||IsStrike(key)||IsFloorSample(key)||IsMeetingSample(key)||IsJokerSample(key))Expect(key==staged,"Wrong model or sample");
+                if(key.StartsWith("fitting-")||IsStrike(key)||IsFloorSample(key)||IsMeetingSample(key)||IsJokerSample(key)||IsTrainSample(key))Expect(key==staged,"Wrong model or sample");
                 staged=null;
             }
             foreach(int action in Scenario(()=>table.pending,Capture,sample=>{
-                if(IsJokerSample(sample)){
+                if(IsTrainSample(sample)){
+                    var visual=TrainSample(table.pending,sample);
+                    var ballot=(TrainBallot)visual.activity;
+                    Expect(visual.secret==null&&table.pending.phase=="Morning roll call","Train fixture disclosure");
+                    Expect(sample=="train-sealed"?ballot.rows==null&&ballot.alignment==null:
+                        ballot.rows.Length==12&&ballot.rows[2].weight==2&&ballot.rows[0].target=="Skip","Train sample");
+                    staged=sample;
+                }else if(IsJokerSample(sample)){
                     var visual=JokerFixture(table.pending,sample);
                     if(IsJokerPrivateSample(sample)){
                         var local=(JokerLocalTable)visual.activity;
@@ -180,7 +187,7 @@ public sealed partial class PartyTable {
                 Expect(table.Dispatch(table.pending,action),"Unexpected desktop fallback");
                 actions++;
             }
-            Expect(seen.Count==172&&seen.Contains("joker-seating")&&seen.Count(IsJokerPrivateSample)==3&&seen.Contains("joker-final")&&seen.Contains("joker-pairs")&&seen.Contains("last-laugh-three")&&seen.Contains("last-laugh")&&seen.Contains("bridge-bid")&&seen.Contains("bridge-call")&&seen.Contains("bridge-lead")&&seen.Contains("museum-briefing")&&seen.Contains("crown-calls")&&seen.Contains("crown-showdown")&&seen.Contains("gallery-claims")&&seen.Contains("gallery-ballot")&&staged==null,"Missing capture");
+            Expect(seen.Count==174&&seen.Count(IsTrainSample)==2&&seen.Contains("joker-seating")&&seen.Count(IsJokerPrivateSample)==3&&seen.Contains("joker-final")&&seen.Contains("joker-pairs")&&seen.Contains("last-laugh-three")&&seen.Contains("last-laugh")&&seen.Contains("bridge-bid")&&seen.Contains("bridge-call")&&seen.Contains("bridge-lead")&&seen.Contains("museum-briefing")&&seen.Contains("crown-calls")&&seen.Contains("crown-showdown")&&seen.Contains("gallery-claims")&&seen.Contains("gallery-ballot")&&staged==null,"Missing capture");
         }
         Console.WriteLine("24 six-game practice checks passed with "+actions+" actions");
     }
