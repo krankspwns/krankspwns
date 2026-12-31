@@ -12,6 +12,16 @@ sealed class GalleryCase {
 sealed class GalleryPost {
     public readonly int seat;
     public readonly string text,opinion;
+    int shownLanguage;
+    string shownText;
+    public string Body(int language){
+        if(language==0||seat==0)return text;
+        if(language!=shownLanguage){
+            shownText=GalleryText.Claim(language,seat,text);
+            shownLanguage=language;
+        }
+        return shownText;
+    }
     public GalleryPost(int seat,string text,string opinion){
         this.seat=seat;this.text=text;this.opinion=opinion;
     }

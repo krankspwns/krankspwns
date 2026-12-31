@@ -32,10 +32,10 @@ public sealed partial class PartyTable {
         float enter=GalleryMotion.Unseal(Time.unscaledTime-galleryCardAt,reduce);
         Box(new Rect(18,70,1244,718),Ink);
         Label(new Rect(65,86,1150,42),GalleryLabel("YOUR SECRET CARD    /    KEEP PRIVATE"),24,Gold);
-        string text=state.secret;
+        string text=GalleryText.Card(language.index,state.secret);
         if(!editing&&!string.IsNullOrWhiteSpace(note?.Text))text+="\n\n"+GalleryLabel("Your private question")+"\n"+note.Text;
         if(card?.selected>=0){
-            text+="\n\n"+state.names[card.selected]+"\n"+(card.forging?card.previews[card.selected]:
+            text+="\n\n"+state.names[card.selected]+"\n"+(card.forging?GalleryText.Card(language.index,card.previews[card.selected]):
                 GalleryLabel("Confirm to use your one original-clue check for this match."));
         }
         var style=new GUIStyle(GUI.skin.label){fontSize=21,wordWrap=true,richText=false,alignment=TextAnchor.UpperLeft};
@@ -198,19 +198,19 @@ public sealed partial class PartyTable {
         void Content(bool draw){
             top=0;unseal=false;
             if(caseTab==0){
-                Line(record.explanation,Color.white,draw);
+                Line(GalleryLabel(record.explanation),Color.white,draw);
                 Line(GalleryLabel("Group answer")+"    "+(record.approvals>=record.required?GalleryLabel("REAL"):GalleryLabel("FAKE"))+"    /    "+
                     record.approvals+GalleryOf+state.names.Length+ " "+GalleryLabel("voted real")+"    /    "+record.required+" "+GalleryLabel("needed"),Gold,draw);
                 unseal=true;
                 int i=record.changed;
-                Line(GalleryLabel("Changed clue")+"    /    "+state.names[i]+"    /    "+record.sources[i],lieTint,draw);
-                Line(GalleryLabel("Received")+"    "+record.received[i],Color.white,draw);
-                Line(GalleryLabel("Original")+"    "+record.originals[i],truthTint,draw);
+                Line(GalleryLabel("Changed clue")+"    /    "+state.names[i]+"    /    "+GalleryLabel(record.sources[i]),lieTint,draw);
+                Line(GalleryLabel("Received")+"    "+GalleryLabel(record.received[i]),Color.white,draw);
+                Line(GalleryLabel("Original")+"    "+GalleryLabel(record.originals[i]),truthTint,draw);
                 Line(GalleryLabel("The recipient could belong to either team."),Gold,draw);
             }else for(int i=0;i<state.names.Length;i++){
-                Line(state.names[i]+"    /    "+record.sources[i]+(record.changed==i?"    /    "+GalleryLabel("Changed clue"):""),Gold,draw);
-                Line(record.originals[i],truthTint,draw);
-                if(record.claims[i]!=null)Line(GalleryLabel("Claim")+"    "+record.claims[i],Color.white,draw);
+                Line(state.names[i]+"    /    "+GalleryLabel(record.sources[i])+(record.changed==i?"    /    "+GalleryLabel("Changed clue"):""),Gold,draw);
+                Line(GalleryLabel(record.originals[i]),truthTint,draw);
+                if(record.claims[i]!=null)Line(GalleryLabel("Claim")+"    "+GalleryText.Claim(language.index,i,record.claims[i]),Color.white,draw);
                 top+=14;
             }
         }
