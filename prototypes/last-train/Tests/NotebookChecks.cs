@@ -1,7 +1,38 @@
 using System;
 
 partial class TrainMatch {
+    static void SketchChecks(){
+        var s=new TrainSketch();
+        void Check(bool ok){if(!ok)throw new Exception("Notebook sketch mismatch");}
+        for(int ink=1;ink<=6;ink++){
+            s.Pen(ink);s.Begin(1,12,35);s.End(1);
+            Check(s.At(12,35)==ink);s.Undo();
+        }
+        s=new TrainSketch();
+        s.Begin(1,-2,20);Check(!s.Drawing&&!s.CanUndo);
+        s.Begin(1,10,20);
+        s.Move(1,10.3f,20);s.Move(2,100,80);s.End(2);
+        Check(s.Drawing&&s.Version==1&&s.At(10,20)==1&&s.At(100,80)==0);
+        s.Move(1,400,20);s.End(1);
+        for(int x=10;x<=400;x++)Check(s.At(x,20)==1);
+        s.Pen(2);s.Begin(1,200,0);s.Move(1,200,500);s.End(1);
+        Check(s.At(200,20)==2&&s.At(200,449)==2);
+        s.Pen(0);s.Begin(5,200,20);s.End(5);
+        Check(s.At(200,20)==0&&s.At(229,20)==0&&s.At(231,20)==1);
+        s.Undo();Check(s.At(200,20)==2&&s.At(229,20)==1);
+        s.Clear();s.Clear();Check(s.Count==0&&s.CanUndo&&s.At(200,20)==0);
+        s.Undo();Check(s.At(200,20)==2&&s.Count==2);
+        s.Undo();Check(s.At(200,20)==1);
+        s.Clear();s.Pen(6);s.Begin(3,20,20);s.Finish();
+        s.Move(3,75,20);Check(s.At(20,20)==6&&s.At(75,20)==0&&!s.eraser);
+        s.Undo();Check(s.Count==0&&!s.CanUndo);
+        s.Begin(1,0,0);
+        for(int i=1;i<=6050;i++)s.Move(1,i%2*2,0);
+        int version=s.Version;s.Move(1,90,90);
+        Check(s.Version==version&&s.At(90,90)==0);
+    }
     static void NotebookChecks(){
+        SketchChecks();
         var m=new TrainMatch("cat",new Random(10));
         m.Step(-1);var v=m.Step(0);
         var b=m.book;
@@ -16,7 +47,9 @@ partial class TrainMatch {
         var next=m.Step(-2);
         if(note.text!="Only I know"||next.detail!=v.detail||next.secret!=v.secret||next.draft!=v.draft)
             throw new Exception("Notes leaked");
+        b.Sketch.Begin(1,200,100);b.FinishSketch();
         m.Start(0);
+        if(m.book.Sketch.CanUndo||m.book.Sketch.At(200,100)!=0)throw new Exception("Sketch replay leak");
         if(m.book==b||m.book.text!=""||m.book.Person(5).text!="")throw new Exception("Sequential replay");
         TrainJourney.CheckNotebook();
     }
