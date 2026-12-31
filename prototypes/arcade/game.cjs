@@ -48,12 +48,14 @@ function arcade(){
    const item=pool[preview],free=catalog.AVATARS.includes(item.id);
    const cost=catalog.royalCost('av',item.id)??catalog.PRICES.av[item.id];
    const price=free?'Free character':cost==null?'Exclusive':cost+(category==='royal'?' Royals':' Crowns');
-   const v={arcade:true,game:'gallery',title:category==='royal'?'ROYAL SHOP':free?'CHARACTERS':'SHOP',
+   const controls=['Previous','Next',...(free?['Equip']:[]),'Games'];
+   const v={arcade:true,game:'arcade',fitting:controls.length,title:category==='royal'?'ROYAL SHOP':free?'CHARACTERS':'SHOP',
      phase:item.name+'    /    '+item.tier.toUpperCase(),active:0,actors:[item.id],names:[item.name],
      detail:price+'    •    '+(preview+1)+' of '+pool.length+'\n'+(free?'Selection applies to local practice only.':'Preview only. Your real balance and inventory stay unchanged.'),
-     options:['Previous','Next',...(free?['Equip']:[]),'Games']};
+     options:[...controls,...pool.map(a=>a.name)]};
    ui=i=>{
      if(i===0||i===1){preview=(preview+(i===0?-1:1)+pool.length)%pool.length;return collection();}
+     if(i>=controls.length&&i<v.options.length){preview=i-controls.length;return collection();}
      if(free&&i===2)catalog.equipInto(wallet,'av',item.id);
      return home();
    };

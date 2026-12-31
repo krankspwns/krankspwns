@@ -19,6 +19,14 @@ let v=arcade();
 assert.deepEqual(v.routes,games);
 for(const [i,n] of [20,6,20].entries()){
  v=arcade(6+i);
+ assert.equal(v.fitting,i===0?4:3);
+ assert.equal(v.options.length,n+v.fitting);
+ for(let slot=v.options.length-1;slot>=v.fitting;slot--){
+   const expected=v.options[slot];
+   v=arcade(slot);
+   assert.equal(v.names[0],expected);
+   assert.equal(v.options.includes("Equip"),i===0);
+ }
  for(let j=0;j<n;j++){
    assert(!v.detail.includes('undefined'));
    avatars.add(v.actors[0]);v=arcade(1);
