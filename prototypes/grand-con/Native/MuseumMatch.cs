@@ -21,7 +21,8 @@ partial class MuseumMatch {
         public long attack,think,camera,cameraReady;
         public Point pos;
         public Queue<Point> path;
-        public Job bag,working;
+        public Job bag,working,plan;
+        public long finishAt;
         public int hold=-1,suspect=-1;
         public List<Job> jobs=new();
         public void Walk(long ms){
@@ -117,7 +118,7 @@ partial class MuseumMatch {
     }
     void Knock(Player p,Player q){
         foreach(var observer in Living)
-            if(Sees(observer,p.pos)&&Sees(observer,q.pos))observer.suspect=p.id;
+            if(observer!=p&&Sees(observer,p.pos)&&Sees(observer,q.pos))observer.suspect=p.id;
         if(me.alive&&(me==q||me.suspect==p.id&&Sees(me,p.pos)&&Sees(me,q.pos))){
             witnessed=p.name+" knocked out "+q.name;
             witnessedUntil=now+5000;
@@ -146,8 +147,7 @@ partial class MuseumMatch {
         foreach(var b in bodies)b.victim.known=true;
         foreach(var p in players){
             p.camera=0;p.hold=-1;p.path=null;p.working=null;
-            if(p!=me&&p.alive&&p.suspect>=0&&players[p.suspect].alive&&!p.thief)
-                chat.Add(p.name+" saw "+names[p.suspect]+" attack.");
+            if(p!=me&&p.alive)chat.Add(p.name+"    /    "+Statement(p));
         }
     }
     void Vote(){phase="voting";deadline=now+25000;if(!me.alive)Resolve(-1);}
@@ -157,14 +157,8 @@ partial class MuseumMatch {
     }
     void Resolve(int pick){
         var votes=new List<int>();var lines=new List<string>();
-        var witnesses=Living.Where(p=>p!=me&&!p.thief&&p.suspect>=0&&players[p.suspect].alive).ToArray();
         foreach(var p in Living){
-            int target=pick;
-            if(p!=me){
-                var choices=Living.Where(q=>q!=p&&!(p.thief&&q.thief)).ToArray();
-                target=!p.thief&&witnesses.Length>0?witnesses[0].suspect:
-                    random.Next(3)==0||choices.Length==0?-1:choices[random.Next(choices.Length)].id;
-            }
+            int target=p==me?pick:Ballot(p);
             votes.Add(target);
             lines.Add(p.name+" voted "+(target<0?"Skip":names[target]));
         }
@@ -177,45 +171,6 @@ partial class MuseumMatch {
         history.Add("Meeting "+(history.Count+1)+"    /    "+publicDone+" of "+publicTotal+" jobs\n"+
             string.Join("\n",chat)+"\n"+string.Join("\n",lines)+"\n"+verdict);
         chat.Clear();chat.AddRange(lines);phase="verdict";deadline=now+8000;
-    }
-    void Think(Player p){
-        if(!p.alive&&p.thief)return;
-        if(p.alive){
-            var body=bodies.FirstOrDefault(b=>Near(p,b.at,58));
-            if(body!=null&&!p.thief){
-                if(p.role=="medic"&&!p.rescued&&now-body.time<=20000&&Near(p,body.at))Revive(p,body);
-                else Meeting(p,body);
-                return;
-            }
-            if(p.thief&&p.bag==null&&now>=Math.Max(p.attack,attack)){
-                var q=Living.FirstOrDefault(a=>!a.thief&&Near(p,a.pos,40));
-                if(q!=null){Knock(p,q);return;}
-            }
-        }
-        if(p.path?.Count>0||p.think>now)return;
-        p.think=now+1000;
-        if(p.thief){
-            if(now>=sabotageReady&&random.Next(4)==0)Sabotage(null);
-            var targets=Living.Where(q=>!q.thief).ToArray();
-            if(targets.Length>0)Go(p,targets[random.Next(targets.Length)].pos);
-            return;
-        }
-        if(p.working!=null){p.working.done=true;p.working=null;return;}
-        if(p.bag!=null){
-            if(Near(p,p.bag.dest.at))Deliver(p);else Go(p,p.bag.dest.at);
-            return;
-        }
-        var job=p.jobs.Concat(recovery).FirstOrDefault(j=>!j.done);
-        if(job!=null){
-            if(!Near(p,job.site.at))Go(p,job.site.at);
-            else if(job.dest!=null)p.bag=job;
-            else{p.working=job;p.think=now+random.Next(8000,13001);}
-            return;
-        }
-        int i=Array.FindIndex(pulls,t=>t<6000);
-        if(i>=0){
-            if(Near(p,Statues[i].at))p.hold=i;else Go(p,Statues[i].at);
-        }else Go(p,Rooms[random.Next(6)].at.Offset(120,110));
     }
     void Revive(Player p,Body b){
         p.rescued=true;b.victim.alive=true;b.victim.pos=b.at;b.victim.path=null;bodies.Remove(b);

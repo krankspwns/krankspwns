@@ -1,12 +1,13 @@
 const assert=require('node:assert/strict');
 const R=require('../../../lib/heist-rules');
 const spots=[[18,20],[50,14],[82,24],[14,55],[86,58],[30,86],[70,84]].map(([x,y])=>({x:x/100,y:y/100}));
-let paths=0,wins=0,votes=0,matches=0,meetings=0;
+let botChecks=0,paths=0,wins=0,votes=0,matches=0,meetings=0;
 const sites=[...R.W.STATIONS,...R.W.TRANSPORT,...R.W.JOINTS,R.W.EMERGENCY,R.W.CCTV];
 let circuits=0,completed=0;
 async function verify(){
 for await(const line of require('node:readline').createInterface({input:process.stdin})){
  const a=JSON.parse(line);
+ if(a.bot){require("./bots.cjs")(a);botChecks++;continue;}
  if('path' in a){
    const {d,j,k,path}=a;
    const route=R.W.route(sites[j],sites[k],d<0?[]:[R.W.DOORS[d].id]);
@@ -32,6 +33,6 @@ for await(const line of require('node:readline').createInterface({input:process.
 assert.equal(circuits,4096);
 assert.equal(completed,400);
 assert.deepEqual([paths,wins,votes,matches],[176,108,500,48]);
-console.log({circuits,completed,paths,wins,votes,matches,meetings});
+assert.equal(botChecks,800);console.log({botChecks,circuits,completed,paths,wins,votes,matches,meetings});
 }
 verify().catch(e=>{console.error(e);process.exitCode=1;});
