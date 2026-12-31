@@ -69,6 +69,7 @@ public sealed partial class PartyTable {
                 recovered.phase==start.phase&&recovered.options.SequenceEqual(start.options),"Host seat lost or action replayed");
             guest.seat.DropConnection();
             var rejoined=Move(guest,-2);
+            Expect(recovered.unconfirmedAction&&!rejoined.unconfirmedAction,"Expected a warning only for interrupted moves");
             Expect(rejoined.names.SequenceEqual(other.names)&&rejoined.title==other.title&&
                 rejoined.secret==other.secret,"Private guest state changed");
             if(game=="Crown Clash"){
@@ -91,6 +92,7 @@ public sealed partial class PartyTable {
                 Expect(called.prediction.targets.SequenceEqual(new[]{-2,-2,-2,1}),"Call not recorded");
                 host.seat.DropConnection();
                 var resumed=Move(host,called.prediction.first+6);
+                Expect(resumed.unconfirmedAction&&!Move(host,-2).unconfirmedAction,"Missing or repeated call warning");
                 Expect(resumed.prediction.targets.SequenceEqual(called.prediction.targets)&&
                     resumed.secret==called.secret&&resumed.cards==null,"Reconnect toggled a call or exposed cards");
                 var privateCalls=Move(guest,-2).prediction;

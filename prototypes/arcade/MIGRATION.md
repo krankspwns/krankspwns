@@ -12,6 +12,12 @@ Active migration covers Last Laugh, Hidden Alliance, Crown Clash and Last Train.
 | Gallery | C# practice for 4–12 seats with eight illustrated cases, opening artwork and seller statements, rotating forgers, guided and timed turns, editable claims, private bot audits, animated verdicts and clue reveals, case files and team standings with confetti | Unity player checks, artwork and reveal animation review, live room timing and owner-authorized rooms |
 | Shared | 46 converted avatars with four fitting room clips each, 14 priced accessories with animated try-on and simulated owned equipment, prototype stages, private views, six practice guides with 18 interactive examples and optional turn hints, saved motion and effects choices, privacy muting, English and Chinese practice menus, native practice routing, desktop menu, saved free guest character, shop previews, local room service with desktop JS and direct C# seat recovery | Native socket verification, legacy UI and animation parity, avatar equipment, accessibility, audio, guided turns on the table, per-game translations, touch and mobile builds, guest/account access, inventory, progression, friends, invites, shops and room services |
 
+## Interrupted move feedback
+
+After reconnecting during a move, both local clients flag that response once. The [Unity header](../shared-unity/Runtime/PartyTable.cs) shows a six-second reminder in English, Simplified Chinese or Traditional Chinese to check the table before retrying. Routine polls do not trigger it. A lost reply cannot establish whether the move was committed.
+
+[Desktop tests](rooms-test.cjs) passed for lost reorder, call and pause replies. [C# socket tests](Tests/SocketChecks.cs) distinguished interrupted actions from polls and checked the flag clears on the next response. Integration passed 24 scenarios with 3,597 actions. The reference build had 16 warnings and zero errors. Header fit and timing still need native player inspection. An isolated Node stream test reproduced the abrupt closure gap below. The stream closed while the line reader kept waiting, which can prevent seat detachment. No service changes.
+
 ## Desktop guest recovery
 
 The default desktop adapter now resumes a detached seat and polls the table once. It never resends a move after a missing reply. The service holds detached seats for up to 12 seconds. The adapter limits a single exchange including recovery to eight seconds.

@@ -81,16 +81,17 @@ module.exports=function connect(path){
     },8000);
     try{
       const line=JSON.stringify(action??-1);
-      let reply;
+      let reply,unconfirmedAction=false;
       if(!handle){
         await open('~open');
         reply=await wire.exchange(line);
       }else{
         try{reply=await wire.exchange(line);}
-        catch{reply=await refresh();}
+        catch{reply=await refresh();unconfirmedAction=line!=='-2';}
       }
       const view=JSON.parse(reply);
       if(!Array.isArray(view?.options))throw disconnected();
+      if(unconfirmedAction)view.unconfirmedAction=true;
       return view;
     }catch{
       ended=true;handle=null;

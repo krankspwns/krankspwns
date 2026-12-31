@@ -120,6 +120,7 @@ process.env.PARTY_SOCKET=path;
      };
      server.on('connection',watch);
      try{await run();}finally{server.off('connection',watch);}
+     assert.equal(v.unconfirmedAction,true);
      assert(dropped&&refreshed&&v.localRoom,'Missing seat refresh');
      assert(!/~[a-f0-9]{64}/.test(JSON.stringify(v)));
      assert.equal(v.actors[0],'unicorn');
@@ -203,6 +204,7 @@ process.env.PARTY_SOCKET=path;
        assert.deepEqual(v.crown.pocket.concat(v.cards.filter(Boolean)).sort(),dealt.slice().sort());
      }
      await loseReply(()=>move(9,5));await move(7,5);
+     assert(!v.unconfirmedAction);
      assert.equal(v.cards[5],dealt[0]);assert.equal(v.crown.pocket.at(-1),dealt[2]);
      await move(5,3);await move(7,1);await move(1,3);
      assert.equal(v.cards[1],dealt[0]);assert.equal(v.cards[3],dealt[1]);
