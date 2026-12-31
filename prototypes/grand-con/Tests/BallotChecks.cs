@@ -11,6 +11,7 @@ partial class MuseumMatch {
             var v=m.Step(-2);
             Require(m.phase=="voting"&&m.deadline==time+25000,"Voting deadline");
             Require(v.activity is MuseumBallots fresh&&fresh.choice==null&&!fresh.locked&&fresh.status.Length==count,"Fresh ballot");
+            Require(((MuseumBallots)v.activity).looks.SequenceEqual(m.players.Select(p=>p.look)),"Voting portraits");
             v=m.Step(Array.IndexOf(v.options,"Finn"));
             int stale=Array.IndexOf(v.options,"Seal vote / Finn");
             Require(stale>=0,"Missing confirmation");

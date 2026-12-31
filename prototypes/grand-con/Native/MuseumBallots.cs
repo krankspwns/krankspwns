@@ -5,6 +5,7 @@ using System.Linq;
 // This view carries only public seal status and the local player's own selection.
 sealed class MuseumBallots {
     public string[] status;
+    public int[] looks;
     public (string target,string voters,int count)[] ledger;
     public string choice;
     public bool locked,eligible;
@@ -40,6 +41,7 @@ partial class MuseumMatch {
         }
         bool locked=sealedVotes.ContainsKey(me.id);
         var board=new MuseumBallots{
+            looks=players.Select(p=>p.look).ToArray(),
             choice=Choice(pendingVote),eligible=me.alive,locked=locked,
             status=players.Select(p=>!p.alive?"Out":sealedVotes.ContainsKey(p.id)?"Sealed":"Voting").ToArray()
         };

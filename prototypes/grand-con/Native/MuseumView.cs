@@ -95,7 +95,7 @@ partial class MuseumMatch {
             if(size>5)Add("Fewer players",()=>{size--;Start();});
             if(size<12)Add("More players",()=>{size++;Start();});
         }else if(!me.alive&&ghostOpen&&phase!="finished"){
-            Compose(v);Add("Close chat",CloseChat);
+            Compose(v);Add("Close chat",HideGhostChat);
         }else if(phase=="live")Live(v);
         else if(phase=="finished")ShowFinale(v);
         else{
@@ -104,7 +104,7 @@ partial class MuseumMatch {
             if(phase=="discussion"){
                 if(me.alive){
                     Compose(v);
-                    foreach(var p in Living.Where(p=>p!=me))Add("Suspect "+p.name,()=>Post("I suspect "+p.name));
+                    foreach(var p in Living.Where(p=>p!=me))Add("Suspect "+p.name,()=>Post("I suspect "+p.name,false));
                 }else v.detail="Out of play. Use ghost chat to speak to other ghosts.";
                 v.detail=MeetingHeader()+"\n"+v.detail;
                 if(now-lastMeeting>=10000)Add("Begin vote",Vote);

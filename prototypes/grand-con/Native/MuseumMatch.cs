@@ -193,6 +193,7 @@ partial class MuseumMatch {
         }
     }
     void Meeting(Player caller,Body body){
+        CloseChat();
         publicDone=Done;publicTotal=Total;phase="discussion";deadline=now+discussionSeconds*1000;lastMeeting=now;grip=null;puzzle=null;ClearSabotage();
         report=caller.name+(body==null?" called an emergency meeting":" reported "+body.victim.name+" in "+Room(body.at));
         chat.Clear();
