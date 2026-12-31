@@ -4,6 +4,7 @@ using UnityEngine;
 
 public sealed partial class PartyTable {
     string crownMark;
+    GuestStrike playingGuest;
     Texture2D crownDamage,crownGlow;
     static readonly Color crownFelt=new Color(.08f,.18f,.25f),crownLoss=new Color(.46f,.11f,.16f);
     partial void SampleCrownTime(ref float age);
@@ -11,6 +12,17 @@ public sealed partial class PartyTable {
     partial void PrepareShowdown(ref int[] targets,ref float elapsed,ref bool customStrike){
         CheckCrownCapture();
         var show=state.activity as CrownShowdown;
+        playingGuest=null;
+        if(state.activity is RevealPacket){
+            if(guestStrike!=null&&(reduce||privacy.Hidden))guestStrike.skipped=true;
+            if(guestStrike?.Playing(Time.unscaledTime,reduce)==true){
+                playingGuest=guestStrike;
+                show=guestStrike.show;
+                elapsed=Time.unscaledTime-guestStrike.start;
+            }
+            targets=state.hits=playingGuest?.hits;
+            state.champions=playingGuest?.leaders;
+        }
         if(show?.style!="swords")stage.ClearVolley();
         if(show?.style!="fist")stage.ClearHammer();
         if(show?.style!="ice")stage.ClearIce();
@@ -113,7 +125,7 @@ public sealed partial class PartyTable {
     partial void DrawCrownPanel(ref bool handled){
         if(DrawCallSheet()){handled=true;return;}
         if(privateOpen)return;
-        if(state.activity is RevealPacket board){DrawRoomReveal(board);handled=true;return;}
+        if(state.activity is RevealPacket board&&playingGuest==null){DrawRoomReveal(board);handled=true;return;}
         roomDetails=false;
         if(state.activity is CrownArrange arranging){handled=true;DrawArrangement(arranging);return;}
         if(state.activity is CrownCalls calls){
@@ -121,21 +133,22 @@ public sealed partial class PartyTable {
             DrawCallGrid(calls);
             return;
         }
-        if(!(state.activity is CrownShowdown show))return;
+        var show=playingGuest?.show??state.activity as CrownShowdown;
+        if(show==null)return;
         handled=true;
         if(show.sheet!=null&&!waiting&&Button(new Rect(1000,76,235,49),CallsButton)){OpenCalls(show.sheet);return;}
-        if(Button(new Rect(1000,16,235,49),"Row details")&&!waiting){privateScroll=Vector2.zero;privateOpen=true;return;}
+        if(playingGuest==null&&Button(new Rect(1000,16,235,49),"Row details")&&!waiting){privateScroll=Vector2.zero;privateOpen=true;return;}
         if(crownMark!=show.mark){
             crownMark=show.mark;
             bool layers=crownMark!=null&&crownMark!="bitten";
             crownDamage=layers?Resources.Load<Texture2D>("Crown/"+crownMark+"-ov"):null;
             crownGlow=layers?Resources.Load<Texture2D>("Crown/"+crownMark+"-gl"):null;
         }
-        float age=Time.time-changed;
+        float age=playingGuest==null?Time.time-changed:Time.unscaledTime-playingGuest.start;
         SampleCrownTime(ref age);
         age=CrownShowdown.BoardAge(age,reduce);
         float duelTime=age-show.cascade-CrownClash.Lead;
-        bool duel=show.clash!=null&&!reduce&&!privacy.Hidden&&skippedClash!=changed&&duelTime<CrownClash.End;
+        bool duel=show.clash!=null&&!reduce&&!privacy.Hidden&&(playingGuest!=null||skippedClash!=changed)&&duelTime<CrownClash.End;
         if(Event.current.type==EventType.Repaint){sharkSample=default;splitHands=0;}
         int columnsPerRow=Math.Min(4,show.cards.Length);
         float pitch=1188f/columnsPerRow;
@@ -250,6 +263,13 @@ public sealed partial class PartyTable {
                 DrawSharks(show,age-show.cascade,columnsPerRow,pitch);
             if(show.style=="meteors"&&!reduce&&!privacy.Hidden)
                 DrawMeteors(show,age-show.cascade,columnsPerRow,pitch);
+        }
+        if(playingGuest!=null){
+            Label(new Rect(53,714,682,59),show.tier==0?CallText("Draw","平局","平局"):
+                show.style.ToUpperInvariant()+"    /    +"+show.penalty,23,Gold);
+            if(Button(new Rect(756,714,462,59),CallText("Back to table","返回牌桌","返回牌桌"),true))
+                playingGuest.skipped=true;
+            return;
         }
         if(duel){
             Label(new Rect(53,714,682,59),"CLASH",23,Gold);

@@ -75,6 +75,7 @@ public sealed partial class PartyTable {
     }
     partial void BindCrownRoom(View next){
         if(next.reveal!=null){BindReveal(next);return;}
+        guestStrike=null;
         if(next.publicCalls!=null){BindPublicCalls(next,next.publicCalls);return;}
         if(next.prediction!=null){BindPrediction(next,next.prediction);return;}
         var packet=next.crown;
