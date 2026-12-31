@@ -163,6 +163,7 @@ public sealed partial class PartyTable : MonoBehaviour {
        stage.Base(actor.root.position,state.fitting>0?actor.root.localScale.x:SeatScale);
     }
  }
+ partial void ReadTaskKeys(ref bool handled);
  partial void ReadFloorKeys(ref bool ownsArrows);
  void Update(){
     if(error!=null)return;
@@ -175,12 +176,13 @@ public sealed partial class PartyTable : MonoBehaviour {
        else OpenGuide();
     }
     if(!escape&&!help&&!guide.Open&&!privacy.Hidden&&!waiting&&!privateOpen&&state!=null){
-       bool ownsArrows=state.fitting>0;ReadFloorKeys(ref ownsArrows);
+       bool taskInput=false;ReadTaskKeys(ref taskInput);
+       bool ownsArrows=taskInput||state.fitting>0;ReadFloorKeys(ref ownsArrows);
        if(state.fitting>0){
           if(Input.GetKeyDown(KeyCode.LeftArrow))Send(0);
           else if(Input.GetKeyDown(KeyCode.RightArrow))Send(1);
        }
-       if(state.draft==null)for(int k=0;k<10;k++){
+       if(!taskInput&&state.draft==null)for(int k=0;k<10;k++){
           int slot=page*10+k;
           if(slot<state.options.Length&&Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha0+(k+1)%10))){Send(slot);break;}
        }
@@ -289,6 +291,7 @@ public sealed partial class PartyTable : MonoBehaviour {
  partial void DrawActivity(ref bool playing);
  partial void DrawIllustration(ref float inset);
  partial void DrawBridgeHand(ref bool drawn);
+ partial void DrawMuseumTask(ref bool handled);
  partial void DrawCardTable(ref bool handled);
  void OnGUI(){
     var display=Display();
@@ -323,6 +326,7 @@ public sealed partial class PartyTable : MonoBehaviour {
     Label(new Rect(40,315,1200,50),state.phase,28,Gold);
     if(state.arcade&&!privateOpen&&Button(new Rect(202,10,120,42),menu!=null&&menu.game!="arcade"?"Back":"Games")&&!waiting)Send(-3);
     bool handled=false;
+    DrawMuseumTask(ref handled);if(handled)return;
     DrawCardTable(ref handled);
     if(handled)return;
     if(state.balance!=null&&!privateOpen){
