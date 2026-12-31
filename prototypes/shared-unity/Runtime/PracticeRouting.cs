@@ -47,9 +47,53 @@ public sealed partial class PartyTable {
     pending=local(index);
     pending.arcade=menu!=null;
  }
- void OpenOffline(){
+ string socketPath;
+ LocalSeat seat;
+ void HomeOptions(){
+    if(socketPath==null||pending.routes==null)return;
+    int n=pending.options.Length;
+    Array.Resize(ref pending.options,n+1);
+    pending.options[n]="Local rooms";
+    pending.detail="Playing as "+pending.actors[0]+". Choose practice or join a local room on this Mac.";
+ }
+ void ExitSeat(bool failed){
+    seat?.Dispose();seat=null;
+    pending=offline.Step(-1);HomeOptions();
+    if(failed)pending.detail="Local room unavailable. Practice is still available.";
+ }
+ bool RouteSeat(View current,int index,Func<int,string> encode){
+    if(seat==null){
+        if(socketPath==null||current?.routes==null||index!=current.options.Length-1)return false;
+        try{seat=new LocalSeat(socketPath);}
+        catch(Exception){ExitSeat(true);return true;}
+        index=-1;
+    }
+    if(index==-3)ExitSeat(false);
+    else seat.Send(encode(index));
+    return true;
+ }
+ void ReadSeat(Func<string,View> decode,bool expired){
+    if(seat==null)return;
+    if(!seat.Read(out string line)){
+        if(expired)ExitSeat(true);
+        return;
+    }
+    try{
+        var next=line==null?null:decode(line);
+        if(next?.options==null||next.names==null||next.actors==null||next.actors.Length!=next.names.Length||
+           next.names.Length<1||next.names.Length>12||
+           !(next.game=="arcade"||next.game=="last-train"||next.game=="crown-clash")){
+            ExitSeat(true);return;
+        }
+        next.arcade=true;
+        next.routes=null;
+        pending=next;
+    }catch(Exception){ExitSeat(true);}
+ }
+ void OpenOffline(string path=null){
+    socketPath=LocalSeat.Supported(path)?path:null;
     offline=new OfflineRoom();
-    pending=offline.Step(-1);
+    pending=offline.Step(-1);HomeOptions();
     foreach(var route in pending.routes)if(!nativeGames.ContainsKey(route))
        throw new InvalidOperationException("Missing practice module: "+route);
  }
@@ -61,7 +105,7 @@ public sealed partial class PartyTable {
           index=-1;
        }
        if(local!=null)LocalAction(index);
-       else if(offline!=null)pending=offline.Step(index);
+       else if(offline!=null){pending=offline.Step(index);HomeOptions();}
        else return false;
        return true;
  }
