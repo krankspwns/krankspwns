@@ -11,6 +11,7 @@ public sealed partial class PartyTable {
     [Serializable] public sealed class RevealPacket {
         public int[] seats,points,losses,ages;
         public int row;
+        public StrikePacket strike;
         public string[] faces;
         [NonSerialized] public float received;
         static readonly int[] edges={0,1,2,4,7};
@@ -45,7 +46,7 @@ public sealed partial class PartyTable {
             return Math.Min(1,Math.Max(0,(age-delay)/.22f));
         }
     }
-    static void BindReveal(View next){
+    void BindReveal(View next){
         var board=next.reveal;
         if(!next.localRoom||next.game!="crown-clash"||next.prediction!=null||next.publicCalls!=null||
            next.crown!=null||next.cards!=null||next.names==null||next.options==null||
@@ -54,6 +55,7 @@ public sealed partial class PartyTable {
         board.received=Time.unscaledTime;
 #endif
         next.activity=board;
+        guestStrike=GuestStrike.Bind(next,guestStrike);
     }
 #if UNITY_5_3_OR_NEWER
     bool roomDetails;
