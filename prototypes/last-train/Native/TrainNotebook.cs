@@ -74,8 +74,10 @@ public sealed partial class PartyTable {
         ReleasePaper();bookPage=page;bookScroll=Vector2.zero;GUI.FocusControl(null);
     }
     void DrawBook(TrainNotebook book){
+        bool team=HasTeam(state);
+        if(bookPage==5&&!team)BookPage(0);
         if(openBook!=book){
-            openBook=book;bookSeat=1;BookPage(0);
+            openBook=book;bookSeat=1;BookPage(team&&state.phase=="Team chat"?5:0);
         }
         if(book.Person(bookSeat)==null||selectedPerson!=null&&book.Person(bookSeat)!=selectedPerson){
             bookSeat=1;
@@ -93,9 +95,20 @@ public sealed partial class PartyTable {
         }
         string[] tabs={Caption("Private card"),T("People","旅客","旅客"),T("Notes","笔记","筆記"),T("Draw","绘图","繪圖"),
             T("Reports","报告","報告")+" ("+book.Reports.Count+")"};
+        if(team){
+            int unread=UnreadTeam(state);
+            Array.Resize(ref tabs,6);
+            tabs[5]=T("Team chat","队内聊天","隊內聊天")+(unread>0?" ("+unread+")":"");
+            if(bookPage==5&&unread>0&&Event.current.type==EventType.Repaint){
+                bookScroll=Vector2.zero;
+                ReadTeam(state);
+            }
+        }
+        float stride=1175f/tabs.Length;
         for(int i=0;i<tabs.Length;i++)
-            if(Button(new Rect(58+i*235,100,223,56),tabs[i],bookPage==i))BookPage(i);
-        var style=new GUIStyle(bookPage==0?GUI.skin.label:GUI.skin.textArea){
+            if(Button(new Rect(58+i*stride,100,stride-12,56),tabs[i],bookPage==i))BookPage(i);
+        bool readOnly=bookPage==0||bookPage==5;
+        var style=new GUIStyle(readOnly?GUI.skin.label:GUI.skin.textArea){
             fontSize=22,wordWrap=true,richText=false,alignment=TextAnchor.UpperLeft};
         if(tableFont)style.font=tableFont;
         if(bookPage==4)DrawReports(book);
@@ -121,11 +134,11 @@ public sealed partial class PartyTable {
             var value=GUI.TextArea(new Rect(389,493,790,149),entry.text,80,style);
             if(value!=entry.text)entry.Write(value);
         }else{
-            string value=bookPage==0?state.secret:book.text;
+            string value=bookPage==5?state.journal.teamLog:bookPage==0?state.secret:book.text;
             float Height(string s)=>Mathf.Max(510,style.CalcHeight(new GUIContent(s),1090)+24);
             var area=new Rect(0,0,1110,Height(value));
             bookScroll=GUI.BeginScrollView(new Rect(77,192,1140,510),bookScroll,area);
-            if(bookPage==0){
+            if(readOnly){
                 style.normal.textColor=Gold;
                 GUI.Label(area,value,style);
             }else{
