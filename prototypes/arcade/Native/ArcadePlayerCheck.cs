@@ -21,6 +21,46 @@ public sealed partial class PartyTable {
     void CheckLog(string message,string trace,LogType type){
         if(type==LogType.Error||type==LogType.Exception||type==LogType.Assert)checkFailure=message;
     }
+    byte[] priorPreview;
+    void StagePose(string sample){
+        Expect(!reduce&&state.fitting>0,"Need an animated preview");
+        compareLooks=sample=="compare"||sample=="close";
+        closeLook=sample=="close";
+        previewClip=sample.StartsWith("walk-")?1:sample=="celebrate"?2:0;
+        previewAge=sample=="walk-a"?.10f:sample=="walk-b"?.47f:sample=="celebrate"?.37f:0;
+        turnAngle=state.actors[0]=="cat"?0:30;
+    }
+    void CheckPreview(string key,Color32[] pixels){
+        if(compareLooks){
+            foreach(var photo in photos)
+                Expect(photo&&photo.width==448&&photo.height==448,"Missing outfit image for "+key);
+        }else{
+            bool visible=false;
+            foreach(var part in seats[0].root.GetComponentsInChildren<Renderer>()){
+                if(!part.enabled||!part.isVisible)continue;
+                visible=true;
+                foreach(var mat in part.sharedMaterials)
+                    Expect(mat&&mat.shader&&mat.shader.isSupported,"Missing material for "+key);
+            }
+            Expect(visible,"Missing rendered model for "+key);
+            Debug.Log("ARCADE_POSE "+key+" "+previewLabels[previewClip]+" "+previewAge);
+        }
+        if(!compareLooks&&previewClip!=1)return;
+        // Sample the preview only, excluding controls, title and sidebar.
+        var d=Display();
+        var rgb=new byte[200*96*3];
+        int n=0;
+        for(int y=146;y<530;y+=4)for(int x=52;x<852;x+=4){
+            int row=Screen.height-1-(int)(d.y+y*d.scale);
+            var pixel=pixels[row*Screen.width+(int)(d.x+x*d.scale)];
+            rgb[n++]=pixel.r;rgb[n++]=pixel.g;rgb[n++]=pixel.b;
+        }
+        if(key.EndsWith("-walk-a")||key.EndsWith("-compare"))priorPreview=rgb;
+        else{
+            Expect(ChangedPreview(priorPreview,rgb),"Unchanged preview for "+key);
+            priorPreview=null;
+        }
+    }
     void CaptureTable(string key){
         Expect(cam&&seats?.Length==state.actors.Length,"Missing camera or actors");
         var frame=new Texture2D(Screen.width,Screen.height,TextureFormat.RGB24,false);
@@ -28,6 +68,7 @@ public sealed partial class PartyTable {
             frame.ReadPixels(new Rect(0,0,Screen.width,Screen.height),0,0);
             frame.Apply();
             var pixels=frame.GetPixels32();
+            if(key.StartsWith("fitting-"))CheckPreview(key,pixels);
             int light=0,dark=0;
             for(int i=0;i<pixels.Length;i+=43){
                 int sum=pixels[i].r+pixels[i].g+pixels[i].b;
@@ -43,7 +84,7 @@ public sealed partial class PartyTable {
         }finally{Destroy(frame);}
     }
     IEnumerator CheckPlayer(){
-        var steps=Scenario(()=>state,CaptureTable).GetEnumerator();
+        var steps=Scenario(()=>state,CaptureTable,StagePose).GetEnumerator();
         float start=Time.realtimeSinceStartup;
         bool passed=false;
         while(true){
@@ -54,7 +95,7 @@ public sealed partial class PartyTable {
                 Expect(Time.realtimeSinceStartup-start<120,"Functional check timeout");
                 if(waiting||pending!=null||state==null||Time.time-changed<.9f)continue;
                 if(!steps.MoveNext()){passed=true;break;}
-                Send(steps.Current);
+                if(steps.Current!=FrameOnly)Send(steps.Current);
             }catch(Exception e){Debug.LogException(e);break;}
         }
         steps.Dispose();

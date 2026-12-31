@@ -122,7 +122,7 @@ All 20 free characters passed offline selection, full-size seating and return to
 
 The shared collection test also exercises focus and pause in both orders, manual reveal and 1,000 randomized inset viewports for camera and seat alignment. These are state and geometry checks only. Device safe areas, physical taps, background snapshots and small-screen legibility need native checks.
 
-The integrated .NET scenario passed 24 six-game runs including offline registration, character selection, shop restrictions, gameplay actions and returns. The same scenario has an opt-in Unity player check with seven frame captures. No native run or visual sign-off is recorded here. See README.md for both commands.
+The integrated .NET scenario passed 24 six-game runs including offline registration, character selection, shop restrictions, gameplay actions and returns. The opt-in Unity player check now adds 16 fitting room frames to the seven launcher and game captures. The .NET tests verified 23 distinct capture names per run, matching selected characters and access restrictions. Synthetic samples checked rejection of low noise and single-pixel changes. The Unity reference build passed with 16 serialization warnings. Pixel differences can flag a frozen walk or zoom but cannot establish animation fidelity. No native run or visual sign-off is recorded here. See README.md for both commands.
 
 Run `dotnet run --project prototypes/shared-unity/Tests/Collection.csproj` and `node prototypes/shared-unity/export-collection.cjs --check` to check the offline menu. All 46 previews, free character selection, restricted item checks and session reset passed. No purchases or account changes are supported.
 

@@ -6,7 +6,18 @@ public sealed partial class PartyTable {
     static void Expect(bool ok,string message){
         if(!ok)throw new InvalidOperationException(message);
     }
-    static IEnumerable<int> Scenario(Func<View> current,Action<string> capture){
+    const int FrameOnly=int.MinValue;
+    static bool ChangedPreview(byte[] before,byte[] after){
+        if(before==null||after==null||before.Length!=after.Length||before.Length%3!=0)return false;
+        int changed=0;
+        for(int i=0;i<before.Length;i+=3){
+            int delta=0;
+            for(int c=i;c<i+3;c++)delta+=Math.Abs(before[c]-after[c]);
+            if(delta>30)changed++;
+        }
+        return changed>before.Length/3000;
+    }
+    static IEnumerable<int> Scenario(Func<View> current,Action<string> capture,Action<string> pose){
         View Read(){
             var v=current();
             Expect(v!=null&&v.options!=null&&(v.options.Length>0||v.poll),"No interactive view");
@@ -22,6 +33,21 @@ public sealed partial class PartyTable {
         }
         var first=Read();
         Expect(first.game=="arcade"&&first.routes?.Length==6,"Missing arcade");
+        foreach(var (group,name,id) in new[]{("Characters","Cat","cat"),("Shop","Ghost","ghost"),("Royal Shop","Star Witch","witch")}){
+            yield return Choose(group);
+            yield return Choose(name);
+            var fitting=Read();
+            Expect(fitting.fitting>0&&fitting.actors[0]==id,"Wrong fitting model for "+id);
+            Expect(fitting.options.Contains("Equip")==(group=="Characters"),"Unexpected access for "+id);
+            foreach(string sample in new[]{"idle","walk-a","walk-b","celebrate","compare","close"}){
+                if(id=="witch"&&sample=="compare")break;
+                pose(sample);
+                yield return FrameOnly;
+                capture("fitting-"+id+"-"+sample);
+            }
+            yield return -3;
+            Expect(Read().actors[0]==first.actors[0],"Preview equipped "+id);
+        }
         yield return Choose("Characters");
         yield return Choose("Next");
         string avatar=Read().actors[0];

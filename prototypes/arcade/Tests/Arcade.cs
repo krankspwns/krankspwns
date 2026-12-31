@@ -30,16 +30,32 @@ public sealed partial class PartyTable {
             var view=entry.Value(null)(-1);
             Expect(PracticeGuide.Find(view.game)!=null,"Missing practice guide for "+entry.Key);
         }
+        var original=new byte[3000];
+        var next=new byte[3000];
+        Array.Fill(next,(byte)9);
+        Expect(!ChangedPreview(original,next),"Noise passed");
+        next[0]=100;
+        Expect(!ChangedPreview(original,next),"One pixel passed");
+        next[3]=100;
+        Expect(ChangedPreview(original,next),"Missed motion");
         int actions=0;
         for(int repeat=0;repeat<24;repeat++){
             var table=new PartyTable();
             table.OpenOffline();
             var seen=new HashSet<string>();
-            foreach(int action in Scenario(()=>table.pending,key=>Expect(seen.Add(key),"Duplicate capture"))){
+            string staged=null;
+            void Capture(string key){
+                Expect(seen.Add(key),"Duplicate capture");
+                if(key.StartsWith("fitting-"))Expect(key==staged,"Wrong model or sample");
+                staged=null;
+            }
+            foreach(int action in Scenario(()=>table.pending,Capture,sample=>staged="fitting-"+table.pending.actors[0]+"-"+sample)){
+                if(action==FrameOnly){Expect(staged!=null,"Missing pose");continue;}
+                Expect(staged==null,"Uncaptured pose");
                 Expect(table.Dispatch(table.pending,action),"Unexpected desktop fallback");
                 actions++;
             }
-            Expect(seen.Count==7,"Missing capture");
+            Expect(seen.Count==23&&staged==null,"Missing capture");
         }
         Console.WriteLine("24 six-game practice checks passed with "+actions+" actions");
     }

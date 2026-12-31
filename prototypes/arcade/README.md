@@ -38,7 +38,7 @@ A licensed Unity 6000.0.62f1 Mac editor with macOS build support is required for
 
 ```sh
 bash prototypes/shared-unity/play.sh arcade
-# Optional offline functional run with seven local captures
+# Optional offline functional run with 23 local captures
 ARCADE_CHECK=1 bash prototypes/shared-unity/play.sh arcade
 # Optional functional session with two windows from one build
 LOCAL_SEATS=2 bash prototypes/shared-unity/play.sh arcade
@@ -46,7 +46,7 @@ LOCAL_SEATS=2 bash prototypes/shared-unity/play.sh arcade
 NATIVE_ROOMS=1 LOCAL_SEATS=2 bash prototypes/shared-unity/play.sh arcade
 ```
 
-The functional run starts one visible player. Leave it in the foreground. It writes seven PNGs and a player log to a fresh check directory in `prototypes/arcade/BenchRuns/Unity6/Output`. It exits on routing errors, missing actors or a flat capture. Review the captures for legibility and the log for shader issues. This check dispatches option indices and cannot validate physical input, layout quality or multiplayer. It collects no performance metrics.
+The functional run starts one visible player. Leave it in the foreground. It writes 23 PNGs and a player log to a fresh check directory in `prototypes/arcade/BenchRuns/Unity6/Output`. Seven show the launcher and games. Sixteen cover Cat, Ghost and Star Witch at idle, two points in a walk and celebration, plus full and close outfit comparisons for Cat and Ghost. It exits on routing errors, missing actors, unsupported visible materials in the fitting room, missing comparison photos, flat captures or insufficient change between paired samples. The scripted poses bypass button input. Review the captures for legibility and the log for shader issues. This check dispatches option indices and cannot validate physical input, layout quality or multiplayer. It collects no performance metrics.
 
 Use Games to return, number keys or buttons to act and arrows to page. While editing a claim, use buttons to choose actions. Hide covers the table. Focus loss or a pause also covers the screen until you choose Show table after returning. Turn timers keep running. Test app-switcher previews on actual devices because the operating system may take a snapshot before Unity receives a focus event.
 
