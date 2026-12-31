@@ -114,18 +114,18 @@ partial class PartyTable {
         if(f.choices.Length==0||privateOpen)return false;
         if(directionsPage<0){
             string target=f.guidance??"No unfinished jobs";
-            if(Button(new Rect(528,524,680,34),(f.manual?"Chosen":"Guide")+"    /    "+target))
+            if(Button(new Rect(528,524,680,34),(f.manual?MuseumLabel("Chosen"):MuseumLabel("Guide"))+"    /    "+MuseumWords.Destination(target)))
                 directionsPage=0;
             return false;
         }
         int pages=Math.Max(1,(f.choices.Length-1+5)/6);
         directionsPage=Math.Min(directionsPage,pages-1);
-        if(Button(new Rect(528,364,208,36),"Automatic",!f.manual)&&f.manual&&!waiting){
+        if(Button(new Rect(528,364,208,36),MuseumLabel("Automatic"),!f.manual)&&f.manual&&!waiting){
             f.requestGuide=0;directionsPage=-1;Send(-2);return true;
         }
-        if(Button(new Rect(744,364,246,36),"Next    "+(directionsPage+1)+" / "+pages))
+        if(Button(new Rect(744,364,246,36),MuseumLabel("Next")+"    "+(directionsPage+1)+" / "+pages))
             directionsPage=(directionsPage+1)%pages;
-        if(Button(new Rect(998,364,210,36),"Close")){directionsPage=-1;return true;}
+        if(Button(new Rect(998,364,210,36),MuseumLabel("Close"))){directionsPage=-1;return true;}
         for(int i=0;i<6;i++){
             int slot=1+directionsPage*6+i;
             if(slot>=f.choices.Length)break;
@@ -136,8 +136,9 @@ partial class PartyTable {
             if(choice.complete)Box(rect,new Color(.09f,.19f,.20f));
             else clicked=Button(rect,"",selected);
             string action=choice.complete?"Complete":selected?"Guiding":"Show the way";
-            if(choice.room!=null)action=choice.room+"    /    "+action;
-            Label(new Rect(rect.x,rect.y,rect.width,23),choice.title,17,selected?Ink:Color.white);
+            action=MuseumLabel(action);
+            if(choice.room!=null)action=MuseumLabel(choice.room)+"    /    "+action;
+            Label(new Rect(rect.x,rect.y,rect.width,23),MuseumWords.Destination(choice.title),17,selected?Ink:Color.white);
             Label(new Rect(rect.x,rect.y+22,rect.width,20),action,14,
                 selected?Ink:choice.complete?new Color(.57f,.92f,.74f):Gold);
             if(clicked&&!waiting){
