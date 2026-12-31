@@ -50,17 +50,27 @@ public sealed partial class PartyTable : MonoBehaviour {
        Send(-1);
     }catch(Exception e){error=e.Message;}
  }
+ [Serializable] sealed class RoomMessage {
+    public int index;
+    public string editor,text;
+ }
  void Send(int index){
     if(waiting)return;
     privateOpen=false;
     waiting=true;
     sent=Time.realtimeSinceStartup;
     try{
-       if(!Dispatch(state,index)){engine.StandardInput.WriteLine(index);engine.StandardInput.Flush();}
+       if(!Dispatch(state,index)){
+          if(index>=0&&state!=null&&!string.IsNullOrEmpty(state.editor)&&state.submitPlusOne==index+1)
+             engine.StandardInput.WriteLine(JsonUtility.ToJson(new RoomMessage{index=index,editor=state.editor,text=state.draft}));
+          else engine.StandardInput.WriteLine(index);
+          engine.StandardInput.Flush();
+       }
     }
     catch(Exception e){error=e.Message;}
  }
  void OnDestroy(){
+    foreach(var mark in marks)if(mark)Destroy(mark);
     UpdateActivity(null,false);
     stage?.Dispose();
     if(seats!=null)foreach(var seat in seats)seat?.Dispose();
@@ -133,6 +143,8 @@ public sealed partial class PartyTable : MonoBehaviour {
     if(pending!=null){
        waiting=false;
        var next=pending;pending=null;
+       next.RestoreEditor(state);
+       BindRoomActivity(next);
        if(state==null||!state.poll||state.game!=next.game||state.phase!=next.phase){
           changed=Time.time;scroll=Vector2.zero;page=0;privateOpen=false;
        }
@@ -144,7 +156,7 @@ public sealed partial class PartyTable : MonoBehaviour {
     if(waiting&&Time.realtimeSinceStartup-sent>10)error="Rules process timed out. Check the player log.";
     UpdateActivity(state?.activity,!privacy.Hidden&&!waiting&&!privateOpen);
     if(seats==null)return;
-    if(state.poll&&!waiting&&!privateOpen&&!Input.GetMouseButton(0)&&Time.realtimeSinceStartup-lastPoll>(state.map!=null&&state.map.Length>0?.1f:.5f))Send(-2);
+    if(state.poll&&!waiting&&!privateOpen&&(!Input.GetMouseButton(0)||!string.IsNullOrEmpty(state.roomActivity))&&Time.realtimeSinceStartup-lastPoll>(state.map!=null&&state.map.Length>0?.1f:.5f))Send(-2);
     stage.Animate(reduce?0:Time.time);
     float phaseTime=Mathf.Clamp01((Time.time-changed)/.84f);
     stage.Strike(reduce?null:state.hits,state.champions,seats,phaseTime,SeatScale);
@@ -182,23 +194,18 @@ public sealed partial class PartyTable : MonoBehaviour {
     bool drawn=false;DrawBridgeHand(ref drawn);if(drawn)return;
     int n=state.cards.Length;
     float pitch=Mathf.Min(123,1130f/n);
+    bool crown=n==7&&(state.game??Application.productName)=="crown-clash";
     float progress=reduce?1:Mathf.Clamp01((Time.time-changed)*3);
     for(int i=0;i<n;i++){
        string code=state.cards[i];
-       bool joker=code=="JK";
-       string suit=joker?"Joker":code.Substring(code.Length-1);
-       string face=joker?"J":code.Substring(0,code.Length-1);
-       string mark=suit switch{"S"=>"Spades","D"=>"Diamonds","C"=>"Clubs","H"=>"Hearts",_=>suit};
-       var tint=(suit=="D"||suit=="H")?new Color(.73f,.1f,.18f):Ink;
-       float x=640+(i-n*.5f)*pitch;
-       float y=386+(1-progress)*32-(state.selected==i?14:0);
-       Box(new Rect(x+3,y+5,pitch-9,113),Color.black);
-       Box(new Rect(x,y,pitch-9,113),state.selected==i?Gold:Color.white);
-       Label(new Rect(x,y+10,pitch-9,56),face,35,tint);
-       Label(new Rect(x,y+64,pitch-9,24),mark,15,tint);
+       bool selected=state.selected==i;
+       float x=(crown?CardArt.CrownCenter(i):CardArt.Center(i,n,pitch))-(pitch-9)/2;
+       float y=386+(1-progress)*6-(selected?14:0);
+       var slot=new Rect(x,y,pitch-9,113);
+       DrawFace(slot,code,selected?Gold:Ink,selected?Color.Lerp(Color.white,Gold,.28f):Color.white);
        int action=state.handActions!=null&&i<state.handActions.Length?state.handActions[i]:
            (state.game??Application.productName)=="crown-clash"&&state.options.Length>=n?i:-1;
-       if(!waiting&&!privateOpen&&action>=0&&action<state.options.Length&&GUI.Button(new Rect(x,y,pitch-9,113),GUIContent.none,GUIStyle.none))Send(action);
+       if(!waiting&&!privateOpen&&action>=0&&action<state.options.Length&&GUI.Button(slot,GUIContent.none,GUIStyle.none))Send(action);
     }
     Label(new Rect(40,510,1200,46),state.detail,18,Color.white);
  }
@@ -262,6 +269,7 @@ public sealed partial class PartyTable : MonoBehaviour {
        bool held=GUI.RepeatButton(new Rect(465,480,350,65),"Hold to lean in")||Input.GetKey(KeyCode.Space);
        if(Event.current.type==EventType.Repaint){
           var b=state.balance(Time.unscaledDeltaTime,held);
+          if(b.progress>=1&&state.roomActivity=="balance"&&!waiting)Send(-4);
           Label(new Rect(60,368,1160,44),b.progress>=1?"Sharp ears tonight":state.detail,20,Color.white);
           Box(new Rect(190,416,900,28),new Color(.28f,.15f,.15f));
           Box(new Rect(532,416,216,28),new Color(.08f,.55f,.36f));
