@@ -5,6 +5,7 @@ using System.Collections.Generic;
 class CollectionCheck {
     static void Check(bool ok){if(!ok)throw new Exception("Offline collection mismatch");}
     static void Main(){
+        DisplayChecks.Run();
         var room=new OfflineRoom();
         var home=room.Step(-1);
         var all=new HashSet<string>();
@@ -22,6 +23,7 @@ class CollectionCheck {
                 var back=room.Step(2);
                 if(group==0)equipped=id;
                 Check(back.actors[0]==equipped);
+                Check(back.actors.Distinct().Count()==back.actors.Length);
                 view=room.Step(6+group);
                 int guard=47;
                 while(view.actors[0]!=id&&guard-->0)view=room.Step(1);
