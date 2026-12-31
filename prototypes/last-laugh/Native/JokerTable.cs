@@ -79,13 +79,8 @@ public sealed partial class PartyTable {
         float spacing=Mathf.Min(105,1150f/n);
         for(int i=0;i<n;i++){
             string code=state.cards[i];
-            bool joker=code=="JK";
-            string suit=joker?"Joker":code.Substring(code.Length-1);
-            string rank=joker?"J":code.Substring(0,code.Length-1);
-            string mark=suit switch{"S"=>"Spades","H"=>"Hearts","D"=>"Diamonds","C"=>"Clubs",_=>suit};
             bool selected=i==state.selected;
-            Color tint=joker||suit=="D"||suit=="H"?Ruby:Ink;
-            float x=640+(i-n*.5f)*spacing+4,y=588-(selected?14:0);
+            float x=CardArt.Center(i,n,spacing)-(spacing-8)/2,y=588-(selected?14:0);
             var slot=new Rect(x,y,spacing-8,120);
             var r=slot;
             if(!reduce&&state.drawNumber==0){
@@ -93,10 +88,8 @@ public sealed partial class PartyTable {
                 r.x=Mathf.Lerp(640-r.width/2,x,u);
                 r.y+=42*(1-u);
             }
-            CardFrame(r,selected?Gold:Ruby,selected?Gold:Pearl);
-            Label(new Rect(r.x,r.y+9,r.width,60),rank,34,tint);
-            Label(new Rect(r.x,r.y+70,r.width,32),mark,15,tint);
-            if(state.handActions!=null&&GUI.Button(r,GUIContent.none,GUIStyle.none)&&!waiting)
+            DrawFace(r,code,selected?Gold:Ruby,selected?Color.Lerp(Pearl,Gold,.28f):Pearl);
+            if(state.handActions!=null&&GUI.Button(slot,GUIContent.none,GUIStyle.none)&&!waiting)
                 Send(state.handActions[i]);
         }
         if(state.shuffleAction>=0&&Button(new Rect(495,728,290,44),"Shuffle my hand")&&!waiting)
