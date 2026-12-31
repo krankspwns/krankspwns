@@ -12,6 +12,12 @@ No game has native player sign-off yet. Offline checks cover rules and menu rout
 | Gallery | C# practice for 4–12 seats with eight illustrated cases, rotating forgers, guided and timed turns, editable claims, private bot audits, verdicts, case files and team standings | Unity player checks, artwork and reveal animation review, live room timing and owner-authorized rooms |
 | Shared | 46 converted avatars with three fitting room clips each, prototype stages, private views, six practice guides, offline practice menu, native practice routing, desktop menu, character selector, shop previews, local room service and direct C# guest client | Native socket verification, legacy UI and animation parity, avatar equipment, accessibility, audio, interactive tutorials, languages, touch and mobile builds, guest/account access, inventory, progression, friends, invites, shops and room services |
 
+## Gallery ballot confirmation
+
+Players can switch between REAL and FAKE before confirming. The roster displays who has voted. The saved choice is available on the private card until the verdict. Unconfirmed choices expire as missed votes. Guided claim edits clear the pending choice.
+
+The parity suite exercised changes of mind across 641 guided lots and deadline handling across 138 timed lots, including 78 missed player votes. The integrated scenario changed the opening choice at a 12-seat table and confirmed subsequent votes across 24 runs. The Unity reference build, six launch paths, avatar checks and local room tests passed. Verify ballot layout, input and vote visibility in a native player.
+
 ## Gallery private actions
 
 In practice, the rotating forger previews a replacement on the private card. Players can change targets before confirming. A private check reveals one other player’s original clue and keeps the current claim draft intact. The clock continues while the card is open.
@@ -108,7 +114,7 @@ Across 800 meeting scenarios, the C# statements, votes and random choices matche
 
 House bots can privately audit an original document once per match when claims conflict. The result influences only that bot’s current lot. A quoted clue takes precedence over the published stance, including after edits. The comparison replays C# choices with the original bot and game views over 180 guided and 36 timed matches. The replay matched 5,337 bot claims, 5,161 cast ballots, 176 missed bot ballots and 647 bot forgeries. Checks covered 989 private audits and 1,884 later lots for seats that had already spent their audit.
 
-Timed practice schedules each bot 1,000–2,799 ms after a phase starts. Each poll processes eligible seats in order. Later polls can trigger a private audit after new claims or edits. The player's ballot locks immediately and the verdict waits for the full table or deadline. Missed seats still count toward the majority. The comparison injects the same delays and random choices into the web bot and checks claim order, edits, audit targets and vote locks. Guided practice retains immediate turns and two discussion passes. Actual network and device polling cadence remain unverified. Reproduce from `prototypes/gallery` with the parity commands below.
+Timed practice schedules each bot 1,000–2,799 ms after a phase starts. Each poll processes eligible seats in order. Later polls can trigger a private audit after new claims or edits. The player's ballot locks on confirmation and the verdict waits for the full table or deadline. Missed seats still count toward the majority. The comparison injects the same delays and random choices into the web bot and checks claim order, edits, audit targets and vote locks. Guided practice retains immediate turns and two discussion passes. Actual network and device polling cadence remain unverified. Reproduce from `prototypes/gallery` with the parity commands below.
 
 ## Hidden Alliance bot comparisons
 
@@ -200,5 +206,5 @@ The expanded C# parity run matched 16,117 draws across 240 games. The legacy JS 
 
 ## Next work
 
-Compare Gallery’s private dossier, audit and forging controls with the legacy game. Run the expanded 28-frame functional check when a licensed Unity environment is available. Gallery practice passed 180 headless matches, including 641 lot decisions and 53 tied votes. The claim editor counts 180 Unicode code points. Guided mode permits immediate edits, timed mode enforces the two-second delay. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
+Port Gallery’s separate opinion selector, claim submission and editable public claims board. Run the expanded 28-frame functional check when a licensed Unity environment is available. Gallery practice passed 180 headless matches, including 641 lot decisions and 53 tied votes. The claim editor counts 180 Unicode code points. Guided mode permits immediate edits, timed mode enforces the two-second delay. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
 Crown Clash matched 2,360 rows and 500 bot evaluations. Hidden Alliance matched 5,539 legal action sets and bot decisions over 120 deals. Use the same test commands as Last Laugh in crown-clash and bridge.

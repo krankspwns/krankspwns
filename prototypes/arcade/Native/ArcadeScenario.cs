@@ -172,7 +172,12 @@ public sealed partial class PartyTable {
                         ((GalleryExhibit)Read().activity).card==null,"Lost private report or claim draft");
                     yield return Choose("Claim REAL.");
                     Expect(Read().detail.Contains("Check the seal"),"Lost claim");
+                    yield return Choose("Vote FAKE");
+                    Expect(Read().options.Contains("Confirm FAKE"),"No ballot preview");
                     yield return Choose("Vote REAL");
+                    Expect(!Read().options.Contains("Confirm FAKE")&&Read().activity is GalleryExhibit previewBallot&&
+                        previewBallot.locked.Length==12&&!previewBallot.locked.Any(x=>x),"Early vote");
+                    yield return Choose("Confirm REAL");
                     Expect(Read().detail.Contains("Original evidence")&&Read().activity is GalleryExhibit reveal&&reveal.verdict!=null,"No reveal");
                     capture(route);
                     var original=((GalleryExhibit)Read().activity).record;
@@ -184,6 +189,7 @@ public sealed partial class PartyTable {
                         if(Read().draft==null)yield return Forge();
                         yield return Choose("Claim Unsure");
                         yield return Choose("Vote FAKE");
+                        yield return Choose("Confirm FAKE");
                         Expect(Read().champions==null&&((GalleryExhibit)Read().activity).lieTeam==null,"Early team reveal");
                     }
                     yield return Choose("Standings");
