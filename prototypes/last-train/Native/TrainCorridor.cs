@@ -16,10 +16,10 @@ sealed partial class TrainJourney {
         bool response=phase=="responses";
         if(!alive[i]||(!response&&phase!="moves"))return null;
         var role=roles[i];
-        if(Bad(role))return response?null:rotation[0]==i?"attack":"scout";
+        if(Bad(role))return response||moonClosed?null:rotation[0]==i?"attack":"scout";
         if(role=="passenger")return round>1?"scout":null;
         if(role=="speaker"||role=="careful"||role=="trainee")return "scout";
-        if(role=="inspector")return night.moves[i].power=="check"&&i==0?null:"check";
+        if(role=="inspector")return currentEvent=="power-cut"||night.moves[i].power=="check"&&i==0?null:"check";
         if(response)return role=="conductor"?"manifest":role=="medic"&&!night.Stopped(i)?"medicine":null;
         return role switch{
             "guard"=>"guard","porter"=>"post","steward"=>"pill",

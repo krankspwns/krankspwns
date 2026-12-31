@@ -49,7 +49,7 @@ sealed partial class TrainJourney {
         while(team.Count<size)
             team.Add(Passengers.Where(r=>!team.Contains(r)).Append("passenger").OrderBy(_=>random.Next()).First());
         roles=team.Take(1).Concat(team.Skip(1).OrderBy(_=>random.Next())).ToArray();
-        ResetGuess();
+        ResetGuess();ResetEvents();
         alive=Enumerable.Repeat(true,size).ToArray();
         last=Enumerable.Repeat(-1,size).ToArray();known=last.ToArray();
         sights=new int[size];spent=new bool[size];
@@ -77,7 +77,7 @@ sealed partial class TrainJourney {
     }
     void Begin(){
         round++;phase="moves";proposed=-1;runoff=false;
-        ResetListening();ResetPatrol();
+        ResetListening();ResetPatrol();ApplyEvent(DrawEvent());
         night=new TrainNight(roles,Live);
         rotation=Live.Where(i=>Bad(roles[i])).OrderBy(i=>(i-leader-1+size)%size).ToArray();
         leader=rotation[0];
@@ -92,6 +92,7 @@ sealed partial class TrainJourney {
         var others=Live.Where(j=>j!=i);
         string role=roles[i];
         if(response){
+            if(currentEvent=="power-cut"&&(role=="inspector"||role=="witness"))yield break;
             if(role=="medic"&&!night.Stopped(i)){
                 if(!healed&&night.attack>=0)yield return ("heal",night.attack);
                 if(!poisoned)foreach(int j in others)yield return ("poison",j);
@@ -164,6 +165,6 @@ sealed partial class TrainJourney {
         if(night.gag>=0&& !outs.Contains(night.gag))ledger+="\n"+Name(night.gag)+" cannot speak today.";
         log.Add("Night "+round+"    Attack: "+Name(night.attack)+(planted&&night.executor==0&&night.attack==proposed?" (bomb)":"")+"\n"+string.Join("\n",Live.Where(i=>night.moves[i].power!="pass")
             .Select(i=>Name(i)+"   "+night.moves[i].power+(night.moves[i].target<0?"":"   "+Name(night.moves[i].target))+(night.Stopped(i)?" (stopped)":"")))+"\n"+ledger);
-        Remove(outs,true);phase="morning";
+        Remove(outs,true);GiveClues();phase="morning";
     }
 }

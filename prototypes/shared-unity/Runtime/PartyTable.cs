@@ -278,9 +278,9 @@ public sealed partial class PartyTable : MonoBehaviour {
     if(!waiting&&!String.IsNullOrEmpty(state.secret)&&Button(new Rect(1000,16,235,49),"Private card")){privateScroll=Vector2.zero;privateOpen=true;}
     if(state.draft!=null){
        var style=new GUIStyle(GUI.skin.textField){fontSize=21,richText=false,alignment=TextAnchor.MiddleLeft};
-       Label(new Rect(48,503,180,50),"Your claim",19,Gold);
-       state.draft=GUI.TextField(new Rect(230,503,875,50),state.draft,180,style);
-       Label(new Rect(1107,503,120,50),state.draft.Length+"/180",17,Color.white);
+       Label(new Rect(48,503,180,50),state.draftLabel??"Your claim",19,Gold);
+       state.draft=GUI.TextField(new Rect(230,503,875,50),state.draft,state.draftLimit,style);
+       Label(new Rect(1107,503,120,50),state.draft.Length+"/"+state.draftLimit,17,Color.white);
     }
     int total=state.options.Length;
     const int size=10;
