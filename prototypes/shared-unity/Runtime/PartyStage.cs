@@ -61,12 +61,12 @@ public sealed class PartyStage {
     Panel(0,2.45f,2.1f,20,.05f,brass);
     Panel(0,.45f,2.1f,20,.05f,brass);
  }
- public void Base(Vector3 p){
+ public void Base(Vector3 p,float scale){
     var kind=train?PrimitiveType.Cube:PrimitiveType.Cylinder;
     float h=train ? .085f : .045f;
-    Part(kind,p-Vector3.up*.05f,new Vector3(1.71f,h,1.48f),train?wood:brass);
-    Part(kind,p-Vector3.up*.118f,new Vector3(1.82f,h*.53f,1.55f),train?brass:accent);
-    Part(PrimitiveType.Sphere,p+Vector3.back*.04f,new Vector3(.94f,.035f,.54f),dark);
+    Part(kind,p-Vector3.up*.05f,new Vector3(1.71f*scale,h,1.48f),train?wood:brass);
+    Part(kind,p-Vector3.up*.118f,new Vector3(1.82f*scale,h*.53f,1.55f),train?brass:accent);
+    Part(PrimitiveType.Sphere,p+Vector3.back*.04f,new Vector3(.94f*scale,.035f,.54f),dark);
  }
  public void Animate(float time){
     for(int i=0;i<details.Count;i++)

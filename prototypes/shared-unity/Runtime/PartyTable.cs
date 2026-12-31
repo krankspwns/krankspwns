@@ -5,7 +5,7 @@ using System.Collections.Concurrent;
 
 // Native practice tables register before the scene loads. Other tables use the legacy bridge.
 public sealed partial class PartyTable : MonoBehaviour {
- [Serializable] public class MapItem {public float x,y,w,h;public string label;}
+ [Serializable] public class MapItem {public int actionPlusOne;public float x,y,w,h;public string label;}
  [Serializable] public class View {
     public string title,phase,detail,secret,game;
     public bool poll,arcade;
@@ -23,6 +23,7 @@ public sealed partial class PartyTable : MonoBehaviour {
  static readonly System.Collections.Generic.Dictionary<string,Func<string,Step>> nativeGames=new();
  public static void Register(string game,Func<string,Step> factory)=>nativeGames[game]=factory;
  Step local;
+ OfflineRoom offline;
  View menu,pending;
  void LocalAction(int index){
     if(index==-3&&menu!=null){
@@ -46,7 +47,7 @@ public sealed partial class PartyTable : MonoBehaviour {
  bool waiting,privateOpen;
  string error;
  float sent,changed;
- Vector2 scroll;
+ Vector2 scroll,privateScroll;
  static Color Ink=new Color(.037f,.062f,.12f), Gold=new Color(1,.78f,.34f);
  void Start(){
     Application.targetFrameRate=60;
@@ -58,6 +59,14 @@ public sealed partial class PartyTable : MonoBehaviour {
        }
        var node=Environment.GetEnvironmentVariable("PARTY_NODE");
        var rules=Environment.GetEnvironmentVariable("PARTY_RULES");
+       if(string.IsNullOrEmpty(node)||string.IsNullOrEmpty(rules)){
+          if(Application.productName!="arcade")throw new InvalidOperationException("Missing practice module.");
+          offline=new OfflineRoom();
+          pending=offline.Step(-1);
+          foreach(var route in pending.routes)if(!nativeGames.ContainsKey(route))
+             throw new InvalidOperationException("Missing practice module: "+route);
+          return;
+       }
        engine=new Process {StartInfo=new ProcessStartInfo(node,"\""+rules+"\""){
           RedirectStandardInput=true,RedirectStandardOutput=true,UseShellExecute=false
        }};
@@ -83,6 +92,7 @@ public sealed partial class PartyTable : MonoBehaviour {
           index=-1;
        }
        if(local!=null)LocalAction(index);
+       else if(offline!=null)pending=offline.Step(index);
        else{engine.StandardInput.WriteLine(index);engine.StandardInput.Flush();}
     }
     catch(Exception e){error=e.Message;}
@@ -101,6 +111,7 @@ public sealed partial class PartyTable : MonoBehaviour {
     cam.orthographicSize=3.55f;
     cam.transform.position=new Vector3(0,-.9f,-10);
  }
+ float SeatScale=>Mathf.Min(1f,5.7f/seats.Length);
  void LayoutStage(){
     string game=state.game??Application.productName;
     string key=game+":"+string.Join(",",state.actors);
@@ -112,8 +123,8 @@ public sealed partial class PartyTable : MonoBehaviour {
     seats=new AvatarRig[state.actors.Length];
     for(int i=0;i<seats.Length;i++){
        var actor=seats[i]=new AvatarRig(state.actors[i]);
-       actor.root.position=new Vector3((i-(seats.Length-1)*.5f)*1.95f,.42f,0);
-       stage.Base(actor.root.position);
+       actor.root.position=new Vector3((i-(seats.Length-1)*.5f)*1.95f*SeatScale,.42f,0);
+       stage.Base(actor.root.position,SeatScale);
     }
  }
  void Update(){
@@ -156,7 +167,7 @@ public sealed partial class PartyTable : MonoBehaviour {
        var a=seats[i];
        a.Joint("Torso").localRotation=Quaternion.Euler(-18*recoil,0,10*recoil);
        a.Joint("Arm_L").localRotation=Quaternion.Euler(-74*recoil,0,0);
-       a.root.localScale=Vector3.one*(1+.09f*lift);
+       a.root.localScale=Vector3.one*SeatScale*(1+.09f*lift);
        a.Joint("Head").localRotation=Quaternion.Euler(3*Mathf.Sin(t*2+i)-14*lift,6*Mathf.Sin(t+i),0);
        a.Joint("Arm_R").localRotation=Quaternion.Euler(-100*lift,0,0);
     }
@@ -202,7 +213,10 @@ public sealed partial class PartyTable : MonoBehaviour {
     foreach(var q in state.map){
        float x=66+q.x*.245f,y=365+q.y*.176f;
        if(q.w>0){
-          Box(new Rect(x,y,q.w*.245f-1,q.h*.176f-1),new Color(.15f,.29f,.37f));
+          var bounds=new Rect(x,y,q.w*.245f-1,q.h*.176f-1);
+          Box(bounds,new Color(.15f,.29f,.37f));
+          if(!privateOpen&&!waiting&&q.actionPlusOne>0&&q.actionPlusOne<=state.options.Length&&
+             GUI.Button(bounds,GUIContent.none,GUIStyle.none))Send(q.actionPlusOne-1);
           Label(new Rect(x,y+1,q.w*.245f,24),q.label,14,Color.white);
        }else{
           var col=q.label=="You"?Gold:Color.cyan;
@@ -221,13 +235,13 @@ public sealed partial class PartyTable : MonoBehaviour {
     if(Button(new Rect(18,10,176,42),reduce?"Motion off":"Motion on"))reduce=!reduce;
     Label(new Rect(324,8,632,55),state.title,30,Gold);
     for(int i=0;i<seats.Length;i++){
-       float x=640+(i-(seats.Length-1)*.5f)*1.95f*800/7.1f;
-       Box(new Rect(x-102,260,204,37),Ink);
-       Label(new Rect(x-105,259,210,40),state.names[i],20,i==state.active?Gold:Color.white);
+       float x=640+(i-(seats.Length-1)*.5f)*1.95f*SeatScale*800/7.1f;
+       Box(new Rect(x-102*SeatScale,260,204*SeatScale,37),Ink);
+       Label(new Rect(x-105*SeatScale,259,210*SeatScale,40),state.names[i],seats.Length>8?16:20,i==state.active?Gold:Color.white);
     }
     Box(new Rect(18,305,1244,483),Ink);
     Label(new Rect(40,315,1200,50),state.phase,28,Gold);
-    if(state.arcade&&!privateOpen&&Button(new Rect(202,10,120,42),"Games")&&!waiting)Send(-3);
+    if(state.arcade&&!privateOpen&&Button(new Rect(202,10,120,42),menu!=null&&menu.game!="arcade"?"Back":"Games")&&!waiting)Send(-3);
     bool handled=false;
     DrawCardTable(ref handled);
     if(handled)return;
@@ -242,11 +256,15 @@ public sealed partial class PartyTable : MonoBehaviour {
     }
     if(privateOpen){
        Box(new Rect(18,305,1244,483),Ink);
-       Label(new Rect(60,330,1160,344),state.secret,22,Gold);
+       var secretStyle=new GUIStyle(GUI.skin.label){fontSize=22,wordWrap=true,richText=false};
+       float h=Mathf.Max(336,secretStyle.CalcHeight(new GUIContent(state.secret),1100)+18);
+       privateScroll=GUI.BeginScrollView(new Rect(60,330,1160,344),privateScroll,new Rect(0,0,1120,h));
+       Label(new Rect(0,0,1120,h),state.secret,22,Gold);
+       GUI.EndScrollView();
        if(Button(new Rect(465,690,350,65),"Hide private card",true)) privateOpen=false;
        return;
     }
-    if(!waiting&&!String.IsNullOrEmpty(state.secret)&&Button(new Rect(1000,16,235,49),"Private card"))privateOpen=true;
+    if(!waiting&&!String.IsNullOrEmpty(state.secret)&&Button(new Rect(1000,16,235,49),"Private card")){privateScroll=Vector2.zero;privateOpen=true;}
     int total=state.options.Length;
     const int size=10;
     page=Mathf.Clamp(page,0,Mathf.Max(0,(total-1)/size));
