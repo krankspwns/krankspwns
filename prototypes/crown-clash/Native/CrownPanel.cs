@@ -14,6 +14,7 @@ public sealed partial class PartyTable {
         if(show?.style!="fist")stage.ClearHammer();
         if(show?.style!="ice")stage.ClearIce();
         if(show?.style!="cannon")stage.ClearCannons();
+        if(show?.style!="ufo")stage.ClearSaucer();
         if(show==null)return;
         SampleCrownTime(ref elapsed);
         targets=show.targets;
@@ -21,7 +22,13 @@ public sealed partial class PartyTable {
         customStrike=true;
         bool hidden=reduce||privacy.Hidden;
         float sinceHit;
-        if(show.style=="cannon"){
+        if(show.style=="ufo"){
+            var saucer=new CrownSaucer(elapsed,show.tier,targets.Length,hidden);
+            if(!saucer.Visible){stage.ClearSaucer();targets=null;elapsed=-1;return;}
+            strikeTarget[0]=targets[saucer.index];
+            stage.DrawSaucer(saucer,seats[strikeTarget[0]].root.position,SeatScale);
+            sinceHit=saucer.sinceHit;
+        }else if(show.style=="cannon"){
             var shot=new CrownCannon(elapsed,show.tier,targets.Length,hidden);
             if(!shot.Visible){stage.ClearCannons();targets=null;elapsed=-1;return;}
             strikeTarget[0]=targets[shot.index];
@@ -82,7 +89,7 @@ public sealed partial class PartyTable {
         }
         float age=Time.time-changed;
         SampleCrownTime(ref age);
-        if(reduce)age=10;
+        age=CrownShowdown.BoardAge(age,reduce);
         int columnsPerRow=Math.Min(4,show.cards.Length);
         float pitch=1188f/columnsPerRow;
         for(int i=0;i<show.cards.Length;i++){
@@ -93,6 +100,8 @@ public sealed partial class PartyTable {
             bool hit=lost&&age>=contact;
             float frost=lost&&!hit&&show.style=="ice"&&Array.IndexOf(show.targets,i)>=0?
                 Mathf.Clamp01((age-contact+CrownIce.Growth+CrownIce.Hold)/CrownIce.Growth):0;
+            var lift=show.style=="ufo"&&!reduce&&Array.IndexOf(show.targets,i)>=0?
+                CrownSaucer.Lift(contact-age):(height:0f,tilt:0f);
             bool lead=Array.IndexOf(state.champions,i)>=0;
             Color bg=hit?crownLoss:crownFelt;
             Box(new Rect(x,y,pitch-9,104),bg);
@@ -102,7 +111,14 @@ public sealed partial class PartyTable {
                 var rect=new Rect(x+29+44*j-width/2,y+8,width,61);
                 if(flip<.5f){Box(rect,Gold);continue;}
                 if(width<18)continue;
-                DrawFace(rect,hand[j],Gold,Color.white);
+                if(lift.height>0){
+                    rect.y-=lift.height*11;
+                    var prior=GUI.matrix;
+                    GUIUtility.RotateAroundPivot(lift.tilt,rect.center);
+                    Box(new Rect(rect.x-3,rect.y-3,rect.width+6,rect.height+6),new Color(.49f,.95f,1,.7f*lift.height));
+                    DrawFace(rect,hand[j],Gold,Color.white);
+                    GUI.matrix=prior;
+                }else DrawFace(rect,hand[j],Gold,Color.white);
                 if(frost>0){
                     Box(rect,new Color(.32f,.8f,1,.55f*frost));
                     if(crownGlow){
