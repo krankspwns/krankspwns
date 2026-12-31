@@ -23,7 +23,7 @@ public sealed partial class PartyTable {
         customStrike=true;
         bool hidden=reduce||privacy.Hidden;
         float sinceHit;
-        if(show.style=="katana"||show.kitsune!=null||show.wolf!=null||show.tarot!=null){
+        if(show.style=="katana"||show.kitsune!=null||show.wolf!=null||show.tarot!=null||show.kraken!=null){
             sinceHit=-1;
             for(int i=0;i<targets.Length;i++){
                 float delta=elapsed-(show.Contact(targets[i])-show.cascade);
@@ -223,6 +223,8 @@ public sealed partial class PartyTable {
             ninjaSample=default;
             holeSample=default;
             bladeSample=default;
+            krakenSample=default;
+            if(show.kraken!=null&&!reduce&&!privacy.Hidden)DrawKraken(show.kraken,age-show.cascade);
             tarotSample=default;
             if(show.tarot!=null&&!reduce&&!privacy.Hidden)DrawTarot(show.tarot,age-show.cascade);
             wolfSample=default;
