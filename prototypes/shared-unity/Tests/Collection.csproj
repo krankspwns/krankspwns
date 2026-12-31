@@ -5,6 +5,6 @@
     <LangVersion>9</LangVersion>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../Runtime/OfflineRoom.cs;../Runtime/CollectionData.cs" />
+    <Compile Include="../Runtime/OfflineRoom.cs;../Runtime/CollectionData.cs;../Runtime/TableDisplay.cs" />
   </ItemGroup>
 </Project>
