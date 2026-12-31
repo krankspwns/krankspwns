@@ -250,6 +250,7 @@ public sealed partial class PartyTable {
                 StageTouch(museumTouch);
                 inMuseum=true;museumYaw=(float)museumTouch.turn*Mathf.Rad2Deg;
             }
+            if(sample=="museum-signals"){inMuseum=true;museumYaw=90;}
             if(sample=="museum-guests"||sample=="museum-close"){inMuseum=true;museumYaw=0;}
             savedDirections=directionsPage;
             state=FloorFixture(state,sample);
@@ -882,6 +883,13 @@ public sealed partial class PartyTable {
                 if(key=="museum-signals"){
                     Expect(museumSignals&&museumSignalSample==(true,true),"Missing museum signals");
                     var display=Display();
+                    int ringPixels=0;
+                    for(int y=216;y<259;y++)for(int x=555;x<725;x++){
+                        int row=Screen.height-1-(int)(display.y+y*display.scale);
+                        var pixel=pixels[row*Screen.width+(int)(display.x+x*display.scale)];
+                        if(pixel.r>180&&pixel.r>pixel.g+45&&pixel.b>pixel.g+10)ringPixels++;
+                    }
+                    Expect(stage.ImpactVisible&&ringPixels>=6,"Missing first-person witness ring");
                     int pink=0,gold=0;
                     for(int y=425;y<445;y++)for(int x=240;x<281;x++){
                         int row=Screen.height-1-(int)(display.y+y*display.scale);
@@ -895,6 +903,7 @@ public sealed partial class PartyTable {
                     }
                     Expect(pink>=6&&gold>=4,"Missing knockout arc or tap ring at left map edge");
                 }
+                if(key=="museum-guests")Expect(!stage.ImpactVisible,"Stale impact after witness event");
                 CheckMuseumLight(key,pixels);
                 state=savedMuseum;savedMuseum=null;
                 inspectFloor=savedInspect;directionsPage=savedDirections;

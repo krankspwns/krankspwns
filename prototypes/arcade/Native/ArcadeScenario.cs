@@ -345,10 +345,11 @@ public sealed partial class PartyTable {
             floor.jobs=Array.Empty<(MuseumWorld.Point,string)>();
             floor.prints=Array.Empty<(MuseumWorld.Point,float)>();
         }else if(key=="museum-signals"){
-            floor.center=new MuseumWorld.Point(120,240);
-            var victim=floor.center.Offset(80,0);
+            floor.center=new MuseumWorld.Point(70,240);
+            floor.vision=260;
+            var victim=floor.center.Offset(130,0);
             floor.impact=new MuseumFloor.Signal(victim,100,true);
-            floor.ping=new MuseumFloor.Signal(floor.center.Offset(173,30),60,false);
+            floor.ping=new MuseumFloor.Signal(floor.center.Offset(223,30),60,false);
             floor.route=Array.Empty<MuseumWorld.Point>();
             floor.jobs=Array.Empty<(MuseumWorld.Point,string)>();
             floor.prints=Array.Empty<(MuseumWorld.Point,float)>();
