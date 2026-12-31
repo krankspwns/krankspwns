@@ -156,8 +156,14 @@ public sealed partial class PartyTable {
                     var visual=MeetingFixture(table.pending,sample);
                     Expect(table.pending.activity is MuseumFloor&&!visual.poll,"Meeting mutated live floor");
                     if(visual.activity is MuseumFinale finale){
+                        if(sample.StartsWith("museum-history-")){
+                            int code=sample.EndsWith("-zh")?1:2;
+                            string transcript=finale.Detail(code,visual.detail);
+                            Expect(transcript.Contains("I was in the lobby.")&&transcript.Contains(new MuseumText(code).Word("Skip"))&&
+                                !transcript.Contains(new MuseumText(code).Word("Medic")),"History copy or role leak");
+                        }
                         Expect(visual.champions.Length==5&&!visual.champions.Contains(1)&&finale.roles[1]=="Thief","Wrong winners");
-                        Expect((finale.result!=null)==(sample=="museum-history")&&finale.looks.Length==6,"Missing history or portraits");
+                        Expect((finale.result!=null)==sample.StartsWith("museum-history")&&finale.looks.Length==6,"Missing history or portraits");
                     }else if(IsResultSample(sample)){
                         var record=((MuseumBallots)visual.activity).ledger;
                         Expect(record.groups.SelectMany(g=>g.seats).OrderBy(i=>i).SequenceEqual(Enumerable.Range(0,6)),"Missing votes");
@@ -272,7 +278,7 @@ public sealed partial class PartyTable {
                 Expect(table.Dispatch(table.pending,action),"Unexpected desktop fallback");
                 actions++;
             }
-            Expect(seen.Count==227&&seen.Contains("brief-zh")&&seen.Contains("brief-zht")&&seen.Count(k=>k.StartsWith("guide-"))==12&&seen.Contains("language-zh")&&seen.Contains("language-zht")&&seen.Count(k=>k.StartsWith("hint-"))==6&&seen.Count(k=>k.StartsWith("example-"))==12&&!tutorial.Open&&seen.Contains("museum-close")&&seen.Contains("museum-guests")&&seen.Count(IsGallerySample)==5&&seen.Contains("train-aisle")&&seen.Contains("train-cabin")&&seen.Count(IsTrainSample)==12&&seen.Contains("joker-seating")&&seen.Count(IsJokerPrivateSample)==3&&seen.Contains("joker-final")&&seen.Contains("joker-pairs")&&seen.Contains("last-laugh-three")&&seen.Contains("last-laugh")&&seen.Contains("bridge-bid")&&seen.Contains("bridge-call")&&seen.Contains("bridge-lead")&&seen.Contains("museum-briefing")&&seen.Contains("crown-calls")&&seen.Contains("crown-showdown")&&seen.Contains("gallery-claims")&&seen.Contains("gallery-ballot")&&staged==null,"Missing capture");
+            Expect(seen.Count==229&&seen.Contains("museum-history-zh")&&seen.Contains("museum-history-zht")&&seen.Contains("brief-zh")&&seen.Contains("brief-zht")&&seen.Count(k=>k.StartsWith("guide-"))==12&&seen.Contains("language-zh")&&seen.Contains("language-zht")&&seen.Count(k=>k.StartsWith("hint-"))==6&&seen.Count(k=>k.StartsWith("example-"))==12&&!tutorial.Open&&seen.Contains("museum-close")&&seen.Contains("museum-guests")&&seen.Count(IsGallerySample)==5&&seen.Contains("train-aisle")&&seen.Contains("train-cabin")&&seen.Count(IsTrainSample)==12&&seen.Contains("joker-seating")&&seen.Count(IsJokerPrivateSample)==3&&seen.Contains("joker-final")&&seen.Contains("joker-pairs")&&seen.Contains("last-laugh-three")&&seen.Contains("last-laugh")&&seen.Contains("bridge-bid")&&seen.Contains("bridge-call")&&seen.Contains("bridge-lead")&&seen.Contains("museum-briefing")&&seen.Contains("crown-calls")&&seen.Contains("crown-showdown")&&seen.Contains("gallery-claims")&&seen.Contains("gallery-ballot")&&staged==null,"Missing capture");
         }
         Console.WriteLine("24 six-game practice checks passed with "+actions+" actions");
     }

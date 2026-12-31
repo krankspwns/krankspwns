@@ -137,6 +137,7 @@ public sealed partial class PartyTable {
         }
         if(IsMeetingSample(sample)){
             savedMuseum=state;state=MeetingFixture(state,sample);
+            if(sample.StartsWith("museum-history-"))SetLanguage(sample.EndsWith("-zh")?1:2,false);
             return;
         }
         if(IsFloorSample(sample)){
@@ -428,7 +429,7 @@ public sealed partial class PartyTable {
                     "museum-voting"=>(95,483),
                     "museum-verdict" or "museum-tie" or "museum-skip"=>(80,342),
                     "museum-winners" or "museum-roles"=>(345,463),
-                    "museum-history"=>(80,196),
+                    "museum-history" or "museum-history-zh" or "museum-history-zht"=>(80,196),
                     _=>(87,289)
                 };
                 if(key=="museum-winners"||key=="museum-roles")Expect(museumTrophy,"Missing museum trophy");
@@ -439,6 +440,13 @@ public sealed partial class PartyTable {
                     if(p.r>p.b+15)variation++;
                 }
                 Expect(variation>12,"Missing first portrait for "+key);
+                if(key.StartsWith("museum-history-")){
+                    var history=(MuseumFinale)state.activity;
+                    string transcript=history.Detail(language.index,state.detail);
+                    Expect(key=="museum-history-"+language.Code&&transcript.Contains("I was in the lobby.")&&
+                        transcript.Contains(MuseumLabel("Thief"))&&!transcript.Contains(MuseumLabel("Medic")),"History language or disclosure");
+                    SetLanguage(0,false);
+                }
                 if(key!="museum-briefing"){state=savedMuseum;savedMuseum=null;}
             }
             if(IsFloorSample(key)){

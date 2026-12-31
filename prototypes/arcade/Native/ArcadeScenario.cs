@@ -147,7 +147,7 @@ public sealed partial class PartyTable {
             active=3,options=new[]{"Reveal next row"}};
     }
     static bool IsResultSample(string key)=>key=="museum-verdict"||key=="museum-tie"||key=="museum-skip"||
-        key=="museum-winners"||key=="museum-roles"||key=="museum-history";
+        key=="museum-winners"||key=="museum-roles"||key=="museum-history"||key=="museum-history-zh"||key=="museum-history-zht";
     static bool IsMeetingSample(string key)=>IsResultSample(key)||key=="museum-discussion"||key=="museum-ghost-chat"||key=="museum-voting";
     static View MeetingFixture(View live,string key){
         var looks=Enumerable.Range(0,live.names.Length).Select(i=>(i*5+2)%12).ToArray();
@@ -157,6 +157,9 @@ public sealed partial class PartyTable {
             bool tie=key=="museum-tie",skip=key=="museum-skip";
             var record=new MuseumVerdict{
                 names=live.names,looks=looks,removed=tie||skip?-1:1,
+                call=new MuseumReport{caller=live.names[0],number=1,done=4,total=12},
+                messages=new[]{"Finn    /    I was in the lobby."},
+                votes=tie||skip?null:new[]{(0,1),(1,3),(2,3),(3,1),(4,1),(5,-1)},
                 alignment=tie||skip?null:"Thief",reason=tie?"tie":skip?"skip":"voted",
                 groups=tie?new[]{(v.names[1],new[]{0,3,4}),("Skip",new[]{1,2,5})}:
                     skip?new[]{("Skip",new[]{0,1,2,3,4,5})}:
@@ -541,7 +544,7 @@ public sealed partial class PartyTable {
                     yield return gallery;
                     capture(route);
                     foreach(string sample in new[]{"museum-discussion","museum-ghost-chat","museum-voting",
-                        "museum-verdict","museum-tie","museum-skip","museum-winners","museum-roles","museum-history",
+                        "museum-verdict","museum-tie","museum-skip","museum-winners","museum-roles","museum-history","museum-history-zh","museum-history-zht",
                         "museum-inspect","museum-statue-wait","museum-statue-pulling","museum-signals","museum-guests","museum-close","museum-ghost","museum-cctv","museum-exhibit","museum-lit","museum-blackout"}){
                         pose(sample);
                         yield return FrameOnly;

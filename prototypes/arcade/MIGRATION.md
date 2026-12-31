@@ -12,11 +12,17 @@ No game has native player sign-off yet. Offline checks cover rules and menu rout
 | Gallery | C# practice for 4–12 seats with eight illustrated cases, rotating forgers, guided and timed turns, editable claims, private bot audits, animated verdicts and clue reveals, case files and team standings with confetti | Unity player checks, artwork and reveal animation review, live room timing and owner-authorized rooms |
 | Shared | 46 converted avatars with three fitting room clips each, prototype stages, private views, six practice guides with 18 interactive examples and optional turn hints, saved motion and effects choices, privacy muting, English and Chinese practice menus, native practice routing, desktop menu, character selector, shop previews, local room service and direct C# guest client | Native socket verification, legacy UI and animation parity, avatar equipment, accessibility, audio, guided turns on the table, per-game translations, touch and mobile builds, guest/account access, inventory, progression, friends, invites, shops and room services |
 
+## The Grand Con meeting and results translations
+
+Grand Con `0c97c5f` stores public meeting facts, chat lines and resolved votes separately for display in Simplified and Traditional Chinese. A voting screen only receives public seal status and the local choice until resolution. History shows the removed player's team while the all-roles screen stays separate. Original English text, posted messages and names are preserved. The interface caches the displayed transcript per history page.
+
+Checks passed for 48 matches, 156 meetings and 500 vote cases, including deadline skips and exclusion of unsent drafts and ghost chat. All 24 integrated runs passed across 2,962 actions. Unity reference compilation passed with 16 warnings. Two scripted history captures still require a native player. Check text fit, scrolling and glyphs there. Live floor events and generated bot statements still use English.
+
 ## The Grand Con language controls
 
 Grand Con `c8cfc92` incorporates the shared language selector from `40e8b2a`. The briefing, private role panel, puzzle instructions, destination picker, statue controls and selected ballot and chat labels now use Simplified and Traditional Chinese. Traditional copy was converted with ICU. The player still looks up actions by their original keys. Player messages and names bypass the caption catalog.
 
-The role and briefing tests covered 5–12 seats with the medic enabled and disabled. All four timed puzzles, 4,096 circuits, 48 simulated matches and 156 meetings passed. All 24 integrated runs passed across 2,990 actions. Unity reference compilation passed with 16 warnings. Two public briefing captures are scheduled in the player suite. No private card is captured. Native rendering, language review, dynamic floor events, meeting summaries and final results remain open.
+The role and briefing tests covered 5–12 seats with the medic enabled and disabled. All four timed puzzles, 4,096 circuits, 48 simulated matches and 156 meetings passed. All 24 integrated runs passed across 2,990 actions. Unity reference compilation passed with 16 warnings. Two public briefing captures are scheduled in the player suite. No private card is captured. Native rendering, language review and dynamic floor events remain open.
 
 ## Translated practice guides
 
@@ -612,5 +618,5 @@ The expanded C# parity run matched 16,117 draws across 240 games. The legacy JS 
 
 ## Next work
 
-Continue The Grand Con guest presentation and shared flows. Run the expanded 227-frame functional check when a licensed Unity environment is available. Gallery practice passed 180 headless matches, including 641 lot decisions and 53 tied votes. The claim editor counts 180 Unicode code points. Guided mode permits immediate edits, timed mode enforces the two-second delay. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
+Continue The Grand Con guest presentation and shared flows. Run the expanded 229-frame functional check when a licensed Unity environment is available. Gallery practice passed 180 headless matches, including 641 lot decisions and 53 tied votes. The claim editor counts 180 Unicode code points. Guided mode permits immediate edits, timed mode enforces the two-second delay. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
 Crown Clash matched 2,360 rows and 500 bot evaluations. Hidden Alliance matched 5,539 legal action sets and bot decisions over 120 deals. Use the same test commands as Last Laugh in crown-clash and bridge.
