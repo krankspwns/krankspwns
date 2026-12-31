@@ -48,6 +48,9 @@ public sealed partial class PartyTable {
         sketch.Pen(4);sketch.Begin(1,120,120);sketch.Move(1,960,120);sketch.End(1);
         sketch.Pen(2);sketch.Begin(1,200,310);sketch.Move(1,540,120);sketch.Move(1,880,310);sketch.End(1);
         sketch.Pen(0);sketch.Begin(1,300,120);sketch.End(1);
+        book.Record(1,"footsteps","Walker A from left\nWalker B from right");
+        book.Record(1,"lock","Door locked beside you: Ollie or Sage");
+        book.Record(2,"ghostWhisper","From Mochi    Trust    Ollie");
         book.Attach(sample);
         return sample;
     }
@@ -512,7 +515,7 @@ public sealed partial class PartyTable {
                     var boardingCard=Read().secret;
                     var notebook=Read().notebook;
                     Expect(notebook!=null&&Read().refreshPrivate&&notebook.Person(11).text=="","Missing fresh private notes");
-                    foreach(string sample in new[]{"train-notebook","train-sketch"}){
+                    foreach(string sample in new[]{"train-notebook","train-sketch","train-reports"}){
                         pose(sample);
                         yield return FrameOnly;
                         capture(sample);
