@@ -77,7 +77,18 @@ class Parity {
                 string card=r.Hands[r.Source][pick];
                 string pair=r.Draw(pick,out int insert);
                 var after=new JokerLocalTable(r,book);
-                if(pair!=null)events.Add((r.Turn,before.taker,pair));
+                if(pair!=null){
+                    events.Add((r.Turn,before.taker,pair));
+                    Check(book.owner==before.taker&&book.landed.SequenceEqual(r.Discards[before.taker].Last()));
+                    Check(book.landed.Contains(card)&&!book.landed.Contains("JK"));
+                    bool fromHand=before.taker==0&&r.Loser<0;
+                    float start=fromHand?1.1f:.42f;
+                    Check(book.Flight(start-.01f,0,fromHand,false)<0);
+                    Check(book.Flight(start+.07f,0,fromHand,false)>0&&book.Flight(start+.07f,1,fromHand,false)<0);
+                    Check(book.Flight(start+.42f,1,fromHand,false)>.49f&&book.Flight(start+.71f,1,fromHand,false)<0);
+                    Check(book.Flight(start+.2f,0,fromHand,true)<0);
+                    book.page=0;Check(book.Flight(start+.2f,0,fromHand,false)<0);book.Close();
+                }else Check(book.owner==-1&&book.landed==null&&book.Flight(.6f,0,false,false)<0);
                 Check(book.events.SequenceEqual(events.Where(e=>e.turn>r.Turn-60).Reverse()));
                 Check(book.events.All(e=>e.rank!="JK"&&e.rank.Length<=2));
                 book.Toggle();Check(book.page==0&&book.recent&&book.EventPages>=1);
@@ -191,6 +202,7 @@ class Parity {
             v=table.Step(JokerMove.Commit);
             Check(v.names[end]==order[1]);
             string oldName=v.names[1];
+            Check(v.pairRank==null&&v.sourceSeat==-1&&v.targetSeat==-1);
             v=table.Step(3);
             v=table.Step(2);
             Check(v.names[2]==oldName);
@@ -276,6 +288,7 @@ class Parity {
             v=table.Step(2);
             Check(v.phase.StartsWith("Draw history")&&!v.detail.Contains("JK")&&v.detail.Split('\n').Length<=60);
             v=table.Step(0);
+            Check(v.pairRank==null&&v.sourceSeat==-1&&v.targetSeat==-1);
             v=table.Step(3);
             Check(v.activity is JokerMove);
             v=table.Step(Array.IndexOf(v.options,"You"));

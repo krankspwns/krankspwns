@@ -141,7 +141,11 @@ public sealed class LastLaugh {
                 (i+1)+"    "+names[p]+"     Losses "+losses[p]));
             Add("Seats",()=>round=null);
             Add("Deal again",()=>Deal(count));
-            Add("Draw history",()=>showHistory=true);
+            Add("Draw history",()=>{
+                showHistory=true;
+                // Returning to standings is not another draw.
+                previousSource=previousTarget=-1;pairRank=null;
+            });
             Add("Rearrange",()=>{round=null;arrangeCount=count;});
         }else{
             var hands=round.Hands;
@@ -200,6 +204,14 @@ sealed class JokerBook {
     public bool recent;
     public (int turn,int seat,string rank)[] events=Array.Empty<(int,int,string)>();
     int lastTurn=-1;
+    public string[] landed {get;private set;}
+    public int owner {get;private set;}=-1;
+    // Only a new public discard can be animated, never a card from a hand.
+    public float Flight(float age,int index,bool received,bool reduced){
+        if(reduced||page>=0||landed==null)return -1;
+        float u=(age-(received?1.1f:.42f)-.14f*index)/.56f;
+        return u<0||u>=1?-1:u*u*(3-2*u);
+    }
     public int EventPages=>Math.Max(1,(events.Length+PerPage-1)/PerPage);
     public void Close(){page=-1;recent=false;}
     public void Toggle(){page=0;recent=!recent;}
@@ -210,6 +222,8 @@ sealed class JokerBook {
         if(lastTurn!=round.Turn){
             lastTurn=round.Turn;
             events=round.RecentPairs.Reverse().ToArray();
+            owner=events.Length>0&&events[0].turn==lastTurn?events[0].seat:-1;
+            landed=owner<0?null:round.Discards[owner].Last().ToArray();
             if(recent)page=Math.Min(page,EventPages-1);
         }
         int count=round.Pairs.Sum();
