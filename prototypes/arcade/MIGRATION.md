@@ -10,9 +10,11 @@ No game has native player sign-off yet. Offline simulation results cover game ru
 | Hidden Alliance | C# bidding, calls, tricks and boards | Unity player checks, complete modes, visuals and owner-authorized rooms |
 | The Grand Con | C# 5–12 seat playtest with movement, four integrated puzzles, transport, statues, theft, rescues, sabotage, meetings and replay | Bot strategy, live chat, detailed museum scenes, direct controls, real group tests and owner-authorized rooms |
 | Gallery | C# practice with eight original cases, forgery, audits and team votes | Unity player checks, collection art, reveal sequences and owner-authorized rooms |
-| Shared | 46 converted avatars, prototype stages, private views, offline practice menu, native practice routing, desktop menu, character selector, shop previews, local room service | Standalone collections and room clients, legacy UI and animation parity, avatar equipment, accessibility, audio, help, languages, touch and mobile builds, guest/account access, inventory, progression, friends, invites, shops and room services |
+| Shared | 46 converted avatars, prototype stages, private views, offline practice menu, native practice routing, desktop menu, character selector, shop previews, local room service | Standalone room clients, legacy UI and animation parity, avatar equipment, accessibility, audio, help, languages, touch and mobile builds, guest/account access, inventory, progression, friends, invites, shops and room services |
 
 ## Practice checks
+
+Run `dotnet run --project prototypes/shared-unity/Tests/Collection.csproj` and `node prototypes/shared-unity/export-collection.cjs --check` to check the offline menu. All 46 previews, free character selection, restricted item checks and session reset passed. No purchases or account changes are supported.
 
 Each game has a Tests/Parity.csproj harness. Run the commands below in each game folder. The checks cover different parts of each game.
 
@@ -38,5 +40,5 @@ The first C# parity run matched 4,724 draws across 120 games. Runtime sources co
 
 ## Next work
 
-Bring character selection to the offline launcher and extend Last Train beyond sequential practice. Gallery practice passed 100 headless matches, including 363 lot decisions and 80 tied votes. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
+Extend Last Train beyond sequential practice. Gallery practice passed 100 headless matches, including 363 lot decisions and 80 tied votes. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
 Crown Clash matched 2,006 rows and 500 bot evaluations. Hidden Alliance matched 5,331 actions over 120 deals. Use the same test commands as Last Laugh in crown-clash and bridge.
