@@ -35,7 +35,8 @@ public sealed partial class PartyTable {
             state=StrikeFixture(state,sample);
             reduce=sample.EndsWith("-reduced");
             strikeAge=((CrownShowdown)state.activity).cascade+(sample switch {
-                "swords-impact"=>1.87f,"hammer-charge"=>.78f,"hammer-rebound"=>1.68f,"hammer-crush"=>2.10f,_=>.61f
+                "swords-impact"=>1.87f,"hammer-charge"=>.78f,"hammer-rebound"=>1.68f,"hammer-crush"=>2.10f,
+                "ice-draw"=>.94f,"ice-frozen"=>2.24f,"ice-shatter"=>2.46f,_=>.61f
             });
             return;
         }
@@ -91,7 +92,9 @@ public sealed partial class PartyTable {
                 bool hammer=key.StartsWith("hammer-");
                 Expect(stage.VisibleHammer()==(hammer&&!reduce),"Unexpected hammer for "+key);
                 Expect(stage.ActiveFractures()==(key=="hammer-crush"?12:0),"Unexpected fracture count for "+key);
-                Expect(crownDamage&&crownGlow&&crownMark==(hammer?"smashed":"impaled"),"Missing impact art for "+key);
+                int crystals=key switch {"ice-draw"=>6,"ice-frozen"=>10,"ice-shatter"=>26,_=>0};
+                Expect(stage.ActiveCrystals()==crystals,"Unexpected ice geometry for "+key);
+                Expect(crownDamage&&crownGlow&&crownMark==(key.StartsWith("ice-")?"frozen":hammer?"smashed":"impaled"),"Missing impact art for "+key);
                 state=savedCrown;savedCrown=null;reduce=savedMotion;
             }
             int light=0,dark=0;
@@ -131,6 +134,16 @@ public sealed partial class PartyTable {
 }
 
 public sealed partial class PartyStage {
+    internal int ActiveCrystals(){
+        int count=0;
+        bool visible=false;
+        foreach(var face in iceFaces){
+            if(!face||!face.gameObject.activeInHierarchy)continue;
+            count++;
+            if(face.enabled&&face.isVisible&&face.sharedMaterial&&face.sharedMaterial.shader.isSupported)visible=true;
+        }
+        return count>0&&!visible?-1:count;
+    }
     internal bool VisibleHammer(){
         if(!grip||!grip.gameObject.activeInHierarchy)return false;
         foreach(var renderer in grip.GetComponentsInChildren<Renderer>())
