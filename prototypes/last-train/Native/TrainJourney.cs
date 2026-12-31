@@ -29,7 +29,7 @@ sealed partial class TrainJourney {
     IEnumerable<string> Allowed()=>new[]{"passenger","saboteur"}.Concat(Passengers)
         .Concat(CrewCount==1?Solo:Crew).Concat(Special.Where(r=>r!="blocker"||BadCount>1));
     public TrainJourney(string avatar,Random rng){
-        if(!string.IsNullOrEmpty(avatar))actors[0]=avatar;
+        PracticeSeats.Equip(actors,avatar);
         random=rng;
         var watch=System.Diagnostics.Stopwatch.StartNew();now=()=>watch.ElapsedMilliseconds;
     }
