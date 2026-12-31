@@ -180,7 +180,7 @@ public sealed partial class PartyTable {
                 Box(new Rect(rect.x-2,rect.y-2,rect.width+4,rect.height+4),Gold);
             }
             BridgeFace(rect,code,action>=0,state.handActions!=null&&action<0&&state.options.Length>0);
-            if(action>=0&&!waiting&&GUI.Button(rect,GUIContent.none,GUIStyle.none)){
+            if(action>=0&&table.choice!=null&&BridgePress(table.choice,rect,code,hand:true)){
                 int selected=table.choice.Tap(code);
                 if(selected==action)Send(action);
             }
