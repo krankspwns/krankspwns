@@ -17,6 +17,16 @@ public sealed partial class PartyTable {
         }
         return changed>before.Length/3000;
     }
+    // An isolated visual fixture, never fed back into the match or its scoring.
+    static View SwordFixture(View live){
+        string[][] hands={new[]{"AS"},new[]{"AH"},new[]{"AD"},new[]{"3C"}};
+        var result=CrownRules.Evaluate(0,hands);
+        var show=new CrownShowdown(14,0,result,hands,new[]{"Skip","Skip","Skip","Skip"});
+        Expect(show.style=="swords"&&show.tier==3&&show.targets.SequenceEqual(new[]{3}),"Sword fixture");
+        return new View{game=live.game,title="CROWN CLASH    /    VISUAL CHECK",phase="High card    /    Sword volley",
+            names=live.names,actors=live.actors,activity=show,hits=result.losers,champions=result.champions,
+            active=3,options=new[]{"Reveal next row"}};
+    }
     static IEnumerable<int> Scenario(Func<View> current,Action<string> capture,Action<string> pose){
         View Read(){
             var v=current();
@@ -87,6 +97,11 @@ public sealed partial class PartyTable {
                     Expect(Read().activity is CrownShowdown show&&show.targets.SequenceEqual(Read().hits.Take(3))&&
                         show.predictions[0]==Read().names[1],"Wrong call or strike targets");
                     capture("crown-showdown");
+                    foreach(string sample in new[]{"swords-fan","swords-impact","swords-reduced"}){
+                        pose(sample);
+                        yield return FrameOnly;
+                        capture(sample);
+                    }
                     for(int i=0;i<3;i++)yield return Choose("Reveal next row");
                     yield return Choose("Standings");
                     yield return Choose("Deal again");

@@ -22,7 +22,21 @@ public sealed partial class PartyTable {
         if(type==LogType.Error||type==LogType.Exception||type==LogType.Assert)checkFailure=message;
     }
     byte[] priorPreview;
+    View savedCrown;
+    float swordAge;
+    bool savedMotion;
+    partial void SampleCrownTime(ref float age){
+        if(savedCrown!=null)age=swordAge;
+    }
     void StagePose(string sample){
+        if(sample.StartsWith("swords-")){
+            Expect(state.activity is CrownShowdown&&seats.Length==4,"Missing Crown table");
+            savedCrown=state;savedMotion=reduce;
+            state=SwordFixture(state);
+            reduce=sample=="swords-reduced";
+            swordAge=((CrownShowdown)state.activity).cascade+(sample=="swords-impact"?1.87f:.61f);
+            return;
+        }
         Expect(!reduce&&state.fitting>0,"Need an animated preview");
         compareLooks=sample=="compare"||sample=="close";
         closeLook=sample=="close";
@@ -69,6 +83,12 @@ public sealed partial class PartyTable {
             frame.Apply();
             var pixels=frame.GetPixels32();
             if(key.StartsWith("fitting-"))CheckPreview(key,pixels);
+            if(savedCrown!=null){
+                int expected=key=="swords-fan"?9:key=="swords-impact"?1:0;
+                Expect(stage.VisibleFan()==expected,"Unexpected visible blade count for "+key);
+                Expect(crownDamage&&crownGlow,"Missing sword impact art");
+                state=savedCrown;savedCrown=null;reduce=savedMotion;
+            }
             int light=0,dark=0;
             for(int i=0;i<pixels.Length;i+=43){
                 int sum=pixels[i].r+pixels[i].g+pixels[i].b;
@@ -102,5 +122,19 @@ public sealed partial class PartyTable {
         Application.logMessageReceived-=CheckLog;
         if(passed)Debug.Log("ARCADE_CHECK_PASS");
         Application.Quit(passed?0:1);
+    }
+}
+
+public sealed partial class PartyStage {
+    internal int VisibleFan(){
+        if(!volleyRoot||!volleyRoot.gameObject.activeInHierarchy)return 0;
+        int count=0;
+        foreach(var part in fan){
+            if(part==null||!part.sword.gameObject.activeInHierarchy)continue;
+            foreach(var renderer in part.sword.GetComponentsInChildren<Renderer>()){
+                if(renderer.enabled&&renderer.isVisible){count++;break;}
+            }
+        }
+        return count;
     }
 }
