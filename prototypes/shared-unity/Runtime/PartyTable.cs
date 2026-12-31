@@ -176,6 +176,7 @@ public sealed partial class PartyTable : MonoBehaviour {
     return GUI.Button(rect,GUIContent.none,GUIStyle.none);
  }
  void DrawHand(){
+    bool drawn=false;DrawBridgeHand(ref drawn);if(drawn)return;
     int n=state.cards.Length;
     float pitch=Mathf.Min(123,1130f/n);
     float progress=reduce?1:Mathf.Clamp01((Time.time-changed)*3);
@@ -217,6 +218,7 @@ public sealed partial class PartyTable : MonoBehaviour {
  }
  partial void UpdateActivity(object activity,bool interactive);
  partial void DrawActivity(ref bool playing);
+ partial void DrawBridgeHand(ref bool drawn);
  partial void DrawCardTable(ref bool handled);
  void OnGUI(){
     var display=Display();
