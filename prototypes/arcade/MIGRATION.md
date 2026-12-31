@@ -12,6 +12,12 @@ No game has native player sign-off yet. Offline checks cover rules and menu rout
 | Gallery | C# practice for 4–12 seats with eight illustrated cases, rotating forgers, guided and timed turns, editable claims, private bot audits, verdicts and case files | Unity player checks, artwork and reveal animation review, live room timing and owner-authorized rooms |
 | Shared | 46 converted avatars with three fitting room clips each, prototype stages, private views, six practice guides, offline practice menu, native practice routing, desktop menu, character selector, shop previews, local room service and direct C# guest client | Native socket verification, legacy UI and animation parity, avatar equipment, accessibility, audio, interactive tutorials, languages, touch and mobile builds, guest/account access, inventory, progression, friends, invites, shops and room services |
 
+## The Grand Con floor plan
+
+Inspect centers the map on the player for a closer look at fading footprints. Full map restores the museum overview. Both views accept walking destinations and show personal jobs, unfinished statues, recovery work and delivery targets.
+
+The C# and legacy rules agreed in 48 knockout scenarios covering ghost visibility, distance, blackouts and the 18-second cutoff. The tests also compared the four print positions and opacity against the legacy drawing formula, checked marker removal after delivery and mapped 22 locations back to world coordinates at both scales. The 48 seeded matches and 24 integrated practice runs passed. Unity reference compilation passed with 16 warnings. Marker overlap, font support and physical taps still need player checks.
+
 ## The Grand Con surveillance
 
 The Security wall now displays six room plans with live positions, names, carried exhibits and a 25-second countdown. The local map and report and rescue actions use direct sight. A witness must see both participants in person or both on CCTV. Moving ends the feed.
