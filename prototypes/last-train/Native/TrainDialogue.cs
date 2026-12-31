@@ -69,22 +69,6 @@ sealed partial class TrainJourney {
     // A saboteur knows the role mix and allies, never another seat's private report.
     string CoverStory(int i){
         var pool=Live.Where(j=>j!=i&&!Bad(roles[j])).ToArray();
-        if(pool.Length==0)return "I'm a Passenger. I have no new information. I think we should compare everyone's claims.";
-        var covers=new[]{"inspector","witness","medic","brave","careful","speaker","passenger"}.Where(original.Contains).ToArray();
-        uint hash=7;
-        foreach(char c in actors[i])hash=unchecked(hash*31+c);
-        string who=Name(pool[(hash+round)%pool.Length]);
-        string other=Name(pool.FirstOrDefault(j=>j!=night.attack));
-        if(pool.Length==1)other=who;
-        return (covers.Length==0?"passenger":covers[hash%covers.Length]) switch{
-            "inspector"=>"I'm Inspector. I checked "+who+" last night: BAD. I think we should vote for "+who+".",
-            "witness"=>round<=1?"I'm Witness. The Saboteurs targeted "+other+" last night. I used my watch.":
-                "I'm Witness. I already used my watch. I have no new report tonight.",
-            "medic"=>round<=1?"I'm Medic. I used my heal on "+who+" last night.":"I'm Medic. My heal is already used. I kept my poison last night.",
-            "brave"=>round<=1?"I'm Brave Passenger. I chose to protect "+who+" last night.":"I'm Brave Passenger. I already used my protection. I have no new information.",
-            "careful"=>round<=1?"I'm Careful Passenger. I used my door lock last night.":"I'm Careful Passenger. I already used my door lock. I have no new information.",
-            "speaker"=>"I'm Speaker. My double vote is still available. I don't trust "+who+".",
-            _=>"I'm a Passenger. I have no night power, but I don't trust "+who+"."
-        };
+        return TrainPersona.CoverStory(actors[i],round,original,pool,Name,night.attack);
     }
 }
