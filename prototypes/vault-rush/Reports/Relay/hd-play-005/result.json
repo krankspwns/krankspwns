@@ -1,0 +1,9 @@
+{
+  "id": "hd-play-005",
+  "request_sha": "6f62d70bed488aebc7020f2a83669d2ba8b09f57",
+  "tested_sha": "6f62d70bed488aebc7020f2a83669d2ba8b09f57",
+  "mode": "quick",
+  "run": "relay-hd-play-005",
+  "status": "passed",
+  "exit_code": 0
+}
