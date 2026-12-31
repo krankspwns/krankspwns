@@ -115,6 +115,29 @@ public sealed partial class PartyTable {
                     yield return -2;
                     break;
                 case "grand-con":
+                    foreach(string task in new[]{"Wires","Memory","Scan","Circuit"}){
+                        yield return Choose("Practice tasks");
+                        yield return Choose(task);
+                        var panel=Read().activity as MuseumTasks;
+                        Expect(panel!=null&&Read().phase==task,"Missing museum panel "+task);
+                        if(task=="Wires"){
+                            yield return Choose("Left Diamond");
+                            yield return Choose("Right Diamond");
+                            Expect(panel.answers.Count(i=>i>=0)==1,"Failed wire connection");
+                        }else if(task=="Scan"){
+                            var mark=MuseumTasks.Spots[panel.target[0]];
+                            panel.Scan(mark.x,mark.y);
+                            yield return -2;
+                            Expect(panel.hits.Count==1,"Missing scan");
+                        }else if(task=="Circuit"){
+                            int before=panel.answers[0];
+                            yield return 0;
+                            Expect(panel.answers[0]==(before+1)%4,"Tile failed to rotate");
+                        }else yield return Choose("Watch again");
+                        capture("museum-"+task.ToLowerInvariant());
+                        yield return Choose("Choose task");
+                        Expect(Read().phase=="Museum briefing    /    6 players","Practice return");
+                    }
                     yield return Choose("90s discussion");
                     Expect(Read().detail.Contains("90 seconds"),"Museum discussion setting");
                     yield return Choose("Disable medic");
