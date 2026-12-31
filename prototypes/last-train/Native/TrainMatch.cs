@@ -46,7 +46,14 @@ public sealed partial class TrainMatch {
     public TrainMatch(string avatar,Random random=null){
         PracticeSeats.Equip(actors,avatar);
         rng=random??new Random();
+#if UNITY_5_3_OR_NEWER || ARCADE_TESTS
+        web=random==null?RoomLink.Open?.Invoke("last-train"):null;
+#endif
     }
+#if UNITY_5_3_OR_NEWER || ARCADE_TESTS
+    TrainWebRoom online;
+    readonly RoomLink web;
+#endif
     TrainNotebook book;
     void Start(int role){
         book=new TrainNotebook(names.Length);
@@ -165,12 +172,18 @@ public sealed partial class TrainMatch {
     }
     TrainJourney shared;
     public PartyTable.View Step(int index){
+#if UNITY_5_3_OR_NEWER || ARCADE_TESTS
+        if(online!=null)return online.Step(index);
+#endif
         if(shared!=null){
             var view=shared.Step(index);
             if(!shared.Exit)return view;
             shared=null;index=-1;
         }
         if(index>=0)actions[index]();
+#if UNITY_5_3_OR_NEWER || ARCADE_TESTS
+        if(online!=null)return online.Step(-2);
+#endif
         if(shared!=null)return shared.Step(-1);
         actions.Clear();var labels=new List<string>();
         void Add(string label,Action a){labels.Add(label);actions.Add(a);}
@@ -179,6 +192,10 @@ public sealed partial class TrainMatch {
             v.phase="Choose your role";v.detail="Find the Saboteur before the Crew or the Passengers disappear.";
             foreach(int role in Enumerable.Range(0,Roles.Length))Add(Roles[role],()=>Start(role));
             Add("Shared night",()=>shared=new TrainJourney(actors[0],rng));
+#if UNITY_5_3_OR_NEWER || ARCADE_TESTS
+            // Web rooms appear only when the player has a room service address.
+            if(web!=null)Add("Online room",()=>online=new TrainWebRoom(web,RoomLink.SavedName(),actors[0],()=>online=null));
+#endif
         }else{
             int role=roles[0];
             v.title+="   /   Night "+round;
