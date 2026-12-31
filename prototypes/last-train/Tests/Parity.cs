@@ -4,6 +4,7 @@ using System.Text.Json;
 public sealed partial class TrainMatch {
     static void Main(){
         SpecialChecks();
+        CheckSequentialBots();
         TrainJourney.BotChecks();
         TrainJourney.CheckJourneys();
         TrainJourney.ListeningChecks();

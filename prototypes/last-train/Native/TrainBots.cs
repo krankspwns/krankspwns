@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
+using System;
 using static TrainNight;
 
 sealed partial class TrainJourney {
@@ -15,21 +16,11 @@ sealed partial class TrainJourney {
         var pool=ids.ToArray();
         return pool.Length==0?-1:pool[(int)(random.NextDouble()*pool.Length)];
     }
-    bool Accused(int seat)=>seat>=0&&speeches.Any(s=>s.round>=round-1&&s.text.Contains(Name(seat))&&
-        Regex.IsMatch(s.text,@"checked[^.]*\bbad\b",RegexOptions.IgnoreCase|RegexOptions.CultureInvariant));
+    bool Accused(int seat)=>seat>=0&&TrainEvidence.Accused(speeches,round,Name(seat));
     bool Cleared(int i,int j)=>checks[i].Any(c=>c.target==j&&!c.bad);
-    int Suspect(int i){
-        var others=Live.Where(j=>j!=i&&(!Bad(roles[i])||!Bad(roles[j]))).ToArray();
-        foreach(int j in others)if(checks[i].Any(c=>c.target==j&&c.bad))return j;
-        var uncertain=others.Where(j=>!Cleared(i,j)).ToArray();
-        foreach(int j in uncertain)if(Accused(j))return j;
-        return BotPick(uncertain.Length>0?uncertain:others);
-    }
-    string InspectorClaim(int i){
-        var report=checks[i].LastOrDefault(c=>c.round==round);
-        if(report.round==0)return "I'm Inspector. I have no check result from last night.";
-        return "I'm Inspector. I checked "+Name(report.target)+" last night: "+(report.bad?"BAD.":"GOOD.");
-    }
+    int Suspect(int i)=>TrainEvidence.Suspect(Live.Where(j=>j!=i&&(!Bad(roles[i])||!Bad(roles[j]))),
+        checks[i],Accused,BotPick);
+    string InspectorClaim(int i)=>TrainEvidence.Claim(checks[i],round,Name);
     int BotVote(int i){
         int target=Suspect(i);
         if(candidates.Contains(target))return target;
@@ -65,5 +56,25 @@ sealed partial class TrainJourney {
         };
         if(target<0)target=BotPick(pool);
         if(target>=0)Commit(i,power,target);
+    }
+}
+
+// Both practice modes use only the acting seat's readings and public statements.
+static class TrainEvidence {
+    public static bool Accused(IEnumerable<(int round,string text)> speeches,int round,string name)=>
+        speeches.Any(s=>s.round>=round-1&&s.text.Contains(name)&&
+            Regex.IsMatch(s.text,@"checked[^.]*\bbad\b",RegexOptions.IgnoreCase|RegexOptions.CultureInvariant));
+    public static int Suspect(IEnumerable<int> eligible,List<(int target,bool bad,int round)> checks,
+            Func<int,bool> accused,Func<IEnumerable<int>,int> pick){
+        var others=eligible.ToArray();
+        foreach(int j in others)if(checks.Any(c=>c.target==j&&c.bad))return j;
+        var uncertain=others.Where(j=>!checks.Any(c=>c.target==j&&!c.bad)).ToArray();
+        foreach(int j in uncertain)if(accused(j))return j;
+        return pick(uncertain.Length>0?uncertain:others);
+    }
+    public static string Claim(List<(int target,bool bad,int round)> checks,int round,Func<int,string> name){
+        var report=checks.LastOrDefault(c=>c.round==round);
+        if(report.round==0)return "I'm Inspector. I have no check result from last night.";
+        return "I'm Inspector. I checked "+name(report.target)+" last night: "+(report.bad?"BAD.":"GOOD.");
     }
 }
