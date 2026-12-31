@@ -190,6 +190,7 @@ class Check{
     Expect((string)me["name"]=="Pine"&&room.Value<bool?>("guestSeat")==true,"Signed out but joined as the account");
     foreach(var l in new[]{host,guest,other,late,twice,after})l.Farewell();
     Console.WriteLine("C# site OK: readiness, account seat with its look, guest seat, Use account, one seat per account, sign out");
+ }
  // The shop against the real account endpoint, with the web's bodies: buy with Crowns, equip, take off, the
  // site's refusals, a retried requestId applied once, and unlocking with Royals already in the account.
  // Needs `node Tools/net/account.cjs` (fresh each run). Never sends gemCheckout: the fixture refuses it.
