@@ -105,6 +105,25 @@ partial class MuseumMatch {
         return true;
     }
     bool Near(Player p,Point pt,int range=48)=>p.pos.Distance(pt)<=range&&world.Line(p.pos,pt);
+    // The web rules count the destination as standing when at most 40
+    // units of the actual path remain, even on the last turn around a wall.
+    bool CanStart(Player p,Point station,int range=48){
+        Point here=p.pos;
+        if(p.path!=null){
+            double left=0;
+            foreach(var point in p.path){
+                left+=here.Distance(point);
+                if(left>40)return Near(p,station,range);
+                here=point;
+            }
+        }
+        return here.Distance(station)<=range&&world.Line(here,station);
+    }
+    // Require the on-screen range and the authoritative walk endpoint check.
+    bool CanInteract(Point target,int range=48){
+        int shown=range==58?55:range==55?55:range-1;
+        return Near(me,target,shown)&&CanStart(me,target,range);
+    }
     bool Sees(Player p,Point pt)=>Near(p,pt,!p.thief&&sabotageEnd>now&&world.closed==null?110:260);
     bool OnCamera(Player watcher,Point pt)=>watcher.alive&&watcher.camera>now&&Room(pt)!="Hallway";
     bool Witnesses(Player watcher,Point attacker,Point victim)=>

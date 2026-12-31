@@ -1,13 +1,14 @@
 const assert=require('node:assert/strict');
 const R=require('../../../lib/heist-rules');
 const spots=[[18,20],[50,14],[82,24],[14,55],[86,58],[30,86],[70,84]].map(([x,y])=>({x:x/100,y:y/100}));
-let trails=0,cameras=0;
+let approaches=0,trails=0,cameras=0;
 let botChecks=0,paths=0,wins=0,votes=0,matches=0,meetings=0;
 const sites=[...R.W.STATIONS,...R.W.TRANSPORT,...R.W.JOINTS,R.W.EMERGENCY,R.W.CCTV];
 let circuits=0,completed=0;
 async function verify(){
 for await(const line of require('node:readline').createInterface({input:process.stdin})){
  const a=JSON.parse(line);
+ if(a.approach){require("./approach.cjs")(a);approaches++;continue;}
  if("trailCase" in a){
    const clock=Date.now;
    try{
@@ -79,6 +80,7 @@ for await(const line of require('node:readline').createInterface({input:process.
 require("./routes.cjs").finish();
 require("./repairs.cjs").finish();
 require("./statues.cjs").finish();
+assert.equal(approaches,240);
 assert.equal(trails,48);
 assert.equal(cameras,5);
 assert.equal(circuits,4096);
