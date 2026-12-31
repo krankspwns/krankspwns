@@ -12,7 +12,7 @@ public sealed partial class PartyTable {
     public string editor,editorLabel;
     public string roomActivity,activityKey;
     public int courseSeed;
-    public int submitPlusOne,textLimit;
+    public int submitPlusOne,textLimit,leavePlusOne;
     public void RestoreEditor(View previous){
         if(string.IsNullOrEmpty(editor)||submitPlusOne<=0||submitPlusOne>options.Length||
            textLimit<=0||textLimit>500)return;
@@ -34,6 +34,29 @@ public sealed partial class PartyTable {
     public int active=-1;
     public bool train;
  }
+ // Keep a room action independent of its position as options change on polls.
+ sealed class LeavePrompt {
+    string game,phase;
+    bool roomAction;
+    public bool Open=>game!=null;
+    public void Cancel()=>game=null;
+    static bool HasLeave(View v)=>v.leavePlusOne>0&&v.leavePlusOne<=v.options.Length;
+    public bool Begin(View v,int index){
+       if(Open||v?.arcade!=true||string.IsNullOrEmpty(v.game)||v.game=="arcade")return false;
+       if(index!=-3&&(index<0||!HasLeave(v)||index!=v.leavePlusOne-1))return false;
+       game=v.game;phase=v.phase;roomAction=index!=-3;
+       return true;
+    }
+    public bool Valid(View v)=>Open&&v?.arcade==true&&game==v.game&&
+       (!roomAction||phase==v.phase&&HasLeave(v));
+    public bool Confirm(View v,out int index){
+       bool ok=Valid(v);
+       index=ok&&roomAction?v.leavePlusOne-1:-3;
+       Cancel();
+       return ok;
+    }
+ }
+ readonly LeavePrompt leave=new();
  public delegate View Step(int index);
  static readonly System.Collections.Generic.Dictionary<string,Func<string,Step>> nativeGames=new();
  public static void Register(string game,Func<string,Step> factory)=>nativeGames[game]=factory;
