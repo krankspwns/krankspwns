@@ -10,7 +10,8 @@ sealed partial class MuseumFloor
     public string nearby,destination,outage,attacker,victim,notification;
     public bool ghost,delivery;
     public int done,total,pulling;
-    public long outageSeconds,cameraSeconds;
+    public long outageSeconds,cameraSeconds,attackWait,cameraWait;
+    public string coolingTarget;
     public string Option(int language,string action)=>new MuseumText(language).FloorAction(action);
     public string Phase(int language,string original){
         if(language==0||nearby==null)return original;
@@ -21,6 +22,7 @@ sealed partial class MuseumFloor
 }
 
 readonly partial struct MuseumText {
+    public string Cooldown(string action,long seconds)=>FloorAction(action)+" · "+seconds+Pick("s"," 秒"," 秒");
     public string FloorAction(string key){
         if(code==0||string.IsNullOrEmpty(key))return key;
         bool go=key.StartsWith("Go: ",StringComparison.Ordinal);

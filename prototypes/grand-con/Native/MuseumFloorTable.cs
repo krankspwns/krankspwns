@@ -47,6 +47,16 @@ partial class PartyTable {
         if(f.feed==null&&!privateOpen){
             if(f.vision==110)Box(new Rect(0,63,1280,197),new Color(.04f,.025f,.13f,.58f));
             DrawGuestLabels(f);
+            if(f.attackWait>0){
+                var badge=new Rect(30,219,365,36);
+                Box(badge,new Color(.38f,.08f,.12f,.95f));
+                Label(badge,MuseumWords.Cooldown("Knock out "+f.coolingTarget,f.attackWait),17,Color.white);
+            }
+            if(f.cameraWait>0){
+                var badge=new Rect(885,219,365,36);
+                Box(badge,new Color(.03f,.22f,.27f,.95f));
+                Label(badge,MuseumWords.Cooldown("CCTV",f.cameraWait),17,Color.white);
+            }
             Box(new Rect(415,219,450,36),new Color(.03f,.06f,.12f,.86f));
             Label(new Rect(415,219,450,36),MuseumLabel("Look    Q / T or drag     •     Walk    WASD"),17,Color.white);
         }
