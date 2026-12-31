@@ -66,6 +66,12 @@ Timed practice schedules each bot 1,000–2,799 ms after a phase starts. Each po
 
 The C# test records the bot’s random choices and replays them through the legacy bot for each turn. The initial comparison caught different random consumption on hidden partner discards. Forced plays now take no random draw. A declarer holding every ace and king calls the first highest missing card in deck order. The comparison matched 924 bids, 119 partner calls and 4,496 plays, including 814 forced plays, plus three constructed calling hands. The harness sometimes takes a different legal move after comparison to exercise all-pass, maximum bid and self-partner deals. Shuffle distributions remain untested.
 
+## Fitting room
+
+Both practice menus support direct selection by name and previous or next browsing for 46 models. Drag to turn the Unity rig. Compare outfits shows the original and dressed portraits with the legacy close-up crop for 20 free and six shop characters. The other 20 characters have no legacy comparison pair. Only free selections can be equipped.
+
+Run `node prototypes/shared-unity/export-fitting.cjs --check` with ImageMagick convert available. The export matched all 26 outfit names and all decoded RGBA pixels in 52 source portraits. C# and desktop tests checked the roster controls and free selection restrictions. Projection checks cover the 1.6-unit standing height on 1,000 inset displays. Native image loading, gesture input, motion clips, accessory bounds and actual player framing still need verification.
+
 ## Local character selection
 
 The C# and desktop practice menus now carry the selected free character into Crown Clash and Last Train on the local socket. Both guests can choose the same model. Bots use available free alternatives for conflicting models. Leaving a room keeps the offline selection for that session. Paid items remain preview only.
@@ -140,5 +146,5 @@ The expanded C# parity run matched 16,117 draws across 240 games. The legacy JS 
 
 ## Next work
 
-Compare the shared collection browsing controls and previews with the legacy fitting room and run the functional player check when a licensed Unity environment is available. Gallery practice passed 180 headless matches, including 641 lot decisions and 53 tied votes. The claim editor counts 180 Unicode code points. Guided mode permits immediate edits, timed mode enforces the two-second delay. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
+Compare fitting room idle, walking and celebration poses with the source animation clips and run the functional player check when a licensed Unity environment is available. Gallery practice passed 180 headless matches, including 641 lot decisions and 53 tied votes. The claim editor counts 180 Unicode code points. Guided mode permits immediate edits, timed mode enforces the two-second delay. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
 Crown Clash matched 2,360 rows and 500 bot evaluations. Hidden Alliance matched 5,539 legal action sets and bot decisions over 120 deals. Use the same test commands as Last Laugh in crown-clash and bridge.
