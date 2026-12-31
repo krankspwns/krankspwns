@@ -25,16 +25,40 @@ sealed partial class TrainJourney {
             var voting=m.Step(-2);
             var draft=(TrainVote)voting.activity;
             Check(draft.Action(voting)<0&&draft.seats.SequenceEqual(m.Live),"empty draft");
-            draft.Toggle();draft.Select(TrainVote.Skip);
+            draft.SelectSlot(draft.seats.Length);
+            Check(draft.Action(voting)<0,"invalid shortcut");
+            draft.Cycle(-1);Check(draft.selected==draft.seats.Last(),"reverse start");
+            for(int i=0;i<draft.seats.Length;i++){
+                draft.Cycle(1);
+                Check(draft.selected==draft.seats[i]&&!m.spent[0],"keyboard selection");
+            }
+            draft.SelectSlot(1);
+            draft.Toggle();
+            int confirm=draft.Action(voting);
+            foreach(TrainVote.Control kind in Enum.GetValues(typeof(TrainVote.Control))){
+                foreach(int? contact in new int?[]{null,0,11}){
+                    void Down()=>draft.Begin(voting,kind,confirm,contact,12,18);
+                    bool Up()=>draft.Finish(voting,kind,confirm);
+                    Down();draft.Track(contact,true,12,18,false);Check(!Up(),"cancelled vote");
+                    Down();draft.Track(3,false,12,18,false);Check(!Up(),"new finger");
+                    Down();draft.Track(contact,false,20,18,true);Check(!Up(),"dragged vote");
+                    Down();Check(!draft.Finish(voting,kind,confirm+1),"changed target");
+                    Down();draft.Track(contact,false,14,20,true);Check(Up()&&!Up(),"one tap");
+                }
+            }
+            Check(draft.Action(voting)==confirm&&!m.spent[0],"premature Speaker vote");
+            draft.Select(TrainVote.Skip);
             Check(voting.options[draft.Action(voting)]=="Skip"&&!m.spent[0],"boosted skip");
             foreach(int candidate in m.Live){
                 draft.Select(candidate);
                 Check(voting.options[draft.Action(voting)]=="Double "+m.Name(candidate),"double mapping");
             }
             draft.Select(1);
+            draft.Begin(voting,TrainVote.Control.Confirm,confirm,1,0,0);
             var pin=m.Step(Array.IndexOf(voting.options,"Pin suspect"));
             Check(pin.activity==null&&draft.Action(pin)<0,"menu leaked vote");
             voting=m.Step(Array.IndexOf(pin.options,"Back"));
+            Check(!draft.Finish(voting,TrainVote.Control.Confirm,confirm),"stale release after menu");
             Check(voting.activity==draft&&draft.selected==1&&draft.twice&&!m.spent[0],"menu lost draft");
             voting=m.Step(-2);
             Check(voting.activity==draft,"poll lost draft");
