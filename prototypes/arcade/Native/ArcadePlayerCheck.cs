@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Collections;
 using System.IO;
 using UnityEngine;
@@ -83,6 +84,13 @@ public sealed partial class PartyTable {
     bool savedInside;
     int languageBefore;
     void StagePose(string sample){
+        if(sample.StartsWith("roles-")){
+            int code=sample=="roles-en"?0:sample=="roles-zh"?1:2;
+            var list=(TrainManifest)state.activity;
+            list.group=code;
+            SetLanguage(code,false);
+            return;
+        }
         if(sample.StartsWith("leave-")){
             Send(-3);
             Expect(leave.Open&&!waiting&&pending==null,"Unconfirmed practice exit");
@@ -496,6 +504,21 @@ public sealed partial class PartyTable {
             if(key=="gallery-claims")Expect(!privateOpen&&!galleryCardVisible&&savedGallery==null,"Dossier remained visible");
             if(IsGallerySample(key))CheckGallery(key,pixels);
             if(key=="last-train")Expect(stage.PatrolClosed()&&Mathf.Abs(seats[0].root.position.y-.42f)<.01f,"Patrol did not release the table");
+            if(key.StartsWith("roles-")){
+                var list=(TrainManifest)state.activity;
+                Expect(!privateOpen&&state.secret==null&&language.index==list.group,"Unexpected boarding disclosure");
+                if(language.index>0){
+                    foreach(var role in list.groups.SelectMany(g=>g)){
+                        var info=TrainManifest.Describe(role.key,language.index);
+                        foreach(char ch in info.name+info.rule)if(ch>127)Expect(tableFont&&tableFont.HasCharacter(ch),"Missing role glyph");
+                    }
+                }
+                var area=Display();
+                var active=frame.GetPixel((int)(area.x+(85+394*list.group)*area.scale),
+                    Screen.height-1-(int)(area.y+255*area.scale));
+                Expect(active.r>.8f&&active.g>.55f&&active.b<.6f,"Missing selected role highlight");
+                SetLanguage(0,false);
+            }
             if(key=="train-aisle"||key=="train-cabin"){
                 Expect(stage.PatrolVisible(state.activity as TrainPatrol,seats[0]),"Missing 3D patrol or leaked figures for "+key);
                 var display=Display();

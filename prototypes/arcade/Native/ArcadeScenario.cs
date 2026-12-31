@@ -425,6 +425,18 @@ public sealed partial class PartyTable {
                     yield return Choose("Shared night");
                     yield return Choose("12 travellers");
                     yield return Choose("Steward");
+                    var boardingCard=Read().secret;
+                    yield return Choose("Roles This Journey");
+                    Expect(Read().secret==null&&Read().activity is TrainManifest manifest&&
+                        manifest.groups.Select(g=>g.Sum(item=>item.count)).SequenceEqual(new[]{6,3,3}),
+                        "Unsafe or incorrect boarding list");
+                    foreach(string sample in new[]{"roles-en","roles-zh","roles-zht"}){
+                        pose(sample);
+                        yield return FrameOnly;
+                        capture(sample);
+                    }
+                    yield return Choose("Back");
+                    Expect(Read().phase=="Boarding"&&Read().secret==boardingCard,"Changed boarding card");
                     yield return Choose("Walk every visit");
                     yield return Choose("Walk corridor");
                     yield return Choose("Step right");
