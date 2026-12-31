@@ -289,8 +289,10 @@ public sealed partial class PartyTable : MonoBehaviour {
     if(state.draft!=null){
        var style=new GUIStyle(GUI.skin.textField){fontSize=21,richText=false,alignment=TextAnchor.MiddleLeft};
        Label(new Rect(48,503,180,50),state.draftLabel??"Your claim",19,Gold);
-       state.draft=GUI.TextField(new Rect(230,503,875,50),state.draft,state.draftLimit,style);
-       Label(new Rect(1107,503,120,50),state.draft.Length+"/"+state.draftLimit,17,Color.white);
+       state.draft=GUI.TextField(new Rect(230,503,875,50),state.draft,state.draftLimit*(state.countCodePoints?2:1),style);
+       int length=state.draft.Length;
+       if(state.countCodePoints)state.draft=PartyText.Limit(state.draft,state.draftLimit,out length);
+       Label(new Rect(1107,503,120,50),length+"/"+state.draftLimit,17,Color.white);
     }
     int total=state.options.Length;
     const int size=10;
