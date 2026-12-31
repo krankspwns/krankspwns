@@ -119,7 +119,7 @@ Choose **View pairs** in the middle of the table, then **Recent pairs** to see w
 
 Choose 2, 4, 6 or 8 deals. The turn control cycles through 60 seconds, 90 seconds, unlimited and 30 seconds. Shuffle seats to move your character before play. Switch Paced bots to Instant bots for immediate moves without the collection delay.
 
-A timeout passes the bid, calls a missing ace if available or plays the lowest legal rank. Gold outlines mark playable cards. Check the private card for the auction, last trick and known team totals. Review a completed deal to see all four original hands, team roles and points. The called card has a gold border. Choose **Bidding history** to see the auction by seat. On your turn, **Past deals** opens earlier results while the turn clock continues. Return to the turn to resume your selection. Rematch keeps the table settings.
+A timeout passes the bid, calls a missing ace if available or plays the lowest legal rank. Gold outlines mark playable cards. The auction underlines the highest bid and keeps the bidder’s name above the grid through passes. Check the private card for your role, the auction, last trick and known team totals. Review a completed deal to see all four original hands, team roles and points. The called card has a gold border. Choose **Bidding history** to see the auction by seat. On your turn, **Past deals** opens earlier results while the turn clock continues. Return to the turn to resume your selection. Rematch keeps the table settings.
 
 
 ## Crown Clash local rooms

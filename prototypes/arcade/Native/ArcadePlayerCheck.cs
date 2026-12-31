@@ -468,6 +468,23 @@ public sealed partial class PartyTable {
                 Expect(button.r>.8f&&button.g>.55f&&button.b<.6f,"Missing Stay button");
                 leave.Cancel();
             }
+            if(key=="bridge-call"){
+                // The scripted 7NT is followed by three passes. Sample away from
+                // the text, allowing a pixel of rounding at scaled resolutions.
+                var area=Display();
+                for(int seat=0;seat<4;seat++){
+                    int gold=0;
+                    for(int x=840+100*seat;x<862+100*seat;x++){
+                        int px=(int)(area.x+x*area.scale);
+                        for(int y=440;y<=443;y++){
+                            int py=Screen.height-1-(int)(area.y+y*area.scale);
+                            var pixel=pixels[py*Screen.width+px];
+                            if(pixel.r>200&&pixel.g>140&&pixel.b<160){gold++;break;}
+                        }
+                    }
+                    Expect((gold>12)==(seat==0),"Wrong winning bid underline");
+                }
+            }
             if(key=="bridge-flight"||key=="bridge-calm"){
                 var live=(BridgeTable)state.activity;
                 var flight=live.flights[0];

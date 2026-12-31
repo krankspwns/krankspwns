@@ -12,6 +12,12 @@ Active migration covers Last Laugh, Hidden Alliance, Crown Clash and Last Train.
 | Gallery | C# practice for 4–12 seats with eight illustrated cases, opening artwork and seller statements, rotating forgers, guided and timed turns, editable claims, private bot audits, animated verdicts and clue reveals, case files and team standings with confetti | Unity player checks, artwork and reveal animation review, live room timing and owner-authorized rooms |
 | Shared | 46 converted avatars with four fitting room clips each, 14 priced accessories with animated try-on and simulated owned equipment, prototype stages, private views, six practice guides with 18 interactive examples and optional turn hints, saved motion and effects choices, privacy muting, English and Chinese practice menus, native practice routing, desktop menu, character selector, shop previews, local room service and direct C# guest client | Native socket verification, legacy UI and animation parity, avatar equipment, accessibility, audio, guided turns on the table, per-game translations, touch and mobile builds, guest/account access, inventory, progression, friends, invites, shops and room services |
 
+## Hidden Alliance auction and private roles
+
+Bridge `b3bd64a` keeps the high bidder and bid visible through passes and partner selection. The private card explains solo, declarer, partner and defender roles. The public score strip still withholds team totals until the called card appears. Bid, partner selection and play controls now use the selected English, Simplified Chinese or Traditional Chinese captions.
+
+The rotated auction test exercised all 35 bids from each dealer. All 128 combinations of declarer, holder, viewer and reveal state passed. The match suite covered 60 deals, 208 collections and 589 hidden partner views. The comparison covered 5,539 moves across 120 deals. Arcade scenarios, assets, isolated room, legacy launch and rule checks passed. The existing bridge-call capture now checks the winning bid underline after three passes. Native rendering, translated label fit and room play remain unverified. Private role text and some table messages remain in English.
+
 ## Last Train timed lounge
 
 Train `095cd7f` gives living, unsilenced speakers individual turns in Timed journey and Quick journey. Bots use the browser practice delay range of 1,000–2,799 ms. Next speaker advances one turn early. Other practice modes still show the full transcript immediately after the local turn.

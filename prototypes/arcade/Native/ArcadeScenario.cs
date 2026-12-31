@@ -656,6 +656,7 @@ public sealed partial class PartyTable {
                     yield return bidDraft.index;
                     Expect(((BridgeTable)Read().activity).auction.SequenceEqual(new[]{"7NT","Pass","Pass","Pass"}),"Closing bids");
                     var callTable=(BridgeTable)Read().activity;
+                    Expect(callTable.highCell==0&&callTable.HighSeat==callTable.declarer,"Contract lost after passes");
                     Expect(callTable.choice.index==-1,"Bid persisted into partner selection");
                     callTable.choice.Select(callTable.hand[0]);
                     yield return -2;
