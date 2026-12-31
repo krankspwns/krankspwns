@@ -23,6 +23,13 @@ public sealed partial class BridgeMatch {
                 int cell=record.dealer+k;
                 if(cell%4!=d.Calls[k].seat||record.bids[cell]!=Bid(d.Calls[k].call))throw new Exception("Auction alignment");
             }
+            var totals=new[]{1,4,4,0};
+            var podium=new BridgeResults(record,totals,true,true);
+            totals[0]=99;
+            if(!podium.rank.SequenceEqual(new[]{3,1,1,4})||!podium.order.SequenceEqual(new[]{1,2,0,3})||
+                podium.scores[0]!=1||!podium.Winner(1)||!podium.Winner(2))throw new Exception("Tied champions");
+            if(board==1&&Enumerable.Range(0,4).Any(new BridgeResults(record,totals,false,false).Winner))
+                throw new Exception("Pass out won points");
             d.Original[0][0]=null;d.Delta[0]=777;
             if(record.hands[0][0]==null||record.delta[0]==777)throw new Exception("History retained live arrays");
             archive.auction=true;archive.page=archive.Pages-1;archive.Select(-1);

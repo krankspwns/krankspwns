@@ -150,9 +150,11 @@ public sealed partial class BridgeMatch {
             $"{names[i]}    {d.Tricks[i]} tricks    +{d.Delta[i]}    "+string.Join(" ",d.Original[i].Select(Card))));
     }
     void Results(PartyTable.View v){
-        int Place(int i)=>1+scores.Count(s=>s>scores[i]);
+        var result=new BridgeResults(history[history.Count-1],scores,finished,board==limit);
+        v.activity=result;
+        int Place(int i)=>result.rank[i];
         v.phase=finished?"Winners    "+string.Join(" + ",names.Where((_,i)=>Place(i)==1)):Outcome();
-        v.detail=string.Join("\n",Enumerable.Range(0,4).OrderByDescending(i=>scores[i]).Select(i=>
+        v.detail=string.Join("\n",result.order.Select(i=>
             $"{Place(i)}.    {names[i]}    "+(finished?"":$"{d.Tricks[i]} tricks    +{d.Delta[i]}    ")+$"Total {scores[i]}"));
         if(finished){
             Add("New match",Reset);Add("Rematch",()=>Start(limit));
