@@ -12,6 +12,14 @@ No game has native player sign-off yet. Offline checks cover rules and menu rout
 | Gallery | C# practice for 4–12 seats with eight illustrated cases, rotating forgers, guided and timed turns, editable claims, private bot audits, verdicts, case files and team standings | Unity player checks, artwork and reveal animation review, live room timing and owner-authorized rooms |
 | Shared | 46 converted avatars with three fitting room clips each, prototype stages, private views, six practice guides, offline practice menu, native practice routing, desktop menu, character selector, shop previews, local room service and direct C# guest client | Native socket verification, legacy UI and animation parity, avatar equipment, accessibility, audio, interactive tutorials, languages, touch and mobile builds, guest/account access, inventory, progression, friends, invites, shops and room services |
 
+## Crown Clash black hole attack
+
+Crown commit `d652a0f` draws the three disk sizes and tier halos, pulls each losing tile through the legacy tilt and scale keyframes, then collapses the disk at 1.82 seconds. Up to three targets play in sequence at 2.47-second intervals. Additional losses settle after the final 1.5-second hold. Reduced motion bypasses the effect.
+
+Chromium 156 reproduced 24 disk frames, both rings and the glow pixel for pixel with `CHROMIUM_PATH=/usr/bin/chromium node prototypes/crown-clash/export-blackhole.cjs --check`. C# checks covered all tiers, sequential release, extra losses, collapse, freeze and single scoring. Legacy comparison passed 2,360 rows and 500 bot cases. All 24 practice checks passed.
+
+Five scripted frames await a Unity player. Check tile alignment, legibility near the screen edges, both rings and reduced motion. The fixed board omits camera travel. Orbit flecks are sampled with the disk frames, particles use deterministic paths and shading approximates tile opacity. Lightning, the extra tier-three explosion, screen shake and sound remain open.
+
 ## Crown Clash ninja attack
 
 Crown commit `e616af0` adds 10, 16 or 22 orbiting stars, a targeting ring, crossing blades and three to seven cuts. Damage lands at 3.193, 3.263 or 3.353 seconds after each target starts. Up to three casts start 450 ms apart. Additional losing hands settle with the third. Reduced motion skips the cast.
@@ -114,7 +122,7 @@ The C# checks cover three tiers with four losers, staggered arrival, impact at 1
 
 The practice call grid fits all eleven opponents and Skip on one page. It shows only the local predictions. Each revealed row displays the cards, joker substitutions, calls, leaders and penalties. Cards turn over at 90 ms intervals with a 700 ms cap on the stagger. Up to three losing seats receive animated strikes. All losses still count. Reduced motion shows the settled board immediately.
 
-The C# suite checked 2,360 rows and 500 bot evaluations, including 310 rows with jokers. It covered the 18 style selections and repeated deals, plus seat counts from two to twelve. The shared player check now selects an opponent, checks the public prediction and requests captures of calls and the reveal. The 34 overlay and glow PNGs match the legacy files byte for byte. Shark bites use a procedural edge. Styles other than Swords, Hammer, Ice, Cannon, Saucer, Comet, Meteors, Shark and Ninja still use the shared strike. Themed figures, tie clashes, damage masks and native visual verification remain open.
+The C# suite checked 2,360 rows and 500 bot evaluations, including 310 rows with jokers. It covered the 18 style selections and repeated deals, plus seat counts from two to twelve. The shared player check now selects an opponent, checks the public prediction and requests captures of calls and the reveal. The 34 overlay and glow PNGs match the legacy files byte for byte. Shark bites use a procedural edge. Styles other than Swords, Hammer, Ice, Cannon, Saucer, Comet, Meteors, Shark, Ninja and Black Hole still use the shared strike. Themed figures, tie clashes, damage masks and native visual verification remain open.
 
 ## Gallery public claims
 
@@ -316,5 +324,5 @@ The expanded C# parity run matched 16,117 draws across 240 games. The legacy JS 
 
 ## Next work
 
-Continue the Crown Clash black hole attack. Run the expanded 82-frame functional check when a licensed Unity environment is available. Gallery practice passed 180 headless matches, including 641 lot decisions and 53 tied votes. The claim editor counts 180 Unicode code points. Guided mode permits immediate edits, timed mode enforces the two-second delay. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
+Continue the Crown Clash katana attack. Run the expanded 87-frame functional check when a licensed Unity environment is available. Gallery practice passed 180 headless matches, including 641 lot decisions and 53 tied votes. The claim editor counts 180 Unicode code points. Guided mode permits immediate edits, timed mode enforces the two-second delay. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
 Crown Clash matched 2,360 rows and 500 bot evaluations. Hidden Alliance matched 5,539 legal action sets and bot decisions over 120 deals. Use the same test commands as Last Laugh in crown-clash and bridge.

@@ -51,6 +51,7 @@ public sealed partial class PartyTable {
                 "swords-impact"=>1.87f,"hammer-charge"=>.78f,"hammer-rebound"=>1.68f,"hammer-crush"=>2.10f,
                 "ice-draw"=>.94f,"ice-frozen"=>2.24f,"ice-shatter"=>2.46f,
                 "cannon-fuse"=>.95f,"cannon-opening"=>1.27f,"cannon-final"=>1.71f,"cannon-impact"=>2.16f,
+                "blackhole-open"=>.39f,"blackhole-pull"=>1.46f,"blackhole-collapse"=>1.76f,"blackhole-impact"=>2.31f,
                 "ninja-cast"=>.835f,"ninja-lock"=>1.9f,"ninja-cross"=>2.86f,"ninja-slash"=>3.39f,
                 "shark-fins"=>.58f,"shark-breach"=>2.48f,"shark-first"=>3.17f,"shark-second"=>3.84f,
                 "shark-last"=>4.49f,"shark-dive"=>5.49f,
@@ -168,6 +169,13 @@ public sealed partial class PartyTable {
                     "ninja-cross"=>(0,22,2,0),"ninja-slash"=>(0,22,0,7),_=>(0,0,0,0)
                 };
                 Expect(ninjaSample==blades,"Unexpected ninja draws for "+key+" "+ninjaSample);
+                var wells=key switch {
+                    "blackhole-open"=>(1,0,0,0),"blackhole-pull"=>(1,1,0,0),
+                    "blackhole-collapse"=>(1,0,0,0),"blackhole-impact"=>(0,0,2,94),_=>(0,0,0,0)
+                };
+                Expect(holeSample==wells,"Unexpected black hole draws for "+key+" "+holeSample);
+                if(key.StartsWith("blackhole-")&&!reduce)
+                    Expect(holeSheet&&holeSheet.width==2048&&holeSheet.height==2048,"Missing black hole sheet");
                 if(key.StartsWith("ninja-")&&!reduce)
                     Expect(ninjaSheet&&ninjaSheet.width==2048&&ninjaSheet.height==2048,"Missing ninja sheet");
                 Expect(crownMark==((CrownShowdown)state.activity).mark,"Incorrect mark for "+key);
