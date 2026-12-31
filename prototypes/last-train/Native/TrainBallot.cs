@@ -7,7 +7,9 @@ using UnityEngine;
 sealed class TrainBallot {
     public readonly (string voter,string target,int weight)[] rows;
     public readonly string title,alignment;
-    public TrainBallot(string title,(string voter,string target,int weight)[] rows,string alignment){
+    public readonly TrainDeparture departure;
+    public TrainBallot(string title,(string voter,string target,int weight)[] rows,string alignment,TrainDeparture departure=null){
+        this.departure=departure;
         this.title=title;this.rows=rows;this.alignment=alignment;
     }
 }
@@ -25,7 +27,8 @@ sealed partial class TrainJourney {
             else v.poll=true;
         }
         string title=result?(removedSeat<0?"Nobody removed":Name(removedSeat)+" removed"):"Tied ballot";
-        v.activity=new TrainBallot(title,publicVotes,alignment);
+        v.activity=new TrainBallot(title,publicVotes,alignment,result&&removedSeat>=0?
+            new TrainDeparture(removedSeat,now,revealAt-7000):null);
         // Preserve appended last words and the usual event, reaction and clock banners.
         v.detail=outcome??"";
         if(result&&removedSeat>=0&&alignment==null)v.detail+="\nAlignment pending";

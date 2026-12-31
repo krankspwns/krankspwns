@@ -5,6 +5,15 @@ sealed partial class TrainJourney {
     public static void BallotChecks(){
         int ties=0,signals=0,removed=0,hidden=0,open=0;
         void Check(bool ok,string key){if(!ok)throw new Exception("Ballot "+key);}
+        Check(TrainDeparture.Walk(.5f)==0&&TrainDeparture.Walk(2.25f)==1,"walk window");
+        Check(TrainDeparture.Hop(2.35f)==0&&TrainDeparture.Hop(3.1f)==1,"hop window");
+        Check(TrainDeparture.Rise(4.7f)==0&&TrainDeparture.Recoil(4.7f)==1,"firing instant");
+        Check(TrainDeparture.Drift(5.75f)==0&&TrainDeparture.Drift(7.3f)==1,"space window");
+        for(int tick=4701;tick<=5750;tick++){
+            float age=tick/1000f;
+            double distance=4.4*(1-Math.Exp(-(tick-4700)*.0023));
+            Check(Math.Abs(TrainDeparture.Rise(age)-distance)<.00001,"legacy flight curve");
+        }
         for(int seed=0;seed<512;seed++){
             long time=100;
             var m=new TrainJourney("cat",new Random(seed)){size=5+seed%8,now=()=>time};
@@ -34,6 +43,8 @@ sealed partial class TrainJourney {
             void Verify(PartyTable.View v,bool first){
                 var ballot=(TrainBallot)v.activity;
                 Check(ballot.alignment==null,"early team");
+                if(m.phase=="tie"||m.removedSeat<0)Check(ballot.departure==null,"spurious launch");
+                else Check(ballot.departure.seat==m.removedSeat&&ballot.departure.Age==0,"wrong departing seat");
                 Check(!v.options.Contains("Journey log"),"live log");
                 if(seal){
                     hidden++;
@@ -62,7 +73,13 @@ sealed partial class TrainJourney {
             int seat=m.removedSeat;
             if(seat>=0){
                 removed++;
-                time+=6999;
+                var flight=((TrainBallot)m.Step(-2).activity).departure;
+                time+=4700;
+                Check(Math.Abs(flight.Age-TrainDeparture.Fire)<.00001,"launch");
+                time+=1050;
+                var space=((TrainBallot)m.Step(-2).activity).departure;
+                Check(space.Age>=TrainDeparture.Space&&space.Age==flight.Age,"poll restarted flight");
+                time+=1249;
                 var before=m.Step(-2);
                 Check(before.poll&&((TrainBallot)before.activity).alignment==null,"6999ms");
                 time++;
