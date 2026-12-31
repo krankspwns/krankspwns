@@ -151,14 +151,47 @@ process.env.PARTY_SOCKET=path;
      peer=await b(-2);
      assert(peer.detail.includes('30s   /   Jokers off   /   Penalty ×2   /   Calls 20s'),peer.detail);
      await host('Table chat');assert.equal(v.textLimit,140);
-     v=await a({editor:v.editor,index:v.submitPlusOne-1,text:'Good luck 🦊'});
+     const originalEditor=v.editor;
+     await loseReply(async()=>{v=await a({editor:v.editor,index:v.submitPlusOne-1,text:'Good luck 🦊'});});
+     assert.notEqual(v.editor,originalEditor);
+     assert.equal(v.detail.split('Good luck 🦊').length,2);
+     // The local seat replaces its entire view on refresh. Exercise the
+     // retained history beyond the API's default thirty-entry window.
+     for(let i=0;i<31;i++){
+       elapsed+=650;
+       v=await a({editor:v.editor,index:v.submitPlusOne-1,text:'Table message '+i});
+     }
+     assert(v.detail.includes('Table message 30'));
+     assert.equal(v.detail.split('Good luck 🦊').length,2,'Lost the retained opening message');
      peer=await b(peer.options.indexOf('Table chat'));
      peer=await b(-2);
      assert(peer.detail.includes('Good luck 🦊'),peer.detail);
-     peer=await b(peer.options.findIndex(t=>t.startsWith('React #')));
+     const firstMessage=peer.options.findLastIndex(t=>t.startsWith('React #'));
+     assert(firstMessage>=0);
+     peer=await b(firstMessage);
+     assert(peer.detail.includes('Good luck 🦊'));
      peer=await b(peer.options.indexOf('heart'));
      v=await a(-2);assert(v.detail.includes('heart ×1'),v.detail);
+     peer=await b(peer.options.findLastIndex(t=>t.startsWith('React #')));
+     assert(peer.detail.includes('Good luck 🦊'));
+     for(let i=31;i<50;i++){
+       elapsed+=650;
+       v=await a({editor:v.editor,index:v.submitPlusOne-1,text:'Table message '+i});
+     }
+     // The original message has now left the authoritative window.
+     peer=await b(peer.options.indexOf('fire'));
+     assert(peer.editor&&peer.detail.includes('Table message 49'));
+     assert(!peer.detail.includes('Good luck 🦊')&&!peer.detail.includes('fire ×'));
+     assert.equal(peer.options.filter(t=>t.startsWith('React #')).length,50);
      await host('Back to table');
+     await host('Settings');await host('Disable chat');
+     const disabledEditor=peer.editor;
+     peer=await b({editor:disabledEditor,index:peer.submitPlusOne-1,text:'Unsent after disable'});
+     assert(!peer.editor&&!peer.options.includes('Table chat'),'Stale composer after chat disabled');
+     await host('Enable chat');await host('Back to table');
+     peer=await b(-2);peer=await b(peer.options.indexOf('Table chat'));
+     assert(peer.editor&&peer.editor!==disabledEditor);
+     assert(!peer.detail.includes('Unsent after disable'));
      peer=await b(peer.options.indexOf('Back to table'));
    }
    if(game){
