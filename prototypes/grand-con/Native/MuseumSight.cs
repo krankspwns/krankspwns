@@ -24,7 +24,7 @@ public sealed partial class PartyStage {
         x=y=0;
         if(!eye||!eye.isActiveAndEnabled||!f.Named(g)||g.look<0||g.look>=12)return false;
         var rig=rigs[g.look];
-        if(rig==null||!rig.root.gameObject.activeInHierarchy)return false;
+        if(rig==null||!rig.root.gameObject.activeInHierarchy||!rig.named)return false;
         var point=rig.root.TransformPoint(Vector3.up*4.22f);
         var p=eye.WorldToViewportPoint(point);
         return p.z<eye.farClipPlane&&MuseumFloor.Tag(p.x,p.y,p.z,out x,out y);
