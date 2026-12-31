@@ -41,6 +41,7 @@ sealed partial class CrownMatch {
         CheckDoubleHit(0,"ninja",new[]{0,1540,2470,3013,3353,3900});
         CheckDoubleHit(11,"blackhole",new[]{0,650,1600,1820,2120,3320});
         CheckDoubleHit(12,"katana",new[]{0,420,980,1285,1413,1540,1725,1910,2095,2360,3010});
+        CheckDoubleHit(5,"kitsune",new[]{0,660,995,1223,1280,1395,1800,2120});
         CheckDoubleHit(3,"comet",new[]{0,1700,1810,2030,3110});
         CheckDoubleHit(14,"meteors",new[]{0,1240,1880,2000,2500,3300});
         CheckDoubleHit(14,"meteors",new[]{0,1220,1280,1880,1960,2050,3260},2);

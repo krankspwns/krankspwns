@@ -23,10 +23,10 @@ public sealed partial class PartyTable {
         customStrike=true;
         bool hidden=reduce||privacy.Hidden;
         float sinceHit;
-        if(show.style=="katana"){
+        if(show.style=="katana"||show.kitsune!=null){
             sinceHit=-1;
             for(int i=0;i<targets.Length;i++){
-                float delta=elapsed-CrownKatana.Impact(show.tier,i);
+                float delta=elapsed-(show.kitsune?.Impact(i)??CrownKatana.Impact(show.tier,i));
                 if(hidden||delta<0||delta>=.42f)continue;
                 strikeTarget[0]=targets[i];sinceHit=delta;
             }
@@ -223,6 +223,8 @@ public sealed partial class PartyTable {
             ninjaSample=default;
             holeSample=default;
             bladeSample=default;
+            foxSample=default;
+            if(show.kitsune!=null&&!reduce&&!privacy.Hidden)DrawKitsune(show.kitsune,age-show.cascade);
             if(show.style=="katana"&&!reduce&&!privacy.Hidden&&show.targets.Length>0)
                 DrawKatana(show,age-show.cascade,columnsPerRow,pitch,state.champions[0]);
             if(show.style=="blackhole"&&!reduce&&!privacy.Hidden)
