@@ -1,12 +1,31 @@
 const assert=require('node:assert/strict');
 const R=require('../../../lib/heist-rules');
 const spots=[[18,20],[50,14],[82,24],[14,55],[86,58],[30,86],[70,84]].map(([x,y])=>({x:x/100,y:y/100}));
+let cameras=0;
 let botChecks=0,paths=0,wins=0,votes=0,matches=0,meetings=0;
 const sites=[...R.W.STATIONS,...R.W.TRANSPORT,...R.W.JOINTS,R.W.EMERGENCY,R.W.CCTV];
 let circuits=0,completed=0;
 async function verify(){
 for await(const line of require('node:readline').createInterface({input:process.stdin})){
  const a=JSON.parse(line);
+ if("cameraCase" in a){
+   const clock=Date.now;
+   try{
+     let now=100000;
+     Date.now=()=>now;
+     const me=a.players[0],victim=a.players[2];
+     const room={phase:"live",step:1,players:a.players,bodies:[{playerId:victim.id,...victim.pos}]};
+     R.camera(room,me,{step:1});
+     now+=a.cameraCase;
+     const view=R.view(room,me);
+     assert.deepEqual(a.nearby,view.nearby.map(p=>p.id));
+     assert.deepEqual(a.feed,view.me.camera?.players.map(({id,bag})=>({id,bag}))??null);
+     assert.equal(a.ready,now>=view.me.cameraAt);
+     assert.equal(view.bodies.length,0);
+     cameras++;
+   }finally{Date.now=clock;}
+   continue;
+ }
  if(a.repairCase){require("./repairs.cjs")(a);continue;}
  if("statue" in a){require("./statues.cjs")(a);continue;}
  if("routeCase" in a){require("./routes.cjs")(a);continue;}
@@ -36,6 +55,7 @@ for await(const line of require('node:readline').createInterface({input:process.
 require("./routes.cjs").finish();
 require("./repairs.cjs").finish();
 require("./statues.cjs").finish();
+assert.equal(cameras,5);
 assert.equal(circuits,4096);
 assert.equal(completed,400);
 assert.deepEqual([paths,wins,votes,matches],[176,108,500,48]);

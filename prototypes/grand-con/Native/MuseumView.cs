@@ -121,13 +121,13 @@ partial class MuseumMatch {
         void Marker(Point pt,string text)=>tiles.Add(new PartyTable.MapItem{x=(float)pt.x,y=(float)pt.y,label=text});
         foreach(var p in visible)Marker(p.pos,p.name);
         if(!me.alive)foreach(var b in bodies.Where(b=>b.victim==me))Marker(b.at,"Down");
-        if(me.alive)foreach(var track in tracks.Where(t=>now-t.time<18000&&Near(me,t.at,sabotageEnd>now&&world.closed==null&&!me.thief?110:260))){
+        if(me.alive)foreach(var track in tracks.Where(t=>now-t.time<18000&&Sees(me,t.at))){
             var dir=track.direction;
             Marker(track.at.Offset(dir.x*55,dir.y*55),"Trail");
         }
         Marker(me.pos,"You");
         v.phase=Room(me.pos)+"    /    Last count "+publicDone+" of "+publicTotal+(me.alive?"":"    /    Ghost");
-        v.detail=(me.camera>now?"CCTV":"Nearby")+"    "+string.Join(", ",visible.Select(p=>p.name))+
+        v.detail="Nearby    "+string.Join(", ",visible.Select(p=>p.name))+
             "\n"+(me.bag!=null?"Deliver to "+Room(me.bag.dest.at):me.path?.Count>0?"Walking to "+Room(me.path.Last()):"Choose a destination or job.")+
             (sabotageEnd>now?"\n"+(world.closed?.name??"Lights")+" disabled    "+SecondsLeft(sabotageEnd)+"s":"")+
             (me.hold>=0&&pulls[me.hold]<6000?"\nHolding statue with "+Helpers(me.hold)+" of 2 players":"")+
@@ -154,6 +154,11 @@ partial class MuseumMatch {
         }
         v.map=tiles.ToArray();
         v.activity=floor=new MuseumFloor{route=me.path?.ToArray()??Array.Empty<Point>()};
+        if(me.alive&&me.camera>now){
+            floor.feed=Living.Where(p=>OnCamera(me,p.pos)).Select(p=>(p.pos,p.name,p.bag!=null)).ToArray();
+            floor.cameraStatus="CCTV    /    "+SecondsLeft(me.camera)+"s    /    "+
+                (witnessedUntil>now?witnessed:"Move to exit    /    + carrying");
+        }
         if(grip!=null){
             grip.progress=pulls[grip.statue];grip.helpers=Helpers(grip.statue);
             floor.grip=grip;

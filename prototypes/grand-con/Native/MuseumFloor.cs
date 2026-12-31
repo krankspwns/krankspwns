@@ -3,6 +3,8 @@ using static MuseumWorld;
 
 // Each rendered plan carries input for one simulation step only.
 sealed class MuseumFloor {
+    public (Point pos,string name,bool bag)[] feed;
+    public string cameraStatus;
     public MuseumGrip grip;
     public Point? target;
     public Point[] route;

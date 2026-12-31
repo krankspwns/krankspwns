@@ -105,8 +105,11 @@ partial class MuseumMatch {
         return true;
     }
     bool Near(Player p,Point pt,int range=48)=>p.pos.Distance(pt)<=range&&world.Line(p.pos,pt);
-    bool Sees(Player p,Point pt)=>Near(p,pt,!p.thief&&sabotageEnd>now&&world.closed==null?110:260)
-        ||(p.camera>now&&Room(pt)!="Hallway");
+    bool Sees(Player p,Point pt)=>Near(p,pt,!p.thief&&sabotageEnd>now&&world.closed==null?110:260);
+    bool OnCamera(Player watcher,Point pt)=>watcher.alive&&watcher.camera>now&&Room(pt)!="Hallway";
+    bool Witnesses(Player watcher,Point attacker,Point victim)=>
+        (Sees(watcher,attacker)&&Sees(watcher,victim))||
+        (OnCamera(watcher,attacker)&&OnCamera(watcher,victim));
     void Go(Player p,Point pt){
         var route=world.Route(p.pos,pt);
         if(route==null){if(p==me)notice="Route closed";return;}
@@ -120,8 +123,8 @@ partial class MuseumMatch {
     }
     void Knock(Player p,Player q){
         foreach(var observer in Living)
-            if(observer!=p&&Sees(observer,p.pos)&&Sees(observer,q.pos))observer.suspect=p.id;
-        if(me.alive&&(me==q||me.suspect==p.id&&Sees(me,p.pos)&&Sees(me,q.pos))){
+            if(observer!=p&&Witnesses(observer,p.pos,q.pos))observer.suspect=p.id;
+        if(me.alive&&(me==q||me.suspect==p.id&&Witnesses(me,p.pos,q.pos))){
             witnessed=p.name+" knocked out "+q.name;
             witnessedUntil=now+5000;
         }

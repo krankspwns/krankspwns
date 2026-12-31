@@ -8,6 +8,7 @@ partial class MuseumMatch {
     static void Emit(object data)=>Console.WriteLine(JsonSerializer.Serialize(data));
     public static void RunChecks(){
         InteractionChecks();
+        CameraChecks();
         BotChecks();
         RouteChecks();
         StatueChecks();
