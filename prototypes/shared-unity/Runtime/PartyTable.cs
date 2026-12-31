@@ -295,7 +295,9 @@ public sealed partial class PartyTable : MonoBehaviour {
     if(waiting&&Time.realtimeSinceStartup-sent>10)error="Rules process timed out. Check the player log.";
     UpdateActivity(state?.activity,!leave.Open&&!guide.Open&&!privacy.Hidden&&!waiting&&!privateOpen);
     if(seats==null)return;
-    if(state.poll&&!waiting&&(!privateOpen||state.refreshPrivate)&&(!Input.GetMouseButton(0)||!string.IsNullOrEmpty(state.roomActivity))&&Time.realtimeSinceStartup-lastPoll>(state.map!=null&&state.map.Length>0?.1f:.5f))Send(-2);
+    if(state.poll&&!waiting&&(!privateOpen||state.refreshPrivate)&&
+       TableInput.CanPoll(state.game,state.roomActivity,Input.GetMouseButton(0),Input.GetMouseButtonUp(0))&&
+       Time.realtimeSinceStartup-lastPoll>(state.map!=null&&state.map.Length>0?.1f:.5f))Send(-2);
     stage.Animate(reduce?0:Time.time);
     float elapsed=Time.time-changed;
     int[] targets=state.hits;
