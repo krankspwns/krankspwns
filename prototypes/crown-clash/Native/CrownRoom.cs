@@ -2,6 +2,37 @@
 public sealed partial class PartyTable {
     public partial class View {
         public CrownPacket crown;
+        public PredictionPacket prediction;
+    }
+    [System.Serializable] public sealed class PredictionPacket {
+        public int[] seats,targets;
+        public int first,chatPlusOne,complete,remaining,duration;
+    }
+    static void BindPrediction(View next,PredictionPacket p){
+        // Only active opponents have a column. Spectators may be interspersed
+        // in the visible roster, whose first entry is always the local seat.
+        int n=p.seats?.Length??0;
+        if(!next.localRoom||next.game!="crown-clash"||next.cards!=null||next.crown!=null||
+           next.names==null||next.names.Length>12||n<2||n>next.names.Length||p.seats[0]!=0||
+           p.targets?.Length!=4||p.remaining<=0||p.remaining>p.duration||p.duration>30000||
+           p.complete<0||p.complete>n||p.first<0||next.options?.Length!=p.first+4*n||
+           p.chatPlusOne<0||p.chatPlusOne>p.first)return;
+        int seen=0;
+        foreach(int seat in p.seats){
+            if(seat<0||seat>=next.names.Length||(seen&(1<<seat))!=0)return;
+            seen|=1<<seat;
+        }
+        int decided=0,current=4;
+        for(int r=0;r<4;r++){
+            int target=p.targets[r];
+            if(target==CrownCalls.Blank){if(current==4)current=r;continue;}
+            if(target!=CrownCalls.Skip&&(target<1||target>=n))return;
+            decided++;
+        }
+        System.Array.Resize(ref next.options,p.first);
+        next.activity=new CrownCalls{seats=n,roomSeats=p.seats,targets=p.targets,
+            current=current,decided=decided,remaining=p.remaining,duration=p.duration,
+            roomComplete=p.complete,roomFirst=p.first,roomChat=p.chatPlusOne-1};
     }
     [System.Serializable] public sealed class CrownPacket {
         public string[] pocket;
@@ -10,6 +41,7 @@ public sealed partial class PartyTable {
         public int buttons;
     }
     partial void BindCrownRoom(View next){
+        if(next.prediction!=null){BindPrediction(next,next.prediction);return;}
         var packet=next.crown;
         if(!next.localRoom||next.game!="crown-clash"||next.phase!="dealt"||
            packet?.pocket==null||packet.pocket.Length>7||packet.moves?.Length!=112||

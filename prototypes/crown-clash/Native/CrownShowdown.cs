@@ -10,6 +10,13 @@ sealed class CrownCalls {
     public const int Blank=-2,Skip=-1;
     public int[] targets;
     public int seats;
+    public int[] roomSeats;
+    public int roomFirst,roomChat,roomComplete;
+    public int PickAction(){
+        if(roomSeats==null||requestedRow<0)return -2;
+        int column=requestedTarget==Skip?seats-1:requestedTarget-1;
+        return roomFirst+requestedRow*seats+column;
+    }
     public int requestedRow {get;private set;}=-1;
     public int requestedTarget {get;private set;}
     public bool Pick(int row,int target){

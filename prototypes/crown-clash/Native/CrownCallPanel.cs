@@ -11,7 +11,10 @@ public sealed partial class PartyTable {
     void DrawCallGrid(CrownCalls calls){
         long seconds=(calls.remaining+999)/1000;
         Label(new Rect(48,360,290,40),CallText("Calls","已预测","已預測")+"    "+calls.decided+" / 4",20,Gold);
-        Label(new Rect(340,360,600,40),CallText("Last ready","最后准备","最後準備")+"    "+state.names[calls.late]+"    +1",19,Color.white);
+        bool room=calls.roomSeats!=null;
+        string status=room?CallText("Players done","已完成玩家","已完成玩家")+"    "+calls.roomComplete+" / "+calls.seats:
+            CallText("Last ready","最后准备","最後準備")+"    "+state.names[calls.late]+"    +1";
+        Label(new Rect(340,360,600,40),status,19,Color.white);
         Label(new Rect(940,360,290,40),seconds+CallText("s"," 秒"," 秒"),21,seconds<=3?new Color(1,.55f,.46f):Gold);
         Box(new Rect(48,400,1184,5),crownFelt);
         Box(new Rect(48,400,1184*Mathf.Clamp01((float)calls.remaining/calls.duration),5),Gold);
@@ -25,15 +28,18 @@ public sealed partial class PartyTable {
             Label(new Rect(56,y,184,58),(r+1)+"   "+title,18,r==calls.current?Gold:Color.white);
             for(int i=0;i<calls.seats;i++){
                 int target=i==calls.seats-1?CrownCalls.Skip:i+1;
-                string label=target==CrownCalls.Skip?CallText("Skip","跳过","跳過"):state.names[target];
+                string label=target==CrownCalls.Skip?CallText("Skip","跳过","跳過"):state.names[room?calls.roomSeats[target]:target];
                 if(Button(new Rect(253+i*step,y,step-6,58),label,calls.targets[r]==target)&&!waiting&&calls.Pick(r,target)){
-                    Send(-2);return;
+                    Send(calls.PickAction());return;
                 }
             }
         }
         Label(new Rect(48,706,835,56),CallText("Pick any row. Tap a selected player or Skip again to clear.",
             "任选一行。再次点选同一玩家或跳过可撤销。","任選一行。再次點選同一玩家或跳過可撤銷。"),18,Color.white);
-        if(calls.current==4&&Button(new Rect(906,706,320,56),CallText("Reveal now","立即揭牌","立即揭牌"),true)&&!waiting)Send(0);
+        if(room){
+            if(calls.roomChat>=0&&Button(new Rect(906,706,320,56),CallText("Table chat","牌桌聊天","牌桌聊天"))&&!waiting)
+                Send(calls.roomChat);
+        }else if(calls.current==4&&Button(new Rect(906,706,320,56),CallText("Reveal now","立即揭牌","立即揭牌"),true)&&!waiting)Send(0);
     }
     void DrawCrownBoard(CrownBoard board){
         Box(new Rect(18,64,1244,724),Ink);
