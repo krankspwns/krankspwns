@@ -22,7 +22,7 @@ public sealed partial class PartyTable {
     [NonSerialized] public string draft,draftLabel;
     [NonSerialized] public int draftLimit=180;
     [NonSerialized] public bool countCodePoints;
-    public bool poll,arcade;
+    public bool poll,arcade,localRoom;
     public MapItem[] map;
     public int[] hits;
     public string[] options,actors,names,cards,routes;

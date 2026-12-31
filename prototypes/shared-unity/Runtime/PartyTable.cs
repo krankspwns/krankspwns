@@ -88,7 +88,7 @@ public sealed partial class PartyTable : MonoBehaviour {
     Box(new Rect(0,0,1280,720),new Color(.01f,.02f,.05f,.76f));
     Box(new Rect(236,193,808,334),Ink);
     Box(new Rect(236,193,808,4),Gold);
-    bool practice=local!=null;
+    bool practice=!state.localRoom;
     Label(new Rect(260,225,760,70),practice?
        language.Pick("End this practice?","结束本次练习？","結束本次練習？"):
        language.Pick("Leave this room?","离开此房间？","離開此房間？"),34,Gold);
