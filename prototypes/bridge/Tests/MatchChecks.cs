@@ -3,6 +3,7 @@ using System.Linq;
 
 public sealed partial class BridgeMatch {
     public static void TestTable(){
+        CheckChoices();
         long time=1000;
         var random=new Random(384);
         var m=new BridgeMatch("fox",new Random(163),()=>time);
