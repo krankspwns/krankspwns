@@ -48,7 +48,15 @@ function roomSeat(user){
    const args={...seat,name:user,version:s?.version,match:s?.match,round:s?.round,step:s?.step,lotNumber:s?.lotNumber,
      board:s?.board,dealStep:s?.dealStep,turn:s?.turn,...data};
    if(action==='create'||action==='join')args.avatar=avatar;
-   const next=await request(n,action,args);
+   let next;
+   try{next=await request(n,action,args);}
+   catch(error){
+     // A drag can outlive the deal. Never redraw a rejected hand from cache.
+     if(n!==0||!['place','move','unplace','ready'].includes(action))throw error;
+     try{await send('state');}
+     catch{crown.reset();seat=s=undefined;}
+     throw error;
+   }
    if(action==='leave'){
      if(s.hostId===seat.pid)tables.delete(n+'-'+seat.code);
      closeBox();crown.reset();seat=s=undefined;return;
@@ -100,7 +108,7 @@ function roomSeat(user){
    }
    if(n===0){
      const handled=crown.draw(s,v,add,send,compose);
-     crown.attach(s,add);
+     crown.attach(s,add,v,send);
      if(handled)return v;
    }
    if(n===1){

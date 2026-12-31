@@ -12,13 +12,21 @@ No game has native player sign-off yet. Offline checks cover rules and menu rout
 | Gallery | C# practice for 4–12 seats with eight illustrated cases, opening artwork and seller statements, rotating forgers, guided and timed turns, editable claims, private bot audits, animated verdicts and clue reveals, case files and team standings with confetti | Unity player checks, artwork and reveal animation review, live room timing and owner-authorized rooms |
 | Shared | 46 converted avatars with four fitting room clips each, 14 priced accessories with animated try-on and simulated owned equipment, prototype stages, private views, six practice guides with 18 interactive examples and optional turn hints, saved motion and effects choices, privacy muting, English and Chinese practice menus, native practice routing, desktop menu, character selector, shop previews, local room service and direct C# guest client | Native socket verification, legacy UI and animation parity, avatar equipment, accessibility, audio, guided turns on the table, per-game translations, touch and mobile builds, guest/account access, inventory, progression, friends, invites, shops and room services |
 
+## Crown Clash local room placement
+
+Crown `688ecf5` binds the private guest hand and board to the practice gesture controls. Shared `ffb593e` defers polling through pointer release. The arcade sends each placement, move and return through the existing isolated game handler. A rejected drop now refreshes the seat before drawing again. The new deadline test initially reproduced an expired hand remaining visible and passed after the fix.
+
+Two socket clients checked independent hands, occupied replacements, swaps, returns, chat, polling, lock and unlock, redeal and a late drop after 31 seconds on a 30-second deal. C# checks covered move routing, invalid packets and shortcut bounds. Crown parity passed 2,360 rows and 500 bot comparisons. Shared display and privacy checks, 24 arcade scenarios with 3,563 actions, six launch paths, model checks and rules passed. Unity reference compilation returned 16 warnings and no errors.
+
+Unity player input, touch cancellation, room recovery and visual comparison remain unverified. Next, compare the local prediction controls with the practice grid. No performance handoff.
+
 ## Crown Clash practice placement
 
 Crown `113dc26` starts practice with seven unplaced cards. Tap to fill the first gap or return a placed card. Drag to place, replace, move, swap or return. Replacement appends the displaced card to the hand. Manual locking requires a full board. Expiry fills gaps in hand order. Shared `5530c4b` updates the three language guides.
 
 Placement tests covered conservation, replacement order, incomplete locking, timeout during a drag and auto arrangement. The Crown suite passed 2,360 rows, 500 bot comparisons, 18 attack styles and 12,320 public call cells. All 24 arcade practice scenarios, local rooms, asset checks and launch paths passed. Unity reference compilation produced 16 warnings and no errors.
 
-The 302-frame player check now includes face coverage for all seven unplaced cards. Rendering and touch delivery await native verification. Local room placement and drag controls remain separate work. No performance request.
+The 302-frame player check now includes face coverage for all seven unplaced cards. Rendering and touch delivery await native verification. See the subsequent local room placement checks above. No performance request.
 
 ## Last Train guest notebooks
 
@@ -90,7 +98,7 @@ Crown commits `9bfa0d3` and `9384c47` add drag swaps to the seven practice slots
 
 All 49 slot pairs, tap selection, early touch movement, interruption, selection replacement and deadline checks passed. The Crown suite passed 12,320 call cells, 2,360 rows, 500 bot cases and 18 styles. Arcade passed 24 scenarios with 3,411 actions, six launch paths, local room and rule checks. Unity reference compilation passed with 16 warnings. The existing player frame now checks all seven card faces.
 
-Native pointer delivery and the rendered frame remain unverified. The later placement update supersedes this initial filled-board implementation. Room drag support remains open. Next, compare Gallery's live auction presentation with the web version.
+Native pointer delivery and the rendered frame remain unverified. The later placement update supersedes this initial filled-board implementation. Room gestures are covered by the later local room update. Next, compare Gallery's live auction presentation with the web version.
 
 ## Fitting room rotation and input
 

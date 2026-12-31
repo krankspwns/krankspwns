@@ -3,6 +3,28 @@ using System;
 public sealed partial class PartyTable {
     static void CheckRoomChallenges(){
         var table=new PartyTable();
+        View CrownSeat(){
+            var moves=new int[112];
+            moves[0*8+7]=7;moves[0*8+5]=10;
+            moves[7*8+1]=1;moves[7*8+0]=11;
+            return new View{game="crown-clash",phase="dealt",localRoom=true,
+                options=new string[11],cards=new[]{"AS","","","","","",""},
+                crown=new CrownPacket{pocket=new[]{"2S","3S","4S","5S","6S","7S"},buttons=8,moves=moves}};
+        }
+        int Gesture(int from,int to){
+            var seat=CrownSeat();
+            table.BindCrownRoom(seat);
+            var hand=(CrownArrange)seat.activity;
+            Expect(seat.options.Length==8&&!hand.Begin(1,0,0,0,null),"Empty slot or hidden shortcuts");
+            Expect(hand.Begin(from,0,0,0,null)&&hand.Point(to,from==to?0:100,0,.15f,null,true),"Guest card release");
+            return hand.ReleaseAction();
+        }
+        Expect(Gesture(7,7)==0&&Gesture(0,0)==6&&Gesture(0,14)==6&&Gesture(0,7)==6,"Room tap or return");
+        Expect(Gesture(0,5)==9&&Gesture(7,0)==10&&Gesture(7,3)==-1,"Wrong room move index");
+        var invalid=CrownSeat();invalid.crown.moves[0]=12;table.BindCrownRoom(invalid);
+        Expect(invalid.activity==null,"Invalid room move");
+        var unrelated=CrownSeat();unrelated.localRoom=false;table.BindCrownRoom(unrelated);
+        Expect(unrelated.activity==null,"Guest packet in practice");
         View Journal(int id,int[] slots,bool enabled=true,string message="Sample"){
             var view=new View{game="last-train",phase="night",localRoom=true,secret="Role",names=new string[slots.Length],
                 journal=new JournalPacket{journey=id,seconds=9,enabled=enabled,cabins=slots,

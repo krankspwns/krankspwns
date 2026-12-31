@@ -91,10 +91,30 @@ process.env.PARTY_SOCKET=path;
    for(const view of [v,peer])assert(!/tokenHash|recoveryCode|"tok"/.test(JSON.stringify(view)));
    if(!game){
      assert(!v.journal&&!peer.journal);
-     assert.equal(v.cards.length,7);assert(!v.cards.some(c=>peer.cards.includes(c)));
-     await a(0);v=await a(1);assert.equal(v.selected,-1);
+     const dealt=v.crown.pocket,other=peer.crown.pocket;
+     assert.equal(dealt.length,7);assert(!dealt.some(c=>other.includes(c)));
+     assert(v.cards.every(c=>!c)&&!v.options.includes('Lock hand'));
+     async function move(from,to){
+       const index=v.crown.moves[8*from+to]-1;
+       assert(index>=0&&index<v.options.length);
+       v=await a(index);
+       assert.deepEqual(v.crown.pocket.concat(v.cards.filter(Boolean)).sort(),dealt.slice().sort());
+     }
+     await move(9,5);await move(7,5);
+     assert.equal(v.cards[5],dealt[0]);assert.equal(v.crown.pocket.at(-1),dealt[2]);
+     await move(5,3);await move(7,1);await move(1,3);
+     assert.equal(v.cards[1],dealt[0]);assert.equal(v.cards[3],dealt[1]);
+     await move(1,7);
+     const snapshot=v.crown;
+     await host('Table chat');assert(!v.crown&&!v.cards);await host('Back to table');
+     v=await a(-2);assert.deepEqual(v.crown,snapshot);
+     peer=await b(-2);
+     assert.deepEqual(peer.crown.pocket,other);assert(peer.cards.every(c=>!c));
+     for(let i=0;i<6;i++)v=await a(0);
+     for(let i=0;i<7;i++)peer=await b(0);
+     assert.equal(v.crown.pocket.length,0);assert.equal(peer.crown.pocket.length,0);
      const arranged=v.cards;
-     await host('Lock hand');assert(!v.cards);
+     await host('Lock hand');assert(!v.cards&&!v.crown);
      await host('Unlock hand');assert.deepEqual(v.cards,arranged);
      v=await a(7);peer=await b(7);assert(!v.cards&&!peer.cards);
      for(let row=1;row<=4;row++){
@@ -134,6 +154,7 @@ process.env.PARTY_SOCKET=path;
      v=await a(v.options.indexOf('Deal again'));
      assert.equal(v.cards?.length,7,JSON.stringify(v));
      peer=await b(-2);
+     for(let i=0;i<7;i++){v=await a(0);peer=await b(0);}
      await host('Lock hand');await b(peer.options.indexOf('Lock hand'));
      v=await a(-2);await host('Continue for everyone');
      elapsed+=22000;
@@ -146,6 +167,13 @@ process.env.PARTY_SOCKET=path;
      await host('Ready again');peer=await b(-2);
      peer=await b(peer.options.indexOf('Ready again'));
      v=await a(-2);assert.equal(v.cards?.length,7);assert.equal(peer.cards?.length,7);
+     assert.equal(v.crown.pocket.length,7);
+     v=await a(v.crown.moves[7*8+5]-1);
+     const stale=v.crown.moves[5*8+2]-1;
+     elapsed+=31000;
+     v=await a(stale);
+     assert(!v.crown&&!v.cards,'Expired drag retained private hand');
+     peer=await b(-2);assert(!peer.crown&&!peer.cards);
    }else{
      for(const view of [v,peer]){
        assert(view.journal.enabled);

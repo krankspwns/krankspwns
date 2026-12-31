@@ -19,8 +19,8 @@ function pending(s){
  }
 }
 function crownRoom(){
- let panel,round,hand,selected,reactTo;
- function reset(){reactTo=round=panel=null;hand=[];selected=-1;}
+ let panel,round,reactTo;
+ function reset(){reactTo=round=panel=null;}
  reset();
  function draw(s,v,add,send,compose){
    const host=s.isHost,me=s.players.find(p=>p.id===s.meId);
@@ -30,7 +30,7 @@ function crownRoom(){
    const done=s.currentRow===4;
    const act=(label,action,data)=>add(label,()=>send(action,data));
    if(round!==s.round){
-     reset();round=s.round;hand=s.hand.slice();
+     reset();round=s.round;
    }
    const summary=(settings.timer?settings.timer+'s':'Untimed')+'   /   Jokers '+(settings.jokers?'on':'off')+
      '   /   Penalty ×'+settings.mult+'   /   Calls '+settings.predSec+'s'+(settings.drink?'   /   Drink mode':'');
@@ -78,14 +78,24 @@ function crownRoom(){
      v.detail='Waiting for '+waiting.map(p=>p.name).join(', ')+(s.deadline?'   /   '+seconds(s.deadline):'');
      if(me.spectator)return true;
      if(me.ready){act('Unlock hand','ready',{ready:false});return true;}
-     if(hand.length===7){
-       v.cards=hand.slice();v.selected=selected;
-       v.detail='High / Low / 10.5 / Pattern   •   Tap two to swap\n'+v.detail;
-       hand.forEach((c,i)=>add(c,()=>{
-         if(selected<0)selected=i;
-         else{[hand[i],hand[selected]]=[hand[selected],hand[i]];selected=-1;}
-       }));
-       add('Lock hand',async()=>{await send('ready',{layout:hand,ready:true});selected=-1;});
+     const board=me.board.map(slot=>slot?.c||'');
+     if(board.length===7&&board.filter(c=>!c).length===s.hand.length){
+       v.cards=board;
+       v.crown={pocket:s.hand.slice(),moves:Array(14*8).fill(0)};
+       v.detail='High / Low / 10.5 / Pattern   •   '+(7-s.hand.length)+'/7'+
+         (s.deadline?'   /   '+seconds(s.deadline):'');
+       // The first seven shortcuts always tap a real card, starting in hand.
+       const free=board.indexOf('');
+       s.hand.forEach((card,i)=>{
+         act(card,'place',{card,slot:free});
+         v.crown.moves[(7+i)*8+free]=v.options.length;
+       });
+       board.forEach((card,slot)=>{
+         if(!card)return;
+         act(card,'unplace',{slot});
+         v.crown.moves[slot*8+7]=v.options.length;
+       });
+       if(!s.hand.length)act('Lock hand','ready',{ready:true});
      }
      return true;
    }
@@ -150,8 +160,22 @@ function crownRoom(){
    add('Session standings',()=>{panel='Session';});
    return true;
  }
- function attach(s,add){
+ function attach(s,add,v,send){
    if(!panel&&s.settings.chat)add('Table chat',()=>{panel='Chat';});
+   if(!v.crown)return;
+   // Keep the numeric socket protocol. Only expose legal moves for this seat.
+   const packet=v.crown;
+   packet.buttons=v.options.length;
+   for(let from=0;from<7+packet.pocket.length;from++){
+     if(from<7&&!v.cards[from])continue;
+     for(let slot=0;slot<7;slot++){
+       const index=from*8+slot;
+       if(from===slot||packet.moves[index])continue;
+       if(from<7)add('Move',()=>send('move',{from,to:slot}));
+       else add('Place',()=>send('place',{card:packet.pocket[from-7],slot}));
+       packet.moves[index]=v.options.length;
+     }
+   }
  }
  return {draw,reset,attach};
 }
