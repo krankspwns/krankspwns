@@ -91,7 +91,8 @@ sealed class CrownShowdown {
         targets=result.losers.Take(3).ToArray();
         tier=targets.Length==0?0:result.Tier;
         if(tier==0){
-            if(shown.Length>=2)clash=new CrownClash(round,row,shown.Length);
+            if(shown.Length>=2)clash=new CrownClash(round,row,shown.Length,
+                Array.FindIndex(shown,h=>h.Length>0),Array.FindLastIndex(shown,h=>h.Length>0));
             return;
         }
         int index=(round*5+row*3+result.losers.Length)%styles.Length;
