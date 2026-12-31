@@ -63,8 +63,6 @@ function controls(s,v,doIt,visiting=false){
  if(bad){
    const attackId=chosen?.attackId||null;
    const power={blocker:'block',forger:'disguise',framer:'frame',silencer:'gag',smuggler:'smuggle'}[role];
-   if(attackId)v.secret+='\nYour attack vote   /   '+name(attackId);
-   for(const q of m.teamChoices||[])if(q.selected)v.secret+='\n'+name(q.id)+'   /   '+(q.attackId?name(q.attackId):'Skip');
    if(power&&!used[power]){
      if(power==='smuggle')doIt('Smuggle','night',{power,attackId});
      else for(const p of s.players){
@@ -118,17 +116,48 @@ function journalReports(s){
    return {night:q.round,kind:q.type,message:parts.join('   /   ')};
  });
 }
+// Render only the current guest's team projection. Never copy a vote or
+// corridor position into persistent notebook reports or the public table.
+function teamActive(s){
+ const m=s.me;
+ return s.phase==='night'&&!s.paused&&m.alive&&!m.departed&&!m.observer&&m.group==='saboteur';
+}
+function teamStatus(s){
+ if(!teamActive(s))return [];
+ const m=s.me,hall=s.corridor;
+ const names=new Map(s.players.map(p=>[p.id,p.name]));
+ const name=id=>names.get(id)||'Unknown';
+ const allies=new Set((m.allies||[]).filter(p=>p.alive).map(p=>p.id));
+ allies.add(s.meId);
+ const lines=[];
+ if(s.nightPhase===2){
+   lines.push('Attack target   /   '+(m.attackId?name(m.attackId):'No attack'));
+   if(hall?.strike&&allies.has(hall.strike.by))
+     lines.push('Executor   /   '+name(hall.strike.by)+(hall.strike.bomb?'   /   Bomb':''));
+   return lines;
+ }
+ if(s.nightRole!=='saboteur'||!Array.isArray(m.teamChoices))return [];
+ if(allies.has(hall?.lead))lines.push('Lead   /   '+name(hall.lead));
+ lines.push('Team votes');
+ for(const q of m.teamChoices){
+   if(!allies.has(q.id))continue;
+   const vote=!q.selected?'Pending':q.attackId?name(q.attackId):'Skip';
+   const door=q.id===s.meId?hall?.at:hall?.team?.find(p=>p.id===q.id)?.seat;
+   const where=Number.isInteger(door)&&door>0&&door<=s.players.length?'   /   Door '+door:'';
+   lines.push((q.id===s.meId?'You':name(q.id))+'   /   '+vote+where);
+ }
+ return lines;
+}
 function reports(s,rows=journalReports(s)){
- return [s.me.role,...rows.slice().reverse().map(r=>'Night '+r.night+'   /   '+r.message)].join('\n');
+ return [s.me.role,...teamStatus(s),...rows.slice().reverse().map(r=>'Night '+r.night+'   /   '+r.message)].join('\n');
 }
 function teamChat(s){
  const m=s.me;
- if(s.phase!=='night'||s.paused||s.nightRole!=='saboteur'||!m.alive||
-    m.group!=='saboteur'||!Array.isArray(m.whispers))return null;
+ if(!teamActive(s)||s.nightRole!=='saboteur'||s.nightPhase===2||!Array.isArray(m.whispers))return null;
  const sent=m.whispers.filter(q=>q.id===s.meId).length;
  const names=new Map(s.players.map(p=>[p.id,p.name]));
  const lines=m.whispers.slice().reverse().map(q=>(names.get(q.id)||'Former traveller')+'   /   '+q.text);
  return {teamRound:s.round,incoming:m.whispers.length-sent,
-   teamLog:['Team only    /    '+sent+' of 6 sent',...lines].join('\n')};
+   teamLog:['Team only    /    '+sent+' of 6 sent',...teamStatus(s),...lines].join('\n')};
 }
 module.exports={teamChat,controls,reports,journalReports,visitAfter};

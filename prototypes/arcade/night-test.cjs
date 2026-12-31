@@ -80,6 +80,49 @@ assert(!rest.has('Enter hall'));rest.choose('Search 1');assert(!rest.has('Search
     {me:{...state.me,alive:false}},{me:{...state.me,group:'crew'}}])
    assert.equal(night.teamChat({...state,...change}),null);
 }
+{
+ const {room,me}=setup('saboteur');
+ const ally=room.players[3],passenger=room.players[2];
+ const state=()=>R.view(room,me),card=()=>night.reports(state());
+ assert(card().includes('Lead   /   Seat 0'));
+ assert(card().includes('You   /   Pending'));
+ assert(card().includes('Seat 3   /   Pending'));
+ R.corridor(room,ally,{op:'out'});
+ assert(night.teamChat(state()).teamLog.includes('Seat 3   /   Pending   /   Door 4'));
+ R.corridor(room,ally,{op:'step',dir:-1});
+ assert(card().includes('Door 3'));
+ R.corridor(room,ally,{op:'mark',targetId:passenger.id});
+ assert(card().includes('Seat 3   /   Seat 2')&&!card().includes('Door 3'));
+ R.submitNight(room,me,{power:'pass'});
+ assert(card().includes('You   /   Skip'));
+ assert(!night.reports(R.view(room,passenger)).includes('Team votes'));
+ assert(!JSON.stringify(night.journalReports(state())).includes('Team votes'));
+ const live=state();
+ for(const change of [{phase:'morning'},{paused:true},...['observer','departed','dead','crew'].map(key=>({
+   me:{...live.me,...(key==='dead'?{alive:false}:key==='crew'?{group:'crew'}:{[key]:true})}
+ }))]){
+   const changed={...live,...change};
+   assert(!night.reports(changed).includes('Team votes'));
+   assert.equal(night.teamChat(changed),null);
+ }
+ R.settleAttack(room);room.night.index=1;
+ assert(card().includes('Attack target   /   Seat 2')&&card().includes('Executor   /   Seat 0'));
+ assert(!card().includes('Team votes')&&!card().includes('private-'));
+ assert.equal(night.teamChat(state()),null);
+ assert(!night.reports(R.view(room,passenger)).includes('Attack target'));
+}
+{
+ const {room,me}=setup('saboteur');
+ R.submitNight(room,me,{power:'pass'});
+ R.submitNight(room,room.players[3],{power:'pass'});
+ R.settleAttack(room);room.night.index=1;
+ const view=R.view(room,me);
+ const card=night.reports(view);
+ assert(card.includes('Attack target   /   No attack')&&!card.includes('Executor'));
+ assert(!night.reports({...view,me:{...view.me,alive:false}}).includes('Attack target'));
+ assert(!night.reports({...view,phase:'morning'}).includes('Attack target'));
+}
+console.log('Private team votes, door changes, committed targets, skips and phase clearing passed');
 const spy=setup('saboteur');
 spy.room.night.rotation.reverse();
 spy.choose('Enter hall');spy.choose('Right');spy.choose('mark Seat 1');
@@ -173,6 +216,10 @@ module.exports=async function trainMessages(){
  assert.equal(v.journal.incoming,1);
  const chat=await client(v.journal.teamPlusOne-1);
  assert.equal(chat.textLimit,160);
+ for(const screen of [v,chat]){
+   assert(screen.journal.teamLog.includes('Team votes')&&screen.secret.includes('Team votes'));
+   assert(!screen.detail.includes('Team votes')&&!screen.options.join(' ').includes('Pending'));
+ }
  const reply=await client(chat.submitPlusOne-1,'Understood');
  assert(reply.journal.teamLog.includes('Understood')&&!reply.detail.includes('Understood'));
  assert.equal(reply.journal.incoming,1);
