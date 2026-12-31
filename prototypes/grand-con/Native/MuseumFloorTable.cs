@@ -61,7 +61,12 @@ partial class PartyTable {
         }
         GUI.BeginGroup(bounds);
         DrawMuseumGround(plan);
+        DrawMuseumExhibits(f,plan);
         foreach(var tile in state.map){
+            if(tile.label=="X"&&tile.w>0){
+                Box(new Rect(left+tile.x*sx,top+tile.y*sy,tile.w*sx,tile.h*sy),new Color(.85f,.25f,.2f));
+                continue;
+            }
             if(tile.w<=0||tile.actionPlusOne==0)continue;
             float x=left+tile.x*sx,y=top+tile.y*sy;
             Box(new Rect(x,y+1,tile.w*sx,19),new Color(.04f,.1f,.14f,.86f));
@@ -69,13 +74,7 @@ partial class PartyTable {
         }
         foreach(var p in f.route)
             Box(new Rect(left+(float)p.x*sx-2,top+(float)p.y*sy-2,5,5),Gold);
-        foreach(var job in f.jobs){
-            float x=left+(float)job.at.x*sx,y=top+(float)job.at.y*sy;
-            var color=job.symbol=="II"?new Color(.73f,.69f,.9f):job.symbol=="Deliver"?new Color(.61f,.94f,.76f):Gold;
-            float w=job.symbol=="Deliver"?56:16;
-            Box(new Rect(x-w/2,y-8,w,16),color);
-            Label(new Rect(x-w/2,y-10,w,20),job.symbol,12,Ink);
-        }
+        foreach(var job in f.jobs)DrawMuseumJob(job.symbol,plan.X(job.at),plan.Y(job.at));
         foreach(var print in f.prints){
             float x=left+(float)print.at.x*sx,y=top+(float)print.at.y*sy;
             var color=new Color(.91f,.78f,.49f,print.opacity);
@@ -94,7 +93,7 @@ partial class PartyTable {
             Label(new Rect(1045,365,160,30),"R report",17,Gold);
         }else Label(new Rect(665,365,540,30),"Tap to walk    /    WASD or arrows    /    E interact    /    R report",17,Gold);
         Label(new Rect(527,397,680,134),state.detail,18,Color.white);
-        Label(new Rect(527,532,680,24),"! Job     /     ↑ Exhibit     /     II Statue     /     Inspect to see footprints",15,Gold);
+        Label(new Rect(527,532,680,24),"! Job     /     ↗ Exhibit     /     II Statue     /     Inspect to see footprints",15,Gold);
     }
     void DrawCameras(MuseumFloor f){
         Label(new Rect(527,358,680,26),f.cameraStatus,17,Gold);

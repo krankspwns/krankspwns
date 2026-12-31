@@ -2,7 +2,7 @@ using System;
 using static MuseumWorld;
 
 // Each rendered plan carries input for one simulation step only.
-sealed class MuseumFloor {
+sealed partial class MuseumFloor {
     public readonly struct Guest {
         public readonly Point pos;
         public readonly string name;

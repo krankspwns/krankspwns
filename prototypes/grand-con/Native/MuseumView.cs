@@ -141,7 +141,7 @@ partial class MuseumMatch {
         }
         var markers=new List<(Point,string)>();
         foreach(var job in me.jobs.Concat(recovery).Where(j=>!j.done))
-            markers.Add((job.site.at,job.dest==null?"!":"↑"));
+            markers.Add((job.site.at,job.dest==null?"!":"↗"));
         for(int i=0;i<Statues.Length;i++)if(pulls[i]<6000)markers.Add((Statues[i].at,"II"));
         if(me.bag!=null)markers.Add((me.bag.dest.at,"Deliver"));
         Marker(me.pos,me);
@@ -176,7 +176,7 @@ partial class MuseumMatch {
             }
         }
         v.map=tiles.ToArray();
-        v.activity=floor=new MuseumFloor{center=me.pos,
+        v.activity=floor=new MuseumFloor{center=me.pos,vision=Vision(me),
             guests=guests.OrderByDescending(g=>g.down).ThenBy(g=>g.pos.y).ToArray(),
             jobs=markers.ToArray(),prints=prints.ToArray(),route=me.path?.ToArray()??Array.Empty<Point>()};
         if(me.alive&&me.camera>now){

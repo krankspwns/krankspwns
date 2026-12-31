@@ -21,7 +21,9 @@ for await(const line of require('node:readline').createInterface({input:process.
      players[0].alive=!a.ghost;
      if(a.dark)room.sabotage={kind:"lights",until:120000};
      now+=a.trailCase;
-     const visible=R.view(room,players[0]).trails;
+     const view=R.view(room,players[0]);
+     assert.equal(a.vision,view.me.vision);
+     const visible=view.trails;
      assert.equal(a.prints.length,4*visible.length);
      a.prints.forEach(({x,y,opacity},i)=>{
        const t=visible[0];
