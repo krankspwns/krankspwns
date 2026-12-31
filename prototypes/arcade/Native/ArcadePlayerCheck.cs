@@ -51,6 +51,8 @@ public sealed partial class PartyTable {
                 "swords-impact"=>1.87f,"hammer-charge"=>.78f,"hammer-rebound"=>1.68f,"hammer-crush"=>2.10f,
                 "ice-draw"=>.94f,"ice-frozen"=>2.24f,"ice-shatter"=>2.46f,
                 "cannon-fuse"=>.95f,"cannon-opening"=>1.27f,"cannon-final"=>1.71f,"cannon-impact"=>2.16f,
+                "thunder-cloud"=>.65f,"thunder-twins"=>2.56f,"thunder-overlap"=>1.29f,"thunder-pillar"=>2.84f,
+                "thunder-release"=>3.13f,"thunder-arcs"=>4.05f,
                 "kraken-rise"=>.18f,"kraken-abyss"=>.9f,"kraken-coral"=>.9f,"kraken-squeeze"=>1.105f,
                 "kraken-impact"=>1.64f,"kraken-sink"=>2.0f,
                 "cards-ace"=>.69f,"cards-crown"=>.69f,"cards-orbit"=>.75f,"cards-slam"=>.97f,
@@ -207,6 +209,13 @@ public sealed partial class PartyTable {
                     "kraken-squeeze"=>(1,8,1,0),"kraken-impact"=>(1,8,1,1),"kraken-sink"=>(0,0,0,1),_=>(0,0,0,0)
                 };
                 Expect(krakenSample==kraken,"Unexpected Kraken draws for "+key+" "+krakenSample);
+                var storm=key switch {
+                    "thunder-cloud"=>(3,0,0,0),"thunder-twins"=>(3,3,0,0),"thunder-overlap"=>(3,2,0,0),
+                    "thunder-pillar"=>(3,4,1,0),"thunder-release"=>(3,3,1,2),"thunder-arcs"=>(0,0,0,2),_=>(0,0,0,0)
+                };
+                Expect(thunderSample==storm,"Unexpected storm draws for "+key+" "+thunderSample);
+                if(key.StartsWith("thunder-")&&!reduce)
+                    Expect(thunderSheet&&thunderSheet.width==2048&&thunderSheet.height==2048,"Missing storm sheet");
                 if(key.StartsWith("kraken-")&&!reduce)
                     Expect(krakenSheet&&krakenSheet.width==2048&&krakenSheet.height==2048,"Missing Kraken sheet");
                 if(key.StartsWith("cards-")&&!reduce)

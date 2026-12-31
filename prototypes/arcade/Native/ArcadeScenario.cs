@@ -18,13 +18,14 @@ public sealed partial class PartyTable {
         return changed>before.Length/3000;
     }
     // An isolated visual fixture, never fed back into the match or its scoring.
-    static bool IsStrike(string sample)=>sample.StartsWith("kraken-")||sample.StartsWith("cards-")||sample.StartsWith("wolf-")||sample.StartsWith("kitsune-")||sample.StartsWith("katana-")||sample.StartsWith("blackhole-")||sample.StartsWith("ninja-")||sample.StartsWith("shark-")||sample.StartsWith("meteors-")||sample.StartsWith("swords-")||sample.StartsWith("hammer-")||sample.StartsWith("ice-")||sample.StartsWith("cannon-")||sample.StartsWith("comet-")||sample.StartsWith("saucer-");
+    static bool IsStrike(string sample)=>sample.StartsWith("thunder-")||sample.StartsWith("kraken-")||sample.StartsWith("cards-")||sample.StartsWith("wolf-")||sample.StartsWith("kitsune-")||sample.StartsWith("katana-")||sample.StartsWith("blackhole-")||sample.StartsWith("ninja-")||sample.StartsWith("shark-")||sample.StartsWith("meteors-")||sample.StartsWith("swords-")||sample.StartsWith("hammer-")||sample.StartsWith("ice-")||sample.StartsWith("cannon-")||sample.StartsWith("comet-")||sample.StartsWith("saucer-");
     static View StrikeFixture(View live,string sample){
         var (round,style,label)=sample.Split('-')[0] switch {
             "hammer"=>(5,"fist","Titan hammer"),
             "ice"=>(16,"ice","Ice lance"),
             "swords"=>(14,"swords","Sword volley"),
             "saucer"=>(2,"ufo","Orbital strike"),
+            "thunder"=>(11,"thunder",sample=="thunder-cloud"?"Storm cloud":sample=="thunder-twins"?"Supercell":"Skyfall"),
             "kraken"=>(3,"kraken",sample=="kraken-abyss"?"Abyssal Kraken":sample=="kraken-coral"?"Coral Empress":"Eldritch Leviathan"),
             "cards"=>(10,"cards",sample=="cards-ace"?"Winged Ace":sample=="cards-crown"?"Royal Crown":"Sovereign Joker"),
             "wolf"=>(17,"wolf",sample=="wolf-frost"?"Frostfang":sample=="wolf-blood"?"Bloodmoon":"Eclipse Fenrir"),
@@ -38,8 +39,8 @@ public sealed partial class PartyTable {
             "cannon"=>(9,"cannon","Imperial siege"),
             _=>throw new InvalidOperationException("Unknown fixture")
         };
-        bool twins=sample=="meteors-twins"||sample=="meteors-first"||sample=="meteors-second"||sample=="wolf-blood"||sample=="cards-crown"||sample=="kraken-coral";
-        bool solo=sample=="wolf-frost"||sample=="cards-ace"||sample=="kraken-abyss";
+        bool twins=sample=="meteors-twins"||sample=="meteors-first"||sample=="meteors-second"||sample=="wolf-blood"||sample=="cards-crown"||sample=="kraken-coral"||sample=="thunder-twins";
+        bool solo=sample=="wolf-frost"||sample=="cards-ace"||sample=="kraken-abyss"||sample=="thunder-cloud";
         string[][] hands={new[]{"AS"},new[]{solo?"KH":"AH"},new[]{twins||solo?"8D":"AD"},new[]{"3C"}};
         int row=style=="shark"?3:0;
         if(row==3)hands=new[]{new[]{"AS","AH","AD"},new[]{"KS","KH","KD"},
@@ -167,6 +168,7 @@ public sealed partial class PartyTable {
                         "saucer-scan","saucer-lift","saucer-impact","saucer-reduced",
                         "comet-approach","comet-first","comet-blast","comet-reduced",
                         "meteors-shower","meteors-twins","meteors-first","meteors-second","meteors-impact","meteors-reduced",
+                        "thunder-cloud","thunder-twins","thunder-overlap","thunder-pillar","thunder-release","thunder-arcs","thunder-reduced",
                         "kraken-rise","kraken-abyss","kraken-coral","kraken-squeeze","kraken-impact","kraken-sink","kraken-reduced",
                         "cards-ace","cards-crown","cards-orbit","cards-slam","cards-impact","cards-fade","cards-reduced",
                         "wolf-frost","wolf-blood","wolf-lunge","wolf-bite","wolf-claws","wolf-fade","wolf-reduced",
