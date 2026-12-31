@@ -22,6 +22,13 @@ partial class MuseumMatch {
             m.Start();
             var v=m.Step(-1);
             var setup=(MuseumBriefing)v.activity;
+            Require(setup.thieves==(count<=6?1:2)&&setup.thieves==m.players.Count(p=>p.thief)&&
+                setup.staff==m.players.Count(p=>!p.thief),"Public team totals");
+            foreach(int code in new[]{0,1,2}){
+                var lang=new MuseumText(code);
+                Require(setup.Team(false,lang)==setup.staff+" "+lang.Word("Staff")&&
+                    setup.Team(true,lang)==setup.thieves+" "+(code==0&&count>6?"Thieves":lang.Word("Thief")),"Team translation");
+            }
             Require(setup.medic==medic&&setup.discussion==60&&setup.looks.Length==count,"Briefing settings");
             Require(setup.looks.Distinct().Count()==count&&setup.looks.All(i=>i>=0&&i<12),"Portrait roster");
             Require(v.options.Contains("Fewer players")== (count>5)&&v.options.Contains("More players")== (count<12),"Size bounds");

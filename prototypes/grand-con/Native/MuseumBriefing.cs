@@ -13,6 +13,14 @@ sealed class MuseumPass {
 
 sealed class MuseumBriefing {
     public int[] looks;
+    // Public totals depend only on occupied seats, never on the private deal.
+    public static int Thieves(int seats)=>seats<=6?1:2;
+    public int thieves=>Thieves(looks.Length);
+    public int staff=>looks.Length-thieves;
+    public string Team(bool theft,MuseumText words){
+        int count=theft?thieves:staff;
+        return count+" "+(theft&&count>1?words.Pick("Thieves","窃贼","竊賊"):words.Word(theft?"Thief":"Staff"));
+    }
     public int discussion;
     public bool medic;
     public MuseumPass card;
@@ -66,18 +74,39 @@ partial class PartyTable {
         if(!museumMeeting)museumMeeting=Resources.Load<Texture2D>("Museum/meeting");
         Box(new Rect(18,70,1244,718),Ink);
         if(museumMeeting)GUI.DrawTextureWithTexCoords(new Rect(52,89,1176,120),museumMeeting,new Rect(0,.75f,1,.25f));
-        Label(new Rect(72,102,1136,48),MuseumWords.Pick(state.phase,"博物馆简报    /    "+setup.looks.Length+" 人","博物館簡報    /    "+setup.looks.Length+" 人"),29,Gold);
-        Label(new Rect(72,151,1136,44),MuseumLabel("Read your private card before entering. Changing the roster or Medic setting deals new roles."),19,Color.white);
         int n=setup.looks.Length,columns=Mathf.Min(6,n);
+        var mint=new Color(.57f,.93f,.76f);
+        var rose=new Color(1,.68f,.78f);
+        Box(new Rect(52,89,374,120),new Color(.04f,.17f,.18f,.94f));
+        Box(new Rect(854,89,374,120),new Color(.23f,.09f,.16f,.94f));
+        Label(new Rect(52,100,374,46),setup.Team(false,MuseumWords),28,mint);
+        Label(new Rect(52,146,374,46),MuseumWords.Pick("Finish all jobs or catch every thief.","完成全部任务或抓住所有窃贼。","完成全部任務或抓住所有竊賊。"),18,Color.white);
+        Label(new Rect(854,100,374,46),setup.Team(true,MuseumWords),28,rose);
+        Label(new Rect(854,146,374,46),MuseumWords.Pick("Blend in, sabotage and strike.","混入人群，破坏并击倒员工。","混入人群，破壞並擊倒員工。"),18,Color.white);
+        Label(new Rect(426,100,428,46),MuseumWords.Pick("Museum briefing","博物馆简报","博物館簡報"),28,Gold);
+        Label(new Rect(426,146,428,46),n+MuseumWords.Pick(" of 12 guests"," / 12 位来宾"," / 12 位來賓"),20,Color.white);
         float pitch=1176f/columns;
         for(int i=0;i<n;i++){
             float x=52+(i%columns+.5f)*pitch,y=224+i/columns*124;
             MeetingFace(setup.looks[i],new Rect(x-43,y,86,86),false);
+            Box(new Rect(x+23,y+1,66,24),Ink);
+            Label(new Rect(x+23,y+1,66,24),i==0?MuseumWords.Pick("HOST","房主","房主"):
+                MuseumWords.Pick("BOT","电脑","電腦"),14,i==0?Gold:mint);
             Label(new Rect(x-pitch/2,y+84,pitch,32),state.names[i],18,i==0?Gold:Color.white);
         }
-        DrawTaskOption("Fewer players",new Rect(79,482,240,53));
-        DrawTaskOption("More players",new Rect(336,482,240,53));
-        DrawTaskOption(setup.medic?"Disable medic":"Enable medic",new Rect(594,482,260,53));
+        void BotButton(bool add,float x){
+            string key=add?"More players":"Fewer players";
+            int slot=System.Array.IndexOf(state.options,key);
+            var rect=new Rect(x,482,240,53);
+            if(slot<0){
+                Box(rect,new Color(.08f,.13f,.19f));
+                Label(rect,add?MuseumWords.Pick("Full","已满","已滿"):MuseumWords.Pick("Minimum 5","至少 5 人","至少 5 人"),18,Color.gray);
+            }else if(Button(rect,add?MuseumWords.Pick("+ Add a bot","+ 添加电脑","+ 加入電腦"):
+                MuseumWords.Pick("− Remove a bot","− 移除电脑","− 移除電腦"))&&!waiting)Send(slot);
+        }
+        BotButton(false,79);
+        BotButton(true,336);
+        Label(new Rect(64,613,1152,36),MuseumLabel("Read your private card before entering. Changing the roster or Medic setting deals new roles."),18,Color.white);
         DrawTaskOption("Practice tasks",new Rect(872,482,330,53));
         Label(new Rect(79,554,240,55),MuseumLabel("Discussion"),20,Gold);
         for(int i=0;i<3;i++){
