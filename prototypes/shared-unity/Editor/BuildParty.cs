@@ -5,6 +5,16 @@ using UnityEngine;
 public static class BuildParty {
  public static void Build(){
     string game=System.Environment.GetEnvironmentVariable("PARTY_GAME");
+    string service=System.Environment.GetEnvironmentVariable("PARTY_BUILD_ROOMS_ORIGIN");
+    if(System.IO.File.Exists("Assets/Resources/PartyRooms.txt"))throw new UnityEditor.Build.BuildFailedException("Use a fresh build directory to avoid retaining an old room service.");
+    if(!string.IsNullOrEmpty(service)){
+        var origin=RoomService.Origin(service);
+        if(origin==null)throw new UnityEditor.Build.BuildFailedException("Expected a non-loopback HTTPS room origin without a path or credentials.");
+        const string asset="Assets/Resources/PartyRooms.txt";
+        System.IO.Directory.CreateDirectory("Assets/Resources");
+        System.IO.File.WriteAllText(asset,origin);
+        AssetDatabase.ImportAsset(asset,ImportAssetOptions.ForceSynchronousImport);
+    }
     PlayerSettings.productName=game;
     PlayerSettings.colorSpace=ColorSpace.Linear;
     PlayerSettings.runInBackground=true;
@@ -20,6 +30,8 @@ public static class BuildParty {
         PlayerSettings.allowedAutorotateToLandscapeLeft=true;
         PlayerSettings.allowedAutorotateToLandscapeRight=true;
         PlayerSettings.SetScriptingBackend(platform,ScriptingImplementation.IL2CPP);
+        // Xcode 27 rejects Unity 6.0’s default iOS 13 deployment target.
+        if(target==BuildTarget.iOS)PlayerSettings.iOS.targetOSVersionString="15.0";
         if(target==BuildTarget.Android){
             PlayerSettings.Android.targetArchitectures=AndroidArchitecture.ARM64;
             PlayerSettings.Android.useCustomKeystore=false;
