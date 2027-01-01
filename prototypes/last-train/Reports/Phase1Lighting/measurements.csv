@@ -1,0 +1,10 @@
+checkpoint,area,before_mae,after_mae,status
+t00-lobby,frame,44.323,44.324,stable
+t04-night1,frame,22.864,18.965,closer
+t04-night1,region,109.183,23.718,closer
+t04b-patrol,frame,38.576,38.577,stable
+t05-night2,frame,22.757,18.909,closer
+t05-night2,region,110.147,24.804,closer
+t08-discussion,frame,22.625,22.623,stable
+t09-voting,frame,27.799,27.754,stable
+t12-finished,frame,39.391,39.396,stable
