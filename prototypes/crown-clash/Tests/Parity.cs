@@ -13,6 +13,7 @@ partial class Parity {
                 Check(CrownShowdown.AttackName(key,level,-1)==names[0]);
                 Console.WriteLine(JsonSerializer.Serialize(new {key,level,names}));
             }
+        CheckSound();
         CrownMatch.CheckClocks();
         CrownMatch.CheckSheets();
         CheckVolley();

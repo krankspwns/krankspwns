@@ -31,6 +31,7 @@ require('node:readline').createInterface({input:process.stdin}).on('line',s=>{
    return;
  }
  if(t.sessionCase)return require("./session.cjs")(t);
+ if(t.soundCase)return require("./sound.cjs")(t);
  if(t.hand){assert(Math.abs(t.quality-quality(t.hand))<1e-9);bots++;return;}
  const r=evaluateRow(t.row,t.hands.map((cards,id)=>({cards,id})));
  assert.deepEqual(t.losers,r.losers);attack(t,r.losers.length,1);
@@ -46,4 +47,5 @@ require('node:readline').createInterface({input:process.stdin}).on('line',s=>{
  assert.equal(rows,2360);assert.equal(bots,500);assert(jokers>0);
  arena.done();
  assert.equal(titles.size,54);assert.equal(seen.size,18);console.log({rows,bots,jokers,styles:seen.size,names:titles.size*3});
+ require('./sound.cjs').done().catch(e=>{console.error(e);process.exit(1);});
 });
