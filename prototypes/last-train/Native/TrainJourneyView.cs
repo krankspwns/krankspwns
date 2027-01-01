@@ -115,6 +115,15 @@ sealed partial class TrainJourney {
         if(Exit)return null;
         var v=new PartyTable.View{title="LAST TRAIN   /   SHARED NIGHT",train=true,game="last-train",
             actors=actors.Take(size).ToArray(),names=names.Take(size).ToArray()};
+#if UNITY_5_3_OR_NEWER || ARCADE_TESTS
+        v.trainPhase=guessing?null:phase;
+        v.trainPhaseLength=phase=="boarding"?6:0;
+        if(winner!=null&&roles!=null){
+            bool badWon=winner.StartsWith("Saboteur",StringComparison.Ordinal);
+            v.trainWinner=badWon?"bad":"good";
+            v.trainWinners=Enumerable.Range(0,size).Select(i=>Bad(roles[i])==badWon).ToArray();
+        }
+#endif
         if(phase=="manifest"){
             v.phase="Roles This Journey";
             v.activity=new TrainManifest(roles);

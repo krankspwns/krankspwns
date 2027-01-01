@@ -188,6 +188,9 @@ public sealed partial class TrainMatch {
         actions.Clear();var labels=new List<string>();
         void Add(string label,Action a){labels.Add(label);actions.Add(a);}
         var v=new PartyTable.View{title="LAST TRAIN",game="last-train",train=true,actors=actors,names=names};
+#if UNITY_5_3_OR_NEWER || ARCADE_TESTS
+        v.trainPhase=phase;
+#endif
         if(phase=="menu"){
             v.phase="Choose your role";v.detail="Find the Saboteur before the Crew or the Passengers disappear.";
             foreach(int role in Enumerable.Range(0,Roles.Length))Add(Roles[role],()=>Start(role));
