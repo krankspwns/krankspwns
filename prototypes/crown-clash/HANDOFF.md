@@ -29,3 +29,7 @@ See [paired captures and test scope](Reports/Visual8/README.md). Keep the shared
 ## Control review
 
 [Button-level coverage and screenshots](Reports/Controls10/README.md) describe the new landscape screens. Preserve this branch’s shared runtime and control artwork together. Verify physical touch, translated views and untested actions before release.
+
+## Landscape gameplay review
+
+[Matched captures and remaining gaps](Reports/Visual11/README.md) cover 11 room checkpoints. Keep the full controls fallback accessible. Visual approval is pending.

@@ -37,9 +37,15 @@ public sealed partial class PartyTable {
     }
     partial void DrawCrownLegacy(ref bool used){
         if(state.activity is CrownCalls calls&&calls.seats>=2){used=true;LegacyCalls(calls);return;}
+        if(state.activity is RevealPacket packet&&playingGuest==null){
+            used=true;
+            if(packet.row==4)WebPodium(packet);else WebFelt(packet);
+            return;
+        }
         var hand=state.activity as CrownArrange;
+        bool locked=state.localRoom&&state.phase=="dealt"&&FindChoice("Unlock hand")>=0;
         bool lobby=state.localRoom&&state.phase=="lobby";
-        if(hand==null&&!lobby)return;
+        if(hand==null&&!lobby&&!locked)return;
         used=true;
         Backdrop();
         if(Toolbar())return;
@@ -77,7 +83,7 @@ public sealed partial class PartyTable {
             Words(new Rect(x-pitch/2,158,pitch,17),state.names[i],11,i==0?Cream:Ice);
             Words(new Rect(x-pitch/2,174,pitch,16),i==0?"You":""+(i+1),10,0xae9a73);
         }
-        WebArrange(hand);
+        if(locked)LockedCards();else WebArrange(hand);
         if(link!=null)CrownRail();
     }
     static readonly string[] reactionKeys={"laugh","wow","cry","cool","fire","gg","gl","wp"};
