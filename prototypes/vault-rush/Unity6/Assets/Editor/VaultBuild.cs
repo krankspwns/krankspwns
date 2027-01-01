@@ -88,6 +88,8 @@ static class VaultBuild
             Set(()=>PlayerSettings.colorSpace,v=>PlayerSettings.colorSpace=v,ColorSpace.Linear);
 
             if(ios){
+                // Xcode 27 rejects Unity 6.0’s default iOS 13 deployment target.
+                Set(()=>PlayerSettings.iOS.targetOSVersionString,v=>PlayerSettings.iOS.targetOSVersionString=v,"15.0");
                 Set(()=>PlayerSettings.iOS.buildNumber,v=>PlayerSettings.iOS.buildNumber=v,code.ToString());
                 Set(()=>PlayerSettings.iOS.targetDevice,v=>PlayerSettings.iOS.targetDevice=v,iOSTargetDevice.iPhoneAndiPad);
                 Set(()=>PlayerSettings.iOS.requiresFullScreen,v=>PlayerSettings.iOS.requiresFullScreen=v,true);
