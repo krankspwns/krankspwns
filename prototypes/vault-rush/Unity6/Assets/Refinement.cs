@@ -8,6 +8,17 @@ public partial class Encounter
     static bool Arg(string option)=>Array.IndexOf(Environment.GetCommandLineArgs(),option)>=0;
     static readonly string preset=Environment.GetEnvironmentVariable("VAULT_PROFILE")??(Arg("-ultra")?"ultra":Arg("-balanced")?"balanced":"high");
     static readonly bool Requested=Environment.GetEnvironmentVariable("VAULT_PROFILE")!=null;
+    // The Settings sheet's Graphics (VaultOptions.Graphics, play.js optGraphics). Launch flags, VAULT_PROFILE, lab runs
+    // and the pilot keep the look they ask for, so Mac lab and pilot runs don't change with a player's pick.
+    static bool LookFixed=>LabMode||Requested||automation!=""||Arg("-ultra")||Arg("-balanced");
+    static string GraphicsLook=>LookFixed||VaultOptions.Graphics=="auto"?preset:VaultOptions.Graphics;
+    bool autoHigh; // what the start picks for Auto: high on a computer, the Balanced look on a phone (Encounter.cs)
+    // Performance and Balanced are the Balanced look, Ultra the high look with Ultra's extras, Auto the start's pick.
+    bool StartLook(bool quality){autoHigh=quality;return LookFixed||VaultOptions.Graphics=="auto"?quality:VaultOptions.Graphics=="ultra";}
+    void ApplyGraphics(){
+        if(!Polished||livePipeline==null||LookFixed)return;
+        Configure(VaultOptions.Graphics=="auto"?autoHigh:VaultOptions.Graphics=="ultra");
+    }
     public static bool Refined=>Polished && (LabMode?Requested:!OldLight);
     static readonly bool OldLight=Arg("-polished");
     Volume exposure;
@@ -26,7 +37,7 @@ public partial class Encounter
     }
     bool ultra;
     void Daylight(Light sun){
-        ultra=high && preset=="ultra";
+        ultra=high && GraphicsLook=="ultra";
         sun.color=new Color(1,.985f,.949f);
         sun.intensity=1.12f;
         sun.shadowNormalBias=.24f;
@@ -53,7 +64,7 @@ public partial class Encounter
         cameraData.requiresDepthTexture=high;
         livePipeline.supportsCameraOpaqueTexture=high;
         livePipeline.supportsCameraDepthTexture=high;
-        Shader.SetGlobalFloat("_RushAO",Arg("-noAO")?0:1);
+        Shader.SetGlobalFloat("_RushAO",Arg("-noAO")||GraphicsLook=="performance"?0:1); // Performance also drops ambient occlusion
         Shader.SetGlobalFloat("_RushQuality",ultra?2:high?1:0);
         HdDaylight(sun);
         if(ultra&&boss!=null)ProbeCourt();

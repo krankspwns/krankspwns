@@ -20,8 +20,12 @@ public partial class Encounter {
     readonly Dictionary<string,Rig> poses=new();
     readonly Dictionary<string,long> strikes=new();
     readonly VaultModel[] guardians=new VaultModel[2];
-    bool roomStarted,firstPerson=true,pausedControls; // first person is the web game's normal view
-    float lookPitch=-.14f,sensitivity=1;
+    bool roomStarted,pausedControls;
+    // The camera and look speed are the Settings record's (VaultOptions.cs), kept on the device as the web's vr-view and
+    // vr-options are. First person is the web game's normal view; changing it saves, as the web's camera button does.
+    bool firstPerson{get=>!VaultOptions.Chase;set{if(VaultOptions.Chase==value){VaultOptions.Chase=!value;VaultOptions.Save();}}}
+    float sensitivity=>VaultOptions.LookScale;
+    float lookPitch=-.14f;
     int visibleFrames;
     void InitializeRoom(){
         roomStarted=true;

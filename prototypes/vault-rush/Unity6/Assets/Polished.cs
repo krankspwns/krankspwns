@@ -17,6 +17,7 @@ public partial class Encounter
     Vector3 cameraFocus;
     void Configure(bool quality)
     {
+        if(livePipeline==null)quality=StartLook(quality); // the first call is the start: the Settings sheet's Graphics (Refinement.cs)
         high=quality;
         Shader.SetGlobalFloat("_RushQuality",quality?1:0);
         var key=RenderSettings.sun;
