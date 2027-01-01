@@ -10,7 +10,9 @@ public partial class Encounter
 {
     static readonly int[] Stars={500,1000,1600}; // solo targets, the same as the web game
     HdStage stage; Quaternion daylight; bool awards; float shownAt;
-    bool Finished=>Online&&link!=null&&lobby!=null&&(string)lobby["phase"]=="results"&&lobby["players"] is JArray{Count:>0};
+    bool Finished=>Online&&link!=null&&lobby!=null&&(string)lobby["phase"]=="results"&&lobby["players"] is JArray all&&all.Any(q=>!Yes(q,"departed"));
+    // The results leave out players who left, as the web's people and the saved record do (play.js:387, lib/player-record.js:55).
+    static List<JToken> Staying(JObject room)=>((JArray)room["players"]).Where(q=>!Yes(q,"departed")).ToList();
 
     // Where the podium goes, in the match screen's units.
     static Rect StageBox(float w,float h){
@@ -18,7 +20,7 @@ public partial class Encounter
         return new(10+(wide-across)/2,6+(tall-high)/2,across,high);
     }
     static List<(int side,List<JToken> members,int total)> Ranking(JObject room){
-        bool team=Yes(room,"team");var all=((JArray)room["players"]).ToList();
+        bool team=Yes(room,"team");var all=Staying(room);
         return Enumerable.Range(0,team?2:1).Select(side=>{
             var m=all.Where(q=>!team||(int)Num(q,"side")==side).OrderByDescending(q=>Num(q,"score")).ToList();
             return (side,m,m.Count==0?0:team?m.Sum(q=>(int)Num(q,"score")):(int)Num(m[0],"score"));
@@ -120,10 +122,10 @@ public partial class Encounter
         if(host&&!link.failed&&Press("lob_invite","Leave",10,10,64,28,11))Leave();
     }
     void Awards(float X,float y,float W,float room){
-        var all=((JArray)lobby["players"]).ToList();float Stat(JToken q,string k)=>Num(q["st"]??new JObject(),k);
+        var all=Staying(lobby);float Stat(JToken q,string k)=>Num(q["st"]??new JObject(),k);
         paint.Sheet("panel",X,y,W,room,20);float at=y+20;
         foreach(var (title,key,unit) in new[]{("Biggest haul","best"," gold"),("Most punches landed","hits","")}){
-            var top=all.OrderByDescending(q=>Stat(q,key)).First();if(Stat(top,key)<=0)continue;
+            var top=all.OrderByDescending(q=>Stat(q,key)).FirstOrDefault();if(top==null||Stat(top,key)<=0)continue;
             string worth=" · "+Thousands((int)Stat(top,key))+unit;
             paint.Text(title,X+16,at,10,Hex(0xa9bad4),0,0);paint.Text(Fit(Name(top,"name"),W-32-paint.Width(worth,14),14)+worth,X+16,at+16,14,Hex(0xffda72),0);at+=40;
         }

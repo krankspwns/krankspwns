@@ -18,12 +18,27 @@ public partial class Encounter
     // The lobby you would invite friends to, as the web's destination: only while waiting in it, on your account seat.
     string InviteTo=>link!=null&&lobby!=null&&(string)lobby["phase"]=="lobby"&&AccountRooms&&!Yes(lobby,"guestSeat")?link.code:null;
 
-    // Every frame while in Vault Rush: presence for friends, and closing an invite that has been used.
+    string presenceKey; float friendNewsAt=-9;
+    // Every frame while in Vault Rush: the saved seat and the network (RoomServers.cs), presence for friends, the
+    // request and invite count, and closing an invite that has been used.
     void FriendFrame(){
+        SeatFrame();NetworkFrame();
         if(profileId==null)cardAsked=null; // a closed card asks again when it opens
-        var a=account;if(a==null||!a.SignedIn||automation!="")return;
+        var a=account;if(a==null||!a.SignedIn||automation!=""){presenceKey=null;return;}
         bool seat=link!=null&&lobby!=null&&AccountRooms&&!Yes(lobby,"guestSeat");
-        a.Presence(seat?link.code:null,seat?link.id:null,seat?link.Token:null);
+        // The web's trackRoom key, seat/waiting or playing/players: a change pings at once (platform.js:73-77).
+        string phase=(string)lobby?["phase"];
+        string key=!seat?"":phase=="recover"?presenceKey??"":link.id+"/"+(phase=="lobby"?"waiting":"playing")+"/"+((lobby["players"] as JArray)?.Count??0);
+        bool moved=key!=presenceKey;presenceKey=key;
+        a.Presence(seat?link.code:null,seat?link.id:null,seat?link.Token:null,moved);
+        // Requests and invites, checked outside a match as the web's checkFriends is. With Friends open the list
+        // refreshes instead of the note.
+        if(link==null||lobby==null||phase=="lobby")a.CountFriends(inviteDismiss!=null?1:0);
+        if(a.friendNews){
+            a.friendNews=false;
+            if(friendsOpen&&accountOpen){if(!a.busy)_=a.LoadFriends();}
+            else friendNewsAt=Time.unscaledTime;
+        }
         if(inviteDismiss is {} used&&seat&&link.code==used.room&&!a.busy){inviteDismiss=null;_=a.DismissInvite(used.friend,used.expires);}
         if(a.opened is {} chosen&&!a.busy){
             a.opened=null;var (game,openRoom,openFriend,openExpires)=chosen;
@@ -142,4 +157,23 @@ public partial class Encounter
         return 92;
     }
     static string Count(int n,string one,string many)=>n+" "+(n==1?one:many);
+
+    // On the account chip (RoomAccount.cs AccountChip): the web's count on the Friends button, and its note when a
+    // new request or invite comes in, shown for 4.2 s at the top as the web's toast (platform.js:658-684).
+    void FriendBadge(float x,float w){
+        var a=account;if(a==null||!a.SignedIn)return;
+        int n=a.friendCount;
+        if(n>0){
+            string t=n.ToString();float bw=Max(18,paint.Width(t,11)+10);
+            paint.Put("disc",x+w-bw+4,6,bw,18,Hex(0xed466d));paint.Text(t,x+w-bw/2+4,15,11,White);
+        }
+        if(Time.unscaledTime-friendNewsAt<4.2f){
+            const string note="New friend request or room invite · Open Friends";
+            float tw=Min(Min(paint.W*.92f,420),paint.Width(note,14,0)+28),tx=(paint.W-tw)/2;
+            paint.Over();
+            paint.Solid(tx,10,tw,40,14,new Color(17/255f,19/255f,38/255f,.96f));
+            paint.Text(Fit(note,tw-28,14,0),paint.W/2,30,14,White,1,0);
+            paint.Base();
+        }
+    }
 }

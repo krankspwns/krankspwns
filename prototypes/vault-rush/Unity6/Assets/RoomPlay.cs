@@ -42,6 +42,7 @@ public partial class Encounter {
         if(carriedGuest!=null){guest=carriedGuest;joinCode=carriedCode??"";carriedGuest=carriedCode=null;}
         // A friend's invite opened from another room: join it after the leave's reload, as the web's link does.
         if(inviteRoom!=null&&automation==""){joinCode=inviteRoom;inviteRoom=null;ConnectRoom();return;}
+        if(ResumeSeat())return; // a seat saved before the app closed: RoomServers.cs
         if(automation!=""){
             // hd-play-003: both windowed pilots stalled on the locked Mac waiting on vsync. Players with
             // vsync off kept going. A mitigation, as Lab does, not a proven cause.

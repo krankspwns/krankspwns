@@ -64,6 +64,15 @@ public sealed class VaultLink:IDisposable {
     public string Site=>gateway.GetLeftPart(UriPartial.Authority);
     string token;
     public string Token=>token; // the seat secret, for the friends service's room requests as the web sends them
+    // The seat as the web keeps it in localStorage vr-seat, {"code","pid","tok"} (play.js:72-78), once this link holds one.
+    public volatile string Seat;
+    public volatile bool seatLost; // the room or the seat is gone (403 or 404): forget the saved seat, as the web's stop() does
+    // A seat saved before the app was closed: Enter asks the room for its state with it instead of joining again,
+    // so a guest can take their place in a running match again (play.js:985-986). Call before Enter.
+    public void Keep(string room,string pid,string tok){
+        code=room;id=pid;token=tok;
+        Seat=new JObject{["code"]=room,["pid"]=pid,["tok"]=tok}.ToString(Formatting.None);
+    }
     public long skew;
     long bestRtt=long.MaxValue,window;
     bool synced;
@@ -110,11 +119,18 @@ public sealed class VaultLink:IDisposable {
         JObject reply=null;try{reply=JObject.Parse(body);}catch(JsonException){}
         return ((int)response.StatusCode,reply);
     }
-    sealed class Denied:Exception {public Denied(string reason):base(reason){}}
-    async Task<JObject> Request(string op,string name=null,JObject extra=null){
-        var data=new JObject{["action"]=op,["code"]=code,["name"]=name,["pid"]=id,["tok"]=token};
+    sealed class Denied:Exception {public readonly int code;public Denied(string reason,int status=0):base(reason){code=status;}}
+    // run carries this link's own run fields, input and start, as the web's HTTP poll sends them.
+    async Task<JObject> Request(string op,string name=null,JObject extra=null,JObject run=null){
+        // The web's body is {...seat,...data,action} (play.js:81): no empty name or seat fields.
+        var data=new JObject{["action"]=op};
+        if(code!=null)data["code"]=code;
+        if(name!=null)data["name"]=name;
+        if(id!=null)data["pid"]=id;
+        if(token!=null)data["tok"]=token;
         // Only the lobby's own fields. The seat, code and action always come from this link.
         if(extra!=null)foreach(var f in new[]{"team","easy","target","side","remove","preferRender"})if(extra[f]!=null)data[f]=extra[f];
+        if(run!=null)foreach(var f in new[]{"input","start"})if(run[f]!=null)data[f]=run[f];
         long before=Now;
         using var response=op=="health"?await http.GetAsync(gateway+"?health=1",cancel):
             await http.PostAsync(gateway,new StringContent(data.ToString(Formatting.None),Encoding.UTF8,"application/json"),cancel);
@@ -123,9 +139,9 @@ public sealed class VaultLink:IDisposable {
         var body=await response.Content.ReadAsStringAsync();
         JObject room;
         try{room=JObject.Parse(body);}
-        catch(JsonException)when(!response.IsSuccessStatusCode){throw new Denied("Entry refused");}
+        catch(JsonException)when(!response.IsSuccessStatusCode){throw new Denied("Entry refused",statusCode);}
         if(!response.IsSuccessStatusCode){
-            if((int)response.StatusCode<500)throw new Denied((string)room["error"]??"Entry refused");
+            if((int)response.StatusCode<500)throw new Denied((string)room["error"]??"Entry refused",statusCode);
             throw new IOException();
         }
         if(room["now"]!=null)Align(before,Now,room.Value<long>("now"));
@@ -136,7 +152,7 @@ public sealed class VaultLink:IDisposable {
         frames.Enqueue(room);
     }
     public Task Enter(string join,string name)=>Task.Run(async()=>{
-        code=join.Trim().ToUpperInvariant();
+        if(token==null)code=join.Trim().ToUpperInvariant(); // a kept seat keeps its own room
         try{
             // The lobby lives on the gateway, so a sleeping or updating game server keeps no one out, as on the web:
             // VaultReadiness gates Start. Only a newer map turns this build away, since it can't play that run.
@@ -150,8 +166,12 @@ public sealed class VaultLink:IDisposable {
                     throw new Denied("Update the game: the server is newer");
             }
             ready=true;
-            var room=await Request(code==""?"create":"join",name);
-            id=(string)room["meId"];code=(string)room["code"];token=(string)room["tok"];room.Remove("tok");
+            JObject room;
+            if(token==null){
+                room=await Request(code==""?"create":"join",name);
+                id=(string)room["meId"];code=(string)room["code"];token=(string)room["tok"];room.Remove("tok");
+                Seat=new JObject{["code"]=code,["pid"]=id,["tok"]=token}.ToString(Formatting.None);
+            }else room=await Rejoin();
             int failures=0;
             while(!cancel.IsCancellationRequested){
                 try{
@@ -183,9 +203,10 @@ public sealed class VaultLink:IDisposable {
                     if(grant!=null&&grant.Type==JTokenType.Object){
                         int before=packets;
                         try{await Stream(grant,room.Value<long>("start"));}
-                        finally{if(packets-before>15)failures=0;}
-                    }else await Task.Delay(160,cancel);
-                    room=await Request("state");
+                        finally{if(packets-before>15)failures=0;lastMove=null;}
+                        room=await Request("state");
+                    }else if(phase=="run"){room=await Fallback(room);failures=0;}
+                    else{await Task.Delay(160,cancel);room=await Request("state");}
                 }catch(Denied){throw;}
                 catch(Exception)when(!cancel.IsCancellationRequested){
                     retries++;status="Reconnecting";
@@ -194,9 +215,62 @@ public sealed class VaultLink:IDisposable {
                     room=new JObject{["phase"]="recover"};
                 }
             }
-        }catch(Denied e){status=e.Message;ready=false;failed=true;}
+        }catch(Denied e){status=e.Message;ready=false;seatLost=e.code==403||e.code==404;failed=true;}
         catch(Exception){status="Gateway unavailable";ready=false;failed=true;}
     });
+    // A kept seat's first look at its room. A lost connection retries, as the web's poll does; only the room
+    // answering that the seat or room is gone ends it.
+    async Task<JObject> Rejoin(){
+        for(int failures=0;;failures++){
+            try{return await Request("state");}
+            catch(Exception e)when(!(e is Denied)&&!cancel.IsCancellationRequested){
+                retries++;status="Reconnecting";
+                await Task.Delay(Math.Min(4000,200<<Math.Min(5,failures)),cancel);
+            }
+        }
+    }
+    // ---- HTTP fallback, as the web's poll has it while no socket is live (play.js:129-160) ----
+    // Each state poll carries the input when it changed, or every 300 ms while moving or acting, with the run's start.
+    // When the gateway says retryLive, one retryLive request asks it to try the real-time server again; the next
+    // state then brings its grant.
+    string lastMove;long movedAt;volatile bool retrying;
+    static string MoveKey(JObject move)=>move==null?null:move["x"]+"/"+move["z"]+"/"+move["seq"]; // the web's revision/seq
+    static JObject ParseMove(string command){
+        if(command==null)return null;
+        try{return JObject.Parse(command);}catch(JsonException){return null;}
+    }
+    // The web's own()?.out: a seat it can't find still sends, and the gateway ignores it.
+    bool Out(JObject room){
+        if(room["players"] is JArray players)foreach(var p in players)if((string)p["id"]==id)return p["out"] is JValue{Value:true};
+        return false;
+    }
+    async Task<JObject> Fallback(JObject room){
+        status="HTTP";
+        long began=Now,start=room.Value<long>("start");
+        // A new run starts from a fresh key, as the web clears lastInput on a new phase.
+        var move=ParseMove(input);string key=start+"/"+MoveKey(move);
+        bool moving=move!=null&&((move.Value<double?>("x")??0)!=0||(move.Value<double?>("z")??0)!=0||(move["actions"] is JArray a&&a.Count>0));
+        bool update=move!=null&&!Out(room)&&(key!=lastMove||(moving&&began-movedAt>=300));
+        JObject next;
+        try{next=await Request("state",null,null,update?new JObject{["input"]=move,["start"]=start}:null);}
+        catch(Denied e)when(update&&e.code==400){
+            // An input the gateway can't read must not end the link: drop it and look again, as the web carries on.
+            lastMove=key;movedAt=began;return await Request("state");
+        }
+        if(update){lastMove=key;movedAt=began;}
+        if(next["retryLive"] is JValue{Value:true}&&!retrying){
+            retrying=true;var ask=new JObject{["start"]=next["start"]};
+            // Keep input polling independent of a sleeping server's answer time.
+            _=Task.Run(async()=>{try{await Request("retryLive",null,null,ask);}catch(Exception){}finally{retrying=false;}});
+        }
+        next.Remove("retryLive");
+        // The web polls again at once when the input changed, and otherwise 165 ms after the last poll began.
+        if(next["live"]==null&&(string)next["phase"]=="run"){
+            long wait=Math.Max(12,165-(Now-began));
+            for(long until=Now+wait;Now<until&&start+"/"+MoveKey(ParseMove(input))==key;)await Task.Delay(10,cancel);
+        }
+        return next;
+    }
     async Task Stream(JToken grant,long start){
         var uri=new Uri((string)grant["url"]);
         if(!trusted(uri)||(uri.Scheme!="wss"&&!(uri.Scheme=="ws"&&uri.IsLoopback)))throw new Denied("Untrusted socket");
