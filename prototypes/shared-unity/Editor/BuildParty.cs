@@ -40,7 +40,7 @@ public static class BuildParty {
         path=target==BuildTarget.iOS?"Output/"+game+"-Xcode":"Output/"+game+".apk";
     }else if(target!=BuildTarget.StandaloneOSX)throw new System.Exception("Unsupported build target");
 #if PARTY_VOICE
-    PlayerSettings.iOS.microphoneUsageDescription="Speak with players in your room when you join voice.";
+    PlayerSettings.iOS.microphoneUsageDescription="Speak on a live call or record a timed speech for your room when you choose Record.";
     PlayerSettings.iOS.cameraUsageDescription="The voice library includes camera support. This game only uses audio.";
 #endif
     var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);

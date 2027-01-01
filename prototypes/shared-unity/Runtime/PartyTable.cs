@@ -138,8 +138,10 @@ public sealed partial class PartyTable : MonoBehaviour {
  partial void DrawVoice();
  partial void StopVoice();
  partial void PollVoice();
+ partial void TickSpeech();
+ partial void ResetSpeech();
  void OnDestroy(){
-    StopVoice();
+    ResetSpeech();StopVoice();
     CloseGear();DisposePracticePiece();
     DisposeOptions();
     if(tableFont)Destroy(tableFont);
@@ -218,7 +220,7 @@ public sealed partial class PartyTable : MonoBehaviour {
  }
  bool releaseInput;
  void CoverTable(){
-    StopVoice();
+    ResetSpeech();StopVoice();
     CancelRotation();
     privateOpen=false;
     guide.Close();
@@ -282,7 +284,7 @@ public sealed partial class PartyTable : MonoBehaviour {
  partial void ReadTaskKeys(ref bool handled);
  partial void ReadFloorKeys(ref bool ownsArrows);
  void Update(){
-    PollVoice();
+    TickSpeech();PollVoice();
     if(error!=null)return;
     if(cam)FitCamera();
     bool escape=Input.GetKeyDown(KeyCode.Escape);
@@ -431,6 +433,7 @@ public sealed partial class PartyTable : MonoBehaviour {
  partial void UpdateActivity(object activity,bool interactive);
  partial void DrawActivity(ref bool playing);
  partial void DrawIllustration(ref float inset);
+ partial void DrawBriefing(ref bool drawn);
  partial void DrawTrainBallot(ref float inset);
  partial void DrawTrainChoices(ref bool handled);
  partial void DrawBridgeChoices(ref bool handled);
@@ -512,6 +515,7 @@ public sealed partial class PartyTable : MonoBehaviour {
     // A Bridge hand can empty before the last trick finishes animating.
     else if(state.cards!=null&&(state.cards.Length>0||state.game=="bridge"&&state.activity!=null))DrawHand();
     else {
+    bool briefingDrawn=false;DrawBriefing(ref briefingDrawn);if(!briefingDrawn){
     float inset=0;DrawIllustration(ref inset);DrawTrainBallot(ref inset);
     var layout=new GUIStyle(GUI.skin.label){fontSize=21,wordWrap=true,richText=false};
     string detail=HomeScreen&&offline!=null?offline.HomeCopy(language,state.detail,socketPath!=null):LocalCopy?.Detail(language.index,state.detail)??state.detail;
@@ -520,6 +524,7 @@ public sealed partial class PartyTable : MonoBehaviour {
     scroll=GUI.BeginScrollView(new Rect(55+inset,370,1170-inset,state.draft==null?184:125),scroll,new Rect(0,0,1130-inset,height));
     Label(new Rect(0,0,1130-inset,height),detail,21,Color.white);
     GUI.EndScrollView();
+    }
     }
     if(privateOpen){
        Box(new Rect(18,305,1244,483),Ink);

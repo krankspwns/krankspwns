@@ -150,6 +150,9 @@ sealed partial class TrainJourney {
             }
             switch(phase){
                 case "briefing":
+#if UNITY_5_3_OR_NEWER
+                    v.briefing=roles.OrderBy(k=>k).ToArray();
+#endif
                     v.phase="Boarding";
                     v.detail="Check your private card. Everyone chooses moves before the response phase. Use the lounge and ballots to identify Saboteurs.";
                     v.detail+=" Depart for shortcuts or walk to each target with 15 seconds per patrol.";

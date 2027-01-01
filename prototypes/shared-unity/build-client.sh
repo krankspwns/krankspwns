@@ -19,6 +19,11 @@ echo "$p"
 mkdir -p "$p"/{Assets,Packages,ProjectSettings,Output}
 cp -R Runtime Editor "$p/Assets/"
 cp -R "$source_dir" "$p/Assets/$game"
+if [[ "$game" == last-train && "$target" == StandaloneOSX && -e "$source_dir/Plugins/iOS/TrainMemo.mm" ]]; then
+  mkdir -p "$p/Assets/Plugins/macOS"
+  xcrun --sdk macosx clang++ -arch arm64 -mmacosx-version-min=12.0 -fobjc-arc -dynamiclib -framework Foundation -framework AVFoundation \
+    "$source_dir/Plugins/iOS/TrainMemo.mm" -o "$p/Assets/Plugins/macOS/libTrainMemo.dylib"
+fi
 cp manifest.json "$p/Packages/"
 echo "m_EditorVersion: 6000.0.62f1" >"$p/ProjectSettings/ProjectVersion.txt"
 if [[ -n "${LIVEKIT_UNITY:-}" ]];then
