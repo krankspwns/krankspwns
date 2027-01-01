@@ -60,23 +60,31 @@ public partial class Encounter
         at+=52;
         if(live){paint.Text("Match in progress · Play continues",left,at+6,12,Hex(0x9decdc),0,0);at+=22;}
         var word=new Color(1,.96f,.84f);
+        // The web's rows: an icon, then the word.
+        void Row(string icon,string text,float top){paint.Put(icon,left+16,top+tall/2-10,20,20);paint.Text(text,left+46,top+tall/2,14,word,0);}
         if(live){
             // The camera button: Camera, then 1P or 3P (arcade.css #cameraMode).
             if(Press("lob_invite","",left,at,inner,tall)){firstPerson=!firstPerson;CloseMenu();return;}
-            paint.Text("Camera",left+16,at+tall/2,14,word,0);paint.Text(firstPerson?"1P":"3P",left+inner-16,at+tall/2,14,Hex(0x8dfff1),2);
+            Row("ic_camera","Camera",at);paint.Text(firstPerson?"1P":"3P",left+inner-16,at+tall/2,14,Hex(0x8dfff1),2);
             at+=tall+gap;
         }
-        if(Press("lob_invite","Settings",left,at,inner,tall)){menuOpen=false;optionsOpen=true;return;}
+        bool settings=Press("lob_invite","",left,at,inner,tall);Row("ic_settings","Settings",at);
+        if(settings){menuOpen=false;optionsOpen=true;return;}
         at+=tall+gap;
         if(GuideReady){
-            if(Press("lob_invite","How to play",left,at,inner,tall)){menuOpen=false;guideOpen=true;return;}
+            bool guide=Press("lob_invite","",left,at,inner,tall);Row("ic_guide","How to play",at);
+            if(guide){menuOpen=false;guideOpen=true;return;}
             at+=tall+gap;
         }
         if(room&&(run||Finished)){
-            if(Press("lob_invite","Players",left,at,inner,tall)){menuOpen=false;partyOpen=true;profileId=null;return;}
+            bool people=Press("lob_invite","",left,at,inner,tall);Row("ic_players","Players",at);
+            if(people){menuOpen=false;partyOpen=true;profileId=null;return;}
         }
         // Leave room sits at the foot, in red (arcade.css #drawer #leave).
-        if(room&&Press("lob_start","Leave room",left,y+h-14-tall,inner,tall,15,false,Hex(0xff8a96))){menuOpen=false;quitAsk=true;}
+        if(room){
+            bool go=Press("lob_start","",left,y+h-14-tall,inner,tall,15,false,Hex(0xff8a96));Row("ic_leave","Leave room",y+h-14-tall);
+            if(go){menuOpen=false;quitAsk=true;}
+        }
     }
     // A sheet opened from the menu closes back to the game during a match, as the web's dialogs do.
     void MenuBack(){optionsOpen=partyOpen=quitAsk=false;profileId=null;if(menuRun)pausedControls=false;}
