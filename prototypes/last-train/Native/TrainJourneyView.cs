@@ -150,6 +150,9 @@ sealed partial class TrainJourney {
             string votes=TeamVotes(0,voteTime);
             string record=PublicRecord();
             v.secret=PrivateCard(votes,record);
+#if UNITY_5_3_OR_NEWER
+            v.personalRole=roles[0];
+#endif
 #if UNITY_5_3_OR_NEWER || ARCADE_TESTS
             v.SetPrivateCopy(LocalCard(1,TeamVotes(1,voteTime),record),LocalCard(2,TeamVotes(2,voteTime),record));
 #endif
@@ -159,6 +162,9 @@ sealed partial class TrainJourney {
             }
             switch(phase){
                 case "briefing":
+#if UNITY_5_3_OR_NEWER
+                    v.briefing=roles.OrderBy(k=>k).ToArray();
+#endif
                     v.phase="Boarding";
                     v.detail="Check your private card. Everyone chooses moves before the response phase. Use the lounge and ballots to identify Saboteurs.";
                     v.detail+=" Depart for shortcuts or walk to each target with 15 seconds per patrol.";

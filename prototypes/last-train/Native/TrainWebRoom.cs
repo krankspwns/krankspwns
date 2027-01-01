@@ -9,7 +9,7 @@ using J=System.Collections.Generic.Dictionary<string,object>;
 // train-social modules, so the table receives the same views, patrol,
 // journal and map packets as a desktop local room. The unchanged
 // api/last-train.js rules stay authoritative for roles, nights and votes.
-public sealed class TrainWebRoom {
+public sealed partial class TrainWebRoom {
     const int Complete=-4;
     readonly RoomLink link;
     readonly RoomEntry entry;
@@ -198,6 +198,9 @@ public sealed class TrainWebRoom {
         }
         if(ActivityDraw(v))return;
         if(GhostDraw(v))return;
+#if UNITY_5_3_OR_NEWER
+        if(phase=="briefing"&&S.List("mix")!=null)v.briefing=S.List("mix").SelectMany(m=>Enumerable.Repeat(m.Text("role"),Math.Clamp(m.Int("count"),0,12))).ToArray();
+#endif
         if(phase=="briefing"&&!Me.Flag("ready"))DoIt(v,"Ready","ready");
         if(phase=="night"&&Me.Flag("alive")){
             var chat=TeamChat();
@@ -223,6 +226,9 @@ public sealed class TrainWebRoom {
             v.detail=string.Join("\n",(S.List("messages")??S.List("speeches")??new List<object>()).Select(q=>(Name(q.Text("id"))??"Skip")+"   "+q.Text("text")));
             bool open=S.Flag("openFloor");
             bool speaking=open?S.Flag("canTalk"):S.Text("speakerId")==meId;
+#if UNITY_5_3_OR_NEWER && PARTY_VOICE
+            if(!open&&SpeechControls(v,speaking))return;
+#endif
             if(speaking&&!showFloor)Compose(v,open?"loungeChat":"speak","Discussion",280);
             if(speaking)foreach(var q in peers)DoIt(v,"Suspect "+q.Text("name"),open?"loungeChat":"speak",D(("text","I suspect "+q.Text("name"))));
             if(host&&open)DoIt(v,"End discussion","endFloor");

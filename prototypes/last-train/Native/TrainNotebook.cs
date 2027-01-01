@@ -62,6 +62,7 @@ public sealed partial class PartyTable {
 
 #if UNITY_5_3_OR_NEWER
 public sealed partial class PartyTable {
+    public partial class View { [System.NonSerialized] internal string personalRole; }
     TrainNotebook openBook;
     int bookPage,bookSeat;
     TrainNotebook.Entry selectedPerson;
@@ -72,6 +73,46 @@ public sealed partial class PartyTable {
     }
     void BookPage(int page){
         ReleasePaper();bookPage=page;bookScroll=Vector2.zero;GUI.FocusControl(null);
+    }
+    void DrawWideRole(string role){
+        Rect area=Screen.safeArea;
+        float scale=Mathf.Min(area.width/844,area.height/390);
+        var old=GUI.matrix;
+        try{
+            GUI.matrix=Matrix4x4.TRS(new Vector3(area.center.x-422*scale,Screen.height-area.center.y-195*scale,0),Quaternion.identity,Vector3.one*scale);
+            Fill(new Rect(0,0,844,390),0x1b1021);
+            Fill(new Rect(0,0,844,45),0x301c2e);
+            Words(new Rect(12,4,186,36),"PRIVATE CABIN",13,Cream,TextAnchor.MiddleLeft);
+            if(WebButton(new Rect(226,4,108,36),"Notebook",0x2a1c2a,Cream,13,0x54384a)){BookPage(1);return;}
+            if(WebButton(new Rect(353,4,137,36),"Hide Role",0x2a1c2a,Cream,14,0x54384a)){privateOpen=false;CloseBook();return;}
+            if(WebButton(new Rect(535,4,86,36),"Hide",0x2a1c2a,Ice,13,0x54384a)){CoverTable();return;}
+            Words(new Rect(645,4,185,36),state.notebookClock??state.phase,13,Ice,TextAnchor.MiddleRight);
+            Tile(new Rect(11,46,305,333),0x0a0b17,0x8d7149,16);
+            for(int i=9;i>0;i--)Fill(new Rect(164-i*16,162-i*13,i*32,i*26),0x4d3b52,i*13,.13f);
+            if(travellerStrip&&cachedSeats==seats&&seats!=null&&seats.Length>0)Traveller(0,164,259,233);
+            else Portrait(164,162,148,0);
+            var before=GUI.matrix;
+            GUIUtility.RotateAroundPivot(-7,new Vector2(86,77));
+            Tile(new Rect(26,64,120,27),0x522133,0xd6b982,5);
+            Words(new Rect(26,64,120,27),"CONFIDENTIAL",12,Cream);
+            GUI.matrix=before;
+            Words(new Rect(18,273,291,28),"YOUR PRIVATE ROLE",13,Soft);
+            Words(new Rect(18,296,291,46),char.ToUpperInvariant(role[0])+role.Substring(1),32,0xffefce,TextAnchor.MiddleCenter,true);
+            bool bad=role is "saboteur" or "blocker" or "forger" or "framer" or "silencer" or "smuggler";
+            Words(new Rect(18,337,291,27),bad?"Bad · Saboteur":Array.IndexOf(rolesArt,role)<5?"Good · Passenger":"Good · Crew",15,bad?0xff9e97:Mint);
+            var style=new GUIStyle(GUI.skin.label){fontSize=16,wordWrap=true,richText=false,alignment=TextAnchor.MiddleLeft};
+            if(inter)style.font=inter;
+            style.normal.textColor=Color.white;
+            GUI.Label(new Rect(338,54,495,85),TrainJourney.RoleRule(role),style);
+            Tile(new Rect(338,146,495,204),0x231528,0x55304a,13);
+            var value=state.PrivateText(0)??"";
+            if(value.StartsWith(role+"\n",StringComparison.OrdinalIgnoreCase))value=value.Substring(role.Length+1);
+            Words(new Rect(352,153,460,24),"PRIVATE DETAILS",12,0xffb2b6,TextAnchor.MiddleLeft);
+            style.alignment=TextAnchor.UpperLeft;
+            var textArea=new Rect(0,0,436,Mathf.Max(149,style.CalcHeight(new GUIContent(value),436)+12));
+            bookScroll=GUI.BeginScrollView(new Rect(351,185,470,150),bookScroll,textArea);
+            GUI.Label(textArea,value,style);GUI.EndScrollView();
+        }finally{GUI.matrix=old;}
     }
     void DrawBook(TrainNotebook book){
         bool team=HasTeam(state);
@@ -85,8 +126,13 @@ public sealed partial class PartyTable {
             GUI.FocusControl(null);
         }
         selectedPerson=book.Person(bookSeat);
+        Fill(new Rect(-4096,-4096,9472,8992),0x170f20);
+        var key=state.journal?.cardRole??state.personalRole;
+        if(language.index==0&&bookPage==0&&Screen.safeArea.width>Screen.safeArea.height*1.7f&&Array.IndexOf(rolesArt,key)>=0){
+            DrawWideRole(key);return;
+        }
         string T(string en,string zh,string tw)=>language.Pick(en,zh,tw);
-        Box(new Rect(0,0,1280,800),Ink);
+        Fill(new Rect(-4096,0,9472,169),0x371d30);
         Label(new Rect(45,20,335,55),T("Private notebook","私人笔记","私人筆記"),28,Gold);
         Label(new Rect(385,20,507,55),state.notebookClock??state.phase,19,Color.white);
         if(Button(new Rect(920,22,130,50),Caption("Hide"))){CoverTable();return;}
@@ -135,6 +181,22 @@ public sealed partial class PartyTable {
             if(value!=entry.text)entry.Write(value);
         }else{
             string value=bookPage==5?state.journal.TeamText(language.index):bookPage==0?state.PrivateText(language.index):book.text;
+            if(bookPage==0&&!string.IsNullOrEmpty(state.journal?.cardRole??state.personalRole)){
+                string role=state.journal?.cardRole??state.personalRole;
+                Tile(new Rect(54,183,373,530),0x0c0b18,0x745841,16);
+                Tile(new Rect(73,204,221,42),0x522133,0xd6b982,8);
+                Words(new Rect(73,204,221,42),"CONFIDENTIAL",21,Cream);
+                Portrait(240,389,244,0);
+                Words(new Rect(69,526,339,44),"YOUR PRIVATE ROLE",21,Soft);
+                Words(new Rect(69,576,339,62),char.ToUpperInvariant(role[0])+role.Substring(1),51,Cream,TextAnchor.MiddleCenter,true);
+                Tile(new Rect(449,183,780,530),0x211729,0x59394a,16);
+                if(language.index==0&&value.StartsWith(role+"\n",StringComparison.OrdinalIgnoreCase))value=value.Substring(role.Length+1);
+                var roleStyle=new GUIStyle(style){fontSize=26};roleStyle.normal.textColor=Color.white;
+                var textArea=new Rect(0,0,692,Mathf.Max(452,roleStyle.CalcHeight(new GUIContent(value),692)+20));
+                bookScroll=GUI.BeginScrollView(new Rect(475,212,733,470),bookScroll,textArea);
+                GUI.Label(textArea,value,roleStyle);GUI.EndScrollView();
+                return;
+            }
             float Height(string s)=>Mathf.Max(510,style.CalcHeight(new GUIContent(s),1090)+24);
             var area=new Rect(0,0,1110,Height(value));
             bookScroll=GUI.BeginScrollView(new Rect(77,192,1140,510),bookScroll,area);

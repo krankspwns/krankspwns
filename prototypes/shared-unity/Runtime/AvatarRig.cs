@@ -15,7 +15,7 @@ public partial class AvatarRig
     readonly System.Collections.Generic.List<UnityEngine.Object> assets=new();
     public void Dispose(){
         foreach(var asset in assets)UnityEngine.Object.Destroy(asset);
-        UnityEngine.Object.Destroy(root.gameObject);
+        if(root)UnityEngine.Object.Destroy(root.gameObject);
     }
     Transform[] bones;
     public Transform Joint(string name) => Array.Find(bones, b => b.name == name);

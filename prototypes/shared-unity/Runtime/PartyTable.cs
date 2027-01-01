@@ -135,7 +135,15 @@ public sealed partial class PartyTable : MonoBehaviour {
     }
     catch(Exception e){error=e.Message;}
  }
+ partial void DrawVoice();
+ partial void StopVoice();
+ partial void PollVoice();
+ partial void TickSpeech();
+ partial void ReleaseStation();
+ partial void ResetSpeech();
  void OnDestroy(){
+    ReleaseStation();
+    ResetSpeech();StopVoice();
     CloseGear();DisposePracticePiece();
     DisposeOptions();
     if(tableFont)Destroy(tableFont);
@@ -214,6 +222,7 @@ public sealed partial class PartyTable : MonoBehaviour {
  }
  bool releaseInput;
  void CoverTable(){
+    ResetSpeech();StopVoice();
     CancelRotation();
     privateOpen=false;
     guide.Close();
@@ -277,6 +286,7 @@ public sealed partial class PartyTable : MonoBehaviour {
  partial void ReadTaskKeys(ref bool handled);
  partial void ReadFloorKeys(ref bool ownsArrows);
  void Update(){
+    TickSpeech();PollVoice();
     if(error!=null)return;
     if(cam)FitCamera();
     bool escape=Input.GetKeyDown(KeyCode.Escape);
@@ -375,6 +385,8 @@ public sealed partial class PartyTable : MonoBehaviour {
     s.normal.textColor=c;GUI.Label(rect,text,s);
  }
  bool Button(Rect rect,string text,bool accent=false){
+    if(state!=null&&(state.game=="crown-clash"||state.game=="last-train"))
+        return WebButton(rect,text,accent?0xf7d78c:0x213451,accent?Navy:Ice,20,accent?0xffefbd:0x52688a);
     var fill=accent?Gold:new Color(.13f,.26f,.39f);
     if(rect.Contains(Event.current.mousePosition))fill=Color.Lerp(fill,Color.white,.13f);
     Box(new Rect(rect.x,rect.y+3,rect.width,rect.height),Color.black);
@@ -427,6 +439,7 @@ public sealed partial class PartyTable : MonoBehaviour {
  partial void UpdateActivity(object activity,bool interactive);
  partial void DrawActivity(ref bool playing);
  partial void DrawIllustration(ref float inset);
+ partial void DrawBriefing(ref bool drawn);
  partial void DrawTrainBallot(ref float inset);
  partial void DrawTrainChoices(ref bool handled);
  partial void DrawBridgeChoices(ref bool handled);
@@ -456,7 +469,14 @@ public sealed partial class PartyTable : MonoBehaviour {
     if(leave.Open){DrawLeave();return;}
     if(guide.Open){DrawGuide();return;}
     bool playing=false;DrawActivity(ref playing);if(playing)return;
+    if(LegacyScreen())return;
+    FrameTable();
     Box(new Rect(0,0,1280,63),Ink);
+    if(openTools!=null&&Button(new Rect(284,10,108,42),"Back",true)){openTools=null;return;}
+#if PARTY_VOICE
+    if(VoiceControls)DrawVoice();
+    else
+#endif
     DrawOptions();
     DrawLanguage();
     bool hint=turnHints&&CanGuide&&turnHint!=null;
@@ -472,9 +492,14 @@ public sealed partial class PartyTable : MonoBehaviour {
        Box(new Rect(x-102*SeatScale,260,204*SeatScale,37),Ink);
        Label(new Rect(x-105*SeatScale,259,210*SeatScale,40),state.names[i],seats.Length>8?16:20,i==state.active?Gold:Color.white);
     }
-    Box(new Rect(18,305,1244,483),Ink);
+    Tile(new Rect(18,305,1244,483),0x101b31,0x4a607e,20);
     var labels=local!=null&&language.index!=0?state.activity as IPracticeLabels:null;
     string phaseCaption=HomeScreen?Caption(state.phase):labels?.Phase(language.index,state.phase)??state.phase;
+    if(!state.localRoom&&(state.game=="crown-clash"||state.game=="last-train")&&
+       (state.phase=="Practice settings"||state.phase=="Choose your role"||state.phase=="Arrange seven cards")){
+        phaseCaption+=RoomWeb.Current==null?language.Pick("  ·  Offline practice","  ·  离线练习","  ·  離線練習"):
+            state.phase=="Arrange seven cards"?language.Pick("  ·  Online via Settings","  ·  在设置中联机","  ·  在設定中連線"):"";
+    }
     Label(new Rect(40,315,1200,50),phaseCaption,28,Gold);
     if(state.arcade&&!privateOpen&&Button(new Rect(284,10,106,42),Caption(menu!=null&&menu.game!="arcade"?"Back":"Games"))&&!waiting){Send(-3);return;}
     bool handled=false;
@@ -500,6 +525,7 @@ public sealed partial class PartyTable : MonoBehaviour {
     // A Bridge hand can empty before the last trick finishes animating.
     else if(state.cards!=null&&(state.cards.Length>0||state.game=="bridge"&&state.activity!=null))DrawHand();
     else {
+    bool briefingDrawn=false;DrawBriefing(ref briefingDrawn);if(!briefingDrawn){
     float inset=0;DrawIllustration(ref inset);DrawTrainBallot(ref inset);
     var layout=new GUIStyle(GUI.skin.label){fontSize=21,wordWrap=true,richText=false};
     string detail=HomeScreen&&offline!=null?offline.HomeCopy(language,state.detail,socketPath!=null):LocalCopy?.Detail(language.index,state.detail)??state.detail;
@@ -509,8 +535,9 @@ public sealed partial class PartyTable : MonoBehaviour {
     Label(new Rect(0,0,1130-inset,height),detail,21,Color.white);
     GUI.EndScrollView();
     }
+    }
     if(privateOpen){
-       Box(new Rect(18,305,1244,483),Ink);
+       Tile(new Rect(18,305,1244,483),0x101b31,0x4a607e,20);
        var secretStyle=new GUIStyle(GUI.skin.label){fontSize=22,wordWrap=true,richText=false};
        if(tableFont)secretStyle.font=tableFont;
        string privateText=state.PrivateText(language.index);

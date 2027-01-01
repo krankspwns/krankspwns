@@ -8,6 +8,7 @@ CGPROGRAM
 #include "UnityCG.cginc"
 sampler2D _MainTex;
 float _Metal;
+float _TrainStationPortrait;
 struct Pixel {float4 pos:SV_POSITION; float3 normal:TEXCOORD0; float2 uv:TEXCOORD1; float4 tint:COLOR; float3 view:TEXCOORD2;};
 Pixel vert(appdata_full v){
  Pixel p;
@@ -27,6 +28,8 @@ float4 frag(Pixel p):SV_Target{
  #ifdef UNITY_COLORSPACE_GAMMA
  c=LinearToGammaSpace(c);
  #endif
+ // The station camera feeds an IMGUI texture instead of the main display.
+ if(_TrainStationPortrait>.5)c=GammaToLinearSpace(saturate(c))*float3(.78,.64,.49);
  return float4(c,1);
 }
 ENDCG
