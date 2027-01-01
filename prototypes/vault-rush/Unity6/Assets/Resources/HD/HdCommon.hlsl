@@ -10,10 +10,16 @@ float3 Web(float3 v){return float3(v.x,v.y,-v.z);}
 float3 HdCamera(){return Web(_WorldSpaceCameraPos);}
 float2 SkySpot(float3 d){return float2(atan2(d.x,abs(d.z)<1e-6?1e-6:-d.z)*.1591549+.5,asin(clamp(d.y,-1.,1.))*.3183099+.5);}
 float3 SkyAt(float3 d,float lod){return SAMPLE_TEXTURE2D_LOD(_HdSky,sampler_HdSky,SkySpot(d),lod).rgb*_HdTone.rgb;}
+float _RushQuality;
+// Above the play space, shorten the optical path through the mist layer.
+// Loose props and architecture must stay visible together in the map view.
+float AirDensity(){
+    return lerp(1.,lerp(.78,.26,smoothstep(24.,85.,HdCamera().y)),saturate(_RushQuality));
+}
 // Haze with distance, and mist that thickens down in the valley.
 float3 Air(float3 c,float3 p){
     float3 q=p-HdCamera();float far=length(q),low=smoothstep(-5.,-24.,p.y);
-    return lerp(c,_HdAir.rgb+_HdSunColor.rgb*.10*pow(max(dot(q/far,_HdSun.xyz),0.),4.),1.-exp(-max(far-9.,0.)*.0052)*(1.-.80*low));
+    return lerp(c,_HdAir.rgb+_HdSunColor.rgb*.10*pow(max(dot(q/max(far,.001),_HdSun.xyz),0.),4.),1.-exp(-max(far-9.,0.)*.0052*AirDensity())*(1.-.80*low));
 }
 // The same film curve three.js uses, so colours land where the web game puts them.
 float3 Film(float3 c){
@@ -32,7 +38,7 @@ float3 ToScreen(float3 c){return c<=.0031308?c*12.92:1.055*pow(max(c,1e-6),1./2.
 float3 FromScreen(float3 c){return c<=.04045?c/12.92:pow(max((c+.055)/1.055,1e-6),2.4);}
 float3 Out(float3 c){return c;}
 // Loose pieces take plain distance haze, which the browser adds after gamma.
-float3 Fogged(float3 c,float3 p){float d=length(p-HdCamera())*.0105;return FromScreen(lerp(ToScreen(c),ToScreen(_HdAir.rgb),1.-exp(-d*d)));}
+float3 Fogged(float3 c,float3 p){float d=length(p-HdCamera())*.0105*AirDensity();return FromScreen(lerp(ToScreen(c),ToScreen(_HdAir.rgb),1.-exp(-d*d)));}
 // Browsers blend see-through layers after gamma, Unity before it. Given what is already behind,
 // this returns the colour that makes Unity's blend land on the browser's result.
 #ifdef HD_VEIL

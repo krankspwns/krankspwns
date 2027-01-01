@@ -106,6 +106,8 @@ Shader "Vault/Terraces"
             float3 env=GlossyEnvironmentReflection(r,p,.25,1.,GetNormalizedScreenSpaceUV(i.pos));
             sky=lerp(sky,env,.52);
         }
+        // A darker ground return separates vertical gold from the sky-facing bevels.
+        sky*=lerp(1.,.60+.48*smoothstep(-.22,.32,r.y),saturate(_RushQuality));
         float3 enamel=alloyVR(c,n,v,sun.direction,sky,sun.shadowAttenuation,.24+.09*grain.x);
         // Only warm saturated inlays should inherit the gold response.
         float warm=smoothstep(.24,.58,(c.g-c.b)/max(.04,c.g));
