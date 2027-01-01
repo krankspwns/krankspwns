@@ -33,6 +33,11 @@ public sealed partial class PartyTable {
         [NonSerialized] public (int from,int to,float age,float direction)[] trainHits;
         // The vote: the seat you have chosen, and who cannot be voted for in a runoff.
         [NonSerialized] public int trainPick=-1;
+        // Who the cannon takes, for rooms whose table has no practice ballot on it.
+        [NonSerialized] internal TrainBallot trainExit;
+        // When an online cabin visit began, and whether it is an attack.
+        [NonSerialized] public long trainCallAt;
+        [NonSerialized] public bool trainRaid;
         [NonSerialized] public bool[] trainBarred;
         [NonSerialized] public int trainMinutes;
         [NonSerialized] public long trainPhaseStart;

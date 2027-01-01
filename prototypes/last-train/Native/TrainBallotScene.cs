@@ -146,7 +146,7 @@ sealed class TrainBallotScene : TrainScene {
         var v=f.view;
         int n=v.actors?.Length??0;
         bool calm=f.calm;
-        var ballot=v.activity as TrainBallot;
+        var ballot=v.activity as TrainBallot??v.trainExit;
         var exit=ballot?.departure;
         int chosen=exit?.seat??-1;
         if(chosen!=lastSeat){lastSeat=chosen;seen=false;}

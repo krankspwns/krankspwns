@@ -235,8 +235,9 @@ sealed class TrainNightScene : TrainScene {
             me.shadow.gameObject.SetActive(!f.landscapeTable);
             me.Pose(TrainActor.Idle,dt,f.calm);
         }
-        if(visit&&!p.empty&&p.door>0){
-            var host=Traveller(f,p.door);
+        if(visit&&!p.empty&&(p.door>0||f.view.platformOrder!=null)){
+            int who=f.view.platformOrder!=null?System.Array.IndexOf(f.view.platformOrder,p.door+1):p.door;
+            var host=who>0?Traveller(f,who):null;
             if(host!=null){host.Place(.93f,0,-2f,-.62f);host.shadow.gameObject.SetActive(!f.landscapeTable);host.Pose(TrainActor.Idle,dt,f.calm,.4f);}
         }
         float sway=f.calm?0:Mathf.Sin(clock*.3f)*.06f,bob=f.calm?0:Mathf.Sin(clock*7.1f)*.003f;
@@ -294,15 +295,21 @@ sealed class TrainNightScene : TrainScene {
             double l=(f0.left+BAY/2)/WIDE,r=(BAY/2-f0.right)/WIDE;
             var nook=f0.Point(WIDE*(l-r)/2-1.28*(BAY-WIDE*(l+r))/BAY,WIDE+.32);
             float front=(float)f0.yaw*Mathf.Rad2Deg;
-            yaw=turn+front;
-            var heading=Quaternion.Euler(0,yaw,0);
             var spot=new Vector3((float)nook.x,0,(float)nook.z);
             if(me!=null){
                 me.Place(spot.x,.02f,spot.z,-(front+180)*Mathf.Deg2Rad,.71f);
+                me.Visible=true;
                 me.Pose(TrainActor.Idle,dt,f.calm);
             }
-            eye=spot+Vector3.up*1.5f-heading*Vector3.forward*.35f+heading*Vector3.right*.22f;
-            arm=1.6f;
+            // The lens stays out in the aisle, as on the web, so the alcove never covers it.
+            yaw=turn+bayYaw;
+            var heading=Quaternion.Euler(0,yaw,0);
+            var body=f0.Point(WIDE*(l-r)/2-1.28*(BAY-WIDE*(l+r))/BAY,3.3);
+            var aisle=new Vector3((float)body.x,0,(float)body.z);
+            var shoulder=aisle+heading*Vector3.right*.34f;
+            if(!walk.Open(shoulder.x,shoulder.z))shoulder=aisle;
+            arm=(float)walk.Clearance(shoulder.x,shoulder.z,yaw*Mathf.Deg2Rad);
+            eye=shoulder+Vector3.up*(1.5f+arm*.16f)-heading*Vector3.forward*arm;
         }else{
             yaw=Mathf.LerpAngle(fromLook,turn,u)+bayYaw;
             var heading=Quaternion.Euler(0,yaw,0);
@@ -320,7 +327,7 @@ sealed class TrainNightScene : TrainScene {
             }
         }
         if(!f.calm)eye.y+=Mathf.Sin(clock*7.1f)*.004f;
-        Aim(eye,Quaternion.Euler(p.hidden?9:11,yaw,0),f.landscapeTable?58:46);
+        Aim(eye,Quaternion.Euler(11,yaw,0),f.landscapeTable?58:46);
         Light(false,new Vector3(origin.x,.02f,-origin.z));
         // The rooms fade into the dark by themselves. The lit door numbers take one tint per bay.
         for(int i=0;i<bays.Length;i++){

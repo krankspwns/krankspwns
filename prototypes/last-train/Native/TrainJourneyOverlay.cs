@@ -98,7 +98,15 @@ public sealed partial class PartyTable {
                 Choice(new Rect(16,92,90,30),"Skip attack",null,0x162b3e,Cream,12);
                 Choice(new Rect(111,92,82,30),"Smuggle",null,0x162b3e,Cream,12);
                 string line=(s.List("players")?.Find(q=>q.Text("id")==s.Text("meId")).Int("seat")??1).ToString("00")+" · "+state.names[0],hint="";
-                if(patrol!=null){
+                if(patrol!=null&&state.trainCallAt>0){
+                    // A cabin visit that the rules have already settled.
+                    Tile(new Rect(352,11,140,38),0x0d1c2b,0x715c38,13,.92f);
+                    Bold(new Rect(352,11,140,38),"Night "+s.Int("round")+" / "+(state.trainRaid?"Attack":"Visit"),15,0xffffff);
+                    line=(patrol.door+1).ToString("00")+" · "+s.List("players")?.Find(q=>q.Int("seat")==patrol.door+1).Text("name");
+                    hint="Acting…";
+                    float t=(System.DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()-state.trainCallAt)*.001f;
+                    if(state.trainRaid&&!reduce&&t>.45f&&t<1.2f)Strike(new Vector2(560,190),(t-.45f)/.75f);
+                }else if(patrol!=null){
                     var hall=s.Map("corridor");
                     LoopMap(new Rect(385,20,92,36),patrol.size,patrol.door);
                     long left=System.Math.Max(0,hall.Long("remaining")-(link.ServerNow()-s.Long("now")));
@@ -130,6 +138,7 @@ public sealed partial class PartyTable {
                     if(SignalChoice("Enter hall",764,184,76,LEAVE,"Leave"))return true;
                     hint=FindChoice("Enter hall")>=0?"Leave to visit another cabin":s.Int("round")==1?"Night 1 · Stay inside":"";
                 }
+                if(patrol!=null&&!patrol.inside&&state.platformOrder[0]==patrol.door+1)hint="Your cabin";
                 Bold(new Rect(222,336,400,24),line,18,0xffffff,TextAnchor.MiddleCenter,true);
                 Bold(new Rect(222,360,400,18),hint,12,0xffe3a8,TextAnchor.MiddleCenter,true);
             }
@@ -243,10 +252,11 @@ public sealed partial class PartyTable {
             if(p=="voteResult"){
                 var last=s.List("history")?.LastOrDefault();
                 var removed=last.List("outs")?.Select(q=>s.List("players")?.Find(t=>t.Text("id")==q.Text("id")).Text("name")).Where(a=>a!=null).ToArray();
-                note=removed?.Length>0?string.Join(", ",removed)+(removed.Length==1?" leaves":" leave")+" the train":"No one leaves the train";
+                string side=state.trainExit?.alignment;
+                note=removed?.Length>0?side!=null?removed[0]+"  ·  "+(side=="Good"?"GOOD":"BAD"):string.Join(", ",removed)+(removed.Length==1?" leaves":" leave")+" the train":"No one leaves the train";
                 float w=BoldWidth(note,16)+34;
                 Fill(new Rect(422-w/2,336,w,36),0x140f1a,14,.86f);
-                Bold(new Rect(422-w/2,336,w,36),note,16,0xfff0c4);
+                Bold(new Rect(422-w/2,336,w,36),note,16,side=="Good"?0x8ff5c4:side!=null?0xff9aa8:0xfff0c4);
             }else Bold(new Rect(14,354,816,30),note,15,0xfff0c4);
         }
         return true;

@@ -50,7 +50,9 @@ public sealed partial class PartyStage {
     void BuildHall(){
         hall=TrainGroup("Sleeper corridor");
         hall.position=new Vector3(0,500,0);
-        footsteps=hall.gameObject.AddComponent<TrainSteps>();
+        // On its own object: the hall itself stays asleep while the 3D rooms are up.
+        footsteps=new GameObject("Footsteps").AddComponent<TrainSteps>();
+        footsteps.stage=hall;
         hallCamera=TrainGroup("Patrol camera").gameObject.AddComponent<Camera>();
         hallCamera.transform.SetParent(hall,false);
         hallCamera.nearClipPlane=.04f;hallCamera.farClipPlane=22;

@@ -60,7 +60,7 @@ sealed class TrainLounge : TrainScene {
             var q=world.Quad(floor,m,(i+2)+" minutes");
             q.localRotation=Quaternion.Euler(90,0,0);
             q.localScale=new Vector3(QHALF,z1-z0,1);
-            q.localPosition=new Vector3((right?.5f:-.5f)*QHALF,.02f,-(z0+z1)/2);
+            q.localPosition=new Vector3((right?.5f:-.5f)*QHALF,.06f,-(z0+z1)/2); // clear of the rug
         }
         floor.gameObject.SetActive(false);
     }

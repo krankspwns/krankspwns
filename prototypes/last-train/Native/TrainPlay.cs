@@ -71,6 +71,19 @@ public sealed partial class PartyTable {
         s.normal.textColor=Paint(ink);
         GUI.Label(r,text,s);
     }
+    // Two crossing cuts and a red glow, as the web version marks an attack.
+    void Strike(Vector2 at,float u){
+        if(Event.current.type!=EventType.Repaint)return;
+        float fade=1-u;
+        Fill(new Rect(at.x-95,at.y-95,190,190),0xff3b2c,95,.34f*fade);
+        var old=GUI.matrix;
+        for(int i=0;i<2;i++){
+            float w=Mathf.Lerp(40,190,Mathf.Clamp01(u*4-i*.6f));
+            GUI.matrix=old*Matrix4x4.TRS(at,Quaternion.Euler(0,0,i==0?48:-48),Vector3.one);
+            Fill(new Rect(-w/2,-5,w,10),0xff5340,5,.8f*fade);Fill(new Rect(-w/2,-2,w,4),0xfff3d0,2,fade);
+        }
+        GUI.matrix=old;
+    }
     static string Short(string text,int limit)=>text!=null&&text.Length>limit?text.Substring(0,limit-1).TrimEnd()+"…":text;
     Rect NameTag(Vector2 at,string text,int size=13,bool mine=false,bool chosen=false,float alpha=1,float limit=110){
         float w=Mathf.Min(limit,BoldWidth(text,size)+18),h=size+9;
