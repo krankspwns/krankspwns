@@ -7,22 +7,28 @@ public sealed partial class PartyTable {
         var link=RoomWeb.Current;
 
         int n=state.names.Length;
-        Tile(new Rect(14,60,816,319),0x191f31,0x343c51,14);
+        var settings=link.state.Map("settings");
+        int timer=settings==null?0:settings.Int("timer");
+        Tile(new Rect(14,60,816,319),0x232838,0x343c51,14);
         Words(new Rect(32,70,270,22),"R O O M   C O D E",11,Cream,TextAnchor.MiddleLeft);
-        Words(new Rect(29,82,298,90),link?.seat?.code,77,0xe2c480,TextAnchor.MiddleLeft);
+        Words(new Rect(29,82,298,89),link?.seat?.code,80,0xe2c480,TextAnchor.MiddleLeft);
         if(WebButton(new Rect(32,175,128,41),Time.unscaledTime-codeCopied<1.7f?"Copied":"Invite",0x343237,Cream,15,0x8f7446)){
             GUIUtility.systemCopyBuffer=link.seat.code;codeCopied=Time.unscaledTime;
         }
-        if(WebButton(new Rect(169,175,126,41),"Players"))openTools=LegacyKey;
+        if(Choice(new Rect(169,175,151,41),"Table chat"))return;
         Words(new Rect(32,223,280,20),n+" of 12 players have joined",14,Cream,TextAnchor.MiddleLeft);
-        if(Choice(new Rect(33,251,123,34),"Settings","Edit rules"))return;
-        if(Choice(new Rect(166,251,128,34),"Table chat"))return;
-        if(Choice(new Rect(31,294,134,36),"Add bot","Add a bot",0x1b3034,Mint))return;
-        if(Choice(new Rect(173,294,136,36),"Remove bot","Remove a bot",0x382335,0xffcada))return;
-        if(Choice(new Rect(30,337,276,35),"Start","New round",0x345b91))return;
+        Tile(new Rect(32,252,90,27),0x303647,0x474b57,14);
+        Words(new Rect(32,252,90,27),timer==0?"No timer":timer+"s",12);
+        Tile(new Rect(128,252,99,27),0x303647,0x474b57,14);
+        Words(new Rect(128,252,99,27),settings!=null&&settings.Flag("jokers")?"Jokers on":"Jokers off",12);
+        if(Choice(new Rect(232,252,100,27),"Settings","Edit rules",0x303647,Ice,12))return;
+        if(Choice(new Rect(32,292,145,39),"Add bot","Add a bot",0x1b3034,Mint))return;
+        if(Choice(new Rect(185,292,147,39),"Remove bot","Remove a bot",0x382335,0xffcada))return;
+        if(Choice(new Rect(32,338,300,35),"Start","New round",0x345b91))return;
+
         for(int i=0;i<12;i++){
-            float x=333+i%2*241,y=76+i/2*49;
-            Tile(new Rect(x,y,231,44),i<n?0x2a3146:0x1c2437,i==0?0xb39761:0x353e56,10);
+            float x=360+i%2*227,y=83+i/2*48;
+            Tile(new Rect(x,y,219,44),i<n?0x303547:0x22283a,i==0?0xb39761:0x353e56,10);
             if(i<n){
                 Portrait(x+23,y+22,35,i);
                 Words(new Rect(x+45,y,181,25),state.names[i]+(i==0?" (You)":""),14,Ice,TextAnchor.MiddleLeft);
@@ -40,7 +46,7 @@ public sealed partial class PartyTable {
         Backdrop();
         if(Toolbar())return;
         if(lobby){CrownLobby();return;}
-        Tile(new Rect(14,60,816,134),0x1b2132,0x35394a,15);
+        Tile(new Rect(14,60,816,134),0x222738,0x35394a,15);
         var link=state.localRoom?RoomWeb.Current:null;
         string code=link?.seat?.code??"Practice";
         int players=state.names.Length;
@@ -55,7 +61,7 @@ public sealed partial class PartyTable {
         Words(new Rect(130,67,103,35),players+"/12 Players",13,Ice,TextAnchor.MiddleLeft);
         Words(new Rect(233,67,104,35),lobby?"In lobby":ready+"/"+players+" Ready",13,Mint,TextAnchor.MiddleLeft);
         Words(new Rect(328,67,93,35),lobby?"Waiting":link==null?"Practice":"Round "+Mathf.Max(1,link.state.Int("round")),12,Soft);
-        if(WebButton(new Rect(433,67,94,35),"Table",0x353d50)){openTools=LegacyKey;return;}
+        if(WebButton(new Rect(414,67,90,35),"Players",0x353d50)){openTools=LegacyKey;return;}
         if(link!=null){
 #if PARTY_VOICE
             var old=GUI.matrix;
@@ -69,14 +75,25 @@ public sealed partial class PartyTable {
             if(Choice(new Rect(690,67,126,35),"Settings"))return;
         }
         Fill(new Rect(28,109,788,1),0x32394c);
-        float pitch=Mathf.Min(84,784f/Mathf.Max(players,1));
+        float pitch=Mathf.Min(78,784f/Mathf.Max(players,1));
         for(int i=0;i<players;i++){
             float x=422+(i-(players-1)*.5f)*pitch;
-            Portrait(x,137,42,i);
+            Portrait(x,137,41,i);
             Words(new Rect(x-pitch/2,158,pitch,17),state.names[i],11,i==0?Cream:Ice);
             Words(new Rect(x-pitch/2,174,pitch,16),i==0?"You":""+(i+1),10,0xae9a73);
         }
         WebArrange(hand);
+        if(link!=null){
+            if(FindChoice("Table chat")>=0){
+                if(WebButton(new Rect(787,165,46,46),"",0x152037,Cream,12,0xa1844c)){Send(FindChoice("Table chat"));return;}
+                Fill(new Rect(798,178,24,17),0x448eed,5);
+                Words(new Rect(798,174,24,19),"···",16);
+            }
+            if(WebButton(new Rect(787,218,46,46),"",0x152037,Cream,12,0xa1844c)){openTools=LegacyKey;return;}
+            Badge(new Rect(797,228,26,26),2);
+            if(WebButton(new Rect(787,271,46,46),"",0x152037,Cream,12,0xa1844c)){CoverTable();return;}
+            Badge(new Rect(797,281,26,26),7);
+        }
     }
     void WebCard(Rect r,string code,bool gold=false){
         if(string.IsNullOrEmpty(code))return;
@@ -95,10 +112,10 @@ public sealed partial class PartyTable {
     }
     void WebArrange(CrownArrange hand){
         int count=hand.pocket.Length;
-        Rect Slot(int i)=>new Rect(29+i*56.2f,273-(state.selected==i?5:0),50,72);
+        Rect Slot(int i)=>new Rect(31+i*54.3f+(i>=1?6:0)+(i>=2?6:0)+(i>=4?6:0),315-(state.selected==i?5:0),46,69);
         Rect InHand(int i){
             int row=i/4,n=Mathf.Min(4,count-row*4);
-            return new Rect(633+(i%4-(n-1)*.5f)*57-25,235+row*75,50,71);
+            return new Rect(639+(i%4-(n-1)*.5f)*58-25,249+row*74,50,65);
         }
         var tray=new Rect(451,203,379,185);
 
@@ -152,25 +169,32 @@ public sealed partial class PartyTable {
                 }
             }
         }
-        Tile(new Rect(14,203,427,185),0x192033,0x363e51);
+        Tile(new Rect(14,203,427,185),0x20263a,0x363e51);
         Portrait(47,230,38,0);
-        Words(new Rect(72,210,190,24),state.names[0]+" (You)",15,Ice,TextAnchor.MiddleLeft);
-        Words(new Rect(72,233,189,15),state.localRoom&&RoomWeb.Current?.IsHost==true?"HOST   /   Arranging":"Arranging hand",11,Cream,TextAnchor.MiddleLeft);
+        Words(new Rect(72,218,190,24),state.names[0]+" (You)",15,Ice,TextAnchor.MiddleLeft);
+        bool host=state.localRoom&&RoomWeb.Current?.IsHost==true;
+        if(host){
+            Tile(new Rect(29,251,51,20),0x403a30,0x98774d,10);
+            Words(new Rect(29,251,51,20),"HOST",10,Cream);
+        }
+        var progress=new Rect(host?87:32,249,111,23);
+        Tile(progress,0x233653,0x476c97);
+        Words(progress,"Arranging "+(7-count)+"/7",12,0xbadfff);
         if(count>0){
-        Tile(new Rect(275,217,150,29),0x233653,0x476c97,8);
-        Words(new Rect(275,217,150,29),"Cards placed  "+(7-count)+"/7",13,0xbadfff);
+            Tile(new Rect(275,226,150,36),0x29394e,0x476c97,8);
+            Words(new Rect(275,226,150,36),"Cards Placed ("+(7-count)+"/7)",13,0xbadfff);
         }
         for(int i=0;i<7;i++){
             var r=Slot(i);
             bool sel=state.selected==i||hand.moving&&hand.target==i;
             if(i==0||i==1||i==2||i==4){
                 int row=i<2?i+1:i==2?3:4;
-                Fill(new Rect(r.x,251,17,17),Cream,9);
-                Words(new Rect(r.x,251,17,17),row.ToString(),11,Navy);
-                Words(new Rect(r.x+18,250,i<2?35:90,19),i==0?"High":i==1?"Low":i==2?"Closest to 10.5":"Best pattern",10,0xe4c78e,TextAnchor.MiddleLeft);
+                Fill(new Rect(r.x,291,17,17),Cream,9);
+                Words(new Rect(r.x,291,17,17),row.ToString(),11,Navy);
+                Words(new Rect(r.x+18,290,i<2?35:90,19),i==0?"High":i==1?"Low":i==2?"Closest to 10.5":"Best pattern",10,0xe4c78e,TextAnchor.MiddleLeft);
             }
             if(state.cards[i]==null){
-                Fill(r,sel?0x4a5970:0x242c40,5);
+                Fill(r,sel?0x4a5970:0x232b3c,5);
                 for(int j=0;j<10;j++){
                     float y=r.y+j*7;
                     Fill(new Rect(r.x,y,1,4),0x948463);Fill(new Rect(r.xMax,y,1,4),0x948463);
@@ -179,17 +203,18 @@ public sealed partial class PartyTable {
             }else WebCard(r,state.cards[i],sel);
             if(hand.moving&&hand.source==i)Fill(r,0,4,.5f);
         }
-        Tile(tray,hand.moving&&hand.target>=7?0x304461:0x192033,0x394055);
-        Words(new Rect(455,count==0?266:204,367,18),"Your hand",13);
-        Words(new Rect(455,count==0?289:221,367,13),count==0?"All cards are placed":"Tap to use the next free slot or drag to a slot.",10,Soft);
+        Tile(tray,hand.moving&&hand.target>=7?0x304461:0x20263a,0x394055);
+        Words(new Rect(455,count==0?280:214,367,18),"Your hand",13);
+        Words(new Rect(455,count==0?299:232,367,13),count==0?"All cards are placed":"Tap a card to place it in the next free slot, or drag it to a slot.",10,Soft);
         for(int i=0;i<count;i++){
             var r=InHand(i);WebCard(r,hand.pocket[i]);
             if(hand.moving&&hand.source==7+i)Fill(r,0,4,.55f);
         }
         if(count==0){
-            if(CrownButton(hand.press,7,new Rect(316,214,108,40),state.localRoom?"I’m Ready":"Lock hand",true)){Send(7);return;}
+            if(CrownButton(hand.press,7,new Rect(335,228,89,36),state.localRoom?"I’m Ready":"Lock hand",true)){Send(7);return;}
         }
-        Words(new Rect(22,350,408,29),state.detail,11,Soft);
+        if(!state.localRoom||RoomWeb.Current?.state?.Long("deadline")>0)
+            Words(new Rect(199,262,221,22),state.detail,10,Soft);
         if(hand.moving)WebCard(new Rect(p.x-25,p.y-52,50,72),hand.source<7?state.cards[hand.source]:hand.pocket[hand.source-7],true);
     }
 }

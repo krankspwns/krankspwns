@@ -21,3 +21,7 @@ See [small-screen captures and room checks](Reports/Phase7C/README.md). This bra
 ## Legacy visual review · 1 January 2027
 
 See [paired captures and test scope](Reports/Visual8/README.md). Keep the shared interface and import settings with this branch. Review the remaining native screens before declaring full visual parity.
+
+## Second landscape pass
+
+[Paired screenshots and measured changes](Reports/Visual9/README.md) cover the English landscape screens. Preserve native fallbacks and test on physical phones before sign-off.

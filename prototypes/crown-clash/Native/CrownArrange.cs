@@ -89,7 +89,10 @@ partial class PartyTable {
             press.Track(finger,interrupted,p.x,p.y,e.isMouse);
         }
         bool up=e.type==EventType.MouseUp&&e.button==0&&press.Held(id);
-        bool clicked=Button(rect,label,selected);
+        bool clicked=label=="I’m Ready"?WebButton(rect,label,0x70cb94,0x10221b,16,0x91e7ae):
+            state.activity is CrownCalls&&rect.height<=58&&rect.y<350?
+            WebButton(rect,label,selected?0xf7d78c:label=="Skip"?0x282932:0x393b49,selected?Navy:Ice,12,selected?Cream:0x50515e):
+            Button(rect,label,selected);
         return up&&press.Release(id)&&clicked;
     }
     CrownArrange heldCrown;

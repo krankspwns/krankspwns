@@ -69,8 +69,8 @@ public sealed partial class PartyTable {
         var t=asset==null?null:Art(asset);
         if(t)GUI.DrawTexture(new Rect(0,0,844,390),t,ScaleMode.ScaleAndCrop);
         else{
-            Fill(new Rect(0,0,844,390),0x080c17);
-            for(int i=0;i<26;i++)Fill(new Rect(0,i*15,844,15),0x26304b,0,.41f*(1-i/26f));
+            Fill(new Rect(0,0,844,390),0x070d1b);
+            for(int i=0;i<26;i++)Fill(new Rect(0,i*15,844,15),0x2b2e3d,0,.82f*(1-i/26f));
         }
     }
     string openTools;
@@ -90,9 +90,11 @@ public sealed partial class PartyTable {
         }
         if(WebButton(new Rect(200,14,38,36),"")){openTools=LegacyKey;return true;}
         Badge(new Rect(206,19,26,26),2);
-        if(WebButton(new Rect(619,14,81,35),muted?"Muted":"Sound")){muted=!muted;SaveOptions();}
-        if(WebButton(new Rect(708,14,65,35),language.Pick("EN","简体","繁體")))SetLanguage(language.Next.index,true);
-        if(WebButton(new Rect(781,14,49,35),"Hide",0x252d41,Ice,11)){CoverTable();return true;}
+        if(WebButton(new Rect(659,14,56,36),"")){muted=!muted;SaveOptions();}
+        Badge(new Rect(670,21,23,22),muted?3:0,true);
+        Words(new Rect(693,20,18,21),"⌄",11,Cream);
+        if(WebButton(new Rect(723,14,56,36),language.Pick("EN","简体","繁體")))SetLanguage(language.Next.index,true);
+        if(WebButton(new Rect(788,13,44,39),"Hide",0x252d41,Ice,11)){CoverTable();return true;}
         return false;
     }
     void Logo(){
@@ -105,17 +107,17 @@ public sealed partial class PartyTable {
         Backdrop(state.train?"platform":null);
         if(state.train)Fill(new Rect(0,0,844,390),0x081122,0,.7f);
         if(Toolbar())return;
-        Tile(new Rect(12,65,820,310),0x0e1e39,0x28627d,18);
+        Tile(new Rect(12,65,820,310),0x122745,0x28627d,18);
         Logo();
         Words(new Rect(25,103,240,21),"Join with a room code",13,Mint,TextAnchor.MiddleLeft);
         Portrait(408,95,46,0);
         if(Choice(new Rect(447,78,125,44),"Join room","Join by code",0x192c48))return;
         if(Choice(new Rect(582,78,124,44),"Create room","Create Room",0xf6f8ff,Navy))return;
         Choice(new Rect(716,78,102,44),"Practice","Practice",0x2357b8);
-        Tile(new Rect(25,137,794,221),0x09152d,0x294268,14);
-        Words(new Rect(60,189,724,35),"Play with friends",19);
-        Words(new Rect(60,224,724,25),string.IsNullOrEmpty(RoomWeb.Current?.error)?"Create a room or join with a friend's code.":RoomWeb.Current.error,14,Soft);
-        foreach(var option in state.options)if(option.StartsWith("Name: "))Choice(new Rect(316,267,212,40),option);
+        Tile(new Rect(25,137,794,221),0x101e36,0x294268,14);
+        Words(new Rect(60,218,724,35),"Create a room or join by code",16);
+        Words(new Rect(60,249,724,25),RoomWeb.Current?.error,14,Soft);
+        foreach(var option in state.options)if(option.StartsWith("Name: "))Choice(new Rect(316,281,212,40),option);
     }
     // Keep the existing interaction handlers on secondary tables. The
     // central view stays transparent whenever a moving 3D set is active.
