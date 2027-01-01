@@ -141,7 +141,7 @@ public sealed partial class PartyTable {
                 }
                 Choice(new Rect(16,under,90,30),"Skip attack",null,0x162b3e,Cream,12);
                 Choice(new Rect(111,under,82,30),"Smuggle",null,0x162b3e,Cream,12);
-                string line=(s.List("players")?.Find(q=>q.Text("id")==s.Text("meId")).Int("seat")??1).ToString("00")+" · "+state.names[0],hint="";
+                string line=(s.List("players")?.Find(q=>q.Text("id")==s.Text("meId")).Int("seat")??1).ToString("00")+" · "+state.names[0].Replace(" OUT",""),hint="";
                 if(patrol!=null&&state.trainCallAt>0){
                     // A cabin visit that the rules have already settled.
                     Tile(new Rect(352,11,140,38),0x0d1c2b,0x715c38,13,.92f);
