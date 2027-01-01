@@ -32,26 +32,33 @@ public sealed class RoomEntry {
         view.detail=(link.error.Length>0?link.error+"\n":"")+about;
         if(link.busy)return true;
         if(editor!=null){
-            bool rejoin=editor=="rejoin",naming=editor=="name";
+            bool rejoin=editor=="rejoin",naming=editor=="name",creating=editor=="create";
             view.editor=game+"-"+editor;
-            view.editorLabel=rejoin?"Rejoin code":naming?"Your name":"Room code";
-            view.textLimit=rejoin?24:naming?12:4;
-            int submit=add(rejoin?"Rejoin":naming?"Save name":"Join",()=>{
+            view.editorLabel=rejoin?"Rejoin code":(naming||creating)?"Your name":"Room code";
+            view.textLimit=rejoin?24:(naming||creating)?12:4;
+            int submit=add(creating?"Create Room":rejoin?"Rejoin":naming?"Save name":"Join",()=>{
                 string text=(view.draft??"").Trim();
                 if(text.Length==0)return;
-                if(naming){name=text;RoomLink.SaveName?.Invoke(text);}
+                if(naming||creating){
+                    name=text;if(naming)RoomLink.SaveName?.Invoke(text);
+                    if(creating){pendingCode=null;link.Enter("create",name,null,null,avatar);}
+                }
                 else if(rejoin)link.Enter("join",name,pendingCode,text,avatar);
                 else{pendingCode=text.ToUpperInvariant();link.Enter("join",name,pendingCode,null,avatar);}
                 editor=null;
             });
             view.submitPlusOne=submit+1;
-            view.draft=last?.editor==view.editor?last.draft??"":"";
+            view.draft=last?.editor==view.editor?last.draft??"":creating?name:"";
             view.countCodePoints=true;view.draftLimit=view.textLimit;view.draftLabel=view.editorLabel;
             add("Cancel",()=>editor=null);
             return true;
         }
         // A name already seated in the room needs that seat's rejoin code.
         if(pendingCode!=null&&link.error.Contains("rejoin code"))add("Enter rejoin code",()=>editor="rejoin");
+#if UNITY_5_3_OR_NEWER
+        if((game=="crown"||game=="train")&&!view.arcade)add("Create room",()=>editor="create");
+        else
+#endif
         add("Create room",()=>{pendingCode=null;link.Enter("create",name,null,null,avatar);});
         add("Join room",()=>editor="code");
         add("Name: "+name,()=>editor="name");

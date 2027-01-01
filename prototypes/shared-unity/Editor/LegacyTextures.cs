@@ -20,8 +20,22 @@ sealed class LegacyTextures : AssetPostprocessor {
         var pixels=texture.GetPixels32();
         var lut=new byte[256];
         for(int i=0;i<256;i++)lut[i]=(byte)Mathf.RoundToInt(255*Mathf.GammaToLinearSpace(i/255f));
+        bool css=assetPath.Contains("/Legacy/Controls/");
+        // Web layers blend in sRGB over the slate button face. Preserve
+        // coverage while compensating for linear compositing in the player.
+        byte Web(byte channel,byte backdrop,float alpha){
+            float bg=Mathf.GammaToLinearSpace(backdrop/255f);
+            float merged=Mathf.GammaToLinearSpace(Mathf.Lerp(backdrop,channel,alpha)/255f);
+            return (byte)Mathf.Clamp(Mathf.RoundToInt(255*(bg+(merged-bg)/alpha)),0,255);
+        }
         for(int i=0;i<pixels.Length;i++){
-            var p=pixels[i];pixels[i]=new Color32(lut[p.r],lut[p.g],lut[p.b],p.a);
+            var p=pixels[i];
+            if(css&&p.a>0&&p.a<255){
+                float a=p.a/255f;
+                pixels[i]=new Color32(Web(p.r,26,a),Web(p.g,34,a),Web(p.b,53,a),p.a);
+                continue;
+            }
+            pixels[i]=new Color32(lut[p.r],lut[p.g],lut[p.b],p.a);
         }
         texture.SetPixels32(pixels);texture.Apply(false);
     }

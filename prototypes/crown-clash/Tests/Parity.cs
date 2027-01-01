@@ -13,6 +13,7 @@ partial class Parity {
                 Check(CrownShowdown.AttackName(key,level,-1)==names[0]);
                 Console.WriteLine(JsonSerializer.Serialize(new {key,level,names}));
             }
+        CheckSound();
         CrownMatch.CheckClocks();
         CrownMatch.CheckSheets();
         CheckVolley();
@@ -34,8 +35,10 @@ partial class Parity {
         CheckDragon();
         CheckClash();
         CheckSharks();
+        CheckArena();
         CrownMatch.CheckDoubleHit();
         CrownMatch.CheckSession();
+        CheckSocial();
         var rng=new Random(20);
         void Test(int row,string[][] hands){
             var r=Evaluate(row,hands);

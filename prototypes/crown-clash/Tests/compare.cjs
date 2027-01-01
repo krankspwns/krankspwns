@@ -4,6 +4,8 @@ const {quality}=require('../../../lib/crown-clash-bot');
 const styles='dragon eagle thunder comet meteors shark ninja blackhole fist ice cannon ufo katana kitsune wolf cards kraken swords'.split(' ');
 const marks='burnt claws zap crater cracked bitten sliced warp smashed frozen hole beam katana foxfire wolfclaw cardcut inked impaled'.split(' ');
 const seen=new Set(),titles=new Set();
+const arena=require('./arena.cjs');
+const social=require('./social.cjs');
 const source=require('node:path').resolve(__dirname,'../../../src/i18n.js');
 const copy=require('node:fs').existsSync(source)?require('node:fs').readFileSync(source,'utf8'):
  require('node:child_process').execFileSync('git',['show','HEAD:src/i18n.js'],{cwd:__dirname,encoding:'utf8'});
@@ -16,6 +18,8 @@ function attack(t,n,round){
 let rows=0,bots=0,jokers=0;
 require('node:readline').createInterface({input:process.stdin}).on('line',s=>{
  const t=JSON.parse(s);
+ if(t.arena)return arena(t);
+ if(t.social)return social.line(t);
  if(t.key){
    assert(styles.includes(t.key)&&[1,2,3].includes(t.level));
    const key='atkT'+t.level+'_'+t.key;
@@ -29,6 +33,7 @@ require('node:readline').createInterface({input:process.stdin}).on('line',s=>{
    return;
  }
  if(t.sessionCase)return require("./session.cjs")(t);
+ if(t.soundCase)return require("./sound.cjs")(t);
  if(t.hand){assert(Math.abs(t.quality-quality(t.hand))<1e-9);bots++;return;}
  const r=evaluateRow(t.row,t.hands.map((cards,id)=>({cards,id})));
  assert.deepEqual(t.losers,r.losers);attack(t,r.losers.length,1);
@@ -42,5 +47,7 @@ require('node:readline').createInterface({input:process.stdin}).on('line',s=>{
  rows++;
 }).on('close',()=>{
  assert.equal(rows,2360);assert.equal(bots,500);assert(jokers>0);
- assert.equal(titles.size,54);assert.equal(seen.size,18);console.log({rows,bots,jokers,styles:seen.size,names:titles.size*3});
+ arena.done();
+ assert.equal(titles.size,54);assert.equal(seen.size,18);console.log({rows,bots,jokers,styles:seen.size,names:titles.size*3,...social.done()});
+ require('./sound.cjs').done().catch(e=>{console.error(e);process.exit(1);});
 });

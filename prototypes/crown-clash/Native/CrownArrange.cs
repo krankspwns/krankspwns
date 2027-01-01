@@ -89,7 +89,10 @@ partial class PartyTable {
             press.Track(finger,interrupted,p.x,p.y,e.isMouse);
         }
         bool up=e.type==EventType.MouseUp&&e.button==0&&press.Held(id);
-        bool clicked=Button(rect,label,selected);
+        bool clicked=label=="I’m Ready"?Face("Ready",rect,label):
+            state.activity is CrownCalls&&rect.height<=58&&rect.y<350?
+            WebButton(rect,label,selected?0xf7d78c:label=="Skip"?0x282932:0x393b49,selected?Navy:Ice,12,selected?Cream:0x50515e):
+            Button(rect,label,selected);
         return up&&press.Release(id)&&clicked;
     }
     CrownArrange heldCrown;
@@ -101,7 +104,7 @@ partial class PartyTable {
     }
     void DrawArrangement(CrownArrange hand){
         Rect Slot(int i)=>new Rect(CardArt.CrownCenter(i)-57,390-(state.selected==i?12:0),114,121);
-        Rect InHand(int i)=>new Rect(640+(i-(hand.pocket.Length-1)*.5f)*126-50,563,100,109);
+        Rect InHand(int i)=>new Rect(640+(i-(hand.pocket.Length-1)*.5f)*141-59,559,118,118);
         var tray=new Rect(110,555,1060,125);
         var e=Event.current;
         var p=e.mousePosition;
@@ -149,16 +152,23 @@ partial class PartyTable {
                 }
             }
         }
+        // Group the two singletons, pair and triple just like the web hand.
+        for(int row=0;row<4;row++){
+            int first=row<3?row:4, last=row<2?row:row==2?3:6;
+            var left=Slot(first);var right=Slot(last);
+            Box(new Rect(left.x,372,right.xMax-left.x,5),row<2?Gold:new Color(.42f,.84f,.78f));
+        }
         for(int i=0;i<7;i++){
             var r=Slot(i);
             bool selected=state.selected==i||hand.moving&&hand.target==i;
             if(state.cards[i]==null){
-                Box(r,selected?Gold:Ink);
-                Label(r,""+(i+1),26,selected?Ink:Gold);
+                Box(r,selected?Gold:new Color(.54f,.69f,.79f));
+                Box(new Rect(r.x+3,r.y+3,r.width-6,r.height-6),selected?Gold:crownFelt);
+                Label(r,""+(i+1),34,selected?Ink:Gold);
             }else DrawFace(r,state.cards[i],selected?Gold:Ink,selected?Color.Lerp(Color.white,Gold,.28f):Color.white);
             if(hand.moving&&hand.source==i)Box(r,new Color(0,0,0,.55f));
         }
-        Label(new Rect(40,511,1200,42),state.detail,18,Color.white);
+        Label(new Rect(40,511,1200,42),state.detail,22,Color.white);
         Box(tray,hand.moving&&hand.target>=7&&hand.source<7?crownFelt:Ink);
         for(int i=0;i<hand.pocket.Length;i++){
             var r=InHand(i);
@@ -179,7 +189,7 @@ partial class PartyTable {
         }else for(int i=0;i<3;i++){
             var r=new Rect(60+i*390,693,378,66);
             if(i==0&&hand.pocket.Length>0){
-                Label(r,CallText("Tap to place","点牌放置","點牌放置")+"   "+(7-hand.pocket.Length)+" / 7",21,Gold);
+                Label(r,CallText("Tap to place","点牌放置","點牌放置")+"   "+(7-hand.pocket.Length)+" / 7",25,Gold);
             }else if(CrownButton(hand.press,i+7,r,state.options[i+7],i==0)){Send(i+7);return;}
         }
         if(hand.moving)DrawFace(new Rect(p.x-57,p.y-86,114,121),

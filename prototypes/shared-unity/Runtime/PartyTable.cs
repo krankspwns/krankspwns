@@ -291,13 +291,13 @@ public sealed partial class PartyTable : MonoBehaviour {
     if(cam)FitCamera();
     bool escape=Input.GetKeyDown(KeyCode.Escape);
     bool help=Input.GetKeyDown(KeyCode.F1);
-    if(escape){CancelRotation();CloseGear();leave.Cancel();privateOpen=false;guide.Close();}
+    if(escape){sheet=null;CancelRotation();CloseGear();leave.Cancel();privateOpen=false;guide.Close();}
     else if(help&&!leave.Open&&!privacy.Hidden){
        if(guide.Open)guide.Close();
        else OpenGuide();
     }
     else if(guide.Open&&!privacy.Hidden)ReadGuideKeys();
-    if(!escape&&!help&&!fittingDrag.Active&&!leave.Open&&!guide.Open&&!privacy.Hidden&&!waiting&&!privateOpen&&state!=null){
+    if(sheet==null&&!escape&&!help&&!fittingDrag.Active&&!leave.Open&&!guide.Open&&!privacy.Hidden&&!waiting&&!privateOpen&&state!=null){
        bool taskInput=false;ReadTrainKeys(ref taskInput);
        if(!taskInput)ReadBridgeKeys(ref taskInput);
        if(!taskInput)ReadTaskKeys(ref taskInput);
