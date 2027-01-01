@@ -20,6 +20,8 @@ public static class BuildParty {
         PlayerSettings.allowedAutorotateToLandscapeLeft=true;
         PlayerSettings.allowedAutorotateToLandscapeRight=true;
         PlayerSettings.SetScriptingBackend(platform,ScriptingImplementation.IL2CPP);
+        // Xcode 27 rejects Unity 6.0’s default iOS 13 deployment target.
+        if(target==BuildTarget.iOS)PlayerSettings.iOS.targetOSVersionString="15.0";
         if(target==BuildTarget.Android){
             PlayerSettings.Android.targetArchitectures=AndroidArchitecture.ARM64;
             PlayerSettings.Android.useCustomKeystore=false;
