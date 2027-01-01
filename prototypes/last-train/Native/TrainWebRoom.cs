@@ -429,11 +429,11 @@ public sealed partial class TrainWebRoom {
         if(role=="medic"){
             if(m.Flag("blocked")||m.Has("medicineChoice"))return;
             var medicine=m.Map("medicine")??new J();
-            if(m.Has("patientId")&&medicine.Flag("heal")){
+            if(m.Has("patientId")&&medicine.Int("heal")>0){
                 v.secret+="\nPatient   /   "+N(m.Text("patientId"));
                 DoIt(v,"Heal","medicine",D(("power","heal")));
             }
-            if(medicine.Flag("poison"))foreach(var p in others)DoIt(v,"Poison "+p.Text("name"),"medicine",D(("power","poison"),("targetId",p.Text("id"))));
+            if(medicine.Int("poison")>0)foreach(var p in others)DoIt(v,"Poison "+p.Text("name"),"medicine",D(("power","poison"),("targetId",p.Text("id"))));
             DoIt(v,"Skip medicine","medicine",D(("power","pass")));
             return;
         }
@@ -535,7 +535,7 @@ public sealed partial class TrainWebRoom {
     string CardHeader(){
         var m=Me;var supplies=m.Text("role")=="medic"&&m.Flag("alive")?m.Map("medicine"):null;
         var card=new List<string>{m.Text("role")};card.AddRange(TeamStatus());
-        if(supplies!=null)card.Add("Heal "+(supplies.Flag("heal")?"available":"used")+"   /   Poison "+(supplies.Flag("poison")?"available":"used"));
+        if(supplies!=null)card.Add("Heal "+(supplies.Int("heal")>0?"available":"used")+"   /   Poison "+(supplies.Int("poison")>0?"available":"used"));
         return string.Join("\n",card);
     }
     static string Reports(PartyTable.JournalReport[] rows,string header)=>

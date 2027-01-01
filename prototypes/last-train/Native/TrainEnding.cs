@@ -145,12 +145,16 @@ sealed class TrainEnding : TrainScene {
         return a;
     }
 
+    // The share of the picture under the ending's buttons, and where bubbles float clear of them and the title.
+    const float Buttons=.27f;
+    static readonly Vector2[] Over={new(.92f,.72f),new(1.24f,.76f),new(.6f,.76f),new(1.54f,.72f),
+        new(-.8f,.3f),new(.8f,.1f),new(-.56f,.04f),new(.56f,.2f),new(-.82f,-.2f),new(.8f,-.4f),new(.5f,-.3f),new(-.54f,-.44f)};
     public override void Frame(TrainFrame f){
         var v=f.view;
         if(v!=teamView){teamView=v;team=Team(v);}
         bool bad=team=="bad",calm=f.calm;
         if(team!=painted)Recolor(team);
-        float time=calm?3:f.time,t=calm?20:f.age,dt=f.dt,open=Mathf.Max(1,f.aspect);
+        float time=calm?3:f.time,t=calm?20:f.age,dt=f.dt,side=f.landscapeTable?Buttons:0,open=Mathf.Max(1,f.aspect*(1-side)); // what the buttons leave open
         int count=v?.actors?.Length??0;
         winners.Clear();losers.Clear();
         for(int i=0;i<count;i++)(Won(v,i)?winners:losers).Add(i);
@@ -162,6 +166,9 @@ sealed class TrainEnding : TrainScene {
         float tall=Mathf.Max(4.7f,(n*gap+.5f)/open),reach=tall/2/tan;
         float middle=ROOF+tall*.15f,rumble=calm?0:Mathf.Sin(time*23)*.008f;
         world.Look(new Vector3(calm?0:Mathf.Sin(time*.3f)*.16f,middle+.5f,STAND+reach),new Vector3(0,middle+Mathf.Lerp(2.3f,0,down),STAND),30);
+        if(side>0){
+            var lens=world.camera.projectionMatrix;lens.m02+=side;world.camera.projectionMatrix=lens;
+        }
         train.localPosition=new Vector3(0,rumble,0);
         foreach(var b in backdrops)b.m.mainTextureOffset=new Vector2(calm?0:Mathf.Repeat(time*b.rate,1),0);
         var face=world.camera.transform.localRotation;
@@ -195,7 +202,7 @@ sealed class TrainEnding : TrainScene {
             var a=Traveller(seat,v.actors[seat]);
             var shell=Bubble(k);
             // Drifting past on both sides of the moon, tumbling a little.
-            var spot=Drift[k%Drift.Length];
+            var spot=(side>0?Over:Drift)[k%(side>0?Over:Drift).Length];
             float z=STAND+1.6f,h=tan*(reach-1.6f),sideways=Mathf.Sign(spot.x),u=Ease(t,2.2f+k*.18f,3.8f);
             a.Visible=u>0;
             shell.gameObject.SetActive(u>0);

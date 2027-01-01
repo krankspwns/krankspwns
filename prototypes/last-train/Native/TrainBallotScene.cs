@@ -37,7 +37,7 @@ sealed class TrainBallotScene : TrainScene {
         room=Group("Carriage end",world.root);
         var set=world.Room("exit","ballot exit");
         set.root.SetParent(room,false);
-        set.Wet(.9f);
+        set.Wet(.9f,0,"floor");
         foreach(var p in set.parts.Values)leaves.Add((p,p.name=="Left"?-1:1));
         outside=Group("Mountain pass",room);
         var dark=world.Soft(new Color(.086f,.047f,.071f,1),false);
@@ -115,7 +115,7 @@ sealed class TrainBallotScene : TrainScene {
         var v=new Vector3[N*4];var uv=new Vector2[N*4];var ink=new Color[N*4];var t=new int[N*6];
         for(int i=0;i<N;i++){
             var d=U(Noise(i,12.98f)-.5f,Noise(i,78.23f)-.5f,-.08f-Noise(i,39.42f)*.5f).normalized;
-            var right=Vector3.Cross(Vector3.up,d).normalized*.575f*.72f;var up=Vector3.Cross(d,right);
+            var right=Vector3.Cross(Vector3.up,d).normalized*.21f;var up=Vector3.Cross(d,right);
             float light=.62f+.38f*Noise(i,21.7f),dim=.35f+.65f*Noise(i,91.3f),h=.7f*(1-Mathf.Abs(2*light-1));
             var c=Noise(i,5.5f)<.6f?new Color(light-h/2,light-h/2+h*.4f,light+h/2):new Color(light+h/2,light-h/2+h*.6f,light-h/2);
             c=c.linear*dim;c.a=1;

@@ -26,7 +26,8 @@ Shader "Hidden/TrainDisplay" {
     return float4(c/16*.82,1);
  }
  // _Lens.xy: half the picture's width and height one metre away.
- float3 At(float2 v){float d=tex2Dlod(_Far,float4(v,0,0)).r;return float3((v*2-1)*_Lens.xy*d,-d);}
+ // Read the middle of a texel, so a half-size pass never falls between two of them.
+ float3 At(float2 v){v=(floor(v*_Size.xy+.01)+.5)/_Size.xy;float d=tex2Dlod(_Far,float4(v,0,0)).r;return float3((v*2-1)*_Lens.xy*d,-d);}
  float4 nook(v2f_img i):SV_Target{
     float2 v=i.uv,e=1/_Size.xy;
     float3 p=At(v);

@@ -80,13 +80,20 @@ public sealed partial class PartyTable {
         var old=GUI.matrix;
         try{
             GUI.matrix=Matrix4x4.TRS(new Vector3(area.center.x-422*scale,Screen.height-area.center.y-195*scale,0),Quaternion.identity,Vector3.one*scale);
-            Fill(new Rect(0,0,844,390),0x1b1021);
-            Fill(new Rect(0,0,844,45),0x301c2e);
-            Words(new Rect(12,4,186,36),"PRIVATE CABIN",13,Cream,TextAnchor.MiddleLeft);
-            if(WebButton(new Rect(226,4,108,36),"Notebook",0x2a1c2a,Cream,13,0x54384a)){BookPage(1);return;}
-            if(WebButton(new Rect(353,4,137,36),"Hide Role",0x2a1c2a,Cream,14,0x54384a)){privateOpen=false;CloseBook();return;}
-            if(WebButton(new Rect(535,4,86,36),"Hide",0x2a1c2a,Ice,13,0x54384a)){CoverTable();return;}
-            Words(new Rect(645,4,185,36),state.notebookClock??state.phase,13,Ice,TextAnchor.MiddleRight);
+            Fill(new Rect(-800,-800,2444,1990),0x0e192c);
+            for(int i=0;i<16;i++)Fill(new Rect(-800,-800+i*9,2444,930),0x27405f,0,.035f);
+            int cabin=state.platformOrder!=null&&state.platformOrder.Length>0?state.platformOrder[0]:0;
+            Bold(new Rect(10,4,48,36),"CABIN",10,Cream,TextAnchor.MiddleLeft);
+            Bold(new Rect(57,4,50,36),cabin>0?cabin.ToString("00"):"",18,0xfff3d6,TextAnchor.MiddleLeft);
+            if(WebButton(new Rect(112,6,92,31),"Notebook",0x1b2b43,Cream,12,0x45566f)){BookPage(1);return;}
+            Chevron(new Vector2(384,26),false);
+            Bold(new Rect(399,4,90,36),"Hide Role",14,0xffe6b3,TextAnchor.MiddleLeft);
+            if(Press(new Rect(360,2,140,40))){privateOpen=false;CloseBook();return;}
+            if(WebButton(new Rect(620,6,70,31),"Hide",0x1b2b43,Ice,12,0x45566f)){CoverTable();return;}
+            int left=state.journal?.seconds??0;
+            Tile(new Rect(740,6,94,33),0x121d31,0x5a6478,11);
+            Bold(new Rect(748,6,30,33),left.ToString("00"),15,left<=5?0xff8185:0xfff3d6);
+            Bold(new Rect(777,6,54,33),"SECONDS",8,Ice);
             Tile(new Rect(11,46,305,333),0x0a0b17,0x8d7149,16);
             for(int i=9;i>0;i--)Fill(new Rect(164-i*16,162-i*13,i*32,i*26),0x4d3b52,i*13,.13f);
             if(travellerStrip&&cachedSeats==seats&&seats!=null&&seats.Length>0)Traveller(0,164,259,233);
@@ -94,20 +101,20 @@ public sealed partial class PartyTable {
             var before=GUI.matrix;
             GUIUtility.RotateAroundPivot(-7,new Vector2(86,77));
             Tile(new Rect(26,64,120,27),0x522133,0xd6b982,5);
-            Words(new Rect(26,64,120,27),"CONFIDENTIAL",12,Cream);
+            Bold(new Rect(26,64,120,27),"CONFIDENTIAL",12,0xffe6c4);
             GUI.matrix=before;
             Words(new Rect(18,273,291,28),"YOUR PRIVATE ROLE",13,Soft);
-            Words(new Rect(18,296,291,46),char.ToUpperInvariant(role[0])+role.Substring(1),32,0xffefce,TextAnchor.MiddleCenter,true);
+            Bold(new Rect(18,296,291,46),char.ToUpperInvariant(role[0])+role.Substring(1),29,0xfff3d6);
             bool bad=role is "saboteur" or "blocker" or "forger" or "framer" or "silencer" or "smuggler";
-            Words(new Rect(18,337,291,27),bad?"Bad · Saboteur":Array.IndexOf(rolesArt,role)<5?"Good · Passenger":"Good · Crew",15,bad?0xff9e97:Mint);
+            Bold(new Rect(18,337,291,27),bad?"Bad · Saboteur":Array.IndexOf(rolesArt,role)<5?"Good · Passenger":"Good · Crew",13,bad?0xff9e97:0xffe3a0);
             var style=new GUIStyle(GUI.skin.label){fontSize=16,wordWrap=true,richText=false,alignment=TextAnchor.MiddleLeft};
             if(inter)style.font=inter;
             style.normal.textColor=Color.white;
             GUI.Label(new Rect(338,54,495,85),TrainJourney.RoleRule(role),style);
-            Tile(new Rect(338,146,495,204),0x231528,0x55304a,13);
+            Tile(new Rect(338,146,495,204),0x1a2639,0x4a5870,13);
             var value=state.PrivateText(0)??"";
             if(value.StartsWith(role+"\n",StringComparison.OrdinalIgnoreCase))value=value.Substring(role.Length+1);
-            Words(new Rect(352,153,460,24),"PRIVATE DETAILS",12,0xffb2b6,TextAnchor.MiddleLeft);
+            Words(new Rect(352,153,460,24),"PRIVATE DETAILS",11,Cream,TextAnchor.MiddleLeft);
             style.alignment=TextAnchor.UpperLeft;
             var textArea=new Rect(0,0,436,Mathf.Max(149,style.CalcHeight(new GUIContent(value),436)+12));
             bookScroll=GUI.BeginScrollView(new Rect(351,185,470,150),bookScroll,textArea);

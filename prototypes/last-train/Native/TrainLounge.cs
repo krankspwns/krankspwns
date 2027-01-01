@@ -70,7 +70,7 @@ sealed class TrainLounge : TrainScene {
         r.SetParent(group,false);
         r.localPosition=at;r.localRotation=Quaternion.Euler(0,yaw,0);r.localScale=new Vector3(squeeze,1,1);
         set.Show(true);
-        if(!cabin)set.Wet(.8f);
+        if(!cabin)set.Wet(.8f,0,"floor");
         // The lounge already has a floor running down the corridor, so the hall's own deck stays hidden.
         var deck=r.Find("deck");
         if(deck)deck.gameObject.SetActive(false);

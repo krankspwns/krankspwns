@@ -71,6 +71,20 @@ public sealed partial class PartyTable {
         s.normal.textColor=Paint(ink);
         GUI.Label(r,text,s);
     }
+    Texture2D ringArt;
+    // A gold ring on the floor under your own traveller.
+    void FloorRing(Vector2 at,float half){
+        if(Event.current.type!=EventType.Repaint)return;
+        if(!ringArt){
+            ringArt=new Texture2D(128,128,TextureFormat.RGBA32,true){wrapMode=TextureWrapMode.Clamp};
+            for(int y=0;y<128;y++)for(int x=0;x<128;x++){
+                float d=new Vector2(x-63.5f,y-63.5f).magnitude/63.5f;
+                ringArt.SetPixel(x,y,new Color(1,.83f,.5f,Mathf.Clamp01(1-Mathf.Abs(d-.9f)/.08f)));
+            }
+            ringArt.Apply();
+        }
+        GUI.DrawTexture(new Rect(at.x-half,at.y-half*.3f,half*2,half*.6f),ringArt);
+    }
     // Two crossing cuts and a red glow, as the web version marks an attack.
     void Strike(Vector2 at,float u){
         if(Event.current.type!=EventType.Repaint)return;
@@ -85,10 +99,11 @@ public sealed partial class PartyTable {
         GUI.matrix=old;
     }
     static string Short(string text,int limit)=>text!=null&&text.Length>limit?text.Substring(0,limit-1).TrimEnd()+"…":text;
-    Rect NameTag(Vector2 at,string text,int size=13,bool mine=false,bool chosen=false,float alpha=1,float limit=110){
+    Rect NameTag(Vector2 at,string text,int size=13,bool mine=false,bool chosen=false,float alpha=1,float limit=110,bool suspect=false){
         float w=Mathf.Min(limit,BoldWidth(text,size)+18),h=size+9;
         var r=new Rect(Mathf.Clamp(at.x-w/2,trainArea.x+2,trainArea.xMax-w-2),at.y,w,h);
-        if(mine&&!chosen){Fill(new Rect(r.x-1.5f,r.y-1.5f,r.width+3,r.height+3),0xf4c976,h/2+1.5f,alpha);Fill(r,0x0b1526,h/2);}
+        if(suspect){Fill(new Rect(r.x-1,r.y-1,r.width+2,r.height+2),0xff8a9a,h/2+1,alpha);Fill(r,0x84233c,h/2);}
+        else if(mine&&!chosen){Fill(new Rect(r.x-1.5f,r.y-1.5f,r.width+3,r.height+3),0xf4c976,h/2+1.5f,alpha);Fill(r,0x0b1526,h/2);}
         else Fill(r,chosen?0xffdb88:0x061121,h/2,chosen?1:.82f*alpha);
         var old=GUI.color;GUI.color=new Color(1,1,1,alpha);
         Bold(new Rect(r.x+5,r.y,r.width-10,r.height),text,size,chosen?0x191321:0xffffff);

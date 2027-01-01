@@ -80,11 +80,29 @@ sealed class TrainStation : TrainScene {
         foreach(var q in flakes)q.gameObject.SetActive(false);
         foreach(var s in steam)s.t.gameObject.SetActive(false);
     }
+    // The part of the 844 x 390 picture that no lobby panel covers.
+    public const float LobbyLeft=12,LobbyRight=687,LobbyTop=78,LobbyBottom=308;
     Vector2 Spot(int i,float wide){
         bool back=rows>1&&i%2==1;
         int count=rows>1?(back?n/2:perRow):n,place=rows>1?i/2:i;
         float nudge=rows>1&&count==perRow&&n%2==0?(back?.25f:-.25f):0;
         return new Vector2((place-(count-1)*.5f+nudge)*wide,back?1.55f:2.6f);
+    }
+    // Everyone keeps the place they had in the lobby when the seats are dealt.
+    readonly List<string> line=new();
+    void Remember(PartyTable.View v,bool lobby){
+        var ids=v.trainIds;
+        if(ids==null||ids.Length!=n)return;
+        if(!lobby&&line.Count==n){
+            bool same=true;
+            foreach(var id in ids)if(!line.Contains(id))same=false;
+            if(same)return;
+        }
+        line.Clear();line.AddRange(ids);
+    }
+    int Place(PartyTable.View v,int i){
+        int at=v.trainIds!=null&&i<v.trainIds.Length&&line.Count==n?line.IndexOf(v.trainIds[i]):i;
+        return at<0?i:at;
     }
     int Side(Vector2 home,int i)=>home.x<0||(home.x==0&&i%2==1)?-1:1;
     public override void Frame(TrainFrame f){
@@ -114,27 +132,30 @@ sealed class TrainStation : TrainScene {
         // 844 x 390 coordinate system, including the reserved invite slots.
         bool lobby=f.landscapeTable&&f.phase=="lobby";
         int spots=Mathf.Max(5,n);
-        float pitch=(n>=5?584f:644f)/spots;
+        // From five up to a full train, one invite place stays at the end of the front row.
+        float extra=n>=5&&n<12?.75f:0,slide=0;
         if(lobby){
-            tall=Mathf.Max(3.55f,390*1.22f/pitch);
-            middle=tall*(304f/390-.5f)-.05f;
-            lift=.55f;
+            // The group fills the space between the departure board, the controls and the settings.
+            float free=(LobbyRight-LobbyLeft)/844f;
+            float across=(rows>1?(perRow+extra)*1.32f+.5f:(spots+extra)*1.22f+.4f)/(aspect*free);
+            tall=Mathf.Max(across,(rows>1?2.2f:1.9f)/((LobbyBottom-LobbyTop)/390f));
+            middle=tall*(LobbyBottom/390f-.5f)-.05f;
+            lift=.55f;focus=2.4f;
+            slide=(422-(LobbyLeft+LobbyRight)*.5f)*tall/390;
         }
-        bool board=f.landscapeTable&&f.phase=="boarding";
-        if(board){
-            tall=3.95f;middle=1.14f;lift=.48f;focus=1.72f;
-        }
+        Remember(v,lobby);
         float sway=calm||lobby?0:Mathf.Sin(time*.35f)*.12f;
-        world.Look(new Vector3(sway,middle+lift,focus+tall/2/tan),new Vector3(sway*.4f,middle,focus),30);
+        world.Look(new Vector3(sway+slide,middle+lift,focus+tall/2/tan),new Vector3(sway*.4f+slide,middle,focus),30);
 
         // ---- the travellers ----
         float wide=Mathf.Min(rows>1?1.6f:2,(wideH*aspect-1.1f)/Mathf.Max(perRow,1));
+        if(lobby)wide=Mathf.Min(rows>1?1.95f:1.65f,(tall*aspect*(LobbyRight-LobbyLeft)/844f-.4f)/(rows>1?perRow+.1f+extra:spots+extra));
         int lanes=Mathf.CeilToInt(n/2f);
         for(int i=0;i<(v.actors?.Length??0);i++){
             var a=world.Actor(i,v.actors[i]);
-            int slot=board&&v.platformOrder?.Length==n?Mathf.Clamp(v.platformOrder[i]-1,0,n-1):i;
+            int slot=Place(v,i);
             var home=Spot(slot,wide);
-            if(lobby)home=new Vector2((20+(i+.5f)*pitch-422)*tall/390,2.6f);
+            if(lobby)home.x=rows>1||extra>0?home.x-extra*.5f*wide:(i-(spots-1)*.5f)*wide;
             float x=home.x,z=home.y,y=0,face=-home.x*.05f,scale=1;
             bool walking=false;
             a.Visible=true;

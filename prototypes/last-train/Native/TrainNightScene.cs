@@ -21,6 +21,7 @@ sealed class TrainNightScene : TrainScene {
     public override TrainMood Mood=>mood;
     void Light(bool inside,Vector3 web){
         mood=TrainMood.Night(inside,web);
+        mood.wet=0; // the web's sleeper car has no mirror on its floor
         mood.fog=TrainMood.Hex(0x0c101e);mood.fogNear=inside?60:FOG_NEAR;mood.fogFar=inside?90:FOG_FAR;
     }
     public TrainNightScene(Func<float> look){this.look=look;}
@@ -115,11 +116,11 @@ sealed class TrainNightScene : TrainScene {
         foreach(var part in cabinSet.parts.Values)part.Set(0);
         cabinSet.Wet(.85f,0);
         // Passing countryside behind the window, far layers first.
-        Layer(room,"pass-sky",30,90,42,6,0,0);
-        Layer(room,"pass-far",24,74,14,.4f,.25f,1);
-        Layer(room,"pass-wood",17,54,11,-.6f,.8f,2);
-        Layer(room,"pass-trees",10,34,8,-.9f,2.2f,3);
-        Layer(room,"pass-trees",5.4f,22,5.6f,-1.25f,5.5f,4);
+        Layer(room,"cabin-sky",30,90,42,6,0,0);
+        Layer(room,"cabin-far",24,74,14,.4f,.25f,1);
+        Layer(room,"cabin-wood",17,54,11,-.6f,.8f,2);
+        Layer(room,"cabin-trees",10,34,8,-.9f,2.2f,3);
+        Layer(room,"cabin-near",5.4f,22,5.6f,-1.25f,5.5f,4);
         foreach(var (x,y,z,s,o) in new[]{(-2.75f,1.97f,-1.3f,1.1f,.34f),(2.75f,1.97f,-1.45f,1.1f,.34f),(.86f,1.97f,2.15f,1.1f,.34f),
             (-.86f,1.97f,2.15f,1.1f,.34f),(-2.28f,1.18f,-1.9f,1.5f,.36f),(0f,3f,0f,1.6f,.28f)}){
             var q=world.Quad(room,world.Soft(new Color(1,.706f,.369f,o),true),"Lamp glow");
@@ -136,7 +137,8 @@ sealed class TrainNightScene : TrainScene {
     void Layer(Transform parent,string picture,float z,float w,float h,float y,float speed,int order){
         var map=TrainSet.Picture(picture);
         map.wrapMode=TextureWrapMode.Repeat;
-        var m=world.Soft(Color.white,false,map);
+        // The night outside stays darker than the lamps inside, as on the web.
+        var m=world.Soft(order<2?new Color(.2f,.2f,.26f):new Color(.62f,.62f,.68f),false,map);
         float repeat=Mathf.Max(1,w/(h*(map.width/(float)Mathf.Max(1,map.height))));
         m.mainTextureScale=new Vector2(repeat,1);
         m.renderQueue=2980+order;
@@ -302,7 +304,8 @@ sealed class TrainNightScene : TrainScene {
                 me.Pose(TrainActor.Idle,dt,f.calm);
             }
             // The lens stays out in the aisle, as on the web, so the alcove never covers it.
-            yaw=turn+bayYaw;
+            // It turns to look at you, and dragging still looks around.
+            yaw=turn+(turn<0?-59:59)+bayYaw;
             var heading=Quaternion.Euler(0,yaw,0);
             var body=f0.Point(WIDE*(l-r)/2-1.28*(BAY-WIDE*(l+r))/BAY,3.3);
             var aisle=new Vector3((float)body.x,0,(float)body.z);
@@ -391,7 +394,7 @@ sealed class TrainNightScene : TrainScene {
             best.yaw=!best.turned||f.calm?want:best.yaw+Mathf.DeltaAngle(best.yaw*Mathf.Rad2Deg,want*Mathf.Rad2Deg)*Mathf.Deg2Rad*(1-Mathf.Exp(-dt*9));
             best.turned=true;
             // Someone brushing past the camera must not black out the view.
-            bool near=Vector2.Distance(new Vector2(spot.x,spot.z),new Vector2(eye.x,eye.z))<=1.5f;
+            bool near=Vector2.Distance(new Vector2(spot.x,spot.z),new Vector2(eye.x,eye.z))<=2f;
             int seat=Seat(f.view,o.ally);
             var g=best.look;
             if(g.root.gameObject.activeSelf==near)g.root.gameObject.SetActive(!near);
@@ -400,7 +403,7 @@ sealed class TrainNightScene : TrainScene {
             g.band.gameObject.SetActive(o.ally!=null);
             g.body.gameObject.SetActive(seat<0);
             if(seat>=0){
-                if(near)continue;
+                if(near){var hide=Traveller(f,seat);if(hide!=null)hide.Visible=false;continue;}
                 var a=Traveller(f,seat);
                 if(a==null){g.body.gameObject.SetActive(true);continue;}
                 a.Place(spot.x,.02f,spot.z,best.yaw);

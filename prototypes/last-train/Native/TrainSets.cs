@@ -139,7 +139,8 @@ sealed class TrainSet {
         }
     }
     // Dark boards at this height mirror the scene above them.
-    public void Wet(float amount,float floor=0){foreach(var m in materials){m.SetFloat("_Wet",amount);m.SetFloat("_Floor",floor);}}
+    // only names the one atlas that is varnished; the rest of the room stays matte.
+    public void Wet(float amount,float floor=0,string only=null){foreach(var m in materials){m.SetFloat("_Wet",only==null||m.name==only||m.name.StartsWith(only+"-",StringComparison.Ordinal)?amount:0);m.SetFloat("_Floor",floor);}}
     public void Show(bool on)=>root.gameObject.SetActive(on);
     public void Dispose(){
         foreach(var m in materials)UnityEngine.Object.Destroy(m);
