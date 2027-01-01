@@ -1,15 +1,38 @@
-# Crown Clash and Last Train · Mac native integration
+# Crown Clash and Last Train · Mac native checks
 
-This is a partial verification of the two games. Keep Arcade 002 open until the full UI check and separate interactive scenarios pass.
+Mac Studio, Apple M5 Ultra, Unity 6000.0.62f1, Metal, 1280 × 800 practice captures. The earlier stage-only captures and startup checks are in b8c2fb2b. This follow-up covers the two requested table games. Keep 002 open for the remaining titles and manual interaction checks.
 
-Unity 6000.0.62f1, Apple M5 Ultra, Metal. Arcade f4c2ec7, Crown d83035d and Train c2d1d75 with the exact shared runtime tree from 4360576. Integrated as 34966a1, c372d51 and 43bed4e respectively for Crown, Train and Arcade.
+## Two windows on loopback
 
-- Fixed missing audio and UnityWebRequest modules, a shutdown exception when Unity had already destroyed stage objects, and temporary window reuse of saved room credentials. Normal seat persistence stays enabled.
-- Both standalone universal players passed code signature and five-second Metal launch checks. They start C# practice without a Node helper.
-- Crown tested 110 deals and 18 attack styles. Two C# seats played through reveals, chat and a second deal. Train tested 441 journeys. Two C# seats reached a journey summary with letters, votes and patrol views.
-- In a separate Unity test player, two in-process clients per title used RoomWeb against the loopback web handlers. Created and joined a room, checked host-only start, added bots and entered gameplay at three and six seats. Temporary links had no stored seat or persistence callback. These checks do not certify two interactive windows.
-- The locked desktop timed out in windowed Arcade. Batch mode returned a flat first UI frame. No ARCADE_CHECK_PASS. Offscreen Metal camera captures below exclude the IMGUI overlay. Bases look gold and wood with zero saturated magenta pixels in both frames. No performance testing.
-- Run the two RoomTests/Room.csproj projects, then repeat HANDOFF.md on an unlocked desktop. The full interface, mobile behavior, voice and final art remain open.
+A separate test player ran in two windowed processes, one seat per process. Scripted actions used the native table dispatch, UnityWebRequest and the existing web handlers with in-memory data. The tests did not use production accounts, external matchmaking or voice. No live room cards or tokens are attached.
 
-![Crown stage](crown-clash.png)
-![Train stage](last-train.png)
+- Crown Clash completed a deal with one bot. Both players placed seven cards, swapped two through CrownArrange, verified the changed hand, locked it, submitted four predictions each and reached results. Both checked that opponents' face-down cards remained masked.
+- Last Train completed a quick journey with four bots. Both reached voting and opened the journey summary. The server's local test clock advanced phase timers. The first test incorrectly expected a role in briefing. The web rules intentionally withhold it during briefing and boarding. The corrected check verified concealment before introduction and matched the card to each seat's private role after introduction.
+- These were scripted gameplay runs, not physical mouse or touch tests. Practice images below are independent of these matches. The standalone menu checks found gold and wood bases with zero saturated magenta pixels in each 1,024,000-pixel image.
+- The .NET suite passed 24 six-game practice checks with 3,621 actions. No performance benchmarks ran.
+
+## UI findings
+
+The macOS Chinese font fallback now displays translated guide labels instead of repeating the last English label. The Stay button was visible. The image check needed to compare the sampled gold in linear color space. Live polls can replace the practice view while reading a guide, so the test now compares the views immediately before and after cancelling. It waits for a fresh frame before reading the uncovered cards. The tie capture samples after the floating-point boundary where the caption finishes fading.
+
+![Crown Clash](crown-clash.png)
+![Predictions](crown-grid.png)
+![Traditional Chinese guide](guide-zht-crown-clash.png)
+![Stay button](leave-crown-clash.png)
+![Last Train](last-train.png)
+
+Wolf impact used a zero-radius stamp during the hit pause. The resulting non-invertible GUI matrix stopped the Metal run. Skipping the invisible stamp resolved it. The replay passed the bite and continued through the remaining attacks. The cabin check now samples the visible sheet below the pillow and left of the blanket. It had been counting a larger region, including the blanket, against an impossible white-area target.
+
+![Wolf attack](wolf-bite.png)
+![Role manifest](roles-zht.png)
+![Corridor](train-aisle.png)
+
+The final integration run used the source in 9e10a50 with Crown 4195c7b, Train 96a73aa and shared runtime 6209b41. It completed both requested games and advanced to Hidden Alliance. The functional player logged the following results.
+
+`ARCADE_MAGENTA crown-clash 0/1024000`
+`ARCADE_MAGENTA last-train 0/1024000`
+
+![Cabin](train-cabin.png)
+![Morning](morning.png)
+
+The subsequent Hidden Alliance check stopped at “Trick pile on wrong seat”. No ARCADE_CHECK_PASS. Hidden Alliance and Last Laugh interactive verification remain outside this three-game pass.
