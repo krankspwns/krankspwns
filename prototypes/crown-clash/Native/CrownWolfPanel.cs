@@ -15,6 +15,8 @@ public sealed partial class PartyTable {
         var saved=GUI.matrix;
         var prior=GUI.color;
         void Stamp(float x,float y,float angle,float sx,float sy,int u,int v,int w,int h,float cx,float cy,Color tint,float alpha){
+            // The impact ring starts at zero radius. Unity cannot invert that GUI transform.
+            if(Mathf.Abs(sx*sy)<1e-6f)return;
             GUI.matrix=saved*Matrix4x4.TRS(new Vector3(x,y,0),Quaternion.Euler(0,0,angle*Mathf.Rad2Deg),new Vector3(sx,sy,1));
             tint.a=alpha;
             GUI.color=tint;
