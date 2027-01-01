@@ -34,6 +34,7 @@ partial class Parity {
         CheckDragon();
         CheckClash();
         CheckSharks();
+        CheckArena();
         CrownMatch.CheckDoubleHit();
         CrownMatch.CheckSession();
         var rng=new Random(20);
