@@ -78,3 +78,7 @@ The 2D screens were drawn outside Unity from this same code through a stand-in f
 7. No result showing in the score chips before the verdict.
 
 Known differences: attack creatures still use the earlier art rather than the web's card-style paint, the web's drifting petals and bubbles are missing, and there is no saucer lift or split-hand effect on the table cards.
+
+## Lighting and materials · Phase 1
+
+[Before and after captures, limits and repeatable visual checks](Reports/Phase1Lighting/README.md). Use the same room projections and frame sizes for future comparisons.

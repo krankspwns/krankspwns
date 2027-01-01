@@ -2,7 +2,7 @@
 using UnityEngine;
 public sealed partial class PartyTable {
     void LegacyCalls(CrownCalls calls){
-        Backdrop("Crown/Room");
+        CrownSurface("Room");
         Fill(new Rect(4,4,836,382),0x705839,18);Fill(new Rect(5.2f,5.2f,833.6f,379.6f),0x232633,17,.94f);
         bool room=calls.roomSeats!=null;
         if(Press("Exit",new Rect(17,17,26,26))){if(room)ShowSheet("Leave");else openTools=LegacyKey;}

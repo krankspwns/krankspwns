@@ -19,6 +19,11 @@ sealed class LegacyTextures : AssetPostprocessor {
     }
     void OnPostprocessTexture(Texture2D texture){
         if(!IsInterface&&!IsAttack)return;
+        // CrownSurface applies the GUI transfer at half precision. An 8-bit
+        // conversion here merges neighbouring dark tones into visible bands.
+        if(assetPath.EndsWith("/Resources/Legacy/Crown/Felt.png")||
+           assetPath.EndsWith("/Resources/Legacy/Crown/Hall.png")||
+           assetPath.EndsWith("/Resources/Legacy/Crown/Room.png"))return;
         var pixels=texture.GetPixels32();
         var lut=new byte[256];
         for(int i=0;i<256;i++)lut[i]=(byte)Mathf.RoundToInt(255*Mathf.GammaToLinearSpace(i/255f));

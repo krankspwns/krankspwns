@@ -55,7 +55,7 @@ public sealed partial class PartyTable {
         bool lobby=state.localRoom&&state.phase=="lobby";
         if(hand==null&&!lobby&&!locked)return;
         used=true;
-        Backdrop("Crown/Room");
+        CrownSurface("Room");
         if(Toolbar())return;
         if(lobby){CrownLobby();CrownRail();return;}
         Tile(new Rect(14,60,816,134),0x222738,0x35394a,15);

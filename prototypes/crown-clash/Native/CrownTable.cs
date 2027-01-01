@@ -159,7 +159,7 @@ public sealed partial class PartyTable {
         Tap();return true;
     }
     void WebFelt(RevealPacket b){
-        if(Web("Felt"))GUI.DrawTexture(new Rect(0,0,844,390),Web("Felt"),ScaleMode.StretchToFill);else Backdrop();
+        CrownSurface("Felt");
         float now=Time.unscaledTime;
         var g=Opening();
         var stageNow=g?.At(now)??GuestStrike.Stage.Done;
@@ -355,7 +355,7 @@ public sealed partial class PartyTable {
         Fill(new Rect(r.x+5,r.yMax-3.5f,(r.width-10)*Mathf.Clamp01(left/8),2.5f),0xffe3a0,1.2f);
     }
     void WebPodium(RevealPacket b){
-        if(Web("Hall"))GUI.DrawTexture(new Rect(0,0,844,390),Web("Hall"),ScaleMode.StretchToFill);else Backdrop();
+        CrownSurface("Hall");
         var s=RoomWeb.Current?.state;
         var people=s?.List("players");
         bool Again(int seat)=>people?.Find(p=>p.Text("id")==PersonId(seat)).Flag("nextReady")==true;
