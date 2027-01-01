@@ -24,6 +24,7 @@ public partial class Encounter
         if(Press(on?"note":"lob_invite","",x,12,w,30)){if(use)LinkSeat();else{accountOpen=true;sheet=on?Sheet.Mine:Sheet.SignIn;a.error=null;if(!on)OpenSignIn();}}
         if(on)paint.Face(a.Look("av"),x+6,16,face);
         paint.Text(Fit(word,w-20-face,12),x+(w+face)/2,27,12,new Color(1,.96f,.84f));
+        FriendBadge(x,w); // the request and invite count and note: RoomFriends.cs
     }
     void OpenSignIn(){Application.OpenURL(Account.SignInPage);signInAt=Time.unscaledTime;}
 

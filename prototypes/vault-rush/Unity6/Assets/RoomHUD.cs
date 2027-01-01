@@ -39,6 +39,7 @@ public partial class Encounter {
     void ClearTouch(){moveFinger=lookFinger=fireFinger=peekFinger=-1;press=0;touchAxis=Vector2.zero;lookBack=false;}
     void OnApplicationFocus(bool focused){
         if(!focused&&Online&&automation==""){ClearTouch();pausedControls=true;if(link!=null)link.input=null;}
+        if(focused&&Online)Foreground(); // readiness and friends look again: RoomServers.cs
     }
     static bool Pressed(KeyCode a,KeyCode b)=>Input.GetKeyDown(a)||Input.GetKeyDown(b);
     Vector2 Controls(float dt){
@@ -487,6 +488,7 @@ public partial class Encounter {
     }
     void Leave(){
         if(voice!=null)voice.Leave(); // the web's stop() leaves voice first
+        if(automation=="")ForgetSeat(); // the web's stop() clears vr-seat: RoomServers.cs
         // Out of a run the seat is given back, as the web's Leave does. A run keeps it, as before.
         if(link!=null&&lobby!=null&&(string)lobby["phase"]!="run"){link.Farewell();link=null;Cursor.lockState=CursorLockMode.None;}
         ExitRoom();UnityEngine.SceneManagement.SceneManager.LoadScene(0);

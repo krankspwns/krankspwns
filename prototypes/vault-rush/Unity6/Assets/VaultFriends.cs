@@ -35,7 +35,7 @@ public sealed partial class VaultAccount
         if(op=="open"){
             long e=expires??0;opened=((string)j["game"],(string)j["room"],Tag(friend),e);friendNote=null;return;
         }
-        if(j["people"] is JArray)friends=j;
+        if(j["people"] is JArray){friends=j;friendCount=Waiting;} // the list sets the count too, as the web's draw does
         if(op is not ("list" or "open" or "dismiss"))seats.Clear(); // a friend change makes every card's state old
         friendNote=op switch{"recentRequest"=>"Request sent","recentAccept"=>"Friend added","request"=>"Request sent",
             "invite"=>"Invite sent · Valid for 10 minutes","accept"=>"Friend added",_=>null};
@@ -68,13 +68,40 @@ public sealed partial class VaultAccount
         }catch(Exception e){seats[target]=(old.state,old.profile,e is InvalidOperationException?e.Message:"Try again");}
     });
 
-    // The web pings every 40 seconds while signed in, with the room seat when in one, so friends see you online.
+    // The web pings every 40 seconds while signed in, with the room seat when in one, so friends see you online,
+    // and at once when the room changes: another seat, lobby or match, or a player more or fewer (platform.js:73-81).
     DateTime lastPresence;
-    public void Presence(string room,string pid,string tok){
-        if(session==null||(DateTime.UtcNow-lastPresence).TotalSeconds<40)return;
+    public void Presence(string room,string pid,string tok,bool now=false){
+        if(session==null||(!now&&(DateTime.UtcNow-lastPresence).TotalSeconds<40))return;
         lastPresence=DateTime.UtcNow;
         var body=new JObject{["op"]="presence"};
         if(room!=null&&pid!=null&&tok!=null){body["room"]=room;body["pid"]=pid;body["tok"]=tok;body["game"]=FriendGame;}
         _=Task.Run(async()=>{try{await FriendCall(body);}catch{}});
     }
+
+    // The web's checkFriends (platform.js:668-684): every 30 s while signed in, outside a match, the number of
+    // requests and invites waiting. When it rises past what was shown, friendNews asks the HUD for the web's note
+    // "New friend request or room invite · Open Friends". A new account starts from 0 and checks at once.
+    public volatile int friendCount;
+    public volatile bool friendNews;
+    DateTime lastCount=DateTime.MinValue;volatile bool counting;string countOwner;
+    public void CountFriends(int pending=0){
+        string owner=(string)account?["id"];
+        if(session==null||owner==null||counting)return;
+        if(owner!=countOwner){countOwner=owner;friendCount=0;friendNews=false;lastCount=DateTime.MinValue;}
+        if((DateTime.UtcNow-lastCount).TotalSeconds<30)return;
+        lastCount=DateTime.UtcNow;counting=true;
+        _=Task.Run(async()=>{
+            try{
+                var j=await FriendCall(new JObject{["op"]="count"});
+                if((string)account?["id"]!=owner||!(j["count"] is JValue{Type:JTokenType.Integer} c))return;
+                int n=(int)c;
+                if(n>friendCount+pending)friendNews=true;
+                friendCount=n;
+            }catch(Exception){} // opening Friends retries and shows any connection error
+            finally{counting=false;}
+        });
+    }
+    // Back in the foreground: count and ping again now, as the web does on visibilitychange.
+    public void Foregrounded(){lastCount=DateTime.MinValue;lastPresence=DateTime.MinValue;}
 }

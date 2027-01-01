@@ -69,6 +69,11 @@ public sealed class VaultReadiness : IDisposable
     public string Hint => state == State.Update ? "This version is older than the server's. Update the game to play."
         : state == State.Ready ? "Real-time server ready" : "Waiting for the real-time server. Your room stays open.";
     public void Recheck() { Interlocked.Exchange(ref checkedAt, 0); Interlocked.Exchange(ref since, Now); force = true; }
+    // Back in the foreground or online again (readiness.js:100-111): look again unless the last answer still holds.
+    // The check itself waits for the lobby to show, as the web's does for a visible badge.
+    public void Resume() { if (!Ready && !pending) Recheck(); }
+    // A new network (play.js recover, readiness.js networkChanged): the route timings are old, so take them again.
+    public void NetworkChanged() { current = null; if (state == State.Ready) Sample(); }
 
     async Task Loop()
     {
