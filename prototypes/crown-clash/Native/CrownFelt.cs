@@ -10,7 +10,8 @@ public sealed partial class PartyTable {
     readonly List<int> feltLayers=new();
     AvatarRig[] cachedSeats;
     void LateUpdate(){
-        if(!(state?.activity is RevealPacket)||seats==null||seats.Length==0||privacy.Hidden||playingGuest!=null)return;
+        if(state==null||seats==null||seats.Length==0||privacy.Hidden||!OnTable&&!(state.activity is RevealPacket&&playingGuest==null))return;
+        FilmStrike();
         if(!platformCamera){
             platformCamera=new GameObject("Podium players").AddComponent<Camera>();
             platformCamera.transform.SetParent(transform,false);platformCamera.enabled=false;
@@ -43,7 +44,7 @@ public sealed partial class PartyTable {
     }
     void OnDisable(){
         cachedSeats=null;if(platformCamera)platformCamera.targetTexture=null;
-        DropStrip();
+        DropStrip();DropStrike();
     }
     void DropStrip(){
         if(travellerStrip){travellerStrip.Release();Destroy(travellerStrip);travellerStrip=null;}

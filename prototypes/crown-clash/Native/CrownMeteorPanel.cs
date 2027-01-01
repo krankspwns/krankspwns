@@ -16,7 +16,7 @@ public sealed partial class PartyTable {
             var shower=new CrownMeteors(elapsed,show.tier,i,show.targets.Length,false);
             if(!shower.Visible)continue;
             int seat=show.targets[i];
-            var target=new Vector2(48+seat%columns*pitch+29+22*(show.cards[seat].Length-1),342+seat/columns*112);
+            var target=new Vector2(CrownSeats.X(seat,columns,show.cards[seat].Length),CrownSeats.Y(seat,columns));
             for(int n=0;n<shower.Count;n++)DrawMeteor(shower,shower.At(n),target);
         }
         GUI.color=prior;

@@ -16,9 +16,8 @@ sealed class CrownThunder {
         public float Final=>times[times.Length-1];
         public float Release=>Final+.2f;
         public Storm(int seat,int index,int columns,int cards,int count){
-            float pitch=1188f/columns;
-            left=48+seat%columns*pitch;top=304+seat/columns*112;width=pitch-9;
-            x=left+29+22*(cards-1);y=top+38;
+            left=CrownSeats.PanelLeft(seat,columns);top=CrownSeats.PanelTop(seat,columns);width=CrownSeats.PanelWidth(seat,columns);
+            x=CrownSeats.X(seat,columns,cards);y=top+38;
             cx=(left+width/2)*.35f+416;
             cy=Math.Max(48,top+52-344);
             start=index*.45f;

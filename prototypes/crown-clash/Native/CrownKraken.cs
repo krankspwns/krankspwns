@@ -15,11 +15,10 @@ sealed class CrownKraken {
         scale=.96f+tier*.05f;
         pause=tier==3?.115f:.09f;
         int columns=Math.Min(4,seats);
-        float pitch=1188f/columns;
         strikes=new Strike[targets.Length];
         for(int i=0;i<targets.Length;i++){
             int seat=targets[i];
-            strikes[i]=new Strike(48+seat%columns*pitch+(pitch-9)/2,356+seat/columns*112,i);
+            strikes[i]=new Strike(CrownSeats.MidX(seat,columns),CrownSeats.MidY(seat,columns),i);
         }
     }
     public float Impact(int i)=>strikes[i].hit+i*pause*1.84f;

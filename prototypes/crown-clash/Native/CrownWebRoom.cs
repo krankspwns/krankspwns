@@ -136,6 +136,10 @@ public sealed class CrownWebRoom {
         }
         return null;
     }
+    double Multiplier(){
+        var settings=S.Map("settings");
+        return settings!=null&&settings.Has("mult")?Convert.ToDouble(settings["mult"],System.Globalization.CultureInfo.InvariantCulture):1;
+    }
     PartyTable.RevealPacket Reveal(List<Dictionary<string,object>> visible){
         long now=clock();int row=S.Int("currentRow");
         var seats=new List<int>();var faces=new List<string>();var ages=new List<int>();var pts=new List<int>();var losses=new List<int>();
@@ -169,7 +173,9 @@ public sealed class CrownWebRoom {
         if(verdict!=null&&verdict.Has("at")&&index.Count==roster.Count&&entries.Count==roster.Count&&
            entries.Select(e=>e.Text("id")).Distinct().Count()==roster.Count&&entries.All(e=>index.ContainsKey(e.Text("id")??""))){
             int Seat(string id)=>id!=null&&index.TryGetValue(id,out int k)?k:-2;
-            packet.strike=new PartyTable.StrikePacket{deal=S.Int("round"),
+            packet.strike=new PartyTable.StrikePacket{deal=S.Int("round"),code=S.Text("code"),mult=Multiplier(),
+                hits=verdict.Strings("hits"),misses=verdict.Strings("misses"),coins=verdict.Int("wp"),miss=S.Int("predPen"),
+                streak=verdict.Map("streak").Int("n"),
                 age=(int)Math.Max(0,Math.Min(60000,link.ServerNow()-verdict.Long("at"))),
                 penalty=verdict.Int("penalty"),order=entries.Select(e=>Seat(e.Text("id"))).ToArray(),
                 picks=roster.Select(p=>{

@@ -62,6 +62,7 @@ public sealed partial class CrownMatch {
             cards[i]=Arrange(cards[i],rng);
             for(int j=0;j<4;j++)calls[i,j]=rng.Next(5)==0?-1:(i+1+rng.Next(count-1))%count;
         }
+        dealStamp=now();
         pocket.Clear();pocket.AddRange(cards[0]);Array.Clear(cards[0],0,7);
         row=selected=-1;picks=0;StartClock();
     }
@@ -69,6 +70,24 @@ public sealed partial class CrownMatch {
     CrownWebRoom online;
     RoomLink web;
     string chosen;
+#endif
+    long dealStamp;
+#if UNITY_5_3_OR_NEWER || ARCADE_TESTS
+    PartyTable.RevealPacket OpenBoard(){
+        var b=new PartyTable.RevealPacket{seats=seats.ToArray(),row=row+1,faces=new string[7*count],ages=new int[7*count],own=cards[0].ToArray(),
+            points=seats.Select(i=>score[i]).ToArray(),
+            losses=seats.Select(i=>Enumerable.Range(0,row+1).Sum(r=>losses[r].Contains(i)?1<<r:0)).ToArray()};
+        int open=new[]{1,2,4,7}[row];
+        for(int i=0;i<count;i++)for(int j=0;j<7;j++){
+            b.faces[7*i+j]=j<open?cards[i][j]:"";
+            b.ages[7*i+j]=j<open?1000:-1;
+        }
+        bool tie=verdict.losers.Length==0;
+        string[] Named(bool right)=>tie?Array.Empty<string>():seats.Where(i=>calls[i,row]>=0&&verdict.losers.Contains(calls[i,row])==right).Select(i=>names[i]).ToArray();
+        b.strike=new PartyTable.StrikePacket{deal=session[0].rounds+(row==3?0:1),code="practice"+dealStamp,penalty=verdict.penalty,mult=factors[mult],
+            order=seats.ToArray(),picks=seats.Select(i=>calls[i,row]<0?-1:calls[i,row]).ToArray(),hits=Named(true),misses=Named(false)};
+        return b;
+    }
 #endif
     public PartyTable.View Step(int action){
 #if UNITY_5_3_OR_NEWER || ARCADE_TESTS
@@ -129,6 +148,9 @@ public sealed partial class CrownMatch {
             var show=new CrownShowdown(session[0].rounds+(row==3?0:1),row,result,hands,
                 seats.Select(i=>calls[i,row]<0?"Skip":names[calls[i,row]]).ToArray()){sheet=PublicCalls()};
             foreach(int i in seats)show.skippedCalls[i]=calls[i,row]<0;
+#if UNITY_5_3_OR_NEWER || ARCADE_TESTS
+            show.board=OpenBoard();
+#endif
             v.activity=show;
             v.phase=titles[row]+"   /   "+(v.active<0?"Tie":string.Join(" + ",v.hits.Select(i=>names[i]))+"  +"+result.penalty);
             var lines=new string[count];

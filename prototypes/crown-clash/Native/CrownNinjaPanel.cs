@@ -28,14 +28,14 @@ public sealed partial class PartyTable {
             var s=new CrownNinja(elapsed,tier,n);
             if(!s.Visible)continue;
             int seat=show.targets[n];
-            var target=new Vector2(48+seat%columns*pitch+29+22*(show.cards[seat].Length-1),342+seat/columns*112);
+            var target=new Vector2(CrownSeats.X(seat,columns,show.cards[seat].Length),CrownSeats.Y(seat,columns));
             int dir=target.x>640?1:-1;
             float t=s.clock,u=Mathf.Clamp01(t-.54f),scale=1.44f*(tier==1?1:1.15f);
             var focus=new Vector2(1280*(dir>0?.36f:.64f),344);
             var drift=new Vector2(-dir*90,60);
             if(t<1.54f){
                 float k=Mathf.Clamp01(t/.54f),v=1-k,e=k<.5f?4*k*k*k:1-4*v*v*v;
-                var origin=new Vector2(640+(champion-(show.cards.Length-1)*.5f)*1.95f*SeatScale*800/7.1f,130);
+                var origin=LeaderAt(champion,show.cards.Length);
                 var center=Vector2.Lerp(origin,focus,e)+drift*u*u-Vector2.up*(48*Mathf.Sin(k*Mathf.PI));
                 float size=scale*(.14f+.86f*e);
                 int pose=Mathf.RoundToInt(Mathf.Clamp01((t-.47f)/.21f)*7);

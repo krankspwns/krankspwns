@@ -60,3 +60,21 @@ Run `bash prototypes/shared-unity/play.sh crown-clash` and put results in `proto
 3. The large late-player banner shows for its first 2.6 seconds over the predictions too.
 
 Still open from WebTable02: opening a row jumps to the older screen instead of staying on the green table, its title and early winner, the row result and next-row cards, and the smaller layout differences. Do not report these again.
+
+## Row opening on the table · Mac check
+
+Opening a row no longer leaves the green table. Cards turn one at a time, strongest first, beside a live penalty panel. The attack then plays over the dimmed table, followed by the verdict card, the marked cards and a "Next up" card. Practice uses the same table and waits for the player to open the next row.
+
+Code: `CrownOpening.cs` (presentation, sound, 3D attack camera), `CrownGuestStrike.cs` (timeline), `CrownSeats.cs` (one source for seat positions), `CrownStrikeStage.cs`, `Resources/CrownStrikeInk.shader`, and nine backdrops painted by the web game (`Resources/Legacy/Crown/Scene*.jpg`). `RoomTests/OpeningChecks.cs` walks 640 rows with 2, 4, 7 and 12 players.
+
+The 2D screens were drawn outside Unity from this same code through a stand-in for IMGUI. Nothing has run in the Unity player. Save results in `Reports/Opening04`, beside the web version at the same size and moment.
+
+1. Online, 3 and 7 players, 844 by 390: cards turning, attack, verdict, "Next up", and the podium after row 4.
+2. Practice, 2, 4 and 12 players, including a tie.
+3. The six 3D attacks: comet, hammer, ice, cannon, saucer and swords. They use a new camera and have not been seen at all. Check that they appear, land on the right cards, are not cut off and have no dark box around them.
+4. Colours of the 2D attacks and card damage. `LegacyTextures.cs` now corrects `Resources/Crown` as it does the menus. Report anything too dark or still washed out.
+5. Sounds at each card, hit and verdict, with no stutter as a row opens. Mute must silence them.
+6. Both Skip buttons, reduced motion, chat opened part-way through, and Classic view part-way through.
+7. No result showing in the score chips before the verdict.
+
+Known differences: attack creatures still use the earlier art rather than the web's card-style paint, the web's drifting petals and bubbles are missing, and there is no saucer lift or split-hand effect on the table cards.

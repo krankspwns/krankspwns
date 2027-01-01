@@ -8,7 +8,7 @@ readonly struct CrownShark {
     public const float Pull=Pause+Lost+.16f,Step=Pull+.28f;
     public static float Release(int cards)=>First+(cards-1)*Step+Pull+.26f;
     public static float Bite(int card,int cards,int direction)=>First+(direction>0?card:cards-1-card)*Step;
-    public static int Direction(int seat,int columns)=>seat%columns<(columns+1)/2?1:-1;
+    public static int Direction(int seat,int columns)=>CrownSeats.Side(seat,columns);
     public readonly float age,water,fin,finAlpha,sink,x,y,angle,size,jaw,scrap;
     public readonly int direction,tier;
     public readonly bool visible,body;

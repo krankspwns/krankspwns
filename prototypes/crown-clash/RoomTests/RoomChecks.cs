@@ -9,7 +9,7 @@ namespace UnityEngine {
     }
 }
 public sealed partial class PartyTable {
-    static void Main(){CrownRoomChecks.Run();}
+    static void Main(){Console.WriteLine("Row openings passed on "+CheckOpenings()+" rows");CrownRoomChecks.Run();}
     // Run the player's own packet binding on a room view, as the Unity table does.
     public static object Bind(View v){var t=new PartyTable();t.BindCrownRoom(v);return v.activity;}
 }

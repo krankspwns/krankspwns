@@ -6,6 +6,8 @@ using UnityEngine;
 // scene textures, fonts and other games unchanged.
 sealed class LegacyTextures : AssetPostprocessor {
     bool IsInterface => assetPath.Contains("/Resources/Legacy/")||assetPath.Contains("/Resources/TrainArt/");
+    // Crown Clash's painted attacks and card damage are drawn the same way, but keep their own compression.
+    bool IsAttack => assetPath.Contains("/Resources/Crown/");
     void OnPreprocessTexture(){
         if(!IsInterface)return;
         var importer=(TextureImporter)assetImporter;
@@ -16,7 +18,7 @@ sealed class LegacyTextures : AssetPostprocessor {
         importer.maxTextureSize=2048;
     }
     void OnPostprocessTexture(Texture2D texture){
-        if(!IsInterface)return;
+        if(!IsInterface&&!IsAttack)return;
         var pixels=texture.GetPixels32();
         var lut=new byte[256];
         for(int i=0;i<256;i++)lut[i]=(byte)Mathf.RoundToInt(255*Mathf.GammaToLinearSpace(i/255f));

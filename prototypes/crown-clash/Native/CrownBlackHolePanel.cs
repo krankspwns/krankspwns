@@ -24,7 +24,7 @@ public sealed partial class PartyTable {
             var hole=new CrownBlackHole(elapsed,tier,n);
             if(hole.age<0||hole.after>=1.15f)continue;
             int seat=show.targets[n];
-            var target=new Vector2(48+seat%columns*pitch+(pitch-9)/2,356+seat/columns*112);
+            var target=new Vector2(CrownSeats.MidX(seat,columns),CrownSeats.MidY(seat,columns));
             // Index particles by emission tick so re-paints never consume deal RNG.
             float t=hole.age-.65f;
             if(hole.Contact>=0)t=1.17f+hole.after;

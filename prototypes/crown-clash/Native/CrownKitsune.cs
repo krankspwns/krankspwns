@@ -12,13 +12,12 @@ sealed class CrownKitsune {
         this.tier=tier;
         pause=tier==3?.115f:.085f;
         int columns=Math.Min(4,hands.Length);
-        float pitch=1188f/columns;
-        sourceX=tier==1?48+leader%columns*pitch+29+22*(hands[leader].Length-1):640;
-        sourceY=tier==1?342+leader/columns*112:288;
+        sourceX=tier==1?CrownSeats.X(leader,columns,hands[leader].Length):640;
+        sourceY=tier==1?CrownSeats.Y(leader,columns):288;
         flights=new Flight[targets.Length];
         for(int i=0;i<targets.Length;i++){
             int seat=targets[i];
-            flights[i]=new Flight(i,sourceX,sourceY,48+seat%columns*pitch+(pitch-9)/2,356+seat/columns*112);
+            flights[i]=new Flight(i,sourceX,sourceY,CrownSeats.MidX(seat,columns),CrownSeats.MidY(seat,columns));
         }
     }
     public float Impact(int index)=>flights[index].hit+index*pause*1.84f;

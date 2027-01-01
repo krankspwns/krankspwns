@@ -10,10 +10,8 @@ sealed class CrownClash {
         pair=(round*3+row)%4;
         first=firstSeat;last=lastSeat<0?count-1:lastSeat;
         int columns=Math.Min(4,count);
-        float pitch=1188f/columns;
-        float middle=48+(pitch-9)/2;
-        ax=middle+first%columns*pitch;ay=420+first/columns*112;
-        bx=middle+last%columns*pitch;by=420+last/columns*112;
+        ax=CrownSeats.MidX(first,columns);ay=64+CrownSeats.MidY(first,columns);
+        bx=CrownSeats.MidX(last,columns);by=64+CrownSeats.MidY(last,columns);
     }
     static float Unit(float v)=>Math.Min(1,Math.Max(0,v));
     static float Pulse(float k)=>Unit(Math.Min(k/.4f,(1-k)/.6f));

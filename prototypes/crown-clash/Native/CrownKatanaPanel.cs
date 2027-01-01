@@ -60,7 +60,7 @@ public sealed partial class PartyTable {
         }
         for(int n=0;n<show.targets.Length;n++){
             int seat=show.targets[n];
-            var target=new Vector2(48+seat%columns*pitch+(pitch-9)/2,356+seat/columns*112);
+            var target=new Vector2(CrownSeats.MidX(seat,columns),CrownSeats.MidY(seat,columns));
             int axis=target.x>=640?1:-1;
             var s=new CrownKatana(elapsed,tier,n,axis);
             if(s.sinceHit>=0){
@@ -73,7 +73,7 @@ public sealed partial class PartyTable {
             if(s.clock<0){
                 if(n!=0)continue;
                 const float unit=1.65f;
-                var start=new Vector2(640+(champion-(show.cards.Length-1)*.5f)*1.95f*SeatScale*800/7.1f,130);
+                var start=LeaderAt(champion,show.cards.Length);
                 var center=Vector2.Lerp(start,new Vector2(640-axis*unit*75,376),s.Lift)+new Vector2(-axis*32,12)*(unit*s.Pull);
                 int frame=Mathf.RoundToInt(s.DrawProgress*9);
                 Paint(center,-.82f+.54f*s.Lift-.18f*s.Pull,unit*(.16f+.84f*s.Lift),1-s.Retreat,

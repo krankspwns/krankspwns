@@ -14,9 +14,8 @@ sealed class CrownTarot {
         this.tier=tier;
         pause=tier==3?.115f:.085f;
         int columns=Math.Min(4,cards.Length);
-        float pitch=1188f/columns;
-        float X(int seat)=>48+seat%columns*pitch+29+22*(cards[seat].Length-1);
-        float Y(int seat)=>342+seat/columns*112;
+        float X(int seat)=>CrownSeats.X(seat,columns,cards[seat].Length);
+        float Y(int seat)=>CrownSeats.Y(seat,columns);
         sourceX=tier==1?X(leader):640;
         sourceY=tier==1?Y(leader):288;
         hands=new Hand[targets.Length];

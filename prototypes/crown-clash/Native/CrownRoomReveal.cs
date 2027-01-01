@@ -14,6 +14,8 @@ public sealed partial class PartyTable {
         public StrikePacket strike;
         public string[] faces;
         [NonSerialized] public float received;
+        // Practice only: your own seven cards.
+        [NonSerialized] public string[] own;
         static readonly int[] edges={0,1,2,4,7};
         static readonly System.Collections.Generic.HashSet<string> deck=new(CrownRules.Deck());
         public bool Valid(int count){
@@ -55,7 +57,8 @@ public sealed partial class PartyTable {
         board.received=Time.unscaledTime;
 #endif
         next.activity=board;
-        guestStrike=GuestStrike.Bind(next,guestStrike);
+        guestStrike=GuestStrike.Bind(next,guestStrike??heldStrike,lastBoard);
+        heldStrike=guestStrike;lastBoard=board;
     }
 #if UNITY_5_3_OR_NEWER
     bool roomDetails;

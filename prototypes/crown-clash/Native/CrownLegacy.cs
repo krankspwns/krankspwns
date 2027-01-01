@@ -44,9 +44,10 @@ public sealed partial class PartyTable {
     }
     partial void DrawCrownLegacy(ref bool used){
         if(state.activity is CrownCalls calls&&calls.seats>=2){used=true;LegacyCalls(calls);return;}
-        if(state.activity is RevealPacket packet&&playingGuest==null){
-            used=true;
-            if(packet.row==4)WebPodium(packet);else WebFelt(packet);
+        var packet=TableBoard();
+        if(packet!=null){
+            used=true;tableFrame=Time.frameCount;
+            if(PodiumDue(packet))WebPodium(packet);else WebFelt(packet);
             return;
         }
         var hand=state.activity as CrownArrange;

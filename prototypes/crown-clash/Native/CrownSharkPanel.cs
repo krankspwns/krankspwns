@@ -13,7 +13,7 @@ public sealed partial class PartyTable {
         var saved=GUI.matrix;
         for(int i=0;i<show.targets.Length;i++){
             int seat=show.targets[i],count=show.cards[seat].Length;
-            float cx=77+seat%columns*pitch,cy=342.5f+seat/columns*112;
+            float cx=CrownSeats.X(seat,columns,count)-22*(count-1),cy=CrownSeats.Y(seat,columns)+.5f;
             int dir=CrownShark.Direction(seat,columns);
             var s=new CrownShark(elapsed,i,show.tier,count,dir,cx,cy);
             if(!s.visible)continue;
