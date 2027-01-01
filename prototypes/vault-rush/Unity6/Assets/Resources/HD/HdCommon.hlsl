@@ -3,7 +3,7 @@
 #ifndef VAULT_HD_COMMON
 #define VAULT_HD_COMMON
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-float _HdTime,_HdLamp;
+float _HdTime,_HdLamp,_HdStill; // _HdStill: reduced motion (VaultOptions.Gentle)
 float4 _HdSun,_HdSunColor,_HdUp,_HdDown,_HdAir,_HdTone,_HdEye,_HdSight,_HdPush[4];
 TEXTURE2D(_HdSky); SAMPLER(sampler_HdSky);
 float3 Web(float3 v){return float3(v.x,v.y,-v.z);}

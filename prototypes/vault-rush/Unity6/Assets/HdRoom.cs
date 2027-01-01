@@ -268,7 +268,7 @@ public partial class Encounter
                 paint3.Solid("~octa",HdItems.Join(at,new(0,Atan2(-a.w,a.z),0),new Vector3((active?.98f:.46f)*glow,size*glow,size*glow)),paint3.Tone(active&&j%2==1?0xffee81:0x08e7ff));
             }
         }
-        Shader.SetGlobalVectorArray("_HdLanes",laneState);Shader.SetGlobalFloat("_HdStill",still?1:0);
+        Shader.SetGlobalVectorArray("_HdLanes",laneState);
     }
 
     HdItems.Figure supplyBeam;

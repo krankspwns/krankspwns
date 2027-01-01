@@ -21,7 +21,7 @@ Shader "Vault/HD Flux"
    struct Spot { float4 clip:SV_POSITION; float3 p:TEXCOORD0; };
    Spot Vert(float3 pos:POSITION){Spot o;o.p=Web(pos);o.clip=TransformWorldToHClip(TransformObjectToWorld(pos));return o;}
    float4 Frag(Spot i):SV_Target {
-      float clock=_HdTime*4.;
+      float clock=_HdStill>.5?0.:_HdTime*4.; // world.js:686: the flux holds still with reduced motion
       if(_Dome<.5){
         float2 p=float2(i.p.x,-i.p.z);float r=length(p),phase=clock+5.*r,pole=dot(p/max(r,.001),float2(cos(phase),sin(phase)));
         float ray=pow(abs(pole),12.)*smoothstep(.19,.62,r),edge=smoothstep(.976,.988,r);

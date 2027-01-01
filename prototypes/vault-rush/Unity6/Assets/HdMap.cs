@@ -492,7 +492,7 @@ public sealed class HdMap : IDisposable
     {
         Calls=Triangles=0;
         Vector3 from=eye.transform.position,sight=aim-from;
-        Shader.SetGlobalFloat("_HdTime",t);
+        Shader.SetGlobalFloat("_HdTime",t);Shader.SetGlobalFloat("_HdStill",VaultOptions.Gentle?1:0);
         Shader.SetGlobalVector("_HdEye",new(from.x,from.y,-from.z));Shader.SetGlobalVector("_HdSight",new(sight.x,sight.y,-sight.z));
         people.Sort((a,b)=>(a-aim).sqrMagnitude.CompareTo((b-aim).sqrMagnitude));
         for(int i=0;i<4;i++)push[i]=i<people.Count?new Vector4(people[i].x,people[i].y,-people[i].z):new Vector4(0,-9,0);
