@@ -136,7 +136,7 @@ public partial class Encounter {
                 sound.Play("roar");Announce(title+" · Tier "+(int)Num(g,"tier"),Who(Name(g,"owner"),"A runner")+" summoned "+(int)Num(g,"hp")+" HP · "+(Num(g,"side")==Num(me,"side")?"Friendly":"Rival"),i==1?"obsidian":"golden");
             }
             if(Changed("foot"+i,(long)Floor(Num(g,"steps")*2.1f/PI)))sound.Play("stomp",at);
-            if(mode=="wind"&&Fresh2("wind"+i,Ms(g,"at"),now,900)&&skill!="")sound.Play(sound.Knows("windup_"+skill)?"windup_"+skill:"windup_titan",at);
+            if(mode=="wind"&&Fresh2("wind"+i,Ms(g,"at"),now,900)&&skill!="")sound.Windup(skill,at,(Ms(g,"until")-now)/1000f);
             if(Fresh2("slam"+i,Ms(g,"slam"),now,900))sound.Play(skill is "dimension" or "barrage"?"slam_rain":skill is "beam" or "blink"?"slam_beam":skill is "crystal" or "gravity"?"slam_crystal":"slam",at);
             if(Fresh2("ghit"+i,Ms(g,"hit"),now,900))sound.Play("hit_heavy",at);
             if(mode is "daze" or "dead"&&Changed("fall"+i,Ms(g,"at"))&&now-Ms(g,"at")<1200){
