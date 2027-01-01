@@ -121,7 +121,7 @@ public partial class Encounter
             paint.Pill("note",cx-wide/2,t.at.y-high,wide,high,.87f,.35f);paint.Text(t.name,cx,t.at.y-high/2,size,White,1,0);
         }
 
-        inert=covered;
+        inert=covered||MenuCovers;
         float x=24,y=92,w=286,inner=w-26,left=x+13,row=36,gap=8;
         float tall=14+20+gap+row+gap+row+gap+row-2+gap+18+gap+44+14;
         paint.Sheet("panel",x,y,w,tall,24);PanelBottom=y+tall;
@@ -176,9 +176,9 @@ public partial class Encounter
         }else if(!link.failed)paint.Text("The host starts the run",x+w/2,at+22,12,Hex(0xacc2e0));
         if(link.failed){inert=false;if(Press("lob_invite","Back",left,at,inner,44))Leave();}
 
-        // Leave, top right, as the web's menu has it.
-        if(!link.failed&&Press("lob_invite","Leave",paint.W-86,12,72,30,12))asking=Ask.Leave;
-        inert=false;
+        // The web's menu button, top right; Leave room is in its menu (RoomMenu.cs).
+        MenuIcon(paint.W-58,12,44,30);
+        inert=MenuCovers;
 
         if(profileId!=null&&!people.Any(q=>(string)q["id"]==profileId))profileId=null;
         if(rosterOpen&&asking==Ask.None){inert=profileId!=null;Roster(people,host,team);inert=false;if(profileId!=null)Profile(people.First(q=>(string)q["id"]==profileId));}

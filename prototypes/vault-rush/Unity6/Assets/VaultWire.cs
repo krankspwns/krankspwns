@@ -59,6 +59,7 @@ public sealed class VaultLink:IDisposable {
     // Lobby changes the host or a player asked for, sent one at a time between polls.
     public readonly ConcurrentQueue<JObject> orders=new();
     public volatile string notice; // the room's last refusal, such as uneven teams, for the lobby to show
+    public volatile string server; // the game server, named as live.js does for the performance monitor: Render or Mac
     public volatile bool easyBots,teamMode,preferRender; // sent with Start, as the web does
     public string id,code;
     public string Site=>gateway.GetLeftPart(UriPartial.Authority);
@@ -200,6 +201,7 @@ public sealed class VaultLink:IDisposable {
     async Task Stream(JToken grant,long start){
         var uri=new Uri((string)grant["url"]);
         if(!trusted(uri)||(uri.Scheme!="wss"&&!(uri.Scheme=="ws"&&uri.IsLoopback)))throw new Denied("Untrusted socket");
+        server=((string)grant["url"]).Contains(".onrender.com/")?"Render":"Mac";
         using var ws=new ClientWebSocket();
         ws.Options.SetRequestHeader("Origin",gateway.GetLeftPart(UriPartial.Authority));
         using var life=CancellationTokenSource.CreateLinkedTokenSource(cancel);

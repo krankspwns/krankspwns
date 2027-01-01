@@ -159,11 +159,12 @@ public partial class Encounter {
         if(!roomStarted)return;
         if(paint==null)LoadScreen();
         paint.Begin();keys.Clear();
+        inert=MenuCovers; // under the game menu's sheets nothing else takes presses (RoomMenu.cs)
         float mid=paint.W/2;
         if(Screen.width<Screen.height){paint.Pill("note",mid-130,paint.H/2-20,260,42);paint.Text("Rotate to landscape",mid,paint.H/2,15,Amber);paint.Finish();sound.Mood(-1,0,Time.unscaledDeltaTime);return;}
         bool run=lobby!=null&&(string)lobby["phase"]=="run"&&localRunner!=null&&link!=null;
         if((run||Finished)&&accountOpen){accountOpen=false;if(signInBox)signInBox.gameObject.SetActive(false);} // the account sheet belongs to the lobby
-        ShowEntry(link==null&&!accountOpen);
+        ShowEntry(link==null&&!accountOpen&&!MenuCovers);
         if(Finished)Results();
         else if(!run)Waiting(mid);
         else if(!link.ready){
@@ -171,6 +172,7 @@ public partial class Encounter {
             if(Press("lob_invite","Back",mid-70,180,140))Leave();
         }else Match();
         if(run&&pausedControls)Paused(mid);
+        Menus(mid,run); // the game menu and what it opens, and the performance monitor (RoomMenu.cs)
         paint.Finish();marks.Clear();
     }
 
@@ -482,10 +484,12 @@ public partial class Encounter {
         if(!Input.GetMouseButtonUp(0)||!over||hot!=me)return false;
         hot=-1;sound.Play("click");return true;
     }
-    void Leave(){
+    // giveUp: the menu's Leave room, asked first (RoomMenu.cs QuitAsk), gives the seat back in a run too, with the web's
+    // leave (play.js:896). Other ways out of a run (a friend's invite, a failed link) still keep it, as before.
+    void Leave(bool giveUp=false){
         if(voice!=null)voice.Leave(); // the web's stop() leaves voice first
-        // Out of a run the seat is given back, as the web's Leave does. A run keeps it, as before.
-        if(link!=null&&lobby!=null&&(string)lobby["phase"]!="run"){link.Farewell();link=null;Cursor.lockState=CursorLockMode.None;}
+        // Out of a run the seat is given back, as the web's Leave does.
+        if(link!=null&&(giveUp||lobby!=null&&(string)lobby["phase"]!="run")){link.Farewell();link=null;Cursor.lockState=CursorLockMode.None;}
         ExitRoom();UnityEngine.SceneManagement.SceneManager.LoadScene(0);
     }
     InputField nameBox,codeBox;
@@ -508,29 +512,20 @@ public partial class Encounter {
             paint.Text("Five minutes. Bank treasure. Earn 150 gold per KO.",38,134,11,Hex(0xc8def6),0,0);
             paint.Pill("lob_roomCode",35,154,275,44,1,.5f,true);paint.Text("Name",54,176,11,Hex(0xacc2e0),0);paint.Move(nameBox,104,156,190,40);
             paint.Pill("lob_roomCode",35,206,275,44,1,.5f,true);paint.Text("Room",54,228,11,Hex(0xacc2e0),0);paint.Move(codeBox,104,208,190,40);
+            if(nameBox!=null){nameBox.interactable=codeBox.interactable=!MenuCovers;}
             if(Press("lob_start",joinCode==""?"Create room":"Join room",35,270,267,41,18))ConnectRoom();
             if(MapButton(35,324,267,34))return;
             paint.Text(ServerLabel,173,374,9.5f,Hex(0x8fa6c4),1,0); // which servers rooms use: RoomServers.cs
-            AccountChip(paint.W-14);AccountSheet();
+            if(!accountOpen)MenuIcon(paint.W-58,12,44,30); // the web's header: account, then the menu button
+            AccountChip(paint.W-58-8);AccountSheet();
             return;
         }
         Lobby(mid);
-        if(link!=null&&!link.failed&&lobby!=null&&(string)lobby["phase"]=="lobby"){paint.Base();AccountChip(VoiceControls(paint.W-86-8,12,30,true,false)-8);AccountSheet();} // account, voice, then Leave, as the web's header
+        inert=MenuCovers; // Lobby hands presses back on; the header stays under the menu's sheets
+        if(link!=null&&!link.failed&&lobby!=null&&(string)lobby["phase"]=="lobby"){paint.Base();AccountChip(VoiceControls(paint.W-58-8,12,30,true,false)-8);AccountSheet();} // account, voice, then the menu button, as the web's header
     }
+    // The pause menu is the web's game menu (RoomMenu.cs), hidden while a sheet it opened is up.
     void Paused(float mid){
-        paint.Over();drawn=100;var b=paint.Bleed;paint.Put("white",b.x,b.y,b.width,b.height,Hex(0x060c1d,.62f));
-        float x=mid-160,y=paint.H/2-140;paint.Sheet("panel",x,y,320,280,24);
-        paint.Text("MENU",mid,y+26,20,Hex(0xffdf8c),1,2);
-        VoiceControls(x+320-14,y+6,30,true,false); // the mouse is free here, so voice can be reached on desktop
-        paint.Text("Look speed",x+24,y+60,12,White,0);
-        if(Press("lob_invite","−",x+170,y+42,50,36,18)){VaultOptions.Look=Max(50,VaultOptions.Look-10);VaultOptions.Save();}
-        paint.Text(VaultOptions.Look.ToString(),x+241,y+60,14,White);
-        if(Press("lob_invite","+",x+262,y+42,50,36,18)){VaultOptions.Look=Min(180,VaultOptions.Look+10);VaultOptions.Save();}
-        if(Press("lob_invite",sound.effects?"Sounds on":"Sounds off",x+16,y+92,140)){sound.effects=!sound.effects;sound.Keep();}
-        if(Press("lob_invite",sound.music?"Music on":"Music off",x+164,y+92,140)){sound.music=!sound.music;sound.Keep();}
-        if(Press("lob_invite",firstPerson?"First person":"Third person",x+16,y+142,140,41,12.5f))firstPerson=!firstPerson;
-        if(Press("lob_roomCode","Leave match",x+164,y+142,140,41,12.5f))Leave();
-        if(Press("lob_start","Resume",x+16,y+196,288,41,19))pausedControls=false;
-        paint.Text(link.status+" · "+link.ping+" ms · retries "+link.retries,mid,y+256,10,Hex(0xacc2e0));
+        if(!optionsOpen&&!partyOpen&&!quitAsk&&!guideOpen)MenuDrawer(true);
     }
 }
