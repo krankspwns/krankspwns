@@ -31,7 +31,7 @@ Shader "LastTrain/Traveller" {
  static const float ClothRough[12]={.86,.88,.46,.95,.96,.8,.55,.7,.3,.36,-.4,-.4};
  static const float ClothFuzz[12]={.25,.2,0,.5,.55,.1,0,.15,0,.3,0,0};
  float4 Thread(float2 dx,float2 dy,float2 at,float kind,float3 across,float3 along){
-    float3 t=UNITY_SAMPLE_TEX2DARRAY_GRAD(_TrainCloth,float3(at,kind),dx,dy).xyz*2-1;
+    float3 t=_TrainCloth.SampleGrad(sampler_TrainCloth,float3(at,kind),dx,dy).xyz*2-1;
     float3 a=across*dx.x+along*dy.x,b=across*dx.y+along*dy.y;
     float size=max(dot(a,a),dot(b,b));
     return float4((a*t.x+b*t.y)*(size>0?rsqrt(size):0),t.z);
