@@ -43,12 +43,15 @@ public sealed partial class PartyTable {
         if(travellerStrip){travellerStrip.Release();Destroy(travellerStrip);}
     }
     void Traveller(int i,float x,float foot,float size){
+        // The live station already has everyone standing on the platform.
+        if(liveStation)return;
         if(!travellerStrip||cachedSeats!=seats)return;
         float n=seats.Length;
         Fill(new Rect(x-size*.32f,foot-size*.07f,size*.64f,size*.105f),0x090617,size*.06f,.55f);
         GUI.DrawTextureWithTexCoords(new Rect(x-size*.43f,foot-.94f*size,size*.86f,size),travellerStrip,new Rect(i/n,0,1/n,1));
     }
     void TrainSnow(){
+        if(liveStation)return;
         float t=reduce?0:Time.time;
         for(int i=0;i<52;i++){
             float x=(i*347)%844+Mathf.Sin(t*.45f+i)*9;
@@ -58,10 +61,15 @@ public sealed partial class PartyTable {
     }
     void StationView(string name){
         Fill(new Rect(0,0,844,390),0x08101d);
-        GUI.DrawTexture(new Rect(0,0,844,380),Art(name));
+        var live=TrainLive();
+        liveStation=live!=null;
+        GUI.DrawTexture(new Rect(0,0,844,380),live?live:Art(name),ScaleMode.ScaleAndCrop);
         TrainSnow();
     }
+    bool liveStation;
     partial void DrawTrainLegacy(ref bool used){
+        liveStation=false;
+        trainLegacyFrame=Time.frameCount;
         if((state.phase=="boarding"||state.phase=="Departing")&&state.names?.Length>0){
             used=true;StationView("Board");
             Fill(new Rect(0,0,844,70),0x060c1d,0,.83f);
@@ -118,7 +126,11 @@ public sealed partial class PartyTable {
         }
     }
     void StationLobby(){
-        Backdrop(state.names.Length>=5?"Six":"Lobby");TrainSnow();
+        var live=TrainLive();
+        liveStation=live!=null;
+        if(live)GUI.DrawTexture(new Rect(0,0,844,390),live,ScaleMode.ScaleAndCrop);
+        else Backdrop(state.names.Length>=5?"Six":"Lobby");
+        TrainSnow();
         var link=RoomWeb.Current;int n=state.names.Length;
         string code=link?.seat?.code??"";
         Tile(new Rect(151,10,284,64),0x0c1629,0xdaa74d,9);

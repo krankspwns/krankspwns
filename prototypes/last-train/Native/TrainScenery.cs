@@ -238,11 +238,24 @@ sealed class TrainWorld {
         current.Frame(f);
     }
     public bool Active=>current!=null;
+    RenderTexture picture;
+    // Draw into a texture for a full-screen web layout to show, instead of straight to the band.
+    public Texture Picture(int width,int height){
+        width=Mathf.Clamp(width,64,4096);height=Mathf.Clamp(height,64,4096);
+        if(picture&&(picture.width!=width||picture.height!=height)){camera.targetTexture=null;picture.Release();UnityEngine.Object.Destroy(picture);picture=null;}
+        if(!picture){picture=new RenderTexture(width,height,24,RenderTextureFormat.ARGB32){name="Last Train scene",antiAliasing=2};}
+        camera.targetTexture=picture;
+        camera.rect=new Rect(0,0,1,1);
+        return picture;
+    }
+    public void Direct(){if(camera.targetTexture)camera.targetTexture=null;}
+    public Texture Texture=>current!=null&&camera.targetTexture?camera.targetTexture:null;
     public void Dispose(){
         current?.Exit();
         foreach(var a in actors)a?.Dispose();
         foreach(var r in rooms.Values)r.Dispose();
         foreach(var o in owned)UnityEngine.Object.Destroy(o);
+        if(picture){camera.targetTexture=null;picture.Release();UnityEngine.Object.Destroy(picture);}
         UnityEngine.Object.Destroy(root.gameObject);
     }
 }
@@ -259,6 +272,9 @@ public sealed partial class PartyTable {
     partial void RegisterTrainScenes(TrainWorld world);
     internal const float TrainBandTop=63,TrainBandBottom=305;
     internal bool TrainSceneUp=>trainWorld!=null&&trainWorld.Active;
+    int trainLegacyFrame=-100;
+    // The live scene as a picture, while one is up and a landscape web screen asked for it last frame.
+    Texture TrainLive()=>trainWorld!=null&&trainWorld.Active?trainWorld.Texture:null;
     partial void SeatPlates(ref bool show){if(TrainSceneUp)show=false;}
     // Called every frame from AnimateTrain, after the portraits have been posed.
     void UpdateTrainWorld(){
@@ -275,11 +291,20 @@ public sealed partial class PartyTable {
             // The scene fills the band between the header and the table panel (y 63 to 305 of the 1280 by 800 layout).
             var d=Display();
             float W=Mathf.Max(1,Screen.width),H=Mathf.Max(1,Screen.height);
-            var band=new Rect(d.x/W,(H-d.y-TrainBandBottom*d.scale)/H,1280*d.scale/W,(TrainBandBottom-TrainBandTop)*d.scale/H);
-            trainWorld.camera.rect=band;
+            // The web-style landscape screens (TrainStation.cs) show the scene as their backdrop.
+            bool legacy=Time.frameCount-trainLegacyFrame<=2;
+            float aspect=1280f/(TrainBandBottom-TrainBandTop);
+            if(legacy){
+                float scale=Mathf.Min(W/844,H/390);
+                trainWorld.Picture(Mathf.RoundToInt(844*scale),Mathf.RoundToInt(390*scale));
+                aspect=844f/390;
+            }else{
+                trainWorld.Direct();
+                trainWorld.camera.rect=new Rect(d.x/W,(H-d.y-TrainBandBottom*d.scale)/H,1280*d.scale/W,(TrainBandBottom-TrainBandTop)*d.scale/H);
+            }
             if(cam)trainWorld.camera.depth=cam.depth+1;
             var f=new TrainFrame{view=state,phase=phase,dt=Time.deltaTime,time=reduce?0:Time.time,calm=reduce,
-                aspect=1280f/(TrainBandBottom-TrainBandTop),
+                aspect=aspect,
                 phaseAge=state.trainPhaseStart>0?Mathf.Max(0,(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()-state.trainPhaseStart)*.001f):Time.time-trainPhaseSince,
                 phaseLength=state.trainPhaseLength,walk=hallWalk};
             try{trainWorld.Show(key,f);}
@@ -293,7 +318,9 @@ public sealed partial class PartyTable {
         // The portrait camera only clears the screen while a scene is up; its panels and portraits step aside.
         if(cam)cam.cullingMask=on?0:~0;
         stage?.ShowScenery(!on);
-        if(seats!=null)foreach(var s in seats)if(s.root.gameObject.activeSelf==on)s.root.gameObject.SetActive(!on);
+        // Landscape web screens still paint portraits from the seat rigs, so keep those alive there.
+        bool hideSeats=on&&Time.frameCount-trainLegacyFrame>2;
+        if(seats!=null)foreach(var s in seats)if(s.root.gameObject.activeSelf==hideSeats)s.root.gameObject.SetActive(!hideSeats);
     }
     void DisposeTrainWorld(){trainWorld?.Dispose();trainWorld=null;trainPhaseSeen=null;if(cam)cam.cullingMask=~0;}
 }
