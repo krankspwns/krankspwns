@@ -33,3 +33,20 @@ See [paired captures and test scope](Reports/Visual8/README.md). Keep the shared
 ## Landscape gameplay review
 
 [Matched captures and remaining gaps](Reports/Visual11/README.md) cover 11 room checkpoints. Keep the full controls fallback accessible. Visual approval is pending.
+
+## Web card table · Mac check
+
+Status OPEN. Results go to Reports/WebTable02. No benchmark requested.
+
+The landscape table, locked hand, predictions, late-player banner and podium now follow the web layout (844 by 390), using art captured from it in Native/Resources/Legacy/Crown. Code: CrownTable.cs, CrownLegacy.cs, CrownPredictionTable.cs, CrownFelt.cs. Checked so far: C# compile, test.cjs, RoomTests, validate.cjs. Not checked: anything drawn in Unity. CrownInk.shader has not been compiled.
+
+Please capture, beside the web version at the same size:
+1. Lobby with 2 and 8 players, including empty chairs.
+2. Arranging, locked hand, and predictions (each call picked, and skipped).
+3. Every row at 3, 7 and 12 players, before, during and after the flip. Look for turned cards being clipped, hands off the cards, or overlapping panels.
+4. The late-player banner, large and small.
+5. The podium with a clear winner, a tie, and more than three players.
+
+Also confirm that the avatars on the table and podium are no longer pale, that no opponent card shows before it is opened, and that there are no console errors.
+
+Last Train's avatar finish lives in shared-unity on prototypes/unity6-train and is not on this branch until the two are merged.
