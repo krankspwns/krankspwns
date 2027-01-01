@@ -17,3 +17,18 @@ Open Characters, Shop or Royal Shop and choose Accessories. Drag the model or us
 Run `CHROMIUM_PATH=/usr/bin/chromium node prototypes/shared-unity/export.cjs --gear --check` from the repository root with Playwright and Chromium. This checks the 14 converted models against the legacy GLBs and the shared catalog. Omit `--check` to regenerate the accessory files after a source change. Select Try on to see the item on the current character. Idle, Walk, Celebrate and Jump animate the selected character with the item attached. Motion off shows a still pose. Item only returns to the standalone view. Trying on an item is a local preview and makes no change to inventory or equipment.
 
 Run `CHROMIUM_PATH=/usr/bin/chromium node prototypes/shared-unity/export-tryon.cjs --check` to verify all 644 fits. The exporter calls the legacy fitting function for every pair and compares converted vertices in the rest pose and at 17 times per animation. It measures separate framing for jumps and the other three clips. Run the motion export check as well to verify the joint transforms used by the player. The socket and the accessory keep separate transforms to preserve nonuniform scaling. After changing either roster or accessory geometry, regenerate both asset sets as needed before regenerating GearFits.json without `--check`.
+
+## Native builds and opt-in voice
+
+Use Unity 6000.0.62f1. Run from the Arcade or matching game checkout. The launcher takes a fresh staging directory and the shared Unity lock. No room address, account, signing identity or server key is bundled.
+
+```sh
+bash prototypes/shared-unity/build-client.sh crown-clash StandaloneOSX
+bash prototypes/shared-unity/build-client.sh last-train iOS
+```
+
+Use the editor with matching platform support via UNITY. For optional voice set LIVEKIT_UNITY to a local LiveKit Unity v2.2.0 SDK checkout (ff76216 with Git LFS binaries). Set VOICE_SOURCE to the absolute Unity6/Assets/Voice directory of a separate Vault Rush prototype checkout (tested at 1a8779ae). The build reuses that adapter and its macOS packaging hook without changing either checkout. The iOS output is an unsigned Xcode project. Android is an unverified build path.
+
+The launcher can supply PARTY_ROOMS_URL to select an existing room service. Only HTTPS or loopback HTTP is accepted. With no saved or supplied URL, play practice. Use -partyMultiSeat for temporary desktop seats. The loopback fixture does not issue LiveKit grants. No microphone is requested on its missing-grant path. Never put service credentials in the client.
+
+Crown voice uses the voice action. Last Train uses call during authorized discussion or night team phases. Hiding the table or leaving the allowed phase ends voice. Mute and End voice replace the audio preferences while in a call. Physical audio, interruption behavior, signing and mobile ergonomics still require device verification.

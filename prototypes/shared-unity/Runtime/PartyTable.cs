@@ -135,7 +135,11 @@ public sealed partial class PartyTable : MonoBehaviour {
     }
     catch(Exception e){error=e.Message;}
  }
+ partial void DrawVoice();
+ partial void StopVoice();
+ partial void PollVoice();
  void OnDestroy(){
+    StopVoice();
     CloseGear();DisposePracticePiece();
     DisposeOptions();
     if(tableFont)Destroy(tableFont);
@@ -214,6 +218,7 @@ public sealed partial class PartyTable : MonoBehaviour {
  }
  bool releaseInput;
  void CoverTable(){
+    StopVoice();
     CancelRotation();
     privateOpen=false;
     guide.Close();
@@ -277,6 +282,7 @@ public sealed partial class PartyTable : MonoBehaviour {
  partial void ReadTaskKeys(ref bool handled);
  partial void ReadFloorKeys(ref bool ownsArrows);
  void Update(){
+    PollVoice();
     if(error!=null)return;
     if(cam)FitCamera();
     bool escape=Input.GetKeyDown(KeyCode.Escape);
@@ -455,6 +461,10 @@ public sealed partial class PartyTable : MonoBehaviour {
     if(guide.Open){DrawGuide();return;}
     bool playing=false;DrawActivity(ref playing);if(playing)return;
     Box(new Rect(0,0,1280,63),Ink);
+#if PARTY_VOICE
+    if(VoiceControls)DrawVoice();
+    else
+#endif
     DrawOptions();
     DrawLanguage();
     bool hint=turnHints&&CanGuide&&turnHint!=null;
