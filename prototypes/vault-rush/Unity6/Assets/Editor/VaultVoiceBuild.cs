@@ -53,3 +53,32 @@ sealed class VaultVoiceBuild : IPostprocessBuildWithReport
         if (p.ExitCode != 0) throw new BuildFailedException("Voice: " + tool + " failed: " + error.Trim());
     }
 }
+
+#if UNITY_ANDROID
+// LiveKit includes video code even in voice-only players. Keep camera access out
+// of the merged manifest and let the game's Join Voice action request the mic.
+sealed class VoiceAndroidPermissions : UnityEditor.Android.IPostGenerateGradleAndroidProject
+{
+    public int callbackOrder => 1000;
+    public void OnPostGenerateGradleAndroidProject(string path)
+    {
+        var file = Path.Combine(path, "src/main/AndroidManifest.xml");
+        var doc = System.Xml.Linq.XDocument.Load(file);
+        System.Xml.Linq.XNamespace android = "http://schemas.android.com/apk/res/android";
+        var root = doc.Root;
+        foreach (var permission in root.Elements("uses-permission").Where(e =>
+            (string)e.Attribute(android + "name") == "android.permission.CAMERA").ToList())
+            permission.Remove();
+        var app = root.Element("application") ?? throw new BuildFailedException("Missing Android application");
+        const string flag = "unityplayer.SkipPermissionsDialog";
+        var skip = app.Elements("meta-data").FirstOrDefault(e => (string)e.Attribute(android + "name") == flag);
+        if (skip == null)
+        {
+            skip = new System.Xml.Linq.XElement("meta-data", new System.Xml.Linq.XAttribute(android + "name", flag));
+            app.Add(skip);
+        }
+        skip.SetAttributeValue(android + "value", "true");
+        doc.Save(file);
+    }
+}
+#endif

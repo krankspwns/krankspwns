@@ -49,10 +49,19 @@ public sealed class VaultVoice : MonoBehaviour
     {
         joining=true;muted=false;link=seat;
         // Asked here, when the player turns voice on, as the web asks getUserMedia.
+#if UNITY_ANDROID && !UNITY_EDITOR
+        if(!UnityEngine.Android.Permission.HasUserAuthorizedPermission(UnityEngine.Android.Permission.Microphone)){
+            Stop();link=null;Note("Allow microphone access, then rejoin voice.");
+            UnityEngine.Android.Permission.RequestUserPermission(UnityEngine.Android.Permission.Microphone);
+            yield break;
+        }
+        if(Microphone.devices.Length==0){
+#else
         if(!Application.HasUserAuthorization(UserAuthorization.Microphone))
             yield return Application.RequestUserAuthorization(UserAuthorization.Microphone);
         if(token!=epoch)yield break;
         if(!Application.HasUserAuthorization(UserAuthorization.Microphone)||Microphone.devices.Length==0){
+#endif
             Stop();link=null;Note("Could not join voice. Check microphone access.");yield break;
         }
         session=Guid.NewGuid().ToString();pending=true;
