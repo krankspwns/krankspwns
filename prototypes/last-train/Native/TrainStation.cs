@@ -129,11 +129,12 @@ public sealed partial class PartyTable {
             Words(new Rect(204+i*27,37,25,28),code[i].ToString(),22);
         }
         Words(new Rect(313,36,119,30),n+"/12 IN ROOM",13,Mint);
+        if(GUI.Button(new Rect(442,11,46,46),GUIContent.none,GUIStyle.none))ShowSheet("Profile");
         Portrait(465,34,46,0);
-        if(WebButton(new Rect(491,11,56,60),"",Navy,Cream,12)){openTools=LegacyKey;return;}
+        if(WebButton(new Rect(491,11,56,60),"",Navy,Cream,12)){ShowSheet("Players");return;}
         StationIcon(new Rect(500,12,38,38),7);
         Words(new Rect(491,48,56,21),"Players",12);
-        if(WebButton(new Rect(12,14,42,41),"",Navy,Cream,12)){openTools=LegacyKey;return;}
+        if(WebButton(new Rect(12,14,42,41),"",Navy,Cream,12)){ShowSheet("Settings");return;}
         Badge(new Rect(19,20,28,28),2);
         if(WebButton(new Rect(60,14,52,41),"Hide",Navy,Ice,12)){CoverTable();return;}
         int slots=Mathf.Max(5,n);
@@ -141,50 +142,81 @@ public sealed partial class PartyTable {
         for(int i=0;i<slots;i++){
             float x=20+(i+.5f)*pitch;
             if(i<n){
+                if(GUI.Button(new Rect(x-pitch*.45f,198,pitch*.9f,130),GUIContent.none,GUIStyle.none)){ShowSheet("Profile");viewedSeat=i;}
                 Traveller(i,x,304,Mathf.Min(193,pitch*1.79f));
                 Tile(new Rect(x-pitch*.46f,309,pitch*.92f,23),0x080f22,i==0?Cream:0x4a5162,13);
                 Words(new Rect(x-pitch*.46f,309,pitch*.92f,23),state.names[i],14,i==0?Cream:Ice);
             }else{
-                if(WebButton(new Rect(x-21,254,42,42),"+",Navy,Cream,25,0xd6ac58)){GUIUtility.systemCopyBuffer=code;copiedAt=Time.unscaledTime;}
-                Words(new Rect(x-45,298,90,22),Time.unscaledTime-copiedAt<1.5f?"Copied":"Invite",14,Cream);
+                if(WebButton(new Rect(x-21,254,42,42),"+",Navy,Cream,25,0xd6ac58)){ShowSheet("Invite");}
+                Words(new Rect(x-45,298,90,22),"Invite",14,Cream);
             }
         }
-        int add=FindChoice("Add bot");
-        if(add>=0){
-            float bx=n<5?20+pitch*4.5f:644;
-            PortraitRobot(bx,176);
-            if(n>=5)Choice(new Rect(608,107,69,41),"Remove bot","Remove",Navy,Cream,12);
-            if(WebButton(new Rect(bx-47,213,94,29),"Add a bot",Navy,Cream,13)){Send(add);return;}
+        if(FindChoice("Add bot")>=0){
+            float bx=n<5?20+pitch*4.5f:643;
+            if(GUI.Button(new Rect(bx-35,184,70,61),GUIContent.none,GUIStyle.none)&&!waiting){Tap();Send(FindChoice("Add bot"));return;}
+            PortraitRobot(bx,206);
+            Words(new Rect(bx-40,225,80,22),"Add a bot",12,Ice);
         }
-        Tile(new Rect(693,10,140,371),0x101929,0x495267,15,.96f);
-        if(WebButton(new Rect(700,18,126,57),"",0x172338,Cream,14,0x947047))openTools=LegacyKey;
-        StationIcon(new Rect(706,26,40,40),6);
-        Words(new Rect(747,19,76,54),FindChoice("Quick play on")>=0?"Quick trip":"Full Journey",13,Cream);
-        string[] controls={"Events ","Open lounge ","Footsteps ","Auto shuffle ","Use standard roles","Shuffle roles"};
-        string[] labels={"Carriage","Lounge","Footsteps","Auto shuffle","Role set","Shuffle roles"};
-        for(int i=0;i<6;i++){
-            int k=System.Array.FindIndex(state.options,s=>s.StartsWith(controls[i]));
-            if(k<0&&i==4)k=FindChoice("Use custom roles");
-            if(k<0)continue;
-            float x=698+65*(i%2),y=91+94*(i/2);
-            var r=new Rect(x,y,64,80);
-            if(r.Contains(Event.current.mousePosition))Fill(r,0x2e425a,10);
-            Fill(new Rect(x+9,y+2,46,46),i<4?0x124254:0x353442,23);
-            StationIcon(new Rect(x+12,y+5,40,40),i);
-            Words(new Rect(x,y+48,64,20),labels[i],11);
-            if(i<4)Fill(new Rect(x+41,y+30,12,12),state.options[k].EndsWith(" on")?0x4df6ba:0x787e88,6);
-            if(GUI.Button(r,GUIContent.none,GUIStyle.none)){Tap();Send(k);return;}
+        if(n>=5&&FindChoice("Remove bot")>=0){
+            if(GUI.Button(new Rect(615,113,57,62),GUIContent.none,GUIStyle.none)&&!waiting){Tap();Send(FindChoice("Remove bot"));return;}
+            PortraitRobot(643,135);
+            Fill(new Rect(650,138,19,19),0xcd4464,10);
+            Words(new Rect(650,138,19,18),"−",17);
+            Words(new Rect(602,156,82,22),"Remove",12);
         }
-        Tile(new Rect(13,339,288,40),0x101c31,0x36465b);
-        Words(new Rect(14,339,286,40),n<5?(5-n)+" more needed to start.":n+" travellers   ·   Ready to board",14,Cream);
-        if(FindChoice("Start")>=0&&n>=5)Choice(new Rect(312,337,304,44),"Start","Start Journey",0x192236,Cream,20);
-        else{Tile(new Rect(312,337,304,44),0x242734,0x736755);Words(new Rect(312,337,304,44),"Start Journey",18,0xa6a7b0);}
-        if(WebButton(new Rect(624,337,59,44),"More",Navy,Cream,12))openTools=LegacyKey;
+        if(n>=5&&n<12&&WebButton(new Rect(621,257,44,44),"+",Navy,Cream,24))ShowSheet("Invite");
+        if(n>=5&&n<12)Words(new Rect(603,300,80,23),"Invite",12,Cream);
+        if(!consoleHidden){
+            Tile(new Rect(693,10,140,371),0x101929,0x495267,15,.96f);
+            int quick=System.Array.FindIndex(state.options,s=>s.StartsWith("Quick play "));
+            bool fast=quick>=0&&state.options[quick].EndsWith(" on");
+            if(WebButton(new Rect(700,18,126,57),"",0x172338,Cream,14,0x947047)&&quick>=0)ShowSheet("Journey");
+            StationIcon(new Rect(705,26,39,39),6);
+            Words(new Rect(745,18,79,55),fast?"Quick trip":"Full Journey",13,Cream);
+            string[] controls={"Events ","Observers ","Footsteps ","Auto shuffle "};
+            string[] labels={"Carriage","Allow","Footsteps","Auto"};
+            string[] second={"Events","Observers","& Map","Shuffle"};
+            for(int i=0;i<4;i++){
+                int k=System.Array.FindIndex(state.options,s=>s.StartsWith(controls[i]));
+                if(k<0)continue;
+                float x=698+65*(i%2),y=91+94*(i/2);
+                var r=new Rect(x,y,64,84);
+                if(r.Contains(Event.current.mousePosition))Fill(r,0x2e425a,10);
+                bool on=state.options[k].EndsWith(" on");
+                Fill(new Rect(x+9,y+2,46,46),on?0x124254:0x353442,23);
+                StationIcon(new Rect(x+12,y+5,40,40),i);
+                Words(new Rect(x,y+47,64,17),labels[i],11);
+                Words(new Rect(x,y+61,64,17),second[i],11);
+                Fill(new Rect(x+41,y+30,12,12),on?0x4df6ba:0x787e88,6);
+                if(GUI.Button(r,GUIContent.none,GUIStyle.none)&&!waiting){Tap();Send(k);return;}
+            }
+            if(link.IsHost){
+                if(Face("Choose",new Rect(702,293,61,80),"Choose Roles",n>=5))OpenRoles();
+                if(Face("Shuffle",new Rect(766,293,61,80),"Shuffle Roles",n>=5)&&FindChoice("Shuffle roles")>=0){Send(FindChoice("Shuffle roles"));return;}
+            }
+        }
+        if(WebButton(new Rect(10,338,311,40),"",0x101c31,Ice,14,0x36465b)&&n>=5&&link.IsHost)OpenRoles();
+        if(n<5)Words(new Rect(10,338,311,40),(5-n)+" more needed to start.",14,Cream);
+        else{
+            int[] counts=new int[3];
+            foreach(var m in link.state.List("mix")??new List<object>()){
+                var role=m.Text("role");
+                int team=role=="saboteur"||roleGroups[2].Contains(role)?2:roleGroups[0].Contains(role)?1:0;
+                counts[team]+=m.Int("count");
+            }
+            for(int i=0;i<3;i++){
+                Words(new Rect(11+i*101,338,100,20),counts[i].ToString(),14,i==2?0xff938e:Mint);
+                Words(new Rect(11+i*101,356,100,20),new[]{"Passengers","Crew","Saboteurs"}[i],12);
+            }
+        }
+        if(Face("Start",new Rect(327,338,311,40),"Start Journey",n>=5&&FindChoice("Start")>=0&&!waiting)){Send(FindChoice("Start"));return;}
+        Badge(new Rect(386,344,28,28),8);
+        if(WebButton(new Rect(643,336,40,44),"",Navy,Cream,12,0x90744a))consoleHidden=!consoleHidden;
+        Badge(new Rect(650,345,26,26),2);
     }
     void StationIcon(Rect r,int i){
         GUI.DrawTextureWithTexCoords(r,Art("LobbyIcons"),new Rect(i%3/3f,1-(i/3+1)/3f,1f/3,1f/3));
     }
-    float copiedAt=-5;
     void PortraitRobot(float x,float y){
         Tile(new Rect(x-27,y-27,54,54),Navy,Cream,27);
         GUI.DrawTexture(new Rect(x-24,y-24,48,48),Art("People/robot"),ScaleMode.ScaleToFit,true,0,Color.white,0,24);
@@ -200,18 +232,21 @@ public sealed partial class PartyTable {
     void StationBrief(){
         StationView("Station");
         Fill(new Rect(0,0,844,258),0x050d20,0,.89f);
-        if(WebButton(new Rect(13,16,46,45),"",0x172738,Cream,15,0xcaa159)){openTools=LegacyKey;return;}
+        if(WebButton(new Rect(13,16,46,45),"",0x172738,Cream,15,0xcaa159)){ShowSheet("Settings");return;}
         Badge(new Rect(16,19,40,39),8);
         Portrait(93,37,44,0);
-        if(WebButton(new Rect(124,18,74,37),"Hide",Navy,Cream,13)){CoverTable();return;}
+        if(WebButton(new Rect(124,18,74,37),"Players",Navy,Ice,13)){ShowSheet("Players");return;}
         Words(new Rect(246,12,207,54),"Meet the two teams.",24,0xffefc7,TextAnchor.MiddleCenter,true);
-        if(state.notebook!=null&&WebButton(new Rect(465,17,53,40),"Card",Navy,Cream,12)){privateOpen=true;privateScroll=Vector2.zero;return;}
+        if(FindChoice("Pause")>=0){
+            if(Choice(new Rect(459,22,38,38),"Pause","",Navy,Cream,14))return;
+            Fill(new Rect(471,32,5,18),Cream,2);Fill(new Rect(480,32,5,18),Cream,2);
+        }
         int seconds=state.journal?.seconds??0;
         Tile(new Rect(526,13,47,47),0x16263c,Cream,24);
         Words(new Rect(526,13,47,47),seconds>0?seconds+"s":state.names.Length.ToString(),17,Cream);
         if(state.localRoom){
             if(FindChoice("Ready")<0)Words(new Rect(584,17,248,41),"Waiting for travellers",14,Cream);
-            else if(Choice(new Rect(584,17,248,41),"Ready","I'm Ready · Board The Train",0x16233a,Cream,14))return;
+            else if(ActionFace("Board",new Rect(589,21,245,40),"Ready"))return;
         }else if(Choice(new Rect(584,17,248,41),"Depart","Board The Train",0x16233a,Cream,16))return;
         // The web board presents a card for every slot, including repeated roles.
         var groups=state.briefing.OrderBy(k=>Bad(k)?1:0).ThenBy(k=>System.Array.IndexOf(rolesArt,k)).ToArray();

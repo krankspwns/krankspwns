@@ -263,7 +263,7 @@ public sealed partial class TrainWebRoom {
         J With(string k,object value){var n=new J(settings);n[k]=value;return n;}
         v.detail+="\n"+count+"/12 travellers   /   "+(F("openFloor")?"Open lounge":"Timed speeches")+"   /   "+(F("quick")?"Quick":"Standard");
         DoIt(v,"Shuffle roles","shuffleRoles");
-        foreach(var (key,label) in new[]{("events","Events"),("footsteps","Footsteps"),("quick","Quick play"),("openFloor","Open lounge"),("autoShuffle","Auto shuffle")})
+        foreach(var (key,label) in new[]{("events","Events"),("observers","Observers"),("footsteps","Footsteps"),("quick","Quick play"),("openFloor","Open lounge"),("autoShuffle","Auto shuffle")})
             DoIt(v,label+(F(key)?" on":" off"),"settings",With(key,!F(key)));
         if(settings.Has("roles")||F("autoShuffle")){
             var n=With("autoShuffle",false);n["roles"]=null;

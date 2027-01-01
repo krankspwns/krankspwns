@@ -31,7 +31,8 @@ public sealed partial class PartyTable {
         if(string.IsNullOrEmpty(editor)||submitPlusOne<=0||submitPlusOne>options.Length||
            textLimit<=0||textLimit>500)return;
         countCodePoints=true;draftLimit=textLimit;draftLabel=editorLabel;
-        draft=previous?.editor==editor?previous.draft??"":"";
+        draft=previous?.editor==editor?previous.draft??"":
+            (editor=="crown-create"||editor=="train-create")&&names?.Length>0?names[0]:"";
     }
     [NonSerialized] public string draft,draftLabel;
     [NonSerialized] public int draftLimit=180;

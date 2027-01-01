@@ -24,3 +24,7 @@ See [paired captures and test scope](Reports/Visual8/README.md). Keep the shared
 ## Second landscape pass
 
 [Paired screenshots and measured changes](Reports/Visual9/README.md) cover the English landscape screens. Preserve native fallbacks and test on physical phones before sign-off.
+
+## Control review
+
+[Button-level coverage and screenshots](Reports/Controls10/README.md) describe the new landscape screens. Preserve this branch’s shared runtime and control artwork together. Verify physical touch, translated views and untested actions before release.
