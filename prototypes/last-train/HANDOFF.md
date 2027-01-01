@@ -71,3 +71,7 @@ Record the tested SHA, pass or fail, issues, and one screenshot per phase beside
 ## Lighting and materials · Phase 1
 
 [Before and after captures, limits and repeatable visual checks](Reports/Phase1Lighting/README.md). Use the same room projections and frame sizes for future comparisons.
+
+## Fixes from the Mac check · 2 January 2027
+
+[What was fixed, side-by-side pictures and what still differs](Reports/Online13/README.md).
