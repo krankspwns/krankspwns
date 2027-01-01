@@ -50,3 +50,13 @@ Please capture, beside the web version at the same size:
 Also confirm that the avatars on the table and podium are no longer pale, that no opponent card shows before it is opened, and that there are no console errors.
 
 Last Train's avatar finish lives in shared-unity on prototypes/unity6-train and is not on this branch until the two are merged.
+
+## After WebTable02 · Mac check
+
+Run `bash prototypes/shared-unity/play.sh crown-clash` and put results in `prototypes/crown-clash/Reports/WebTable03`. Web and Unity side by side, same size and moment.
+
+1. Your hands and every opponent's hands hold their cards, left and right the correct way round.
+2. Row numbers 2, 3 and 4 are readable before they are reached.
+3. The large late-player banner shows for its first 2.6 seconds over the predictions too.
+
+Still open from WebTable02: opening a row jumps to the older screen instead of staying on the green table, its title and early winner, the row result and next-row cards, and the smaller layout differences. Do not report these again.
