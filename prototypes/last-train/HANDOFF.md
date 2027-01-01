@@ -28,3 +28,16 @@ See [paired captures and test scope](Reports/Visual8/README.md). Keep the shared
 ## Control review
 
 [Button-level coverage and screenshots](Reports/Controls10/README.md) describe the new landscape screens. Preserve this branch’s shared runtime and control artwork together. Verify physical touch, translated views and untested actions before release.
+## 3D rooms · Mac check
+
+Status OPEN. The web version's baked rooms now draw in Unity: the station (lobby, briefing, boarding and departure), the lounge walk-in, the sleeper corridor and cabin at night, the ballot line-up by the exit door with the cannon and the truth moon, and the ending on the roof in front of the moon. None of this has run in a Unity player yet; every Unity file type-checks against UnityEngine 2021.3 reference assemblies only.
+
+From a clean checkout of this branch run `bash prototypes/shared-unity/play.sh last-train`, then play a Timed journey and a Quick journey with five bots to the end, and open an Online room lobby with `WEB_ROOMS=1`. Check:
+
+1. The player log has no "Last Train scenes unavailable", shader or missing-resource errors, and nothing draws magenta.
+2. Lobby and boarding show the moving station (snow, steam, doors sliding, travellers climbing in, the train pulling away) behind the landscape screens, with no painted traveller strips on top.
+3. Chinese language or a portrait window shows the same scenes in the band above the table panel, with no portrait name plates over them.
+4. Gathering and morning show the lounge walk-in; votes and results show the line-up by the exit door, and a removal fires the traveller from the cannon to the moon, which turns red or green; night phases show the corridor seen from behind the traveller and the cabin; the end shows the winners on the roof.
+5. Motion off holds still poses.
+
+Record the tested SHA, pass or fail, issues and up to 10 screenshots in Reports/Rooms3D on this branch.

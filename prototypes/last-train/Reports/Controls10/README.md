@@ -49,3 +49,9 @@ Web appears on the left. Separate local rooms have different names, deals and ro
 ![settings](settings.jpg)
 
 ![join](join.jpg)
+
+## Live station integration
+
+This run includes the incoming 3D scene work through cdc785b and the new button layouts. The first combined build placed players below the name tiles and left the private portrait blank. Landscape lobby framing now uses the same seat positions as the buttons. The private card can render its own portrait while the scene is active. The current live set is brighter than web and steam reduces contrast around the bot labels.
+
+This is a control check through the opening of a six-person journey. The separate full 3D room verification remains open. No full Timed or Quick playthrough, translated layout check, physical touch test, or payment and account flow is claimed.

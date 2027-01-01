@@ -30,7 +30,11 @@ public sealed partial class PartyTable {
     bool mutePatrol;
     Vector2 patrolStart;
     partial void AnimateTrain(){
-        if(state.game!="last-train"){hallWalk.Clear();return;}
+        if(state.game!="last-train"){
+            hallWalk.Clear();
+            if(trainWorld!=null){DisposeTrainWorld();stage?.ShowScenery(true);}
+            return;
+        }
         var patrol=privacy.Hidden||privateOpen||guide.Open?null:state.activity as TrainPatrol;
         var d=Display();
         var area=new Rect(d.x,Screen.height-d.y-260*d.scale,1280*d.scale,197*d.scale);
@@ -73,6 +77,7 @@ public sealed partial class PartyTable {
         }
         stage.Patrol(patrol,seats,SeatScale,reduce,area,cam.depth,turn,hallWalk,confirmed,mutePatrol);
         stage.Departure(state.activity as TrainBallot,seats,SeatScale,reduce);
+        UpdateTrainWorld();
     }
 }
 

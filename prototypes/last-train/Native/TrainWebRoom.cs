@@ -135,6 +135,17 @@ public sealed partial class TrainWebRoom {
         var visible=(self!=null&&players.Contains(self)?new[]{self}:Array.Empty<J>()).Concat(present.Where(p=>p!=self)).Take(12).ToList();
         string phase=S.Text("phase");
         v.localRoom=true;v.title="Last Train    /    "+S.Text("code");v.phase=phase;
+        v.trainPhase=phase;
+        if(phase=="finished"&&S.Has("winner")){
+            v.trainWinner=S.Text("winner");
+            bool badWon=v.trainWinner=="bad";
+            v.trainWinners=visible.Select(p=>!p.Has("role")||TrainNight.Bad(p.Text("role"))==badWon).ToArray();
+        }
+        if(S.Has("duration")&&S.Has("remainingMs")){
+            // Seconds the server has already spent in this phase, on this device's clock.
+            v.trainPhaseLength=S.Long("duration");
+            v.trainPhaseStart=DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()-Math.Max(0,S.Long("duration")*1000-S.Long("remainingMs"));
+        }
         v.actors=visible.Select(p=>looks.TryGetValue(p.Text("id"),out var a)?a:"fox").ToArray();
         v.names=visible.Select(p=>p.Text("name")).ToArray();
         v.detail=string.Join("   ",present.Select(p=>p.Text("name")+(p.Text("id")==S.Text("hostId")?" (host)":"")));
