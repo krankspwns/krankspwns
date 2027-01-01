@@ -383,7 +383,7 @@ public sealed class HdMap : IDisposable
             for(int i=0;i<n;i++)N[i]=new(F(),F(),-F());
             for(int i=0;i<n;i++)C[i]=new(F(),F(),F(),1);
             for(int i=0;i<t;i+=3){I[i]=BitConverter.ToInt32(data,at);I[i+2]=BitConverter.ToInt32(data,at+4);I[i+1]=BitConverter.ToInt32(data,at+8);at+=12;}
-            if(name.StartsWith("arrow"))for(int i=0;i<n;i++)U[i].x=i/(n/24)%3;
+            if(name.StartsWith("arrow"))for(int i=0;i<n;i++){int k=i/(n/24);U[i]=new(k%3,k/3);} // the arrow on its pad, and the pad in vaultMap.routes order
             var mesh=new Mesh{name="hd-"+name,indexFormat=IndexFormat.UInt32};mesh.SetVertices(P);mesh.SetNormals(N);mesh.SetColors(C);mesh.SetUVs(0,U);mesh.SetTriangles(I,0);mesh.RecalculateBounds();
             Material m;
             if(name=="diamond"){

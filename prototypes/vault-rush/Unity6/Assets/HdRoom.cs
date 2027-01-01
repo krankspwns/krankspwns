@@ -68,7 +68,7 @@ public partial class Encounter
         Vector3 focus=actors.TryGetValue(me??"",out var self)&&self!=null?Web(self.root.position):Web(view.transform.position);
         Treasure(now,t,focus);Chests(now,t,focus);Crates(world,now,t,focus);
         if(world!=null&&world.Type==JTokenType.Object){Supply(world,now,t,focus);Stations(world,now);Traps(world,now);Flights(world,now,t);}
-        Gates(t);Carried(now,t);Summons(world,now,t);
+        Gates(t);SpeedLanes(now,t);Carried(now,t);Summons(world,now,t);
         if(Hands&&localRunner!=null&&!Yes(localRunner,"returnTrip")&&!Yes(localRunner,"robot")&&!Yes(localRunner,"out"))DrawHands(localRunner,now,Min(.1f,Time.deltaTime));
         var guards=world?["guards"] as JArray;
         for(int i=0;i<2;i++){
@@ -223,6 +223,52 @@ public partial class Encounter
         paint3.Ray(SupplyPool(),HdItems.Join(new(x,.07f,z),Vector3.zero,Vector3.one*2.1f),paint3.Tone(0xffac32,.6f+.2f*Sin(t*4)));
         supplyEdge.SetVector("_Tint",HdMap.Linear(Yes(d,"contested")?Magenta:Light));
         Lay(supplyRing,supplyEdge,new(x,.075f,z),2.1f);Lay(supplyBand,supplyFill,new(x,.09f,z),1.92f*(1-.73f*Num(d,"progress")/2000));
+    }
+
+    // ---- speed lanes (boost.js:53-95) ----
+    // vaultMap.routes in web axes: each pad and 65 evenly spaced points along its lane, with the way forward.
+    static Vector2[] lanePads; static Vector4[][] laneSteps;
+    readonly long[] laneUntil=new long[8]; readonly Vector4[] laneState=new Vector4[8];
+    static void MakeLanes()
+    {
+        if(lanePads!=null)return;
+        lanePads=new Vector2[8];laneSteps=new Vector4[8][];int[,] axes={{1,0},{0,1},{-1,0},{0,-1}};
+        for(int g=0;g<4;g++)for(int h=0;h<2;h++){
+            int i=g*2+h,k=(g+h)%4;var end=new Vector2(axes[g,0]*31-axes[g,1]*31,axes[g,1]*31+axes[g,0]*31);var a=new Vector2(axes[k,0]*12,axes[k,1]*12);
+            var d=end-a;var pad=a+d*(6.9f/d.magnitude);var control=pad*1.32f;lanePads[i]=pad;
+            // The web's Catmull-Rom runs through 17 points of this curve; the curve itself is close enough.
+            const int Fine=256;var at=new Vector2[Fine+1];var run=new float[Fine+1];
+            for(int j=0;j<=Fine;j++){float u=j/(float)Fine,v=1-u;at[j]=v*v*pad+2*u*v*control+u*u*end*.51f;if(j>0)run[j]=run[j-1]+(at[j]-at[j-1]).magnitude;}
+            var steps=laneSteps[i]=new Vector4[65];int c=0;
+            for(int j=0;j<=64;j++){
+                float want=run[Fine]*j/64;while(c<Fine-1&&run[c+1]<want)c++;
+                float f=Clamp01((want-run[c])/Max(1e-5f,run[c+1]-run[c]));var p=Vector2.Lerp(at[c],at[c+1],f);var w=(at[c+1]-at[c]).normalized;
+                steps[j]=new(p.x,p.y,w.x,w.y);
+            }
+        }
+    }
+    void SpeedLanes(long now,float t)
+    {
+        MakeLanes();bool still=VaultOptions.Gentle;var people=snapshot["players"] as JArray;var eye=Web(view.transform.position);
+        for(int i=0;i<8;i++){
+            var pad=lanePads[i];
+            if(people!=null)foreach(var p in people){
+                long boost=Ms(p,"boost"),remaining=boost-now;
+                if(remaining>900&&remaining<=1350&&Ms(p,"cache")+3500!=boost&&new Vector2(pad.x-Num(p,"x"),pad.y-Num(p,"z")).sqrMagnitude<5.76f)laneUntil[i]=Math.Max(laneUntil[i],boost);
+            }
+            float left=Clamp01((laneUntil[i]-now)/1350f),age=1-left;bool active=left>0;laneState[i]=new(left,0,0,0);
+            if(still||(pad-new Vector2(eye.x,eye.z)).sqrMagnitude>60*60)continue;
+            var steps=laneSteps[i];
+            for(int s=-1;s<=1;s+=2)for(int j=0;j<10;j++){
+                if(!active&&j>=3)break;
+                float f=active?age*1.52f-j*.055f:Repeat(t*.52f-j*.12f+2,1);if(f<=0||f>=1)continue;
+                float u=f*63;int n=Min(63,(int)u);float k=u-n;var a=steps[n];var b=steps[n+1];float glow=Sin(f*PI);
+                float w=s*(active?1.05f+.26f*Sin(j*7):1.53f),y=active?.29f+glow*(.3f+.62f*(j%4)/3f):.092f,size=active?.064f:.034f;
+                var at=new Vector3(a.x+(b.x-a.x)*k-a.w*w,y,a.y+(b.y-a.y)*k+a.z*w);
+                paint3.Solid("~octa",HdItems.Join(at,new(0,Atan2(-a.w,a.z),0),new Vector3((active?.98f:.46f)*glow,size*glow,size*glow)),paint3.Tone(active&&j%2==1?0xffee81:0x08e7ff));
+            }
+        }
+        Shader.SetGlobalVectorArray("_HdLanes",laneState);Shader.SetGlobalFloat("_HdStill",still?1:0);
     }
 
     HdItems.Figure supplyBeam;
