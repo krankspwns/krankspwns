@@ -71,17 +71,9 @@ public partial class Encounter
         if(hd==null){
             classicLooks.SetMood(0,0);
             Shader.SetGlobalFloat("_HdTime",Shader.GetGlobalFloat("_RushTime"));
-            if(Hands&&snapshot!=null&&lobby!=null&&(string)lobby["phase"]=="run"&&localRunner!=null&&
-                !Yes(localRunner,"returnTrip")&&!Yes(localRunner,"robot")&&!Yes(localRunner,"out")){
-                if(items==null){
-                    items=new HdItems(classicLooks);
-                    items.Load("effects");
-                    paint3=new HdPaint(classicLooks,items);
-                }
-                taken.Clear();items.Begin(view);paint3.Begin(view);
-                DrawHands(localRunner,link.Clock,Mathf.Min(.1f,Time.deltaTime));
-                items.End();paint3.End();
-            }
+            // The web draws the same treasure, chests, gear, guardians and effects on both maps.
+            if(snapshot!=null&&lobby!=null&&(string)lobby["phase"]=="run"&&localRunner!=null)DrawRoomItems();
+            else if(lobby!=null&&(string)lobby["phase"]=="lobby")WarmRoom();
             return;
         }
         crowd.Clear();

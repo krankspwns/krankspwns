@@ -137,14 +137,16 @@ public partial class Encounter
 
         // Room code and invite
         float half=(inner-gap)/2;
-        if(Press("lob_roomCode",link.code??"····",left,at,half,row,18)){GUIUtility.systemCopyBuffer=link.code;Toast("Room code copied");}
-        if(Press("lob_invite","+ Invite",left+half+gap,at,half,row,15)){GUIUtility.systemCopyBuffer=link.Site+"/vault.html?room="+link.code;Toast("Invite link copied");}
+        bool copy=Press("lob_roomCode","",left,at,half,row,18);paint.Text(link.code??"····",left+half/2-9,at+row/2,18,Hex(0xffe099),1,1);paint.Put("ic_copy",left+half-38,at+row/2-8,16,16);
+        if(copy){GUIUtility.systemCopyBuffer=link.code;Toast("Room code copied");}
+        bool ask=Press("lob_invite","",left+half+gap,at,half,row,15);paint.Text("Invite",left+half+gap+half/2+11,at+row/2,15,new Color(1,.96f,.84f),1,1);paint.Put("ic_invite",left+half+gap+22,at+row/2-9,18,18);
+        if(ask){GUIUtility.systemCopyBuffer=link.Site+"/vault.html?room="+link.code;Toast("Invite link copied");}
         at+=row+gap;
 
         // Players
         string what=team?host?"Assign teams":"View teams":host?"Manage":"View party";
         if(Press("note","",left,at,inner,row)){rosterOpen=true;asking=Ask.None;}
-        paint.Text("Players",left+14,at+row/2,14,Hex(0xffde94),0);
+        paint.Put("ic_players",left+12,at+row/2-10,20,20);paint.Text("Players",left+38,at+row/2,14,Hex(0xffde94),0);
         paint.Text(what+"  ›",left+inner-14,at+row/2,12,Hex(0xc8def6),2,0);
         at+=row+gap;
 

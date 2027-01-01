@@ -20,7 +20,7 @@ public partial class Encounter
     sealed class Cloth { public Mesh mesh; public Material look; public readonly Vector3[] at=new Vector3[33*33]; } readonly List<Cloth> cloths=new();
     Cloth NewCloth()
     {
-        var fresh=new Cloth{look=hd.Make("HdNet"),mesh=new Mesh{name="hd-net"}};fresh.mesh.MarkDynamic();var uv=new Vector2[33*33];var ids=new int[32*32*6];int q=0;
+        var fresh=new Cloth{look=Presentation.Make("HdNet"),mesh=new Mesh{name="hd-net"}};fresh.mesh.MarkDynamic();var uv=new Vector2[33*33];var ids=new int[32*32*6];int q=0;
         for(int k=0;k<33;k++)for(int j=0;j<33;j++){uv[k*33+j]=new(j/32f,k/32f);if(k<32&&j<32){int a0=k*33+j;ids[q++]=a0;ids[q++]=a0+1;ids[q++]=a0+34;ids[q++]=a0;ids[q++]=a0+34;ids[q++]=a0+33;}}
         fresh.mesh.SetVertices(fresh.at);fresh.mesh.SetUVs(0,uv);fresh.mesh.SetTriangles(ids,0);return fresh;
     }
@@ -37,12 +37,12 @@ public partial class Encounter
 
     void LoadEffects()
     {
-        items.Load("effects");paint3=new HdPaint(hd,items);
+        items.Load("effects");paint3=new HdPaint(Presentation,items);
         var curtain=paint3.Shape("~curtain");curtain.alpha=new float[curtain.at.Length];for(int i=0;i<curtain.at.Length;i++)curtain.alpha[i]=(1-curtain.at[i].y)*.44f;
-        flux=hd.Make("HdFlux");dome=hd.Make("HdFlux");dome.SetFloat("_Dome",1);inside=hd.Make("HdInside");fluxRing=HdGuardian.Flat(.09f/2.9f,1,48);globe=Globe(48,32);
+        flux=Presentation.Make("HdFlux");dome=Presentation.Make("HdFlux");dome.SetFloat("_Dome",1);inside=Presentation.Make("HdInside");fluxRing=HdGuardian.Flat(.09f/2.9f,1,48);globe=Globe(48,32);
         floorCard=new Mesh{name="hd-floor"};floorCard.SetVertices(new[]{new Vector3(-.5f,0,-.5f),new(.5f,0,-.5f),new(.5f,0,.5f),new(-.5f,0,.5f)});floorCard.SetUVs(0,new[]{new Vector2(0,0),new(1,0),new(1,1),new(0,1)});floorCard.SetTriangles(new[]{0,2,1,0,3,2},0);floorCard.RecalculateBounds();
-        scars=new Material[8];for(int i=0;i<8;i++){scars[i]=hd.Make("HdScar");scars[i].SetTexture("_Map",hd.Picture(i%2==0?"scar-fire":"scar-ice"));}
-        puffs=new Material[84];for(int i=0;i<84;i++)puffs[i]=hd.Make("HdPuff");
+        scars=new Material[8];for(int i=0;i<8;i++){scars[i]=Presentation.Make("HdScar");scars[i].SetTexture("_Map",Presentation.Picture(i%2==0?"scar-fire":"scar-ice"));}
+        puffs=new Material[84];for(int i=0;i<84;i++)puffs[i]=Presentation.Make("HdPuff");
         for(int i=0;i<impacts.Length;i++)impacts[i].born=-9;for(int i=0;i<motes.Length;i++)motes[i].born=-9;
     }
     // A round shell with the web's own texture layout.

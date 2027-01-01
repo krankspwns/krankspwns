@@ -134,14 +134,14 @@ public partial class Encounter {
             bool sliding=now-p.Value<long>("slide")<620;
             float hurt=1-Ease(0,330,now-p.Value<long>("hit"));
             bool lying=Lies(p,now),riding=Ms(p,"rocketUntil")>now;
-            root.position=hd!=null&&!gone?pos+Vector3.up*Max(0,SpringLift(pos.x,-pos.z)-Max(0,pos.y-.02f)):pos;
+            root.position=Presentation!=null&&!gone?pos+Vector3.up*Max(0,SpringLift(pos.x,-pos.z)-Max(0,pos.y-.02f)):pos;
             if(!avatar.Dressed)AnimateRunner(pose,root,dist>.45f||sliding||lying||riding?0:dist,dt,lift,age,0,0,
                           ref pose.stridePhase,ref pose.walkWeight);
             PoseRunner(p,pose,root,self?Heading:p.Value<float>("angle"),pos.y-ClassicFootY(pos)-.02f,now,dt);
-            if(hd!=null&&!gone&&!lying)root.position+=Vector3.up*Max(0,PadLift(pos.x,-pos.z)-Max(0,root.position.y-WebFloor(pos.x,-pos.z)));
+            if(Presentation!=null&&!gone&&!lying)root.position+=Vector3.up*Max(0,PadLift(pos.x,-pos.z)-Max(0,root.position.y-WebFloor(pos.x,-pos.z)));
             if(p.Value<long>("hit")>strikes[id]){
                 strikes[id]=p.Value<long>("hit");var from=p.Value<float>("from");
-                if(hd==null)fx.Burst(pos+Vector3.up,hurt==0?0:16,3,Spark,new Vector3(-Sin(from),.3f,Cos(from)));
+                if(Presentation==null)fx.Burst(pos+Vector3.up,hurt==0?0:16,3,Spark,new Vector3(-Sin(from),.3f,Cos(from)));
             }
             fx.Contact(new Vector3(pos.x,ClassicFootY(pos)+.02f,pos.z),.62f,.48f/(1+Max(0,lift)));
         }
@@ -149,7 +149,7 @@ public partial class Encounter {
         var guards=snapshot["world"]?["guards"] as JArray;
         for(int i=0;i<2;i++){
             var guard=guardians[i].root;
-            bool show=hd==null&&guards!=null&&guards.Count>i&&guards[i].Value<int>("hp")>0;
+            bool show=Presentation==null&&guards!=null&&guards.Count>i&&guards[i].Value<int>("hp")>0;
             guard.gameObject.SetActive(show);
             if(!show)continue;
             var g=guards[i];var pos=GuardPosition(g,i);pos.y=ClassicFootY(pos);
@@ -158,7 +158,7 @@ public partial class Encounter {
             fx.Contact(pos+Vector3.up*.032f,1.9f,.61f);
         }
         for(int n=warningCount;n<warnings.Count;n++)warnings[n].enabled=false;
-        if(hd==null&&snapshot["loot"] is JArray coins)foreach(var item in coins){
+        if(Presentation==null&&snapshot["loot"] is JArray coins)foreach(var item in coins){
             if(item.Value<long>("wait")>now||item.Value<long>("taken")>0)continue;
             Vector3 spot=World(item);
             spot.y=ClassicFootY(spot)+.42f+.09f*Sin(sceneTime*3+spot.x);

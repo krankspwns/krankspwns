@@ -387,7 +387,7 @@ public partial class Encounter {
         string digits=Count(RoundToInt(shown));bool many=live>1;
         paint.Art(many?"score_multi":"score",R);
         if(many){
-            paint.Text(team?side==1?"JADE":"CORAL":"RANK",629.6f+R,team?31:32,team?9:8,Hex(0xa0ffff));
+            if(team)paint.Text(side==1?"JADE":"CORAL",629.6f+R,31,9,Hex(0xa0ffff));else paint.Put("cup",619.1f+R,19,21,21);
             paint.Text(team?Count(theirs):rank==1?"1st":rank==2?"2nd":rank==3?"3rd":Count(rank)+"th",629.6f+R,48,16,White);
             paint.Text(team?side==1?"CORAL":"JADE":"SCORE",689.3f+R,28,9.1f,Hex(0xffdc89),0);paint.Text(digits,768.6f+R,28,16,White,2);
             paint.Text("KO",689.3f+R,54.5f,9.1f,Hex(0xff9685),0);paint.Text(Count((int)Num(me["st"]??new JObject(),"kos")),768.6f+R,54.5f,16,White,2);
@@ -511,6 +511,7 @@ public partial class Encounter {
             // Keep bridge signs below the fixed score panel at phone aspect ratios.
             if(s.x+half>paint.W-248&&s.y+61*k>0&&s.y-74*k<76)
                 s.y=76+74*k;
+            if(s.x-half<118&&s.y+61*k>0&&s.y-74*k<118)s.y=118+74*k; // and below the map
             paint.Put("white",s.x-249*k,s.y-74*k,498*k,135*k,new Color(tone.r*.16f,tone.g*.24f,tone.b*.3f,.94f));
             paint.Put("white",s.x-249*k,s.y-74*k,498*k,4*k,tone);paint.Put("white",s.x-249*k,s.y+57*k,498*k,4*k,tone);
             paint.Text(top,s.x,s.y-40*k,Min(30*k,30*k*444*k/Max(1,paint.Width(top,30*k))),tone);

@@ -25,7 +25,7 @@ public partial class Encounter
     void Shine(string shape,float x,float y,float z,float w,float h,float d,int tint,float turn=0)=>paint3.Veil(shape,HdItems.Join(new(x,y,z),new(0,turn,0),new(w,h,d)),paint3.Tone(tint,.94f));
     void Barrier(int i,Vector2 at,float y,float r)
     {
-        var m=shells[i]??=hd.Make("HdSpring");m.SetFloat("_Radius",r);m.SetVector("_Heart",new(at.x,y,at.y,1));Place(globe,m,HdItems.Join(new(at.x,y,at.y),Vector3.zero,Vector3.one*r),r);
+        var m=shells[i]??=Presentation.Make("HdSpring");m.SetFloat("_Radius",r);m.SetVector("_Heart",new(at.x,y,at.y,1));Place(globe,m,HdItems.Join(new(at.x,y,at.y),Vector3.zero,Vector3.one*r),r);
     }
     void Springs(JToken world,long now,Vector3 focus,float dt)
     {

@@ -47,7 +47,11 @@ public sealed class HudPaint
     public void Begin()
     {
         var safe=Screen.safeArea;
-        Scale=Mathf.Max(.1f,Mathf.Min(safe.height/390,safe.width/730));W=safe.width/Scale;H=safe.height/Scale;
+        Scale=Mathf.Max(.1f,Mathf.Min(safe.height/390,safe.width/730));
+        // A large desktop window gets smaller controls, as the web's key-hints layout does (arcade.css, 960 by 580 and up).
+        float css=Screen.dpi>0?Mathf.Max(1,Mathf.Round(Screen.dpi/110)):1;
+        if(!Application.isMobilePlatform&&safe.width/css>=960&&safe.height/css>=580)Scale*=.8f;
+        W=safe.width/Scale;H=safe.height/Scale;
         if(canvas.scaleFactor!=Scale)canvas.scaleFactor=Scale;
         var corner=new Vector2(safe.x,safe.yMax-Screen.height)/Scale;if(root.anchoredPosition!=corner)root.anchoredPosition=corner;
         Bleed=new Rect(-corner.x,corner.y,Screen.width/Scale,Screen.height/Scale);

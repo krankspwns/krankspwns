@@ -25,12 +25,12 @@ public partial class Encounter
 
     void LoadItems()
     {
-        items=new HdItems(hd);
-        hdGuards=new[]{new HdGuardian(hd,items,false,WebFloor),new HdGuardian(hd,items,true,WebFloor)};
-        supplyEdge=hd.Make("HdSheet");supplyFill=hd.Make("HdSheet");supplyFill.SetVector("_Tint",HdMap.Linear(Minty));supplyFill.SetFloat("_Power",1);supplyEdge.SetFloat("_Power",1);
-        footRing=HdGuardian.Flat(.635f/.71f,1,48);footShade=HdGuardian.Flat(0,1,24);shadeLook=hd.Make("HdSheet");shadeLook.SetVector("_Tint",HdMap.Linear(0x141a24));shadeLook.SetFloat("_Power",.22f);
+        items=new HdItems(Presentation);
+        hdGuards=new[]{new HdGuardian(Presentation,items,false,WebFloor),new HdGuardian(Presentation,items,true,WebFloor)};
+        supplyEdge=Presentation.Make("HdSheet");supplyFill=Presentation.Make("HdSheet");supplyFill.SetVector("_Tint",HdMap.Linear(Minty));supplyFill.SetFloat("_Power",1);supplyEdge.SetFloat("_Power",1);
+        footRing=HdGuardian.Flat(.635f/.71f,1,48);footShade=HdGuardian.Flat(0,1,24);shadeLook=Presentation.Make("HdSheet");shadeLook.SetVector("_Tint",HdMap.Linear(0x141a24));shadeLook.SetFloat("_Power",.22f);
         // Ally, rival, sped up, you, and anyone in a free-for-all.
-        for(int i=0;i<5;i++){footLooks[i]=hd.Make("HdSheet");footLooks[i].SetVector("_Tint",HdMap.Linear(new[]{0x45ffcf,0xff5367,0xfff4a9,0x62ffef,0xffcc69}[i]));footLooks[i].SetFloat("_Power",1);}
+        for(int i=0;i<5;i++){footLooks[i]=Presentation.Make("HdSheet");footLooks[i].SetVector("_Tint",HdMap.Linear(new[]{0x45ffcf,0xff5367,0xfff4a9,0x62ffef,0xffcc69}[i]));footLooks[i].SetFloat("_Power",1);}
         supplyRing=HdGuardian.Flat(.94f,1,64);supplyBand=HdGuardian.Flat(.955f,1,64);LoadEffects();
     }
     HdItems.Figure Next(string name)
@@ -271,7 +271,7 @@ public partial class Encounter
         Shader.SetGlobalVectorArray("_HdLanes",laneState);
     }
 
-    void BubbleLooks(){if(!bubbleLook){bubbleLook=hd.Make("HdBubble");bubbleWorn=hd.Make("HdBubble");bubbleWorn.SetFloat("_Cracked",1);bubbleMesh=Ball(28,18);}}
+    void BubbleLooks(){if(!bubbleLook){bubbleLook=Presentation.Make("HdBubble");bubbleWorn=Presentation.Make("HdBubble");bubbleWorn.SetFloat("_Cracked",1);bubbleMesh=Ball(28,18);}}
 
     // ---- warm-up (warm.js) ----
     // A match would build its items, effects, suits and their shaders the first time each is needed, which is a pause.
@@ -280,7 +280,7 @@ public partial class Encounter
     int warmStage; int warmNext; readonly List<HdItems.Figure> warmFigures=new();
     void WarmRoom()
     {
-        if(warmStage<0||hd==null||view==null)return;
+        if(warmStage<0||Presentation==null||view==null)return;
         if(warmStage==0){if(items==null)LoadItems();warmStage=1;return;}
         if(warmStage==1){if(!suitsReady){suitsReady=true;items.Load("suits");}warmStage=2;return;}
         if(warmStage==2){
@@ -289,7 +289,7 @@ public partial class Encounter
             for(int i=0;i<4;i++){warmFigures.Add(altars[i]??=items.Take("altar"+i));warmFigures.Add(rituals[i]??=items.Take("ritual"+i));}
             for(int i=0;i<2;i++)if(arrivals[i]==null){var f=arrivals[i]=items.Take("arrive"+i);foreach(var m in items.Own(f,"beam"))arriveBeam[i]=m;warmFigures.Add(f);}
             if(supplyBeam==null){supplyBeam=items.Take("shaft");foreach(var m in items.Own(supplyBeam)){m.SetVector("_Tint",HdMap.Linear(0xffaa29));m.SetFloat("_Power",.28f);}}
-            BubbleLooks();for(int i=0;i<shells.Length;i++){shells[i]??=hd.Make("HdSpring");shells[i].SetFloat("_Radius",1);}
+            BubbleLooks();for(int i=0;i<shells.Length;i++){shells[i]??=Presentation.Make("HdSpring");shells[i].SetFloat("_Radius",1);}
             warmStage=3;return;
         }
         var lens=view.transform;var spot=Web(lens.position+lens.forward*(view.nearClipPlane+2.4f));var tiny=HdItems.Join(spot,Vector3.zero,Vector3.one*.0015f);
@@ -426,7 +426,7 @@ public partial class Encounter
                 if(id!=link.id){var beam=Next("pillar");beam.root=Set(feet);items.Draw(beam,false);}
             }
             if(Ms(p,"shield")>now||Ms(p,"safe")>now||Yes(p,"popped")&&now-Ms(p,"popped")<145)Shell(feet+Vector3.up*.95f,p,now,t);
-            long banked=Ms(p,"banked");if(banked>0&&now-banked<1600){if(!bankSeen.TryGetValue(id,out long old)||old!=banked){bankSeen[id]=banked;hd.Banked(Shader.GetGlobalFloat("_RushTime"));}}
+            long banked=Ms(p,"banked");if(banked>0&&now-banked<1600){if(!bankSeen.TryGetValue(id,out long old)||old!=banked){bankSeen[id]=banked;hd?.Banked(Shader.GetGlobalFloat("_RushTime"));}}
             if(Ms(p,"rocketUntil")>now&&items.Has("rocket")){
                 // The rocket lies under both boots, nose forward, with its flame behind.
                 float age=now-Ms(p,"launch"),big=Rise(0,180,age)*Rise(0,160,Ms(p,"rocketUntil")-now);

@@ -106,7 +106,8 @@ Shader "Vault/Terraces"
             float3 env=GlossyEnvironmentReflection(r,p,.25,1.,GetNormalizedScreenSpaceUV(i.pos));
             sky=lerp(sky,env,.52);
         }
-        float3 enamel=alloyVR(c,n,v,sun.direction,sky,sun.shadowAttenuation,.24+.09*grain.x);
+        float3 enamel=alloyVR(c,n,v,sun.direction,sky
+            ,sun.shadowAttenuation,.24+.09*grain.x,smoothstep(.24,.58,(c.g-c.b)/max(.04,c.g))*step(c.b,c.r));
         // Only warm saturated inlays should inherit the gold response.
         float warm=smoothstep(.24,.58,(c.g-c.b)/max(.04,c.g));
         metal*=lerp(1.,warm,gold*(1.-_Metal));
@@ -133,6 +134,14 @@ Shader "Vault/Terraces"
            if(hot>.23)return half4(lerp(rgb,magmaVR(p,_RushTime),smoothstep(.23,.55,hot)),alpha);
         }
         if(_Glow>.5)return half4(rgb+c*1.19,alpha);
+      }
+      // Match the web's cooler stone and deeper shade (ACES, clear afternoon).
+      if(_Refine>.5){
+        float pale=smoothstep(.02,.12,min(c.r,min(c.g,c.b)))*(1.-smoothstep(.45,.75,(max(c.r,c.b)-min(c.g,c.b))/max(.05,max(c.r,c.b))));
+        rgb*=lerp(float3(1.,1.,1.),float3(.70,.92,1.18),(1.-leaf)*pale*saturate(n.y)*(1.-garden));
+        rgb=max(0.,lerp(dot(rgb,float3(.2126,.7152,.0722)).xxx,rgb,1.22));
+        float3 deep=rgb*rgb*(3.-2.*saturate(rgb));
+        rgb=lerp(rgb,min(rgb,deep*1.35),.45);
       }
       float peak=max(rgb.r,max(rgb.g,rgb.b));
       if(peak>.69) rgb*=(.69+.31*(1.-exp(-3.22*(peak-.69))))/peak;

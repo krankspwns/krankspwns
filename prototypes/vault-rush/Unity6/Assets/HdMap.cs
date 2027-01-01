@@ -51,6 +51,7 @@ public sealed class HdMap : IDisposable
     {
         // Classic keeps its scenery. Only load textures needed by the shared actors and podium.
         if(presentationOnly){
+            moods=ClassicMoods;
             Shader.SetGlobalTexture("_HdSky",Picture("sky"));
             SetMood(0,0);
             return;
@@ -453,12 +454,16 @@ public sealed class HdMap : IDisposable
     // Clear afternoon, gold alarm light, then a burning dusk for the final minute.
     static readonly (int mid,int low,int sun,float power,int up,int down,int lit)[] Moods={
         (0xb4b4e6,0xffd2b4,0xffd9a8,3.5f,0xb9c4ff,0xc79a74,0xffffff),(0xc492ac,0xffbd8a,0xffb673,3.4f,0xb9aee8,0xb5805c,0xffdcb8),(0xa04a63,0xf08058,0xff8648,3.2f,0x9a86d2,0x9a5240,0xf29a86)};
+    // The Classic map has its own skies (scenery.js moods).
+    static readonly (int mid,int low,int sun,float power,int up,int down,int lit)[] ClassicMoods={
+        (0x80caff,0xfff2f6,0xfff1d1,3.3f,0xbfdcff,0xb99a72,0xfffaf0),(0xc48fa6,0xffc68a,0xffc583,3.2f,0xc9c4ee,0xb5805c,0xffe8cb),(0xa04a63,0xff8a52,0xff9c62,3.0f,0xaa9ada,0x9a5240,0xffc199)};
+    (int mid,int low,int sun,float power,int up,int down,int lit)[] moods=Moods;
     public void Relight()=>mood=-9; // somebody else borrowed the light
     public void SetMood(float goal,float dt)
     {
         if(dt<=0)target=goal;else target+=(goal-target)*(1-Exp(-dt*.7f));
         if(Abs(target-mood)<=.004f)return;
-        mood=target;int i=Min(1,(int)mood);var a=Moods[i];var b=Moods[i+1];float f=mood-i;
+        mood=target;int i=Min(1,(int)mood);var a=moods[i];var b=moods[i+1];float f=mood-i;
         Vector4 Mix(int x,int y)=>Vector4.Lerp(Linear(x),Linear(y),f);
         var sun=Mix(a.sun,b.sun);SunColor=(Color)sun;
         Shader.SetGlobalVector("_HdSun",SunWeb);Shader.SetGlobalVector("_HdSunColor",sun*(Lerp(a.power,b.power,f)*.86f));
