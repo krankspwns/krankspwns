@@ -131,7 +131,12 @@ public sealed class VaultLink:IDisposable {
         if(room["now"]!=null)Align(before,Now,room.Value<long>("now"));
         return room;
     }
-    void Offer(JObject room){
+    // A loading player can miss more than 16 frames. Snapshots omit the
+    // phase, so keep the last full gateway response independently of them.
+    volatile JObject latestRoom;
+    public JObject LatestRoom=>latestRoom;
+    internal void Offer(JObject room){
+        if(room["phase"]!=null)latestRoom=room;
         while(frames.Count>=16)frames.TryDequeue(out _);
         frames.Enqueue(room);
     }

@@ -277,7 +277,20 @@ class Check{
     await a.SignOut();if(a.SignedIn)throw new Exception("Still signed in");
     Console.WriteLine("C# shop OK: catalogue, buy with Crowns, equip, take off, refusals, retry once, Royals unlock");
  }
+ static void SlowSceneLoad(){
+    using var l=new VaultLink();
+    l.Offer(new JObject{["phase"]="lobby"});
+    l.Offer(new JObject{["phase"]="run",["start"]=42});
+    for(int i=0;i<64;i++)l.Offer(new JObject{["tick"]=i});
+    if(l.frames.Count!=16||l.frames.Any(x=>x["phase"]!=null)||
+       (string)l.LatestRoom?["phase"]!="run"||l.LatestRoom.Value<int>("start")!=42)
+        throw new Exception("Lost the room phase under snapshot pressure");
+    l.Offer(new JObject{["phase"]="results"});
+    if((string)l.LatestRoom["phase"]!="results")throw new Exception("Stale run phase");
+    Console.WriteLine("Delayed scene load retained live phase and accepted results");
+ }
  static async Task Main(string[] args){
+    SlowSceneLoad();
     VaultWire.Check(File.ReadAllText("Unity6/Assets/Resources/Wire.json"));
     RunnerPhysics.Verify(File.ReadAllText("Unity6/Assets/Resources/Steps.json"));
     if(args.Contains("seeded"))RunnerPhysics.Verify(Console.In.ReadToEnd());

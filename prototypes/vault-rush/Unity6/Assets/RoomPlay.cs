@@ -55,19 +55,39 @@ public partial class Encounter {
         if(!Online||!roomStarted||link!=null)return;
         link=authorized??NewLink(); // live or test servers: RoomServers.cs
         link.delay=Setting("-delayMs",400);link.jitter=Setting("-jitterMs",200);link.loss=Setting("-lossPct",80);
-        _=link.Enter(joinCode,guest);
+        roomWorker=link.Enter(joinCode,guest);
     }
     void ExitRoom(){
         link?.Dispose();link=null;
         Cursor.lockState=CursorLockMode.None;
     }
+    System.Threading.Tasks.Task roomWorker;
+    string pilotState;
+    float reportAt;
+    bool pilotEnding;
+    async void FinishPilot(bool ok){
+        pilotEnding=true;
+        link?.Dispose(); // LateUpdate still renders the final snapshot until quit.
+        if(roomWorker!=null){
+            var finished=await System.Threading.Tasks.Task.WhenAny(roomWorker,System.Threading.Tasks.Task.Delay(2000));
+            if(finished!=roomWorker)Debug.LogWarning("Pilot shutdown timed out");
+            else if(roomWorker.IsFaulted)Debug.LogWarning("Pilot transport fault on shutdown");
+        }
+        Application.Quit(ok?0:1);
+    }
     void RoomFrame(){
+        if(pilotEnding)return;
         if(!roomStarted)return;
         FriendFrame();
         if(link==null){LobbyStage(null);return;}
         if(Input.GetKeyDown(KeyCode.F2))Configure(!high);
         bool fresh=false;
         while(link.frames.TryDequeue(out var data)){Accept(data);fresh=true;}
+        lobby=link.LatestRoom??lobby;
+        if(automation!=""&&(pilotState!=link.status||Time.realtimeSinceStartup>=reportAt)){
+            pilotState=link.status;reportAt=Time.realtimeSinceStartup+2;
+            Debug.Log($"Pilot transport phase={lobby?["phase"]} live={pilotState=="Live"} failed={link.failed} packets={link.packets} retries={link.retries} own={localRunner?.Value<long>("seq")} peer={gotPeer}");
+        }
         if(lobby==null)return;
         if(!Finished)CloseStage();
         if((string)lobby["phase"]=="lobby"){
@@ -213,6 +233,6 @@ public partial class Encounter {
         ok &= corrections.Count>0;
         if(!ok)Debug.LogWarning($"Pilot failure: guestInput={gotPeer} packets={link.packets} ownSeq={localRunner.Value<long>("seq")} forced={forced} retries={link.retries} corrections={corrections.Count} live={link.status=="Live"}");
         Debug.Log(ok?"Native peer passed":"Native peer failed");
-        Application.Quit(ok?0:1);
+        FinishPilot(ok);
     }
 }

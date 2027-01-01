@@ -269,3 +269,7 @@ Use the opt-in SDK for local voice builds. LiveKit Unity v2.2.0 ships an iOS sta
     bash Tools/voice/ios15.sh "$CLEAN_LIVEKIT_CHECKOUT" "$NEW_OUTPUT_DIRECTORY"
 
 Point the local Unity package reference at the resulting sdk folder. For Crown Clash and Last Train set LIVEKIT_UNITY to that folder and VOICE_SOURCE to the Vault Unity6/Assets/Voice directory. Do not run add-livekit.sh afterwards because that script selects the prebuilt archive again. This verifies linking, not microphone behavior. Apple signing, on-device interruption handling, store artwork and older hardware still need validation.
+
+## Phase 7B · Mac follow-up
+
+See the [slow-load regression and Classic/HD captures](Reports/Phase7B/README.md). Repeat the delayed-load fixture before changing snapshot delivery.
