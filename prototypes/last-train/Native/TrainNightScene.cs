@@ -477,8 +477,8 @@ sealed class TrainNightScene : TrainScene {
     static void Letter(string text,float x,float y,int size,float room,Color color){
         if(!lettering)return;
         float Wide(string t){
-            lettering.RequestCharactersInTexture(t,size,FontStyle.Bold);
-            float sum=0;foreach(char c in t)if(lettering.GetCharacterInfo(c,out var g,size,FontStyle.Bold))sum+=g.advance;
+            lettering.RequestCharactersInTexture(t,size,FontStyle.Normal);
+            float sum=0;foreach(char c in t)if(lettering.GetCharacterInfo(c,out var g,size,FontStyle.Normal))sum+=g.advance;
             return sum;
         }
         while(Wide(text)>room&&text.Length>2)text=text.TrimEnd('…').Substring(0,Mathf.Max(1,text.TrimEnd('…').Length-1))+"…";
@@ -490,7 +490,7 @@ sealed class TrainNightScene : TrainScene {
         GL.Begin(GL.QUADS);
         GL.Color(color.linear);
         foreach(char c in text){
-            if(!lettering.GetCharacterInfo(c,out var g,size,FontStyle.Bold))continue;
+            if(!lettering.GetCharacterInfo(c,out var g,size,FontStyle.Normal))continue;
             GL.TexCoord(g.uvTopLeft);GL.Vertex3(at+g.minX,foot-g.maxY,0);
             GL.TexCoord(g.uvTopRight);GL.Vertex3(at+g.maxX,foot-g.maxY,0);
             GL.TexCoord(g.uvBottomRight);GL.Vertex3(at+g.maxX,foot-g.minY,0);

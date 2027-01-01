@@ -55,7 +55,7 @@ public sealed partial class PartyTable {
     }
     GUIStyle BoldStyle(string text){
         if(!inter)inter=Resources.Load<Font>("Legacy/Inter");
-        bold??=new GUIStyle{fontStyle=FontStyle.Bold,wordWrap=false,clipping=TextClipping.Clip,richText=false};
+        bold??=new GUIStyle{wordWrap=false,clipping=TextClipping.Clip,richText=false};
         bold.font=inter;
         for(int j=0;j<text.Length;j++)if(text[j]>0x2fff){bold.font=tableFont;break;}
         return bold;
@@ -93,7 +93,7 @@ public sealed partial class PartyTable {
     void Speech(Vector2 head,string text){
         if(Event.current.type!=EventType.Repaint)return;
         if(!inter)inter=Resources.Load<Font>("Legacy/Inter");
-        bubble??=new GUIStyle{wordWrap=true,clipping=TextClipping.Clip,alignment=TextAnchor.UpperCenter,fontSize=12,fontStyle=FontStyle.Bold};
+        bubble??=new GUIStyle{wordWrap=true,clipping=TextClipping.Clip,alignment=TextAnchor.UpperCenter,fontSize=12};
         bubble.font=inter;foreach(char c in text)if(c>0x2fff){bubble.font=tableFont;break;}
         bubble.normal.textColor=Paint(0x21192b);
         text=Short(text,64);
