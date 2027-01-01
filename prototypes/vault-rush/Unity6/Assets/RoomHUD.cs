@@ -523,9 +523,9 @@ public partial class Encounter {
         paint.Text("MENU",mid,y+26,20,Hex(0xffdf8c),1,2);
         VoiceControls(x+320-14,y+6,30,true,false); // the mouse is free here, so voice can be reached on desktop
         paint.Text("Look speed",x+24,y+60,12,White,0);
-        if(Press("lob_invite","−",x+170,y+42,50,36,18))sensitivity=Max(.3f,sensitivity-.1f);
-        paint.Text(sensitivity.ToString("F1"),x+241,y+60,14,White);
-        if(Press("lob_invite","+",x+262,y+42,50,36,18))sensitivity=Min(2.5f,sensitivity+.1f);
+        if(Press("lob_invite","−",x+170,y+42,50,36,18)){VaultOptions.Look=Max(50,VaultOptions.Look-10);VaultOptions.Save();}
+        paint.Text(VaultOptions.Look.ToString(),x+241,y+60,14,White);
+        if(Press("lob_invite","+",x+262,y+42,50,36,18)){VaultOptions.Look=Min(180,VaultOptions.Look+10);VaultOptions.Save();}
         if(Press("lob_invite",sound.effects?"Sounds on":"Sounds off",x+16,y+92,140)){sound.effects=!sound.effects;sound.Keep();}
         if(Press("lob_invite",sound.music?"Music on":"Music off",x+164,y+92,140)){sound.music=!sound.music;sound.Keep();}
         if(Press("lob_invite",firstPerson?"First person":"Third person",x+16,y+142,140,41,12.5f))firstPerson=!firstPerson;
