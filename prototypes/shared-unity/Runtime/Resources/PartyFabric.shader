@@ -29,7 +29,7 @@ float4 frag(Pixel p):SV_Target{
  c=LinearToGammaSpace(c);
  #endif
  // The station camera feeds an IMGUI texture instead of the main display.
- if(_TrainStationPortrait>.5)c=GammaToLinearSpace(saturate(c))*float3(.95,.9,.83);
+ if(_TrainStationPortrait>.5)c=GammaToLinearSpace(saturate(c))*float3(.78,.64,.49);
  return float4(c,1);
 }
 ENDCG
