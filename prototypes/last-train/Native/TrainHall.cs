@@ -73,6 +73,16 @@ public sealed partial class PartyStage {
                 Prop(bay,cube,side*1.5f,1.59f,-.16f,.79f,.06f,.04f,brass);
                 Prop(bay,sphere,side*1.5f,2.53f,-.13f,.25f,.36f,.25f,cream);
             }
+            // Brass rails, inset wainscoting and a runner keep the route visible at night.
+            Prop(bay,cube,0,.006f,-1.95f,4.41f,.01f,1.68f,new Color(.34f,.055f,.09f));
+            foreach(int sign in new[]{-1,1}){
+                Prop(bay,cube,0,.014f,-1.95f+sign*.77f,4.41f,.01f,.042f,brass);
+                Prop(bay,cube,sign*1.5f,.56f,-.07f,1.16f,.72f,.09f,accent);
+                Prop(bay,cube,sign*1.5f,.95f,-.15f,1.28f,.055f,.08f,brass);
+                Prop(bay,cube,sign*1.5f,1.59f,-.17f,.04f,1.15f,.04f,brass);
+                Prop(bay,cube,sign*1.5f,2.33f,-.15f,.29f,.05f,.22f,brass);
+            }
+            Prop(bay,cube,0,2.86f,-.08f,4.4f,.065f,.09f,brass);
             backs[i]=Prop(bay,cube,0,1.55f,-3.8f,1,3.1f,.1f,accent);
         }
         for(int i=0;i<shadows.Length;i++){
@@ -91,6 +101,14 @@ public sealed partial class PartyStage {
         Prop(compartment,cube,0,1.62f,-.15f,.08f,1.46f,.08f,brass);
         for(int i=0;i<6;i++)foreach(int side in new[]{-1,1})
             Prop(compartment,cube,side*(1.14f+i*.12f),1.62f,-.22f,.13f,2.19f,.16f+i%2*.1f,accent);
+        foreach(int side in new[]{-1,1}){
+            Prop(compartment,cube,side*3.8f,1.4f,-.08f,3.6f,2.58f,.1f,accent);
+            Prop(compartment,cube,side*3.8f,1.12f,-.17f,3.6f,.075f,.1f,brass);
+            Prop(compartment,cube,side*2.47f,1.55f,-.23f,.08f,.78f,.16f,brass);
+            Prop(compartment,sphere,side*2.47f,1.96f,-.28f,.43f,.51f,.43f,cream);
+        }
+        Prop(compartment,cube,0,2.49f,-.31f,3.76f,.08f,.13f,brass);
+        Prop(compartment,cube,0,1.66f,-.15f,2.4f,.045f,.07f,brass);
         Prop(compartment,cube,1.44f,.28f,-.86f,2.85f,.56f,1.34f,wood);
         Prop(compartment,cube,1.44f,.64f,-.86f,2.8f,.18f,1.31f,cream);
         Prop(compartment,sphere,2.41f,.82f,-.86f,.72f,.31f,1.2f,cream);

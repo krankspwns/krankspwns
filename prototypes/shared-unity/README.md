@@ -32,3 +32,15 @@ Use the editor with matching platform support via UNITY. For optional voice set 
 The launcher can supply PARTY_ROOMS_URL to select an existing room service. Only HTTPS or loopback HTTP is accepted. With no saved or supplied URL, play practice. Use -partyMultiSeat for temporary desktop seats. The loopback fixture does not issue LiveKit grants. No microphone is requested on its missing-grant path. Never put service credentials in the client.
 
 Crown voice uses the voice action. Last Train uses call during authorized discussion or night team phases. Hiding the table or leaving the allowed phase ends voice. Mute and End voice replace the audio preferences while in a call. Physical audio, interruption behavior, signing and mobile ergonomics still require device verification.
+
+### Native room builds
+
+Use a clean checkout of the game branch with its matching shared-unity folder. The standalone launcher creates a fresh project for each run. Leave PARTY_BUILD_ROOMS_ORIGIN unset for offline practice. For a test build, provide the developer-approved HTTPS origin of a staging service, with no path, credentials, query or fragment. This value is public inside the player. Do not use production. Mobile ignores the desktop launcher and saved address. Desktop tests can still use PARTY_ROOMS_URL with an HTTP loopback fixture.
+
+    dotnet run --project RoomConfigTests/Config.csproj
+    bash build-client.sh crown-clash Android
+    bash build-client.sh last-train iOS
+
+Run from prototypes/shared-unity, one at a time. For voice, set LIVEKIT_UNITY to the absolute path of a Git LFS checkout of livekit/client-sdk-unity v2.2.0 (ff762163) and VOICE_SOURCE to the absolute path of prototypes/vault-rush/Unity6/Assets/Voice in a separate prototypes/unity6-vault checkout at 88861265. Its sibling Editor/VaultVoiceBuild.cs is required. Omit both variables for practice without voice. Unity 6000.0.62f1 needs Android support, SDK 36, NDK r27c and Java 17 for Android or iOS support and Xcode for iPhone.
+
+With a service configured, open Settings from the Crown Clash hand or use the Last Train role menu, then choose Online room. Verify create and join with two devices, background and resume, leave, expire the old seat and retry. Install against a second service and verify that no seat is sent from the first. Old unscoped seat preferences are ignored, so use the room rejoin code once after upgrade. Saved tokens are still in PlayerPrefs. Review secure storage before a public release.

@@ -1,0 +1,3 @@
+<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net8.0</TargetFramework><OutputType>Exe</OutputType><DefineConstants>PARTY_VOICE;UNITY_5_3_OR_NEWER</DefineConstants></PropertyGroup><ItemGroup>
+<Compile Include="../Native/TrainSpeech.cs;../../shared-unity/Runtime/RoomLink.cs;../../shared-unity/Runtime/RoomJson.cs"/>
+</ItemGroup></Project>
