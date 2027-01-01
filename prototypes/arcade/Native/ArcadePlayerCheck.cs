@@ -538,7 +538,8 @@ public sealed partial class PartyTable {
                     for(int seat=0;seat<4;seat++){
                         int py=Screen.height-1-(int)(area.y+BridgeCollection.PileY*area.scale);
                         int px=(int)(area.x+BridgeCollection.PileX(seat)*area.scale);
-                        var back=pixels[py*Screen.width+px];
+                        Color32 back=pixels[py*Screen.width+px];
+                        if(QualitySettings.activeColorSpace==ColorSpace.Linear)back=((Color)back).linear;
                         Expect((back.g>45&&back.b>55)==(seat==live.winner),"Trick pile on wrong seat");
                     }
                     int paper=0;
@@ -883,6 +884,7 @@ public sealed partial class PartyTable {
                     var center=JokerMove.SeatCenter(i,10);
                     var color=frame.GetPixel((int)(display.x+(center.x-70)*display.scale),
                         Screen.height-1-(int)(display.y+center.y*display.scale));
+                    if(QualitySettings.activeColorSpace==ColorSpace.Linear)color=color.linear;
                     Expect((color.r>.42f)==(i==state.selected),"Seat selection mismatch");
                 }
             }

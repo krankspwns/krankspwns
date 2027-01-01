@@ -36,3 +36,14 @@ The final integration run used the source in 9e10a50 with Crown 4195c7b, Train 9
 ![Morning](morning.png)
 
 The subsequent Hidden Alliance check stopped at “Trick pile on wrong seat”. No ARCADE_CHECK_PASS. Hidden Alliance and Last Laugh interactive verification remain outside this three-game pass.
+
+## Voice and landscape checks
+
+Shared runtime 6690929. Crown Clash and Last Train built as native macOS players and exported iOS projects in Unity 6000.0.62f1. Each run reported zero errors and 11 warnings. LiveKit Unity 2.2.0 was staged locally. The first Mac players had managed assemblies only. Both rebuilt clients include a universal signed liblivekit_ffi.dylib using the Vault packaging hook. Both iOS projects contain the ARM64 static library and a microphone description. No release signing or device testing.
+
+Separate QA players at 844 × 390 and 694 × 320 on desktop opened practice and created local rooms through the native menus. Crown joined and left the signalling channel and returned the unavailable message without a grant. Train rejected a private team join in the lobby. The existing grant and Last Train recording suites also passed locally. A LiveKit call with people, audio quality, headset handling and permission prompts remain untested. The compact layouts fit but the labels and top controls are small at 320 pixels high.
+
+The separate Arcade pass fixed linear-color sampling for the Hidden Alliance score strip and Last Laugh seat selector. Both routes now complete. It wrote 258 frames before stopping at the paused Grand Con museum-guide visitor camera check. No overall pass or full interactive sign-off.
+
+![Crown compact practice](crown-clash-694-practice.png)
+![Train compact practice](last-train-694-practice.png)
