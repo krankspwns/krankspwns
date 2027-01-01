@@ -67,14 +67,15 @@ public partial class Encounter {
                     sound.Play(Ms(p,"heavy")==Ms(p,"swing")||Name(p,"item")=="hammer"?"hit_heavy":"hit");
                     JToken q=Seat(snapshot,Name(p,"struck"));long hit=Ms(p,"landed");popAt=Time.unscaledTime;
                     popped=RoundToInt(Ms(p,"guardHit")==hit||Ms(p,"chestHit")==hit?Num(p,"dealt"):q!=null&&Ms(q,"hit")>now-400?Num(q,"taken"):0);poppedKo=q!=null&&Num(q,"hp",1)<=0;
+                    if(Ms(p,"heavy")==Ms(p,"swing"))VaultBuzz.Buzz(35,20,35);else VaultBuzz.Buzz(22);
                 }
-                if(New("parry"))sound.Play("item");
+                if(New("parry")){sound.Play("item");VaultBuzz.Buzz(24);}
                 if(New("repelled"))Tell("Blocked!");
                 if(New("finish"))Tell("3-hit finisher!");
                 if(New("warp")){sound.Play("dash");Tell("Secret passage");}
                 if(New("cache")){sound.Play("crown");Tell("+"+(trip?150:100)+" gold · speed boost");}
                 if(New("goldRush")){sound.Play("crown");Tell("Gold Rush · +250 banked!");}
-                if(New("returned"))sound.Play("dash");
+                if(New("returned")){sound.Play("dash");VaultBuzz.Buzz(22);}
                 if(New("islandBonus"))Tell("Island treasure · +75 banked");
                 if(New("guardPaidAt"))Tell("Guardian · +"+Count((int)Num(p,"guardGold"))+" banked");
                 if(New("pinned"))Tell("Pinned to the wall!");
@@ -89,15 +90,15 @@ public partial class Encounter {
                     if(cue!="")Tell(cue);
                 }else if(New("broke")&&Ms(p,"broke")!=Ms(p,"used"))Tell("It broke");
             }
-            if(New("netHit")&&mine)sound.Play("item");
+            if(New("netHit")&&mine){sound.Play("item");VaultBuzz.Buzz(25);}
             if(New("usedNet"))sound.Play("dash",at);
             if(New("launch"))sound.Play("dash",at);
-            if(New("hit",700)){if(mine){sound.Play("hurt");string by=Name(p,"by");Tell(by=="guard"?"The Guardian got you!":"Hit by "+Who(by,"a rival")+"!");}else sound.Play("hit",at);}
+            if(New("hit",700)){if(mine){sound.Play("hurt");VaultBuzz.Buzz(70,40,90);string by=Name(p,"by");Tell(by=="guard"?"The Guardian got you!":"Hit by "+Who(by,"a rival")+"!");}else sound.Play("hit",at);}
             if(ko){
                 sound.Play("ko",at);int lost=(int)Num(p,"lost");if(lost>0)sound.Play("spill");
-                if(mine)Announce("Knocked out",lost>0?"You dropped "+lost+" gold":"Your banked gold is safe","red");
+                if(mine){VaultBuzz.Buzz(140,60,140);Announce("Knocked out",lost>0?"You dropped "+lost+" gold":"Your banked gold is safe","red");}
             }
-            if(New("slip",700)){sound.Play("slip",at);if(mine)Tell("Slipped on a banana!");}
+            if(New("slip",700)){sound.Play("slip",at);if(mine){Tell("Slipped on a banana!");VaultBuzz.Buzz(60);}}
             if(New("bounce"))sound.Play("bounce",at);
             if(New("dash"))sound.Play("dash",at);
             if(mine){
@@ -106,13 +107,14 @@ public partial class Encounter {
                     Announce("KO · +150 gold",foe!=null&&Num(foe,"lost")>0?foe["name"]+" dropped "+(int)Num(foe,"lost")+" gold":"","gold");
                 }
                 if(New("up",700)&&Ms(p,"revived")!=Ms(p,"up"))Tell("Back up! Safe for a moment.");
-                if(New("banked",900)){sound.Play("bank");gainGold=(int)Num(p,"gain");gainShown=Time.unscaledTime;}
+                if(New("banked",900)){sound.Play("bank");VaultBuzz.Buzz(20,30,20);gainGold=(int)Num(p,"gain");gainShown=Time.unscaledTime;}
                 string item=Name(p,"item"),spare=Name(p,"spare");
                 if(New("got",800)&&item!=""&&Ms(p,"got")!=Ms(p,"smashed")){
                     sound.Play("item");
-                    Tell(spare!=""&&Gear.TryGetValue(spare,out var held)?Gear[item]+" equipped · "+held+" in reserve":Gear.TryGetValue(item,out var kind)?kind+(item=="mine"?" · Deploy ahead · armed after landing":item=="net"?" · Catches rivals":""):item);
+                    Tell(spare!=""&&Gear.TryGetValue(spare,out var held)?(Gear.TryGetValue(item,out var now0)?now0:item)+" equipped · "+held+" in reserve":(Gear.TryGetValue(item,out var kind)?kind:item)+" · "+Tip(item,Yes(w,"rocketRide")));
                 }
-                if(New("popped",800)||New("shieldHit")&&Ms(p,"shield")>now)sound.Play("item");
+                if(New("popped",800)){sound.Play("item");VaultBuzz.Buzz(28,35,55);}
+                else if(New("shieldHit")&&Ms(p,"shield")>now){sound.Play("item");VaultBuzz.Buzz(18);}
                 long boost=Ms(p,"boost");heard.TryGetValue("boost",out long before);if(boost>before+400){heard["boost"]=boost;if(boost>now)sound.Play("boost");}
                 if(New("charge"))sound.Play("charge");
                 if(New("ejected"))Tell("Hull destroyed · Ejected");
@@ -129,6 +131,15 @@ public partial class Encounter {
                 if(foe&&!gone&&at.far<5.2f&&Cos(at.angle)<.1f&&(threatNear==0||at.far<threatNear)){threatNear=Max(.01f,at.far);threatTurn=at.angle;}
             }
         }
+        // The suit's tech fires, and the five-part assembly cue (hud.js:178-191, sound.js play.suit).
+        if(Fresh2("fired",me["tech"] is JObject tech?Ms(tech,"at"):0,now,500)&&Yes(me,"robot")){sound.Play("item");VaultBuzz.Buzz(26);}
+        if(Ms(me,"assembleUntil")>now){
+            long age=now-Ms(me,"boarded");int part=age<810?0:age<1320?1:age<1870?2:age<2220?3:4;long cue=Ms(me,"boarded")+part;
+            if(!heard.TryGetValue("suit",out long suitWas)||suitWas!=cue){
+                heard["suit"]=cue;sound.Play("suit_"+(part==0?"open":part==4?"core":"part")+(Name(me,"robot")=="astral"?"_astral":"_verdant"));
+                if(part>0)VaultBuzz.Buzz(part==4?42:12);
+            }
+        }
         if(w["blasts"] is JArray blasts)foreach(var b in blasts){string key="b"+Ms(b,"at")+"/"+(int)Num(b,"x");if(!heard.ContainsKey(key)&&now-Ms(b,"at")<500){heard[key]=1;sound.Play("boom",Ear(me,b,yaw,24));}}
         if(w["guards"] is JArray guards)for(int i=0;i<guards.Count;i++){
             var g=guards[i];string mode=Name(g,"mode"),skill=Name(g,"skill"),title=i==1?"Obsidian":"Golden";var at=Ear(me,g,yaw,20);
@@ -137,7 +148,7 @@ public partial class Encounter {
             }
             if(Changed("foot"+i,(long)Floor(Num(g,"steps")*2.1f/PI)))sound.Play("stomp",at);
             if(mode=="wind"&&Fresh2("wind"+i,Ms(g,"at"),now,900)&&skill!="")sound.Windup(skill,at,(Ms(g,"until")-now)/1000f);
-            if(Fresh2("slam"+i,Ms(g,"slam"),now,900))sound.Play(skill is "dimension" or "barrage"?"slam_rain":skill is "beam" or "blink"?"slam_beam":skill is "crystal" or "gravity"?"slam_crystal":"slam",at);
+            if(Fresh2("slam"+i,Ms(g,"slam"),now,900)&&at.gain>0){sound.Play(skill is "dimension" or "barrage"?"slam_rain":skill is "beam" or "blink"?"slam_beam":skill is "crystal" or "gravity"?"slam_crystal":"slam",at);if(at.far<7)VaultBuzz.Buzz(90);}
             if(Fresh2("ghit"+i,Ms(g,"hit"),now,900))sound.Play("hit_heavy",at);
             if(mode is "daze" or "dead"&&Changed("fall"+i,Ms(g,"at"))&&now-Ms(g,"at")<1200){
                 sound.Play("crown");int lives=(int)Num(g,"lives"),share=lives>0?150:225;
@@ -145,6 +156,8 @@ public partial class Encounter {
             }
         }
     }
+    // What a new pick-up does (hud.js:112).
+    static string Tip(string item,bool ride)=>item switch{"mine"=>"Deploy ahead · armed after landing","net"=>"Catches friends and rivals for 3s","spear"=>"Throw · Aim for 1s before launch","hammer"=>"7 hits · Tap Rush and aim for 1s","bomb"=>"50 damage · 4.2 m blast","hook"=>"Aim and grapple","medkit"=>"Deploy a 10s healing field","rocket"=>ride?"Ride for 4s · Jump to hop off":"Leap up and forward",_=>"Tap Use"};
     static readonly string[] Distant={"pick","hit","swing","dash","bounce","slip"};
     bool Changed(string key,long value){if(!heard.TryGetValue(key,out long old)){heard[key]=value;return false;}if(old==value)return false;heard[key]=value;return true;}
 
@@ -152,26 +165,26 @@ public partial class Encounter {
         float mid=paint.W/2,time=Time.unscaledTime;
         for(int i=0;i<feed.Count;i++){
             var k=feed[i];float f=(time-k.at)/2.85f;if(f>=1){feed.RemoveAt(i--);continue;}
-            float a=f<.07f?f/.07f:f>.88f?(1-f)/.12f:1,dx=f<.07f?-22*(1-f/.07f):0,y=i*28f;
+            float a=f<.07f?f/.07f:f>.88f?(1-f)/.12f:1,dx=f<.07f&&!VaultOptions.Gentle?-22*(1-f/.07f):0,y=i*28f; // reduced motion: no slide (arcade.js:52)
             paint.Art(k.kind==1?"feed_win":k.kind==2?"feed_loss":"feed_plain",dx,y,a);
             float mw=paint.Width(k.left,11.5f);paint.Text(k.left,20+dx,123.8f+y,11.5f,new Color(1,1,1,a),0);paint.Text("KO",30+mw+dx,123.8f+y,10.5f,new Color(1,.6f,.5f,a),0);paint.Text(k.right,52+mw+dx,123.8f+y,11.5f,new Color(1,1,1,a),0);
         }
         paint.Over();
         float b=time-bannerAt;
         if(b<3.1f){
-            float t=Clamp01(b/.45f),grow=1+.35f*Pow(1-t,3)*Cos(t*4),a=Min(1,t*2.5f),y=BannerY;
+            float t=VaultOptions.Gentle?1:Clamp01(b/.45f),grow=1+.35f*Pow(1-t,3)*Cos(t*4),a=Min(1,t*2.5f),y=BannerY;
             if(bannerTone is "golden" or "obsidian"){float bw=Max(paint.Width(banner,27),paint.Width(bannerSub,15.2f,0))+72;paint.Put("banner_"+bannerTone,mid-bw/2,y-24,bw,70,a);}
             float size=(bannerTone is "golden" or "obsidian"?27:45.5f)*grow;float fit=Min(1,(paint.W-250)/paint.Width(banner,size));
             paint.Text(banner,mid,y,size*fit,Alpha(bannerTone switch{"gold"=>Hex(0xffd45e),"red"=>Hex(0xff8261),"golden"=>Hex(0xffd56f),"obsidian"=>Hex(0xcf9aff),_=>White},a));
             paint.Text(bannerSub,mid,y+30,15.2f,Alpha(Pale,a),1,0);
-        }else if(time-noteAt<2.3f){float w0=paint.Width(note,12,0)+30;paint.Pill("note",mid-w0/2-6,102,w0+12,45);paint.Text(note,mid,124.5f,12,Pale,1,0);}
+        }else if(time-noteAt<2.3f){float w0=paint.Width(note,12,0)+30;paint.Pill("note",mid-w0/2-6,102,w0+12,45);paint.Text(note,mid,124.5f,12,Hex(0xffe6a3),1,0);} // hidden while a banner shows, as the web's output (style.css:191)
         float g=(time-gainShown)/1.3f;
         if(g<1&&gainGold>0){
             float k=g<.18f?Lerp(.6f,1.14f,g/.18f):g<.3f?Lerp(1.14f,1,(g-.18f)/.12f):1,y=g<.18f?24*(1-g/.18f):g>.3f?-34*(g-.3f)/.7f:0,a=g<.18f?g/.18f:g>.75f?(1-g)/.25f:1;
             paint.Text("+"+Count(gainGold),mid,196+(paint.H-390)/2+y,50.6f*k,Alpha(Amber,a));
         }
         int idle=Yes(w,"idleLimit")?Secs((Ms(p,"activeAt")>0?Ms(p,"activeAt"):roundStart)+(long)Num(w,"idleLimit")-at):99;
-        if(idle<=10&&!Yes(p,"out")){string say="Move or act to stay · "+Max(0,idle)+"s";float iw=paint.Width(say,14)+30;paint.Pill("hunted",mid-iw/2,124,iw,36,1,.3f);paint.Text(say,mid,142,14,Pale);}
+        if(idle<=10&&!Yes(p,"out")&&!Yes(p,"departed")){string say="Move or act to stay · "+Max(0,idle)+"s";float iw=paint.Width(say,14)+30,iy=paint.H*.32f;paint.Pill("hunted",mid-iw/2,iy,iw,34,1,.3f);paint.Text(say,mid,iy+17,14,Hex(0xfff0c0));} // top:32% (style.css:427)
         string hint=Hint(p,w,at,wait,air,robot);
         if(hint!=""&&!(Ms(p,"assembleUntil")>at)){float hw=paint.Width(hint,10.3f,0)+28,x=369.3f+M;paint.Pill("hint",x-hw/2,288.6f+D,hw,24.6f);paint.Text(hint,x,301+D,10.3f,Pale,1,0);}
     }
@@ -213,7 +226,7 @@ public partial class Encounter {
         if(w["stations"] is JArray fields)foreach(var s in fields)if(at>=Ms(s,"active")&&at<Ms(s,"until")&&Away(p,s)<3.4f&&(Name(s,"by")==own||Yes(lobby,"team")&&Num(s,"side")==Num(p,"side")))return "Healing field · "+Secs(Ms(s,"until")-at)+"s";
         if(pad!=null&&Ms(pad,"until")>at)return "Spring recharging · "+Secs(Ms(pad,"until")-at)+"s";
         if(Near(p,springSpots,1.85f)>=0&&hurt&&!air)return healing?"Healing · +30 HP/s":"Stay out of combat to heal";
-        if(Num(p,"hp",100)<=.3f*FullHP(p))return item=="medkit"?"Low health! Tap Deploy":"Low health! Find a green + on the map";
+        if(Num(p,"hp",100)<=.3f*FullHP(p))return item=="medkit"?"Low health! Tap Deploy":"Low health! Find a green + on the radar";
         if(Name(w,"wanted")==own)return "60 gold bounty on you!";
         if(Yes(p,"crown"))return "Bank the crown";
         int bag=Haul(p);
