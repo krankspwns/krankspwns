@@ -19,7 +19,7 @@ public partial class Encounter
     void Menus(float mid,bool run){
         inert=false;menuRun=run;
         if(run!=menuWasRun){menuWasRun=run;menuOpen=false;} // the web closes the drawer when a run starts or ends
-        if(run&&!pausedControls){optionsOpen=partyOpen=quitAsk=false;if(guideWas)guideOpen=false;}
+        if(run&&!pausedControls){optionsOpen=partyOpen=quitAsk=false;if(guideWas&&guideOpen)CloseGuide();}
         if(!run&&!Finished)partyOpen=false; // Players is in the menu during a run and its results only
         if(link==null)quitAsk=false;
         if(!run&&!guideOpen&&Input.GetKeyDown(KeyCode.Escape)&&!accountOpen){
@@ -68,7 +68,7 @@ public partial class Encounter
         }
         if(Press("lob_invite","Settings",left,at,inner,tall)){menuOpen=false;optionsOpen=true;return;}
         at+=tall+gap;
-        if(GuideReady){ // hidden until RoomGuide.cs lands
+        if(GuideReady){
             if(Press("lob_invite","How to play",left,at,inner,tall)){menuOpen=false;guideOpen=true;return;}
             at+=tall+gap;
         }

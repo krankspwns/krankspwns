@@ -1,10 +1,13 @@
 {
-  "id": "hd-play-015",
-  "original_id": "hd-play-014",
+  "id": "hd-play-016",
+  "original_id": "hd-play-016",
   "mode": "quick",
-  "focus": "Rerun the quick suite, then recheck the panel corners only. Never sign in to the live site or use a real account. No timed suites.",
+  "focus": "First build since the menu, HUD, sound and world merges (d3ba96f1), which did not compile until this commit (RoomPoses.cs). Check those and the new How to play guide. Never sign in to the live site or use a real account. No timed suites.",
   "audit_checks": [
-    "Q1 Quick suite end to end with no player exception in any log, on the default build without LiveKit.",
-    "C1 On a fresh site.cjs with TestPilot signed in, repeat hd-play-014's native-resolution corner crops for the same seven panels (Mochi's card, the bot's card, Remove, Leave, account, Friends, shop) at 1280x720 and 1160x536. No dark fill may show outside any rounded outline, and nothing under the panels may show through them. Compare the panel border with hd-play-013's: say if it looks heavier."
+    "Q1 Quick suite end to end on the default build without LiveKit, with no player exception in any log. Say if the com.unity.modules.video package entry needed changes.",
+    "G1 Guide: open How to play from the menu before a run and during one. Capture all 24 topics in Play, Items and Arena beside the web guide at 1280x720 and 1160x536. Icons, titles and both paragraphs must be complete, inside the panel and readable.",
+    "G2 Guide replays: each plays, loops, pauses and resumes, and expands and shrinks. Colours match the web replay. Switch topics quickly ten times and open and close the guide five times: no errors, no stuck picture, no growth in render textures. With reduced motion on, replays start paused on the still picture.",
+    "M1 Menu, Settings, Players, Leave and the performance monitor: each opens, closes and does not let presses through, before, during and after a run.",
+    "S1 Springs: a closing spring shell pushes a nearby runner out with a lift and a tilt, as on the web. Running, punching, throwing and landing poses are unchanged."
   ]
 }

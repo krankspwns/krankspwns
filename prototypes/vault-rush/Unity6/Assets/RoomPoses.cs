@@ -58,8 +58,8 @@ public partial class Encounter
             Y+=.14f*wind-.39f*look+.27f*reach;X+=.09f*reach;Z+=.14f*draw-.13f*finish;
         }
         // A closing spring shell shoves the body out, lifts it and tips it away (world.js:767-768, 1041-1044).
-        bool pushed=!Gentle&&SpringRecoil(p,root.position,now,out var recoil);
-        if(pushed)root.position=new Vector3(recoil.x,root.position.y,-recoil.y);
+        Vector4 thrust=default;bool pushed=!Gentle&&SpringRecoil(p,root.position,now,out thrust);
+        if(pushed)root.position=new Vector3(thrust.x,root.position.y,-thrust.y);
         var place=root.position;
         Transform right=rig.right,left=rig.left,rightLeg=rig.leg[1],leftLeg=rig.leg[0],head=rig.head,torso=rig.torso;
         if(!flat&&!Yes(p,"robot")){
@@ -116,8 +116,8 @@ public partial class Encounter
         }
         root.position+=Vector3.down*drop;
         if(pushed&&p["springPush"] is JObject shove){
-            float sx=Num(shove,"x"),sz=Num(shove,"z");root.position+=Vector3.up*recoil.z;
-            X+=recoil.w*(sx*Sin(rig.face)+sz*Cos(rig.face));Z-=recoil.w*(sx*Cos(rig.face)-sz*Sin(rig.face));
+            float sx=Num(shove,"x"),sz=Num(shove,"z");root.position+=Vector3.up*thrust.z;
+            X+=thrust.w*(sx*Sin(rig.face)+sz*Cos(rig.face));Z-=thrust.w*(sx*Cos(rig.face)-sz*Sin(rig.face));
         }
         root.rotation=WebTurn(X,Y,Z);
         float squeeze=.13f*rig.squash+.11f*slide;root.localScale=new Vector3(1+squeeze*.43f,1-squeeze,1+squeeze*.43f);
