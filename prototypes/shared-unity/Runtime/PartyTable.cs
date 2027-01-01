@@ -482,6 +482,11 @@ public sealed partial class PartyTable : MonoBehaviour {
     Box(new Rect(18,305,1244,483),Ink);
     var labels=local!=null&&language.index!=0?state.activity as IPracticeLabels:null;
     string phaseCaption=HomeScreen?Caption(state.phase):labels?.Phase(language.index,state.phase)??state.phase;
+    if(!state.localRoom&&(state.game=="crown-clash"||state.game=="last-train")&&
+       (state.phase=="Practice settings"||state.phase=="Choose your role"||state.phase=="Arrange seven cards")){
+        phaseCaption+=RoomWeb.Current==null?language.Pick("  ·  Offline practice","  ·  离线练习","  ·  離線練習"):
+            state.phase=="Arrange seven cards"?language.Pick("  ·  Online via Settings","  ·  在设置中联机","  ·  在設定中連線"):"";
+    }
     Label(new Rect(40,315,1200,50),phaseCaption,28,Gold);
     if(state.arcade&&!privateOpen&&Button(new Rect(284,10,106,42),Caption(menu!=null&&menu.game!="arcade"?"Back":"Games"))&&!waiting){Send(-3);return;}
     bool handled=false;
