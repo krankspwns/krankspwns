@@ -79,7 +79,7 @@ public sealed class HdGuardian : IDisposable
         Visible=true;
         // Seconds from impact: negative while the strike is still coming.
         float until0=(now-(wind?until:start))/1000f;bool striking=!fallen&&(wind||rest)&&g["kind"]!=null&&g["zones"] is JArray marked&&marked.Count>0;body.show[sides[0].hand]=!striking||HdStrikes.Launched(skill,until0)<=.001f;
-        if(size>.01f){body.root=HdItems.Join(at,new(0,yaw,0),Vector3.one*size);items.Draw(body);}
+        if(size>.01f){body.root=HdItems.Join(at,new(0,yaw,0),Vector3.one*size);Focus(g,skill,wind||rest,rest?age:age-(until-start)/1000f);items.Draw(body);}
         if(striking){
             strikeZones.Clear();foreach(var z in (JArray)g["zones"])strikeZones.Add(new HdStrikes.Zone{x=(float)z["x"],z=(float)z["z"],r=(float)z["r"]});
             var way=g["travel"] as JObject;strikes.Draw(eye,skill,until0,at,yaw,strikeZones,body,way==null?null:new Vector4(Num(way,"x"),Num(way,"z"),Num(way,"toX"),Num(way,"toZ")));
@@ -106,13 +106,27 @@ public sealed class HdGuardian : IDisposable
             for(int j=0;j<37;j++)for(int i=0;i<9;i++){float side=(i/4f-1)*r,along=(j/18f-1)*half,px=cx+side*dz+along*dx,pz=cz-side*dx+along*dz;laneAt[j*9+i]=new(px,floor(px,pz)+.105f,-pz);}
             lane.SetVertices(laneAt);lane.RecalculateBounds();
         }
-        laneLook.SetFloat("_Length",2*half);laneLook.SetFloat("_Charge",wind?progress:1);laneLook.SetFloat("_Scroll",(wind?progress:1)*5.55f);laneLook.SetFloat("_Power",(focused?1:.47f)*(wind?1:1-progress));
+        laneLook.SetFloat("_Length",2*half);laneLook.SetFloat("_Charge",wind?progress:1);laneLook.SetFloat("_Scroll",VaultOptions.Gentle?0:(wind?progress:1)*5.55f);laneLook.SetFloat("_Power",(focused?1:.47f)*(wind?1:1-progress));
         Graphics.RenderMesh(new RenderParams(laneLook){camera=eye,shadowCastingMode=ShadowCastingMode.Off,worldBounds=lane.bounds},lane,0,Matrix4x4.identity);
+    }
+    // guardian.js:123-128 with guardian-strikes.js beamFocus: the Void Beam's helmet tracks the point the beam is burning.
+    // Called once the root is set; `time` is seconds from impact. Aimed in the head's parent space, so the bow counts once.
+    void Focus(JToken g,string skill,bool casting,float time)
+    {
+        if(skill!="beam"||iris<0||!casting||g["kind"]==null||g["zones"] is not JArray zones||zones.Count<2)return;
+        var a=zones[0];var b=zones[zones.Count-1];float ax=Num(a,"x"),az=Num(a,"z"),bx=Num(b,"x"),bz=Num(b,"z"),d=Sqrt((bx-ax)*(bx-ax)+(bz-az)*(bz-az));if(d<1e-4f)return;
+        float dx=(bx-ax)/d,dz=(bz-az)/d,cx=(ax+bx)/2,cz=(az+bz)/2,half=d/2+Num(a,"r"),u=Clamp01(1+time/.52f); // casts.beam.flight is 520 ms
+        float reach=Max(half*(2*u*u*(3-2*u)-1),(Num(g,"x")-cx)*dx+(Num(g,"z")-cz)*dz+1.82f),ex=cx+reach*dx,ez=cz+reach*dz;
+        var focus=new Vector3(ex,floor(ex,ez)+.12f+Ease(time/.42f)*4.5f,ez);
+        body.Settle();int holder=body.model.parent[head];if(holder<0)return;
+        var local=body.World(holder).inverse.MultiplyPoint3x4(focus)-body.at[head];
+        float pitch=Atan2(-local.y,local.z)+Asin(Clamp(body.at[iris].y/Max(.1f,local.magnitude),-1,1));
+        body.turn[head]=new(pitch*Ease((time+1.17f)/.56f)*(1-Ease((time-.67f)/.23f)),0,0);
     }
     void Scatter(float u,float scale,Camera eye)
     {
         for(int i=0;i<18;i++){
-            float a=i*2.39996f,r=(.65f+u*(2+i%4*.55f))*scale,size=(.16f+.04f*(i%3))*(1-u);
+            float a=i*2.39996f,r=(.65f+u*(2+i%4*.55f))*scale*(VaultOptions.Gentle?.54f:1),size=(.16f+.04f*(i%3))*(1-u);
             Lay(shard,rubble,at+new Vector3(Sin(a)*r,scale*(1.92f+u*(1.3f+i%5*.65f)-6*u*u),Cos(a)*r),new(size,2.3f*size,size),eye,a+u*7);
         }
     }
@@ -123,19 +137,20 @@ public sealed class HdGuardian : IDisposable
         string skill=g["kind"]!=null&&(mode=="wind"||rest)?cast:"";
         bool rift=cast=="rift"||skill=="blink"||skill=="rocket",sky=cast is "meteor" or "judgment" or "barrage" or "dimension" or "crystal";
         float load=sky?.15f:.27f,smash=sky?.18f:.69f,charged=Clamp01(strike+follow*.6f);bool wounded=Num(g,"hp")<=Num(g,"maxHP",150)*.5f;
+        bool gentle=VaultOptions.Gentle;float wave=gentle?.35f:1; // guardian.js:71
         float pulse=.5f+.5f*Sin(t*(lives==1?8:3)),heat=Clamp01(.06f+(3-lives)*.13f+charged*.5f+(wounded?.12f:0));
         Vector4 fire=HdMap.Linear(dark?0xa442ff:0xff4b09)*(heat*(.13f+.08f*pulse)),flash=HdMap.Linear(0xffeee0);var emit=Vector4.Lerp(fire,flash,hit*.86f);emit.w=0;
         foreach(var m in plates)m.SetVector("_Emit",emit);
         float power=1.3f+charged*2+.32f*pulse;foreach(var m in energy)m.SetVector("_Tint",new(power,power,power,1));
-        turn+=Min(.1f,Max(0,last<0?0:t-last))*(.32f+charged*5);last=t;body.turn[wheel].z=-turn;
-        foreach(var m in lenses){m.SetVector("_Heat",new(power,0,0,0));m.SetVector("_Look",new(Sin(t*.7f)*.5f,Sin(t*1.1f+1)*.25f,0,0));}
-        if(glow>=0){body.glow[glow]=(.23f+charged*.51f+heat*.17f+.1f*pulse)*(1-fall);body.size[body.model.halos[glow].node]=Vector3.one*(1.3f+charged*1.6f+fall*3);}
+        turn+=Min(.1f,Max(0,last<0?0:t-last))*(gentle?.15f:.32f+charged*5);last=t;body.turn[wheel].z=-turn;
+        foreach(var m in lenses){m.SetVector("_Heat",new(power,0,0,0));m.SetVector("_Look",new(Sin(t*.7f)*.5f*wave,Sin(t*1.1f+1)*.25f*wave,0,0));}
+        if(glow>=0){body.glow[glow]=(.23f+charged*.51f+heat*.17f+wave*.1f*pulse)*(1-fall);body.size[body.model.halos[glow].node]=Vector3.one*(1.3f+charged*1.6f+fall*3);}
         if(eyeGlow>=0)body.glow[eyeGlow]=0; // these eyes carry their own glow
         for(int i=0;i<2;i++)body.show[cracks[i]]=lives<=i+1||wounded;
         body.show[crest]=lives==3;
-        Vector3 lean=new(-load*strike+smash*follow-.23f*hit+.95f*fall,.08f*stride+(rift?.58f*strike-.65f*follow:0),.08f*stride+.09f*hit+.17f*fall),nod=new(.15f*strike-.34f*follow+.24f*hit+.5f*fall,0,.045f*Sin(t*1.6f)+.13f*hit);
-        float high=1.48f+.038f*Abs(stride)+.026f*Sin(t*2)-.14f*strike-.32f*follow-.75f*fall;
-        if(iris>=0){float spin=skill=="beam"?Ease(wind/.92f):0;body.turn[iris].z=spin*spin*PI*6;body.size[iris]=Vector3.one*(1+.21f*Sin(spin*PI));}
+        Vector3 lean=new(-load*strike+smash*follow-.23f*hit+.95f*fall,.08f*stride+(rift?.58f*strike-.65f*follow:0),.08f*wave*stride+.09f*hit+.17f*fall),nod=new(.15f*strike-.34f*follow+.24f*hit+.5f*fall,0,.045f*wave*Sin(t*1.6f)+.13f*hit);
+        float high=1.48f+wave*(.038f*Abs(stride)+.026f*Sin(t*2))-.14f*strike-.32f*follow-.75f*fall;
+        if(iris>=0){float spin=skill=="beam"?Ease(wind/.92f):0;body.turn[iris].z=spin*spin*PI*(gentle?2:6);body.size[iris]=Vector3.one*(1+.21f*Sin(spin*PI));}
         // Seconds from the moment of impact.
         float time=rest?age:age-length;bool known=Casts.TryGetValue(skill,out var c);float release=-c.flight/1000,ready=known?Ease(age/(c.wind*.00049f)):0,hold=(rest?1:ready)*(1-Ease((time-.29f)/.63f));
         float send=Ease((time-release+.25f)/.25f)*hold,land=Ease((time+.23f)/.23f)*hold,gather=hold-land,lift=Ease((time+.16f)/.26f)*hold;

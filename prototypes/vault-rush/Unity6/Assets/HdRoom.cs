@@ -27,7 +27,7 @@ public partial class Encounter
     {
         items=new HdItems(hd);
         hdGuards=new[]{new HdGuardian(hd,items,false,WebFloor),new HdGuardian(hd,items,true,WebFloor)};
-        supplyEdge=hd.Make("HdSheet");supplyFill=hd.Make("HdSheet");supplyFill.SetVector("_Tint",HdMap.Linear(0x76ffdb));supplyFill.SetFloat("_Power",.9f);supplyEdge.SetFloat("_Power",.95f);
+        supplyEdge=hd.Make("HdSheet");supplyFill=hd.Make("HdSheet");supplyFill.SetVector("_Tint",HdMap.Linear(Minty));supplyFill.SetFloat("_Power",1);supplyEdge.SetFloat("_Power",1);
         footRing=HdGuardian.Flat(.635f/.71f,1,48);footShade=HdGuardian.Flat(0,1,24);shadeLook=hd.Make("HdSheet");shadeLook.SetVector("_Tint",HdMap.Linear(0x141a24));shadeLook.SetFloat("_Power",.22f);
         // Ally, rival, sped up, you, and anyone in a free-for-all.
         for(int i=0;i<5;i++){footLooks[i]=hd.Make("HdSheet");footLooks[i].SetVector("_Tint",HdMap.Linear(new[]{0x45ffcf,0xff5367,0xfff4a9,0x62ffef,0xffcc69}[i]));footLooks[i].SetFloat("_Power",1);}
@@ -89,27 +89,45 @@ public partial class Encounter
     {
         if(!(snapshot["loot"] is JArray loot))return;
         int active=Yes(snapshot["world"]??new JObject(),"claimed")?-1:Jackpot(now);var chests=snapshot["chests"] as JArray;int i=-1;
+        // Reduced motion holds the gems still (world.js strong). In first person your own pulls gather under the reticle.
+        bool strong=!VaultOptions.Gentle,first=Hands&&localRunner!=null&&!Yes(localRunner,"returnTrip")&&!Yes(localRunner,"robot")&&!Yes(localRunner,"out");
+        var eye=Web(view.transform.position);
         foreach(var g in loot){
             i++;float x=Num(g,"x"),z=Num(g,"z");bool garden=g["garden"]!=null&&g["garden"].Type!=JTokenType.Null;
             if(garden&&(int)g["garden"]==active)continue; // that garden's crown is the one still being fought over
             if(Abs(x-focus.x)>27||Abs(z-focus.z)>27)continue;
             int tier=HdItems.Tier((int)Num(g,"value"));float floor=Ground(World(g));
             if(g["pullTo"]!=null&&g["pullTo"].Type!=JTokenType.Null&&actors.TryGetValue((string)g["pullTo"],out var owner)&&owner!=null){
-                float u=Rise(Ms(g,"pullAt"),Ms(g,"arrive"),now),bend=.29f*Sin(u*PI);var o=Web(owner.root.position);float dx=x-o.x,dz=z-o.z;
+                float u=Rise(Ms(g,"pullAt"),Ms(g,"arrive"),now),bend=strong?.29f*Sin(u*PI):0;var o=Web(owner.root.position);float dx=x-o.x,dz=z-o.z;
                 var p=new Vector3(o.x+dx*(1-u)-dz*bend,(floor+.62f)*(1-u)+(o.y+.87f)*u+2*bend,o.z+dz*(1-u)+dx*bend);
-                if(Yes(g,"crown"))Prize(p,Yes(g,"royal"),t);else items.Gem(p,tier,t*7+i,t,1-.45f*Rise(.7f,1,u));
+                bool local=first&&(string)g["pullTo"]==link.id;
+                if(local){
+                    // Converge below the reticle even if the runner passes the spawn; the server still awards it at `arrive` (world.js:1490-1506).
+                    float draw=Rise(.09f,.93f,u);var v=view.transform.InverseTransformPoint(new Vector3(p.x,p.y,-p.z));float side=v.x<0?-1:1;
+                    v.x=v.x*(1-draw)+side*.16f*Sin(PI*u)*draw;v.y=v.y*(1-draw)-.165f*draw;v.z=Max(.36f,v.z*(1-draw)+.43f*draw);
+                    var back=view.transform.TransformPoint(v);p=new Vector3(back.x,back.y,-back.z);
+                }
+                float size=local?1-Rise(.15f,.98f,u):1;
+                if(Yes(g,"crown"))Prize(p,Yes(g,"royal"),t);
+                else{
+                    items.Gem(p,tier,strong?t*7+i:i,t,local?size:1-.45f*Rise(.7f,1,u),size*size);
+                    // A rose and cyan jewel trail back along the pull (activation.js:170-175).
+                    if(local&&strong)for(int j=1;j<=7;j++){float w=j*.022f,k=(1-j/8f)*.046f*Sin(u*PI);paint3.Solid("~octa",HdPaint.Zxy(p+new Vector3(dx,floor+.62f-p.y,dz)*w,0,0,j,Vector3.one*k),paint3.Tone(j<3?0xeeffff:i%2==1?0xff3983:0x20eaff));}
+                }
                 continue;
             }
             if(Yes(g,"wait")){
                 float age=Yes(g,"claimAt")?now-Ms(g,"claimAt"):now-Ms(g,"wait")+(garden?20000:Yes(g,"slow")?Num(g,"slow"):16000);
-                if(!Yes(g,"magnetic")&&age>=0&&age<480)Collected(new(x,.62f+Max(0,floor),z),tier,t*1.8f+i,age,t);
+                // No sparkle right at the lens, and none with reduced motion.
+                if(!Yes(g,"magnetic")&&age>=0&&age<480&&strong&&(!first||(x-eye.x)*(x-eye.x)+(z-eye.z)*(z-eye.z)>1))Collected(new(x,.62f+Max(0,floor),z),tier,t*1.8f+i,age,t);
                 continue;
             }
             if(Yes(g,"crown")){Prize(new(x,floor+1.15f+.1f*Sin(t*2.4f),z),Yes(g,"royal"),t);continue;}
-            float y=.62f+Max(0,floor)+.1f*Sin(t*3+i);long hold=Ms(g,"hold");
+            float y=.62f+Max(0,floor)+(strong?.1f*Sin(t*3+i):0);long hold=Ms(g,"hold");
             bool thrown=g["fromX"]!=null&&g["fromX"].Type!=JTokenType.Null;
             if(Yes(g,"loose")&&hold>now&&!thrown&&chests!=null){
                 JToken from=null;foreach(var c in chests)if(Ms(c,"open")==hold-420&&Abs(new Vector2(x-Num(c,"x"),z-Num(c,"z")).magnitude-1.5f)<.01f)from=c;
+                if(from!=null&&!strong){items.Gem(new(x,y,z),tier,t*1.8f+i,t);continue;} // props.js release: no flight with reduced motion
                 if(from!=null){
                     float age=now-Ms(from,"open"),u=Min(1,(age-150)/270),cx=Num(from,"x"),cz=Num(from,"z");if(age<150)continue;
                     float go=1-(1-u)*(1-u),arc=3.95f+.8f*(x-cx);
@@ -121,7 +139,8 @@ public partial class Encounter
                 items.Gem(new(Num(g,"fromX")+(x-Num(g,"fromX"))*u,y+1.6f*(1-u)+Sin(PI*u)*2.1f,Num(g,"fromZ")+(z-Num(g,"fromZ"))*u),tier,t*6+i,t);continue;
             }
             if(hold>now)y+=Sin(Min(1,(hold-now)/450f)*PI)*1.2f;
-            items.Gem(new(x,y,z),tier,t*1.8f+i,t);
+            if(first&&(x-eye.x)*(x-eye.x)+(z-eye.z)*(z-eye.z)+(y-eye.y)*(y-eye.y)<.72f)continue; // a gem right at the eye would fill the lens
+            items.Gem(new(x,y,z),tier,strong?t*1.8f+i:i,t);
         }
     }
     void Collected(Vector3 at,int tier,float turn,float age,float t)
@@ -191,11 +210,33 @@ public partial class Encounter
     {
         var d=world["drop"];if(d==null||d.Type!=JTokenType.Object)return;
         var spot=items.places["drops"][Clamp((int)Num(d,"i"),0,3)];float age=now-Ms(d,"at"),x=spot.x,z=spot.y;
-        var f=Next("parcel");f.root=Set(new(x,.82f+12*(1-Rise(0,2500,age))+.08f*Sin(4*t),z),t*.65f);items.Draw(f);
-        supplyEdge.SetVector("_Tint",HdMap.Linear(Yes(d,"contested")?0xff4fc0:0xfff0b8));
+        // world.js:169-181 and 1570-1574. In first person the parcel rises to meet you as you reach it.
+        float lift=0;if(Hands&&localRunner!=null&&!Yes(localRunner,"returnTrip")&&!Yes(localRunner,"robot"))lift=2.38f*(1-Rise(.85f,2.1f,Away(localRunner,spot)));
+        float y=.82f+lift+12*(1-Rise(0,2500,age))+.08f*Sin(4*t);
+        var f=Next("parcel");f.root=Set(new(x,y,z),t*.65f);items.Draw(f);
+        // The gold star turns on top of the parcel, which glows from inside.
+        paint3.Lit("~octa",HdItems.Join(new(x,y+1,z),new(0,t*2.65f,0),new(.34f,.53f,.34f)),paint3.Tone(0xffb54a));
+        items.Glow(new(x,y+1,z),2.5f,(Color)HdMap.Linear(0xffb730),.7f);
+        // A soft gold beam and a pulsing pool of light on the floor.
+        if(supplyBeam==null){supplyBeam=items.Take("shaft");foreach(var m in items.Own(supplyBeam)){m.SetVector("_Tint",HdMap.Linear(0xffaa29));m.SetFloat("_Power",.28f);}}
+        supplyBeam.root=Set(new(x,0,z))*Matrix4x4.Scale(new(2.06f/.55f,5/16f,2.06f/.55f));items.Draw(supplyBeam,false);
+        paint3.Ray(SupplyPool(),HdItems.Join(new(x,.07f,z),Vector3.zero,Vector3.one*2.1f),paint3.Tone(0xffac32,.6f+.2f*Sin(t*4)));
+        supplyEdge.SetVector("_Tint",HdMap.Linear(Yes(d,"contested")?Magenta:Light));
         Lay(supplyRing,supplyEdge,new(x,.075f,z),2.1f);Lay(supplyBand,supplyFill,new(x,.09f,z),1.92f*(1-.73f*Num(d,"progress")/2000));
     }
 
+    HdItems.Figure supplyBeam;
+    // A flat disc that fades from the middle out, like the web's radial canvas glow. Kept once with the painter.
+    string SupplyPool()
+    {
+        const string name="~pool";
+        if(poolKept)return name;poolKept=true;
+        const int n=32;var at=new Vector3[n+1];var up=new Vector3[n+1];var alpha=new float[n+1];var ids=new int[n*3];
+        at[0]=Vector3.zero;up[0]=Vector3.up;alpha[0]=1;
+        for(int i=0;i<n;i++){float a=i*2*PI/n;at[i+1]=new(Sin(a),0,Cos(a));up[i+1]=Vector3.up;alpha[i+1]=0;ids[i*3]=0;ids[i*3+1]=i+1;ids[i*3+2]=(i+1)%n+1;}
+        paint3.Keep(name,new HdPaint.Stamp{at=at,normal=up,ids=ids,alpha=alpha});return name;
+    }
+    bool poolKept;
     void Stations(JToken world,long now)
     {
         if(!(world["stations"] is JArray list))return;

@@ -11,7 +11,7 @@ public partial class Encounter
     Feedback fx;
     bool high;
     float sceneTime, cameraYaw, cameraRange, cameraLift;
-    static readonly bool quietCamera=Arg("-reducedMotion");
+    static bool quietCamera=>VaultOptions.Gentle; // reduced motion; VaultOptions starts it from -reducedMotion
     float shoulder=1, shoulderAngle;
     bool returning;
     Vector3 cameraFocus;

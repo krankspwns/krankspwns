@@ -54,7 +54,7 @@ public sealed class HdMap : IDisposable
         ReadExtras();
         Area("court",-1,false);Area("vault",-1,false);
         for(int i=0;i<4;i++){Area(Gardens[i],i,false);Area(Gardens[i]+"-mark",i,true);}
-        Water();Mist();Dust();Lights();
+        Water();Mist();Dust();Lights();Motes();
         Deal(null);SetMood(0,0);
     }
 
@@ -360,6 +360,16 @@ public sealed class HdMap : IDisposable
         Add(sparks,Make("HdSpark"));
     }
 
+    // Warm motes floating over the plaza, turning slowly (world.js:219-222, 1464). Fewer on phones, as the web's `limited`.
+    Mesh motes; Material moteLook;
+    void Motes()
+    {
+        int n=Application.isMobilePlatform?120:320;var dice=new System.Random(29);float Next()=>(float)dice.NextDouble();
+        var rows=new List<(Vector3,Vector4)>();var tint=new Color[n];var warm=(Color)Linear(0xfff2c8);warm.a=.75f;
+        for(int i=0;i<n;i++){rows.Add((new(Next()*56-28,Next()*9-1,-(Next()*56-28)),new(.085f,.085f,0,0)));tint[i]=warm;}
+        motes=Cards("hd-motes",rows,tint);owned.Add(motes);moteLook=Make("HdSpark");
+    }
+
     // Sprint pads, waterfalls, lava and the great diamond.
     void ReadExtras()
     {
@@ -511,6 +521,7 @@ public sealed class HdMap : IDisposable
             }
         }
         foreach(var f in fields)Grow(f,eye,from);
+        Graphics.RenderMesh(new RenderParams(moteLook){camera=eye,shadowCastingMode=ShadowCastingMode.Off,worldBounds=Everywhere},motes,0,Flip(Turn(1,t*.02f)));Calls++;
         foreach(var e in extras){
             var at=Place(e.garden,e.layer,e.rest,t,kick);Aim(at);
             if(!Inside(local,e.box))continue;
