@@ -42,7 +42,7 @@ public partial class Encounter
     UniversalRenderPipelineAsset livePipeline;
     RenderPipelineAsset savedPipeline;
     void OnDestroy(){
-        stage?.Dispose();hd?.Dispose();paint?.Dispose();sound?.Dispose();
+        stage?.Dispose();paint3?.Dispose();items?.Dispose();classicLooks?.Dispose();hd?.Dispose();paint?.Dispose();sound?.Dispose();
         if(silhouette)Destroy(silhouette);
         if(Online)ExitRoom();
         if(livePipeline!=null){QualitySettings.renderPipeline=savedPipeline;Destroy(livePipeline);}

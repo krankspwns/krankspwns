@@ -26,6 +26,7 @@ public partial class Encounter
         view.clearFlags=CameraClearFlags.Skybox;
         view.farClipPlane=300;
         if(HdOn)LoadHd(classic);
+        else if(Online)classicLooks=new HdMap(presentationOnly:true);
     }
 
     // Map 43. Geometry is mirrored in Z going from Three to Unity.

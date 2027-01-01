@@ -47,8 +47,14 @@ public sealed class HdMap : IDisposable
     internal static Vector4 Linear(int hex)=>(Vector4)((Color)new Color32((byte)(hex>>16),(byte)(hex>>8),(byte)hex,255)).linear;
     static int Glow(string area)=>area switch{"court"=>0xff9d45,"vault"=>0xffa548,"verdant"=>0x7dffac,"astral"=>0xff8fd6,"glacier"=>0x86dcff,_=>0xff6a26};
 
-    public HdMap()
+    public HdMap(bool presentationOnly=false)
     {
+        // Classic keeps its scenery. Only load textures needed by the shared actors and podium.
+        if(presentationOnly){
+            Shader.SetGlobalTexture("_HdSky",Picture("sky"));
+            SetMood(0,0);
+            return;
+        }
         Shader.SetGlobalTexture("_HdSky",Picture("sky"));Shader.SetGlobalTexture("_HdMoss",Picture("moss"));
         Sky=Make("HdSky");
         ReadExtras();

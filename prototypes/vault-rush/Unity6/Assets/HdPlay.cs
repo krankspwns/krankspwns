@@ -6,7 +6,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
-// The HD map is what players see. `-classicMap`, or VAULT_MAP=classic, keeps the older scenery for comparisons.
+// Players start on Classic. Tests can select a map explicitly.
 public partial class Encounter
 {
     // A launch flag decides for test runs: -classicMap or VAULT_MAP=classic, -hdMap or VAULT_MAP=hd.
@@ -34,7 +34,9 @@ public partial class Encounter
         if(!Press("note",(HdOn?"Map · HD":"Map · Classic")+(fixedMap?"":"  ↔"),x,y,w,h,13,fixedMap))return false;
         SwitchMap(!HdOn);return true;
     }
-    HdMap hd;
+    public static bool DressedPlayers=>HdOn||(!LabMode&&Refined&&(Arg("-room")||automation!=""||Application.isMobilePlatform));
+    HdMap hd,classicLooks;
+    HdMap Presentation=>hd??classicLooks;
     readonly List<Vector3> crowd=new();
     int chased=-1; // the frame the follow camera last ran
     JToken dealtFrom;
@@ -64,7 +66,23 @@ public partial class Encounter
     }
     void DrawHd()
     {
-        if(hd==null||DrawStage())return;
+        if(Presentation==null||DrawStage())return;
+        if(hd==null){
+            classicLooks.SetMood(0,0);
+            Shader.SetGlobalFloat("_HdTime",Shader.GetGlobalFloat("_RushTime"));
+            if(Hands&&snapshot!=null&&lobby!=null&&(string)lobby["phase"]=="run"&&localRunner!=null&&
+                !Yes(localRunner,"returnTrip")&&!Yes(localRunner,"robot")&&!Yes(localRunner,"out")){
+                if(items==null){
+                    items=new HdItems(classicLooks);
+                    items.Load("effects");
+                    paint3=new HdPaint(classicLooks,items);
+                }
+                taken.Clear();items.Begin(view);paint3.Begin(view);
+                DrawHands(localRunner,link.Clock,Mathf.Min(.1f,Time.deltaTime));
+                items.End();paint3.End();
+            }
+            return;
+        }
         crowd.Clear();
         foreach(var actor in Online?actors.Values:party.Concat(cast))if(actor!=null&&actor.root&&actor.root.gameObject.activeInHierarchy)crowd.Add(actor.root.position);
         int stage=0;

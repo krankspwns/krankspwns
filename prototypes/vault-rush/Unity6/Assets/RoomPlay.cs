@@ -211,6 +211,7 @@ public partial class Encounter {
             "count,median_m,p95_m,p99_m,max_m,snaps,locked_resets\n"+
             FormattableString.Invariant($"{corrections.Count},{Percent(.5f):F5},{Percent(.95f):F5},{Percent(.99f):F5},{Percent(1):F5},{snaps},{lockedResets}\n"));
         ok &= corrections.Count>0;
+        if(!ok)Debug.LogWarning($"Pilot failure: guestInput={gotPeer} packets={link.packets} ownSeq={localRunner.Value<long>("seq")} forced={forced} retries={link.retries} corrections={corrections.Count} live={link.status=="Live"}");
         Debug.Log(ok?"Native peer passed":"Native peer failed");
         Application.Quit(ok?0:1);
     }

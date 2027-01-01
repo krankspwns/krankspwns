@@ -261,3 +261,11 @@ Not verified: no Unity, Xcode or device has run any of this. Check that both pla
 Room voice (`RoomVoice.cs`, `Voice/`) compiles only when LiveKit's Unity SDK is in the project (version define `VAULT_LIVEKIT`). Without it the game builds and plays, and the voice button says voice is unavailable. The SDK is not in `Packages/manifest.json` by default, because hd-play-011 showed that a failed Git resolve stops the whole project from compiling: on the Mac, Package Manager's Git hit an x86_64 versus arm64 `xcrun` mismatch, and Git LFS was not installed.
 
 To turn voice on: install Git LFS, check that `xcrun --find git` works for an arm64 shell, run `bash Tools/voice/add-livekit.sh`, and open the project once. Unity's bundled Package Manager runs as x86_64, so its Git must be able to run that way, or be pointed at an arm64 Git, as the hd-play-011 LiveKit retry did for one process. A Mac build then gets the SDK's native library put in the app and signed ad hoc by `Assets/Editor/VaultVoiceBuild.cs`, and the camera usage line the SDK needs is set in the project settings; the game never asks for the camera. Voice also needs a LiveKit project, with `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` set wherever the room grants are made.
+
+## 1 January 2027 • Classic and iOS 15
+
+Use the opt-in SDK for local voice builds. LiveKit Unity v2.2.0 ships an iOS static archive whose linked objects triggered 104 newer-target warnings per game with Xcode 27.3. The pinned Rust submodule built with IPHONEOS_DEPLOYMENT_TARGET=15.0 cleared these warnings on all three unsigned device builds. The Mac check used Rust 1.97.1, the aarch64-apple-ios target and the locked source dependencies. Keep this build outside Git.
+
+    bash Tools/voice/ios15.sh "$CLEAN_LIVEKIT_CHECKOUT" "$NEW_OUTPUT_DIRECTORY"
+
+Point the local Unity package reference at the resulting sdk folder. For Crown Clash and Last Train set LIVEKIT_UNITY to that folder and VOICE_SOURCE to the Vault Unity6/Assets/Voice directory. Do not run add-livekit.sh afterwards because that script selects the prebuilt archive again. This verifies linking, not microphone behavior. Apple signing, on-device interruption handling, store artwork and older hardware still need validation.

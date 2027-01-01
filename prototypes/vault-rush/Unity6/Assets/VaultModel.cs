@@ -36,8 +36,8 @@ public partial class VaultModel
             return;
         }
         if(enhanced) templates[id]=this;
-        // A finished body when the HD map is on. The older look stays for comparison runs.
-        if(!(Encounter.HdOn&&LoadDressed(id)))LoadBody(id);
+        // Room players keep their selected outfit on both maps. Preserve comparison runs.
+        if(!(Encounter.DressedPlayers&&LoadDressed(id)))LoadBody(id);
         Rest();
     }
     // Finished with this one. The first of each kind is what others are copied from, so it is only put away.

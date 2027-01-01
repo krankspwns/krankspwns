@@ -168,6 +168,6 @@ public partial class Encounter
         fovNow+=(wide+pulse*8-fovNow)*Min(1,dt*10);view.fieldOfView=fovNow;view.nearClipPlane=first?.08f:.19f;
         Shader.SetGlobalVector("_SightTarget",first?Vector4.zero:new Vector4(feet.x,feet.y+.82f,feet.z,1));
     }
-    // Hands need the HD map's materials. The older map stays in chase view.
-    bool Hands=>firstPerson&&hd!=null;
+    // Both room maps provide hand materials.
+    bool Hands=>firstPerson&&Presentation!=null;
 }

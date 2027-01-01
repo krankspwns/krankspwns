@@ -33,7 +33,7 @@ public partial class Encounter
             foreach(var g in guardians)if(g!=null)g.root.gameObject.SetActive(false);
             var best=draw?new List<JToken>():ranks[0].members.Take(team?6:3).ToList();
             var built=System.Diagnostics.Stopwatch.StartNew();
-            stage=new HdStage(hd,best.Select(q=>new HdStage.Winner{body=Equipment.Body(Name(q,"av"),Name(q,"acc")),worn=Name(q,"acc"),name=Name(q,"name"),score=(int)Num(q,"score")}).ToList(),team&&ranks[0].side==1);
+            stage=new HdStage(Presentation,best.Select(q=>new HdStage.Winner{body=Equipment.Body(Name(q,"av"),Name(q,"acc")),worn=Name(q,"acc"),name=Name(q,"name"),score=(int)Num(q,"score")}).ToList(),team&&ranks[0].side==1);
             var sun=RenderSettings.sun.transform;daylight=sun.rotation;sun.rotation=Quaternion.LookRotation(new Vector3(-HdStage.Sun.x,-HdStage.Sun.y,HdStage.Sun.z));
             shownAt=Time.unscaledTime;awards=false;
             Debug.Log($"Podium built in {built.ElapsedMilliseconds} ms for {best.Count} winners"); // the first draw follows this frame
@@ -47,7 +47,7 @@ public partial class Encounter
     // teardown never clears what that frame has just set up (hd-play-003, R2).
     void CloseStage(){
         if(stage==null)return;
-        stage.Dispose();stage=null;hd.Relight();view.orthographic=false;RenderSettings.sun.transform.rotation=daylight;
+        stage.Dispose();stage=null;Presentation.Relight();view.orthographic=false;RenderSettings.sun.transform.rotation=daylight;
         view.transform.position=new Vector3(0,4,-10);view.transform.LookAt(Vector3.up);
         foreach(var a in actors.Values)a.Drop();
         actors.Clear();poses.Clear();strikes.Clear();
