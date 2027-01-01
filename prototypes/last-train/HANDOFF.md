@@ -28,19 +28,29 @@ See [paired captures and test scope](Reports/Visual8/README.md). Keep the shared
 ## Control review
 
 [Button-level coverage and screenshots](Reports/Controls10/README.md) describe the new landscape screens. Preserve this branch’s shared runtime and control artwork together. Verify physical touch, translated views and untested actions before release.
-## 3D rooms · Mac check
+## Web look and controls · Mac check
 
-Status OPEN. The web version's baked rooms now draw in Unity: the station (lobby, briefing, boarding and departure), the lounge walk-in, the sleeper corridor and cabin at night, the ballot line-up by the exit door with the cannon and the truth moon, and the ending on the roof in front of the moon. None of this has run in a Unity player yet; every Unity file type-checks against UnityEngine 2021.3 reference assemblies only.
+Status OPEN. This replaces the "3D rooms" request. Target: at least the web version's look. None of it has run in a Unity player; the C# type-checks, every shader compiles for vertex and fragment, and the room tests pass.
 
-From a clean checkout of this branch run `bash prototypes/shared-unity/play.sh last-train`, then play a Timed journey and a Quick journey with five bots to the end, and open an Online room lobby with `WEB_ROOMS=1`. Check:
+What is new:
 
-1. The player log has no "Last Train scenes unavailable", shader or missing-resource errors, and nothing draws magenta.
-2. Lobby and boarding show the moving station (snow, steam, doors sliding, travellers climbing in, the train pulling away) behind the landscape screens, with no painted traveller strips on top.
-3. Chinese language or a portrait window shows the same scenes in the band above the table panel, with no portrait name plates over them.
-4. Gathering and morning show the lounge walk-in; votes and results show the line-up by the exit door, and a removal fires the traveller from the cannon to the moon, which turns red or green; night phases show the corridor seen from behind the traveller and the cabin; the end shows the winners on the roof.
-5. Motion off holds still poses.
+- The web's finishing pass (`TrainLook.cs`, `TrainDisplay.shader`): recorded room light on the travellers, real shadows, mirrored floor, contact shading, bloom and film curve, in half-float. The display texture is pre-darkened twice because IMGUI encodes it twice.
+- Avatar cloth, bump and glow (`AvatarFinish.cs`, `TrainTraveller.shader`).
+- The web's painted quarters, planet, moon, cannon and door plaques with names.
+- New controls in `TrainPlay.cs`: icon buttons, walking compass, name tags that follow travellers, speech bubbles, corridor map, punch, tap to pin, and pick-then-confirm voting. Each phase draws its picture at the web's own shape.
 
-Record the tested SHA, pass or fail, issues and up to 10 screenshots in Reports/Rooms3D on this branch.
+From a clean checkout run `bash prototypes/shared-unity/play.sh last-train`. Play one Timed journey in a `WEB_ROOMS=1` room with seven bots in landscape, and one practice journey. Check:
+
+1. No shader, missing-resource or "scenes unavailable" errors; nothing magenta, upside down, mirrored, washed out or black. If brightness is off, say by how much against the web picture of the same phase.
+2. Floor reflections sit under the feet, and shadows fall away from the lamp.
+3. Morning: walk with WASD, the compass, a tap on the floor and a tap on a sign. The chosen quarter reaches the room, and the room's own position does not pull you back.
+4. Discussion: name tags stay under the right feet, walking and punching work, tapping a traveller pins them.
+5. Voting: tapping a traveller steps them forward, Vote Out confirms, Skip skips, a runoff dims barred travellers.
+6. Night: round buttons, corridor map, plaques show the right name and number the right way up.
+7. Cannon, flight and ending, then play again.
+8. Frame time of each phase at 1688×780 with the finishing pass on.
+
+Record the tested SHA, pass or fail, issues, and one screenshot per phase beside the web version in Reports/WebLook12 on this branch. Known gap: joining voice from the lounge floor has no button here yet.
 
 ## Landscape gameplay review
 

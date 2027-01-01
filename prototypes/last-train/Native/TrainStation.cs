@@ -61,10 +61,10 @@ public sealed partial class PartyTable {
     }
     void StationView(string name){
         Fill(new Rect(0,0,844,390),0x08101d);
-        var live=TrainLive();
+        var live=TrainLive(new Rect(0,0,844,390));
         liveStation=live!=null;
-        GUI.DrawTexture(new Rect(0,0,844,380),live?live:Art(name),ScaleMode.ScaleAndCrop);
-        TrainSnow();
+        GUI.DrawTexture(new Rect(0,0,844,390),live?live:Art(name),ScaleMode.ScaleAndCrop);
+        if(!live)TrainSnow();
     }
     bool liveStation;
     partial void DrawTrainLegacy(ref bool used){
@@ -129,11 +129,11 @@ public sealed partial class PartyTable {
         }
     }
     void StationLobby(){
-        var live=TrainLive();
+        var live=TrainLive(new Rect(0,0,844,390));
         liveStation=live!=null;
         if(live)GUI.DrawTexture(new Rect(0,0,844,390),live,ScaleMode.ScaleAndCrop);
         else Backdrop(state.names.Length>=5?"Six":"Lobby");
-        TrainSnow();
+        if(!live)TrainSnow();
         var link=RoomWeb.Current;int n=state.names.Length;
         string code=link?.seat?.code??"";
         Tile(new Rect(151,10,284,64),0x0c1629,0xdaa74d,9);

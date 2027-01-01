@@ -147,6 +147,24 @@ public sealed partial class TrainWebRoom {
             v.trainPhaseLength=S.Long("duration");
             v.trainPhaseStart=DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()-Math.Max(0,S.Long("duration")*1000-S.Long("remainingMs"));
         }
+        v.trainIds=visible.Select(p=>p.Text("id")).ToArray();
+        if(phase=="morning"||phase=="discussion"){
+            var places=S.Map(phase=="morning"?"timeSpots":"spots");
+            v.trainMinutes=S.Int("minutes");
+            // Someone who has not moved yet has no place of their own; the scene stands them in the ring.
+            v.trainSpots=visible.Select(p=>{
+                var q=places.Map(p.Text("id"));
+                float At(string key)=>q!=null&&q.TryGetValue(key,out var o)&&o is double d?(float)d:float.NaN;
+                return (At("x"),At("y"),At("angle"));
+            }).ToArray();
+            v.trainHits=(S.List("punches")??new List<object>()).OfType<J>().Select(hit=>
+                (Array.IndexOf(v.trainIds,hit.Text("from")),hit.Has("to")?Array.IndexOf(v.trainIds,hit.Text("to")):-1,
+                (float)((link.ServerNow()-hit.Long("at"))*.001),hit.TryGetValue("direction",out var way)&&way is double w?(float)w:float.NaN)).ToArray();
+        }
+        if((phase=="voting"||phase=="revoteInfo")&&S.Has("voteCandidates")){
+            var can=S.Strings("voteCandidates");
+            v.trainBarred=visible.Select(p=>!can.Contains(p.Text("id"))).ToArray();
+        }
         v.actors=visible.Select(p=>looks.TryGetValue(p.Text("id"),out var a)?a:"fox").ToArray();
         v.names=visible.Select(p=>p.Text("name")).ToArray();
         v.detail=string.Join("   ",present.Select(p=>p.Text("name")+(p.Text("id")==S.Text("hostId")?" (host)":"")));

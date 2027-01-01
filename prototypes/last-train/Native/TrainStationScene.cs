@@ -20,6 +20,8 @@ sealed class TrainStation : TrainScene {
     static float Seed(int i,float n){float v=Mathf.Sin((i+1)*n)*43758.5453f;return v-Mathf.Floor(v);}
     static float Ease(float t,float a,float b)=>Mathf.SmoothStep(0,1,Mathf.Clamp01((t-a)/(b-a)));
 
+    readonly TrainMood mood=TrainMood.Station();
+    public override TrainMood Mood=>mood;
     void Build(){
         train=new GameObject("Station train").transform;train.SetParent(world.root,false);
         floor=new GameObject("Station platform").transform;floor.SetParent(world.root,false);
@@ -27,6 +29,7 @@ sealed class TrainStation : TrainScene {
         foreach(int bay in new[]{-1,0,1}){
             var set=world.Room("station","station "+bay);
             sets.Add(set);
+            set.Wet(1);
             var coach=new GameObject("Coach "+bay).transform;coach.SetParent(train,false);coach.localPosition=new Vector3(bay*BAY,0,0);
             var deck=new GameObject("Deck "+bay).transform;deck.SetParent(floor,false);deck.localPosition=new Vector3(bay*BAY,0,0);
             foreach(Transform piece in new List<Transform>(EnumerateChildren(set.root)))
@@ -47,7 +50,7 @@ sealed class TrainStation : TrainScene {
             spills.Add(q);spillMats.Add(m);
         }
         var snow=world.Soft(new Color(.933f,.957f,1,.85f),false);
-        for(int i=0;i<130;i++)flakes.Add(world.Quad(world.root,snow,"Snow"));
+        for(int i=0;i<130;i++){var q=world.Quad(world.root,snow,"Snow");q.gameObject.layer=TrainLook.Airborne;flakes.Add(q);}
         for(int i=0;i<24;i++){
             var m=world.Soft(new Color(.875f,.902f,.969f,0),false);
             steam.Add((world.Quad(world.root,m,"Steam"),m,i));

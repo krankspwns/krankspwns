@@ -10,13 +10,13 @@ using UnityEngine;
 sealed class TrainBallotScene : TrainScene {
     const float FIRE=TrainDeparture.Fire,SPACE=TrainDeparture.Space,REVEAL=7,LINE=2.5f,SKY=400,HALF=1.08f;
     static readonly Color Bad=new Color(1,.184f,.294f),Good=new Color(.169f,1,.659f),Grey=new Color(.663f,.753f,1);
-    Transform room,outside,space,gun,barrel,moon,halo,flash,bubble,pool;
-    Material moonlightMat,spillMat,haloMat,moonMat,moonGlow,flashMat,poolMat,bubbleMat;
+    Transform room,outside,space,gun,barrel,stars,globe,flash,bubble,pool,fuse;
+    TrainMoon moon;
+    Material moonlightMat,spillMat,haloMat,flashMat,poolMat,bubbleMat;
+    readonly List<(Transform t,Material m,bool smoke)> puffs=new();
     readonly List<(TrainSet.Part part,float side)> leaves=new();
     readonly List<(Material m,float tile,float speed)> layers=new();
     readonly List<Transform> flakes=new();
-    readonly List<Material> owned=new();
-    Shader metal;
     readonly float[] turn=new float[16];
     readonly Vector3[] placed=new Vector3[16];
     bool seen;
@@ -26,22 +26,6 @@ sealed class TrainBallotScene : TrainScene {
     static float Noise(int i,float n){float v=Mathf.Sin((i+1)*n)*43758.5453f;return v-Mathf.Floor(v);}
     static Vector3 U(float x,float y,float z)=>new Vector3(x,y,-z);
 
-    Material Metal(Color c,float polish){
-        var m=new Material(metal){color=c};
-        m.SetFloat("_Polish",polish);
-        owned.Add(m);
-        return m;
-    }
-    Transform Prim(PrimitiveType type,Transform parent,Material m,Vector3 at,Vector3 size,Quaternion? turn=null){
-        var o=GameObject.CreatePrimitive(type);
-        Object.Destroy(o.GetComponent<Collider>());
-        o.transform.SetParent(parent,false);
-        o.transform.localPosition=at;o.transform.localScale=size;
-        if(turn.HasValue)o.transform.localRotation=turn.Value;
-        var r=o.GetComponent<Renderer>();
-        r.sharedMaterial=m;r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
-        return o.transform;
-    }
     Transform Group(string name,Transform parent){var t=new GameObject(name).transform;t.SetParent(parent,false);return t;}
     Transform Sheet(Transform parent,Material m,float w,float h,Vector3 at,bool flat=false){
         var q=world.Quad(parent,m);
@@ -50,22 +34,21 @@ sealed class TrainBallotScene : TrainScene {
         return q;
     }
     void Build(){
-        metal=Resources.Load<Shader>("StageMetal");
         room=Group("Carriage end",world.root);
         var set=world.Room("exit","ballot exit");
         set.root.SetParent(room,false);
+        set.Wet(.9f);
         foreach(var p in set.parts.Values)leaves.Add((p,p.name=="Left"?-1:1));
         outside=Group("Mountain pass",room);
         var dark=world.Soft(new Color(.086f,.047f,.071f,1),false);
-        owned.Add(dark);
         Sheet(room,dark,40,6,U(0,6.3f,.02f));
         foreach(int side in new[]{-1,1})Sheet(room,dark,14,14,U(side*(8.2f+6.9f),4,.03f));
         moonlightMat=world.Soft(new Color(.561f,.706f,1,0),true);
         Sheet(room,moonlightMat,3.1f,4.6f,U(.25f,.03f,.9f),true);
         spillMat=world.Soft(new Color(1,.718f,.396f,0),true);
         Sheet(outside,spillMat,6.5f,9,U(0,-1.12f,-4.2f),true);
-        var lampMat=Metal(new Color(1,.765f,.416f),.9f);
-        Prim(PrimitiveType.Sphere,room,lampMat,U(0,2.96f,.27f),new Vector3(.26f,.26f,.156f));
+        var lamp=TrainProps.Thing("Signal lamp",room,TrainProps.Ball,world.Solid(new Color(1,.765f,.416f),0,1,null,true));
+        lamp.localPosition=U(0,2.96f,.27f);lamp.localScale=new Vector3(.13f,.13f,.078f);
         haloMat=world.Soft(new Color(1,.725f,.361f,.5f),true);
         Sheet(room,haloMat,1.1f,1.1f,U(0,2.96f,.42f));
         // The painted layers, far to near, each sliding past at its own speed.
@@ -84,62 +67,71 @@ sealed class TrainBallotScene : TrainScene {
         Sheet(outside,ground,96,44,U(0,-1.15f,-22.6f),true);
         layers.Add((ground,6,8.5f));
         var flakeMat=world.Soft(new Color(.894f,.929f,1,.8f),false);
-        for(int i=0;i<110;i++)flakes.Add(world.Quad(room,flakeMat,"Snow"));
-        // The brass cannon outside the door: carriage, wheels and a banded iron barrel.
-        var brass=Metal(new Color(.886f,.651f,.29f),.87f);
-        var iron=Metal(new Color(.184f,.29f,.369f),.5f);
-        var wood=Metal(new Color(.478f,.278f,.149f),.15f);
-        var red=Metal(new Color(.612f,.141f,.212f),.3f);
-        var bore=Metal(new Color(.043f,.039f,.063f),0);
+        for(int i=0;i<110;i++){var q=world.Quad(room,flakeMat,"Snow");q.gameObject.layer=TrainLook.Airborne;flakes.Add(q);}
+        // The brass cannon outside the door, with the web version's own shapes.
         gun=Group("Cannon",outside);gun.localPosition=U(0,0,-1.85f);
-        Prim(PrimitiveType.Cube,gun,wood,U(0,-.1f,.05f),new Vector3(4.4f,.16f,3.1f));
-        Prim(PrimitiveType.Cube,gun,brass,U(0,-.03f,1.6f),new Vector3(4.5f,.1f,.1f));
-        foreach(float x in new[]{-2.05f,2.05f}){
-            foreach(float z in new[]{-1.3f,0,1.3f})Prim(PrimitiveType.Cylinder,gun,brass,U(x,.35f,z),new Vector3(.07f,.4f,.07f));
-            Prim(PrimitiveType.Cube,gun,brass,U(x,.75f,0),new Vector3(.06f,.06f,2.7f));
-        }
-        foreach(float x in new[]{-.6f,.6f})Prim(PrimitiveType.Cube,gun,wood,U(x,.39f,0),new Vector3(.12f,.78f,1.47f));
-        foreach(float x in new[]{-.86f,.86f}){
-            var wheel=Group("Wheel",gun);wheel.localPosition=U(x,.47f,.08f);
-            Prim(PrimitiveType.Cylinder,wheel,brass,Vector3.zero,new Vector3(.9f,.03f,.9f),Quaternion.Euler(0,0,90));
-            Prim(PrimitiveType.Cylinder,wheel,red,Vector3.zero,new Vector3(.75f,.035f,.75f),Quaternion.Euler(0,0,90));
-            Prim(PrimitiveType.Cylinder,wheel,brass,Vector3.zero,new Vector3(.24f,.11f,.24f),Quaternion.Euler(0,0,90));
-        }
+        TrainProps.Build(world,"gun",gun);
         barrel=Group("Barrel",gun);barrel.localPosition=U(0,.66f,0);
-        Prim(PrimitiveType.Cylinder,barrel,iron,new Vector3(0,.2f,0),new Vector3(.98f,.82f,.98f));
-        Prim(PrimitiveType.Sphere,barrel,iron,new Vector3(0,-.55f,0),new Vector3(1.05f,.6f,1.05f));
-        Prim(PrimitiveType.Cylinder,barrel,brass,new Vector3(0,1.13f,0),new Vector3(1.22f,.1f,1.22f));
-        Prim(PrimitiveType.Cylinder,barrel,bore,new Vector3(0,1.19f,0),new Vector3(.82f,.02f,.82f));
-        foreach(var (r,y) in new[]{(.545f,-.12f),(.535f,.2f),(.485f,.62f)})
-            Prim(PrimitiveType.Cylinder,barrel,brass,new Vector3(0,y,0),new Vector3(r*2+.09f,.045f,r*2+.09f));
-        Prim(PrimitiveType.Sphere,barrel,brass,new Vector3(0,-.7f,0),Vector3.one*.26f);
-        Prim(PrimitiveType.Cylinder,barrel,brass,Vector3.zero,new Vector3(.2f,.66f,.2f),Quaternion.Euler(0,0,90));
-        flashMat=world.Soft(new Color(1,.85f,.6f,0),true);
-        flash=Sheet(room,flashMat,6,6,U(0,2.2f,-1.2f));
+        TrainProps.Build(world,"barrel",barrel);
+        fuse=Group("Fuse",barrel);fuse.localPosition=U(.4f,-.5f,.34f);
+        // Sparks from the fuse, then smoke and embers from the muzzle.
+        for(int i=0;i<40;i++){
+            bool smoke=i%4!=0;
+            var m=world.Soft(Color.white,!smoke);m.renderQueue=3050;
+            var q=world.Quad(world.root,m,smoke?"Smoke":"Ember");
+            q.gameObject.layer=TrainLook.Airborne;q.gameObject.SetActive(false);
+            puffs.Add((q,m,smoke));
+        }
+        flashMat=world.Soft(new Color(1,.953f,.816f,0),false);flashMat.renderQueue=3200;
+        flash=world.Quad(world.root,flashMat,"Flash");flash.gameObject.layer=TrainLook.Airborne;
         poolMat=world.Soft(new Color(1,.831f,.541f,0),true);
-        pool=Sheet(room,poolMat,1.7f,1.7f,Vector3.zero,true);
+        pool=Sheet(room,poolMat,1.7f,1.7f,Vector3.zero,true);pool.gameObject.layer=TrainLook.Airborne;
         // Space, high above the train: stars, nebulae, the earth's rim and the truth moon.
         space=Group("Space",world.root);space.localPosition=new Vector3(0,SKY,0);
-        var starMat=world.Soft(new Color(.85f,.9f,1,1),true);
-        for(int i=0;i<320;i++){
-            var d=new Vector3(Noise(i,12.98f)-.5f,Noise(i,78.23f)-.5f,-.08f-Noise(i,39.42f)*.5f).normalized*52;
-            var s=world.Quad(space,starMat,"Star");
-            s.localPosition=U(d.x,d.y,d.z);s.localScale=Vector3.one*(.18f+.5f*Noise(i,91.3f));
-        }
+        stars=TrainProps.Thing("Stars",space,Stars(),world.Soft(Color.white,true));
         foreach(var (c,a,w,h,x,y,z,turn) in new[]{(new Color(.231f,.165f,.561f),.75f,70f,26f,-12f,8f,-45f,.4f),(new Color(.11f,.373f,.541f),.6f,60f,18f,16f,-2f,-46f,.5f),(new Color(.541f,.184f,.486f),.4f,36f,12f,4f,6f,-44f,.35f)}){
             var m=world.Soft(new Color(c.r,c.g,c.b,a),true);
             var q=Sheet(space,m,w,h,U(x,y,z));q.localRotation=Quaternion.Euler(0,0,-turn*Mathf.Rad2Deg);
         }
-        var earth=Metal(new Color(.17f,.36f,.62f),.2f);
-        Prim(PrimitiveType.Sphere,space,earth,U(-9,-33.2f,-28),Vector3.one*48);
-        moon=Group("Truth moon",space);
-        moonMat=Metal(Grey,.05f);
-        Prim(PrimitiveType.Sphere,moon,moonMat,Vector3.zero,Vector3.one*2);
-        moonGlow=world.Soft(new Color(Grey.r,Grey.g,Grey.b,.3f),true);
-        halo=Sheet(moon,moonGlow,7.4f,7.4f,new Vector3(0,0,.3f));
-        bubbleMat=world.Soft(new Color(.8f,.9f,1,.18f),true);
-        bubble=Sheet(space,bubbleMat,2.6f,2.6f,Vector3.zero);
+        // The world they left: snowfields, dark seas and cloud bands under a thin blue air.
+        globe=TrainProps.Thing("World",space,TrainProps.Ball,world.Solid(TrainMood.Hex(0x55647c),0,1,TrainProps.Picture("world")));
+        globe.localPosition=U(-9,-33.2f,-28);globe.localScale=Vector3.one*24;
+        var air=TrainProps.Thing("Air",space,TrainProps.Ball,Rim(0x4fa8ff,4.5f,.9f,0));
+        air.localPosition=globe.localPosition;air.localScale=Vector3.one*24*1.015f;
+        moon=new TrainMoon(world,space,3001);
+        bubbleMat=Rim(0xa9dcff,2.4f,.85f,.03f);bubbleMat.renderQueue=3020;
+        bubble=TrainProps.Thing("Bubble",space,TrainProps.Ball,bubbleMat);
     }
+    Material Rim(int color,float power,float strength,float middle){
+        var m=world.Own(new Material(Resources.Load<Shader>("TrainRim")){color=TrainMood.Hex(color)});
+        m.SetFloat("_Power",power);m.SetFloat("_Strength",strength);m.SetFloat("_Base",middle);
+        return m;
+    }
+    // Nine hundred stars in one mesh: cool and warm points, each facing the train.
+    static Mesh starMesh;
+    static Mesh Stars(){
+        if(starMesh)return starMesh;
+        const int N=900;
+        var v=new Vector3[N*4];var uv=new Vector2[N*4];var ink=new Color[N*4];var t=new int[N*6];
+        for(int i=0;i<N;i++){
+            var d=U(Noise(i,12.98f)-.5f,Noise(i,78.23f)-.5f,-.08f-Noise(i,39.42f)*.5f).normalized;
+            var right=Vector3.Cross(Vector3.up,d).normalized*.575f*.72f;var up=Vector3.Cross(d,right);
+            float light=.62f+.38f*Noise(i,21.7f),dim=.35f+.65f*Noise(i,91.3f),h=.7f*(1-Mathf.Abs(2*light-1));
+            var c=Noise(i,5.5f)<.6f?new Color(light-h/2,light-h/2+h*.4f,light+h/2):new Color(light+h/2,light-h/2+h*.6f,light-h/2);
+            c=c.linear*dim;c.a=1;
+            for(int k=0;k<4;k++){
+                int sx=k==1||k==2?1:-1,sy=k>1?1:-1;
+                v[i*4+k]=d*52+right*sx+up*sy;uv[i*4+k]=new Vector2(sx*.5f+.5f,sy*.5f+.5f);ink[i*4+k]=c;
+            }
+            int q=i*6,a=i*4;
+            t[q]=a;t[q+1]=a+2;t[q+2]=a+1;t[q+3]=a;t[q+4]=a+3;t[q+5]=a+2;
+        }
+        starMesh=new Mesh{name="Stars",vertices=v,uv=uv,colors=ink,triangles=t};
+        starMesh.RecalculateBounds();
+        return starMesh;
+    }
+    readonly TrainMood mood=TrainMood.Ballot();
+    public override TrainMood Mood=>mood;
     public override void Enter(TrainFrame f){
         if(room==null)Build();
         room.gameObject.SetActive(true);space.gameObject.SetActive(false);
@@ -147,7 +139,8 @@ sealed class TrainBallotScene : TrainScene {
     }
     public override void Exit(){
         if(room==null)return;
-        room.gameObject.SetActive(false);space.gameObject.SetActive(false);
+        room.gameObject.SetActive(false);space.gameObject.SetActive(false);flash.gameObject.SetActive(false);
+        foreach(var q in puffs)q.t.gameObject.SetActive(false);
     }
     public override void Frame(TrainFrame f){
         var v=f.view;
@@ -167,7 +160,7 @@ sealed class TrainBallotScene : TrainScene {
         for(int i=0;i<n;i++)if(alive[i])line.Add(i);
         if(f.landscapeTable&&v.platformOrder?.Length==n)line.Sort((a,b)=>v.platformOrder[a].CompareTo(v.platformOrder[b]));
         float middle=(line.Count-1)*.5f;
-        int pickedSeat=(v.activity as TrainVote)?.selected??-1;
+        int pickedSeat=(v.activity as TrainVote)?.selected??(f.phase=="voting"?v.trainPick:-1);
 
         // ---- the cannon: low behind the closed door, tipped up to be boarded, then aimed at the sky ----
         float open=exit!=null?Ease(t,.9f,1.9f):0;
@@ -197,11 +190,10 @@ sealed class TrainBallotScene : TrainScene {
         }
         float age=t-FIRE;
         float white=exit==null||calm?0:Mathf.Max(age>0?.75f*Mathf.Exp(-age*9):0,1-Mathf.Abs(t-SPACE)/.3f);
-        SetAlpha(flashMat,white);
         world.camera.backgroundColor=inSpace?new Color(.027f,.024f,.086f):t>FIRE-.25f&&exit!=null?new Color(.082f,.086f,.235f):new Color(.078f,.047f,.086f);
 
         // ---- camera: the line, then the door, then up and out after them ----
-        float half=Mathf.Max(1.3f,(line.Count*.455f+.42f)/aspect),back=half/(f.landscapeTable?.267f:.364f);
+        float half=Mathf.Max(1.3f,(line.Count*.455f+.42f)/aspect),back=half/.364f;
         Vector3 seat,goal;
         if(inSpace){
             seat=new Vector3(0,SKY,7);goal=new Vector3(0,SKY,0);
@@ -223,21 +215,58 @@ sealed class TrainBallotScene : TrainScene {
             seat=Vector3.Lerp(seat,new Vector3(0,1.5f,LINE+back*.56f),zoom);
             goal=Vector3.Lerp(goal,new Vector3(0,1.08f,LINE),zoom);
         }
-        world.Look(seat,goal,30);
+        world.Look(seat,goal,f.landscapeTable?40:30);
+        if(inSpace&&!calm)world.camera.transform.localRotation*=Quaternion.Euler(0,0,Mathf.Sin(t*.35f)*.03f*Mathf.Rad2Deg);
+        var face0=world.camera.transform.localRotation;
 
-        // ---- the moon ----
+        // ---- sparks, bang, smoke ----
+        bool burning=exit!=null&&!calm&&t>3.5f&&t<FIRE;
+        var tip=world.root.InverseTransformPoint(fuse.position);
+        for(int i=0;i<puffs.Count;i++){
+            var (q,m,smoke)=puffs[i];
+            bool show=false;
+            if(burning&&i<14){
+                float life=Mathf.Repeat(t*3+Noise(i,7.3f),1);
+                q.localPosition=tip+U((Noise(i,3.1f)-.3f)*life*.5f,(Noise(i,5.9f)-.2f)*life*.5f,Noise(i,8.3f)*life*.3f);
+                m.color=new Color(1,.776f,.361f,1-life);Blend(m,true);
+                q.localScale=Vector3.one*(.05f+.13f*Noise(i,2.7f));show=true;
+            }else if(exit!=null&&!calm&&age>0&&!inSpace){
+                float grow=1-Mathf.Exp(-age*6),turnTo=Noise(i,12.98f)*6.283f,r=grow*(smoke?.4f+Noise(i,4.7f)*1.7f:1+Noise(i,6.1f)*2.8f);
+                // Mostly behind them, so the flight stays in view.
+                q.localPosition=muzzle+aim*(grow*(.3f+Noise(i,9.1f)*2.6f))+U(Mathf.Cos(turnTo)*r,Mathf.Sin(turnTo*2)*.3f,Mathf.Sin(turnTo)*r*.5f-.7f);
+                m.color=smoke?new Color(.812f,.831f,.91f,Mathf.Clamp01(.6f*(1-age*.9f))):new Color(1,.651f,.239f,Mathf.Clamp01(1-age));Blend(m,!smoke);
+                q.localScale=Vector3.one*(smoke?.5f+grow*(1+Noise(i,1.9f)*1.3f):.1f+.14f*Noise(i,2.2f));show=true;
+            }
+            q.gameObject.SetActive(show);
+            if(show)q.localRotation=face0;
+        }
+        // White at the bang, and again as the picture leaves the train for the stars.
+        flash.gameObject.SetActive(white>.01f);
+        if(white>.01f){
+            SetAlpha(flashMat,Mathf.Min(1,white));
+            flash.localPosition=world.camera.transform.localPosition+face0*Vector3.forward;
+            flash.localRotation=face0;
+            flash.localScale=new Vector3(5.5f*Mathf.Max(1,aspect/1.8f),5.5f,1);
+        }
+
+        // ---- the moon and the light it throws ----
+        mood.blastPower=burning?.35f+.2f*Mathf.Sin(Time.time*50):exit!=null&&!calm&&age>0&&!inSpace?60*Mathf.Exp(-age*7):0;
+        mood.fogFar=inSpace?0:52;mood.wet=inSpace?0:.9f;mood.shadow=inSpace?0:.52f;
         if(inSpace){
-            moon.localPosition=U(5.2f*Mathf.Max(0,aspect-1)/1.1f,1.7f,-26);
-            moon.localScale=Vector3.one*8.6f*Mathf.Min(1,aspect/2.2f)*.5f;
-            bool told=ballot.alignment!=null;
-            bool bad=ballot.alignment=="Saboteur";
-            float shade=calm?1:Ease(t,SPACE+.1f,REVEAL-.1f);
+            bool told=ballot.alignment!=null,bad=ballot.alignment=="Saboteur";
             float glow=told?(calm?1:Ease(t,REVEAL,REVEAL+.95f)):0;
-            var tint=Color.Lerp(Color.Lerp(Grey,new Color(.2f,.22f,.3f),shade*(1-glow)),bad?Bad:Good,glow);
-            moonMat.color=tint;
-            var g=glow>0?(bad?Bad:Good):Grey;
-            moonGlow.color=new Color(g.r,g.g,g.b,(.3f*(1-shade)+.12f*shade)*(1-glow)+.95f*glow*(calm?1:.85f+.15f*Mathf.Sin(t*3)));
-            halo.localRotation=world.camera.transform.localRotation*Quaternion.Inverse(space.localRotation);
+            var tint=told?bad?Bad:Good:Color.white;
+            moon.root.localPosition=U(5.2f*Mathf.Max(0,aspect-1)/1.1f,1.7f,-26);
+            moon.root.localScale=Vector3.one*8.6f*Mathf.Min(1,aspect/1.9f);
+            moon.Update(calm?1:Ease(t,SPACE+.1f,REVEAL-.1f),glow,bad,t,calm);
+            stars.localRotation=Quaternion.Euler(0,0,calm?0:t*.012f*Mathf.Rad2Deg);
+            globe.localRotation=Quaternion.Euler(0,-(.4f+t*.02f)*Mathf.Rad2Deg,0);
+            bubbleMat.color=Mix(TrainMood.Hex(0xa9dcff),tint,glow);
+            mood.sky=Mix(TrainMood.Hex(0xa9c2ff),tint,glow*.35f);mood.fill=1.1f;mood.env=.12f;
+            mood.cool=Mix(TrainMood.Hex(0x8fdfff),tint,glow);mood.coolPower=1.6f+glow*2.4f;
+        }else{
+            mood.sky=TrainMood.Hex(0xfff7ed);mood.fill=.95f;mood.env=1.5f;
+            mood.cool=TrainMood.Hex(0x8fdfff);mood.coolPower=1.4f;
         }
 
         // ---- the travellers ----
@@ -249,7 +278,7 @@ sealed class TrainBallotScene : TrainScene {
             if(!alive[i]){actor.Visible=false;continue;}
             int k=line.IndexOf(i);
             float x=(k-middle)*.88f,curve=middle>0?Mathf.Pow((k-middle)/Mathf.Max(middle,3),2):0;
-            var home=new Vector3(x,0,LINE+curve*.35f+(i==pickedSeat?.42f:0));
+            var home=new Vector3(x,0,LINE+curve*.35f+(i==pickedSeat?.42f:v.trainBarred!=null&&i<v.trainBarred.Length&&v.trainBarred[i]?-.75f:0));
             float face=0,size=1,lean=0,lift=0;
             bool walking=false;
             var at=home;
@@ -273,11 +302,10 @@ sealed class TrainBallotScene : TrainScene {
                     float drift=t-SPACE,slow=1-Mathf.Exp(-drift*1.5f);
                     at=new Vector3(Mathf.Lerp(.2f,-Mathf.Min(2.5f,aspect*1.05f),Ease(t,SPACE,REVEAL+.3f)),SKY+Mathf.Lerp(-2.6f,.05f,slow)+(calm?0:Mathf.Sin(t*.9f)*.12f),Mathf.Lerp(4.5f,0,slow)-drift*.05f);
                     size=1.25f;
-                    lean=calm?-14:(-126+(1-Mathf.Exp(-(t-SPACE)*1.6f))*126+Mathf.Sin(t*.6f)*17);
+                    lean=0;
                     bubble.gameObject.SetActive(true);
-                    bubble.localPosition=new Vector3(at.x,at.y-SKY+.7f,-at.z);
-                    bubble.localRotation=world.camera.transform.localRotation;
-                    bubble.localScale=Vector3.one*2.6f*(1+(calm?0:.02f*Mathf.Sin(t*3)));
+                    bubble.localPosition=new Vector3(at.x,at.y-SKY,-at.z);
+                    bubble.localScale=Vector3.one*1.02f*(1+(calm?0:.02f*Mathf.Sin(t*3)));
                 }
                 float lit=1-Ease(t,2.1f,2.5f);
                 if(lit>0&&!inSpace){pool.gameObject.SetActive(true);pool.localPosition=U(at.x,.05f,at.z);SetAlpha(poolMat,lit);}
@@ -307,8 +335,15 @@ sealed class TrainBallotScene : TrainScene {
             if(i<placed.Length)placed[i]=at;
             if(i<turn.Length){turn[i]=snap?face:Mathf.LerpAngle(turn[i]*Mathf.Rad2Deg,face*Mathf.Rad2Deg,1-Mathf.Exp(-9*f.dt))*Mathf.Deg2Rad;face=turn[i];}
             actor.Place(at.x,at.y,-at.z,face,size);
-            if(lean!=0)actor.body.localRotation=Quaternion.Euler(lean,0,0);
-            else actor.body.localRotation=Quaternion.identity;
+            actor.body.localPosition=Vector3.zero;
+            actor.body.localRotation=Quaternion.Euler(-lean,0,0);
+            if(i==chosen&&inSpace){
+                // Tumbling about the middle, not the feet, with the face kept to the window. three.js YXZ, z mirrored.
+                float spin=calm?0:(1-Mathf.Exp(-(t-SPACE)*1.6f))*2.2f;
+                var q=Quaternion.Euler(0,-(calm?.35f:.35f*Mathf.Sin(t*.5f))*Mathf.Rad2Deg,0)*Quaternion.Euler(-(calm?.1f:.1f+.18f*Mathf.Sin(t*.8f))*Mathf.Rad2Deg,0,0)
+                    *Quaternion.Euler(0,0,(calm?-.25f:-2.2f+spin+Mathf.Sin(t*.6f)*.3f)*Mathf.Rad2Deg);
+                actor.body.localRotation=q;actor.body.localPosition=q*new Vector3(0,-.7f,0);
+            }
             actor.Pose(lift>.5f?TrainActor.Cheer:walking?TrainActor.Walk:TrainActor.Idle,f.dt,calm,i*.27f);
             if(i==chosen&&t>FIRE-.15f&&!calm){
                 // Flailing arms from the bang onwards, still sobbing under the moon.
@@ -319,6 +354,9 @@ sealed class TrainBallotScene : TrainScene {
             }
         }
     }
+    static void Blend(Material m,bool add){m.SetFloat("_Add",add?1:0);m.SetFloat("_Src",add?1:5);m.SetFloat("_Dst",add?1:10);}
+    // Colours blend in linear light, as three.js does it.
+    static Color Mix(Color a,Color b,float u)=>Color.Lerp(a.linear,b.linear,u).gamma;
     static void SetAlpha(Material m,float a){var c=m.color;c.a=a;m.color=c;}
 }
 
