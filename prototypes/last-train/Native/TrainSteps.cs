@@ -48,7 +48,10 @@ public sealed class TrainSteps : MonoBehaviour {
     readonly TrainFootfalls pulses=new TrainFootfalls();
     AudioSource boots,warning;
     AudioClip clip;
-    void Awake(){
+    // The corridor can be built while it is switched off, and Unity holds Awake back until it is shown.
+    void Awake()=>Ready();
+    void Ready(){
+        if(boots)return;
         if(!UnityEngine.Object.FindAnyObjectByType<AudioListener>())gameObject.AddComponent<AudioListener>();
         var samples=TrainFootfalls.Sound();
         clip=AudioClip.Create("Carpet footfall",samples.Length,1,TrainFootfalls.Rate,false);
@@ -68,6 +71,7 @@ public sealed class TrainSteps : MonoBehaviour {
     void OnDestroy(){if(clip)Destroy(clip);}
     internal void Tick(TrainPatrol p,TrainWalk walk,float yaw,bool muted,bool moving){
         if(muted||p.inside){Silence();return;}
+        Ready();
         if(pulses.Own(Time.unscaledDeltaTime,p.hidden?0:moving?1:walk.pace))boots.Play();
         var pan=pulses.Nearby(p,Time.unscaledTimeAsDouble,walk.Bay+walk.along/TrainBay.Width,yaw*Mathf.Deg2Rad);
         if(pan.HasValue){warning.panStereo=pan.Value;warning.Play();}

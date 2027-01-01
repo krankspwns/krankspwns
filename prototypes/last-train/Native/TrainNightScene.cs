@@ -17,6 +17,8 @@ sealed class TrainNightScene : TrainScene {
     const float BAY=4.4f,WIDE=3.8f,K=1.45f/.98f,DEPTH=3.4f,FOG_NEAR=4.5f,FOG_FAR=15;
     static readonly Color Night=new Color(.047f,.063f,.118f),FogTint=new Color(.14f,.17f,.3f);
     readonly Func<float> look;
+    bool tucked;
+    float tuckedLook;
     TrainMood mood=TrainMood.Night(true,Vector3.zero);
     public override TrainMood Mood=>mood;
     void Light(bool inside,Vector3 web){
@@ -288,21 +290,26 @@ sealed class TrainNightScene : TrainScene {
         var me=Traveller(f,0);
         Vector3 eye;
         float yaw;
+        if(!p.hidden)tucked=false;
         if(p.hidden){
             // Tucked into the alcove across the aisle, facing the doors.
             var f0=frames[3];
             double l=(f0.left+BAY/2)/WIDE,r=(BAY/2-f0.right)/WIDE;
             var nook=f0.Point(WIDE*(l-r)/2-1.28*(BAY-WIDE*(l+r))/BAY,WIDE+.32);
             float front=(float)f0.yaw*Mathf.Rad2Deg;
-            yaw=turn+front;
+            if(!tucked){tucked=true;tuckedLook=turn;}
+            // You on the left behind the curtain, the corridor running away on the right. Dragging still looks around.
+            yaw=front-112+Mathf.DeltaAngle(tuckedLook,turn);
             var heading=Quaternion.Euler(0,yaw,0);
             var spot=new Vector3((float)nook.x,0,(float)nook.z);
             if(me!=null){
+                me.Visible=true;
                 me.Place(spot.x,.02f,spot.z,-(front+180)*Mathf.Deg2Rad,.71f);
                 me.Pose(TrainActor.Idle,dt,f.calm);
             }
-            eye=spot+Vector3.up*1.5f-heading*Vector3.forward*.35f+heading*Vector3.right*.22f;
-            arm=1.6f;
+            // The camera stays out in the aisle, as on the web. From inside the alcove it only saw the alcove's own walls.
+            arm=(float)walk.Clearance(origin.x,origin.z,yaw*Mathf.Deg2Rad);
+            eye=origin+Vector3.up*(1.5f+arm*.16f)-heading*Vector3.forward*arm;
         }else{
             yaw=Mathf.LerpAngle(fromLook,turn,u)+bayYaw;
             var heading=Quaternion.Euler(0,yaw,0);

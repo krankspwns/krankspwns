@@ -166,7 +166,14 @@ public sealed partial class TrainWebRoom {
             v.trainBarred=visible.Select(p=>!can.Contains(p.Text("id"))).ToArray();
         }
         v.actors=visible.Select(p=>looks.TryGetValue(p.Text("id"),out var a)?a:"fox").ToArray();
-        v.names=visible.Select(p=>p.Text("name")).ToArray();
+        // The scenes leave out anyone marked as out, the same mark practice uses.
+        bool over=phase=="lobby"||phase=="finished";
+        v.names=visible.Select(p=>p.Text("name")+(!over&&p.Has("alive")&&!p.Flag("alive")?" OUT":"")).ToArray();
+        if(phase=="voteResult"&&S.List("history")?.LastOrDefault().List("outs")?.FirstOrDefault() is J gone){
+            int seat=Array.IndexOf(v.trainIds,gone.Text("id"));
+            if(seat>=0)v.trainExit=new TrainDeparture(seat,()=>DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),v.trainPhaseStart);
+            v.trainVerdict=gone.Text("alignment") switch{"bad"=>"Saboteur","good"=>"Good",_=>null};
+        }
         v.detail=string.Join("   ",present.Select(p=>p.Text("name")+(p.Text("id")==S.Text("hostId")?" (host)":"")));
         bool calm=phase=="lobby"||phase=="finished";
         if(!calm){

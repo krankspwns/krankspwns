@@ -28,6 +28,18 @@ See [paired captures and test scope](Reports/Visual8/README.md). Keep the shared
 ## Control review
 
 [Button-level coverage and screenshots](Reports/Controls10/README.md) describe the new landscape screens. Preserve this branch’s shared runtime and control artwork together. Verify physical touch, translated views and untested actions before release.
+## Online fixes after WebLook12 · Mac check
+
+Run `bash prototypes/shared-unity/play.sh last-train` and put results in `prototypes/last-train/Reports/Online13`. Web and Unity side by side, same size and moment, in an **online room**.
+
+1. Ballot result: the doors open, the cannon fires the chosen traveller out, and the moon turns to the good or bad colour when the room reveals it. Also a result where nobody leaves.
+2. An eliminated traveller is gone from the morning, the lounge and the voting line, and no name shows "OUT".
+3. Hide: the corridor stays visible, with you in the alcove on the left. Show returns to the normal view. Drag to look around while hidden.
+4. Morning floor: the four colours and the 2 to 5 MIN numbers lie over the carpet, as on the web.
+5. Corridor: footsteps play and `TrainSteps.Tick` raises no error.
+
+Still open from WebLook12: the scene after entering a cabin, lobby layout, briefing extras, the settling role card, cabin extras and the shiny floor.
+
 ## Web look and controls · Mac check
 
 Status OPEN. This replaces the "3D rooms" request. Target: at least the web version's look. None of it has run in a Unity player; the C# type-checks, every shader compiles for vertex and fragment, and the room tests pass.

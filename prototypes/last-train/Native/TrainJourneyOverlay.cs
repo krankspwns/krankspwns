@@ -61,7 +61,7 @@ public sealed partial class PartyTable {
             Choice(new Rect(22,340,155,34),"Leave");
             for(int i=0;i<state.names.Length&&i<12;i++){
                 float x=210+i%6*94,y=292+i/6*45;Portrait(x+42,y+13,28,i);
-                Words(new Rect(x,y+27,84,16),state.names[i],11);
+                Words(new Rect(x,y+27,84,16),state.names[i].Replace(" OUT",""),11);
             }
             return true;
         }
@@ -97,7 +97,7 @@ public sealed partial class PartyTable {
                 }
                 Choice(new Rect(16,92,90,30),"Skip attack",null,0x162b3e,Cream,12);
                 Choice(new Rect(111,92,82,30),"Smuggle",null,0x162b3e,Cream,12);
-                string line=(s.List("players")?.Find(q=>q.Text("id")==s.Text("meId")).Int("seat")??1).ToString("00")+" · "+state.names[0],hint="";
+                string line=(s.List("players")?.Find(q=>q.Text("id")==s.Text("meId")).Int("seat")??1).ToString("00")+" · "+state.names[0].Replace(" OUT",""),hint="";
                 if(patrol!=null){
                     var hall=s.Map("corridor");
                     LoopMap(new Rect(385,20,92,36),patrol.size,patrol.door);

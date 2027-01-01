@@ -147,7 +147,7 @@ sealed class TrainBallotScene : TrainScene {
         int n=v.actors?.Length??0;
         bool calm=f.calm;
         var ballot=v.activity as TrainBallot;
-        var exit=ballot?.departure;
+        var exit=ballot?.departure??v.trainExit;
         int chosen=exit?.seat??-1;
         if(chosen!=lastSeat){lastSeat=chosen;seen=false;}
         bool snap=!seen||calm;seen=true;
@@ -253,7 +253,8 @@ sealed class TrainBallotScene : TrainScene {
         mood.blastPower=burning?.35f+.2f*Mathf.Sin(Time.time*50):exit!=null&&!calm&&age>0&&!inSpace?60*Mathf.Exp(-age*7):0;
         mood.fogFar=inSpace?0:52;mood.wet=inSpace?0:.9f;mood.shadow=inSpace?0:.52f;
         if(inSpace){
-            bool told=ballot.alignment!=null,bad=ballot.alignment=="Saboteur";
+            string verdict=ballot!=null?ballot.alignment:v.trainVerdict;
+            bool told=verdict!=null,bad=verdict=="Saboteur";
             float glow=told?(calm?1:Ease(t,REVEAL,REVEAL+.95f)):0;
             var tint=told?bad?Bad:Good:Color.white;
             moon.root.localPosition=U(5.2f*Mathf.Max(0,aspect-1)/1.1f,1.7f,-26);

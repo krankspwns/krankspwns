@@ -35,6 +35,9 @@ public sealed partial class PartyTable {
         [NonSerialized] public int trainPick=-1;
         [NonSerialized] public bool[] trainBarred;
         [NonSerialized] public int trainMinutes;
+        // An online room's ballot result: who is leaving and since when, then "good" or "bad" once the room reveals it.
+        [NonSerialized] internal TrainDeparture trainExit;
+        [NonSerialized] public string trainVerdict;
         [NonSerialized] public long trainPhaseStart;
         [NonSerialized] public float trainPhaseLength;
     }
