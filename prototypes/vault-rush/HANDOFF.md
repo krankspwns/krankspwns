@@ -277,3 +277,7 @@ See the [slow-load regression and Classic/HD captures](Reports/Phase7B/README.md
 ### Mac · Phase 2 lighting · 2027-01-02
 
 [Metal review, paired screenshots and all 24 runs](Reports/Phase2Lighting/README.md). High retains the existing HD film curve, reduces aerial haze and adjusts gold, glow, shadow bias and runtime grading. The HD 120 FPS cap measured 119.18 at 1080p and 117.60 at 4K. Watch rare 1080p spikes, 4K pacing, forge shadow detail and the bright diamond pedestal. Classic was checked visually. Retest Ultra and mobile separately. No gameplay, networking or relay changes.
+
+## Fixes from the Mac check · 2 January 2027
+
+[What was fixed, side-by-side pictures and what still differs](Reports/ClassicFix17/README.md).
