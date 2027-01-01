@@ -69,6 +69,13 @@ public sealed class HdStrikes : IDisposable
         for(int i=0;i<f.p.Length;i++){var p=web.MultiplyPoint3x4(f.p[i]);at[used]=new(p.x,p.y,-p.z);var c=f.c[i];shade[used++]=new(c.r*by.r,c.g*by.g,c.b*by.b,1);}
     }
     void Bit(int i,Matrix4x4 web)=>Piece(bit,web,i%3!=0?bitTint:bitHot);
+    // warm.js: every look made and drawn once in the lobby, too small to see (HdGuardian.Warm).
+    public void Warm(Camera camera,Matrix4x4 tiny)
+    {
+        eye=camera;clock=0;
+        foreach(Look look in Enum.GetValues(typeof(Look)))Paint(look,plane,tiny,1);
+        Put(plane,core,tiny);Put(loose,looseLook,tiny);
+    }
 
     // ---- layers ----
     void Paint(Look look,Mesh m,Matrix4x4 web,float power,int copy=0,float phase=0,float direction=1)

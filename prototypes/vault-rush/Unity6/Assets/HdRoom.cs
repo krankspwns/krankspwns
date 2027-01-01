@@ -271,6 +271,45 @@ public partial class Encounter
         Shader.SetGlobalVectorArray("_HdLanes",laneState);
     }
 
+    void BubbleLooks(){if(!bubbleLook){bubbleLook=hd.Make("HdBubble");bubbleWorn=hd.Make("HdBubble");bubbleWorn.SetFloat("_Cracked",1);bubbleMesh=Ball(28,18);}}
+
+    // ---- warm-up (warm.js) ----
+    // A match would build its items, effects, suits and their shaders the first time each is needed, which is a pause.
+    // The lobby does it instead, one step a frame: load, make the pooled materials, then draw every figure once,
+    // far too small to see, just ahead of the lens, a few parts a frame.
+    int warmStage; int warmNext; readonly List<HdItems.Figure> warmFigures=new();
+    void WarmRoom()
+    {
+        if(warmStage<0||hd==null||view==null)return;
+        if(warmStage==0){if(items==null)LoadItems();warmStage=1;return;}
+        if(warmStage==1){if(!suitsReady){suitsReady=true;items.Load("suits");}warmStage=2;return;}
+        if(warmStage==2){
+            foreach(var name in items.Names)warmFigures.Add(items.Take(name));
+            for(int i=0;i<2;i++){var s=suits[i]??=Build(i==1);warmFigures.Add(s.body);warmFigures.Add(s.wave);warmFigures.Add(s.skill);warmFigures.Add(s.drop);}
+            for(int i=0;i<4;i++){warmFigures.Add(altars[i]??=items.Take("altar"+i));warmFigures.Add(rituals[i]??=items.Take("ritual"+i));}
+            for(int i=0;i<2;i++)if(arrivals[i]==null){var f=arrivals[i]=items.Take("arrive"+i);foreach(var m in items.Own(f,"beam"))arriveBeam[i]=m;warmFigures.Add(f);}
+            if(supplyBeam==null){supplyBeam=items.Take("shaft");foreach(var m in items.Own(supplyBeam)){m.SetVector("_Tint",HdMap.Linear(0xffaa29));m.SetFloat("_Power",.28f);}}
+            BubbleLooks();for(int i=0;i<shells.Length;i++){shells[i]??=hd.Make("HdSpring");shells[i].SetFloat("_Radius",1);}
+            warmStage=3;return;
+        }
+        var lens=view.transform;var spot=Web(lens.position+lens.forward*(view.nearClipPlane+2.4f));var tiny=HdItems.Join(spot,Vector3.zero,Vector3.one*.0015f);
+        items.Begin(view);paint3.Begin(view);int parts=0;
+        if(warmStage==3){
+            // The loose pieces first: nets, shells, the magnet, scorch marks, the Guardians' lanes and strikes, the painter's layers.
+            WarmEffects(tiny);Place(bubbleMesh,bubbleLook,tiny,1);Place(bubbleMesh,bubbleWorn,tiny,1);foreach(var m in shells)Place(globe,m,tiny,1);
+            foreach(var g in hdGuards)g.Warm(view,tiny);
+            for(int i=0;i<4;i++)items.Gem(spot,i,0,0,.012f);
+            warmStage=4;parts=12;
+        }
+        while(warmNext<warmFigures.Count&&parts<16){
+            var f=warmFigures[warmNext++];var keep=(bool[])f.show.Clone();var root=f.root;
+            for(int i=0;i<f.show.Length;i++)f.show[i]=true;f.root=tiny;items.Draw(f);
+            f.root=root;Array.Copy(keep,f.show,keep.Length);parts+=Max(1,f.model.parts.Length);
+        }
+        items.End();paint3.End();
+        if(warmNext>=warmFigures.Count){warmFigures.Clear();warmStage=-1;}
+    }
+
     HdItems.Figure supplyBeam;
     // A flat disc that fades from the middle out, like the web's radial canvas glow. Kept once with the painter.
     string SupplyPool()
@@ -423,7 +462,7 @@ public partial class Encounter
     void Shell(Vector3 web,JToken p,long now,float t)
     {
         bool shield=Ms(p,"shield")>now;float hit=Yes(p,"shieldHit")?1-Rise(0,420,now-Ms(p,"shieldHit")):0,grow=shield?Rise(0,220,now-Ms(p,"used")):1;
-        if(!bubbleLook){bubbleLook=hd.Make("HdBubble");bubbleWorn=hd.Make("HdBubble");bubbleWorn.SetFloat("_Cracked",1);bubbleMesh=Ball(28,18);}
+        BubbleLooks();
         bool worn=Yes(p,"popped")&&now-Ms(p,"popped")<145||shield&&Num(p,"shieldHits")==1;
         float pop=now-Ms(p,"popped");if(Yes(p,"popped")&&pop>=0&&pop<145){Lay(bubbleMesh,bubbleWorn,web,(1+.48f*Rise(0,145,pop))*1.15f);return;}
         Lay(bubbleMesh,worn?bubbleWorn:bubbleLook,web,(shield?.35f+.65f*Max(grow,.01f)+.015f*Sin(t*3)-.17f*hit:.95f)*1.15f);

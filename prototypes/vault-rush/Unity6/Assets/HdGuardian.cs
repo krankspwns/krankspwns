@@ -48,6 +48,16 @@ public sealed class HdGuardian : IDisposable
         for(int j=0;j<37;j++)for(int i=0;i<9;i++){int k=j*9+i;uv[k]=new(i/8f,j/36f);if(i<8&&j<36)ids.AddRange(new[]{k,k+9,k+1,k+1,k+9,k+10});}
         lane.SetVertices(laneAt);lane.SetUVs(0,uv);lane.SetTriangles(ids,0);
     }
+    // warm.js: drawn once in the lobby, too small to see, so the first fight makes no shaders (Encounter.WarmRoom).
+    public void Warm(Camera eye,Matrix4x4 tiny)
+    {
+        var g=HdMap.Flip(tiny);var spot=new Bounds(new(g.m03,g.m13,g.m23),Vector3.one);
+        Graphics.RenderMesh(new RenderParams(shade){camera=eye,shadowCastingMode=ShadowCastingMode.Off,worldBounds=spot},disc,0,g);
+        Graphics.RenderMesh(new RenderParams(laneLook){camera=eye,shadowCastingMode=ShadowCastingMode.Off,worldBounds=spot},lane,0,g);
+        var keep=(bool[])body.show.Clone();var root=body.root;for(int i=0;i<keep.Length;i++)body.show[i]=true;
+        body.root=tiny;items.Draw(body);body.root=root;Array.Copy(keep,body.show,keep.Length);
+        strikes.Warm(eye,tiny);
+    }
     public static Mesh Flat(float inner,float outer,int n)
     {
         var P=new List<Vector3>();var I=new List<int>();
