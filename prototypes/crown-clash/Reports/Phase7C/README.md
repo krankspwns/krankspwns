@@ -29,3 +29,10 @@ The instrumented Mac client also went from practice settings to Online room, cre
 
 ![Room hand](online.png)
 ![All placed](placed.png)
+
+## Clash motion
+
+A separate instrumented Unity player presented a deterministic four-way tie using sevens of all four suits. Normal mode rendered two clash actors at the sampled instant. The skipped state and reduced-motion setting rendered zero actors at the same instant at both screen sizes. These checks set internal state directly and do not claim physical input testing.
+
+![Normal tie](clash.png)
+![Reduced motion](reduced.png)
