@@ -214,7 +214,7 @@ public partial class Encounter
         string fps=(fpsShown>0?fpsShown.ToString():"–")+" FPS",ping=measured?link.ping+" ms":"– ms",server=link.server??"";
         const float size=10.5f,gap=6,pad=8;
         float wf=paint.Width(fps,size),wp=paint.Width(ping,size),ws=server==""?0:paint.Width(server,size)+gap,wq=paint.Width(quality,size);
-        float wide=pad*2+wf+gap+wp+gap+ws+wq,x=paint.W/2-wide/2,y=56,tall=20;
+        float wide=pad*2+wf+gap+wp+gap+ws+wq,x=paint.W/2-wide/2,y=82,tall=20; // below the Gold Rush timer
         paint.Base();paint.Pill("note",x,y,wide,tall,.95f);
         float at=x+pad;
         paint.Text(fps,at,y+tall/2,size,Hex(0xffdf96),0);at+=wf+gap;

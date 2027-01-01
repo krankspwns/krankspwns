@@ -13,7 +13,7 @@ public partial class Encounter
     readonly List<(Vector3 head,string name)> lobbyNames=new();
     bool rosterOpen,starting,inert;
     string removing,removingName,movingNote,rosterSign,toast;
-    float toastAt=-9,startedAt=-9,movingAt=-9;
+    float toastAt=-9,startedAt=-9;
     bool easyBots;
     enum Ask { None, Remove, Leave }
     Ask asking;

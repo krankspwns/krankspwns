@@ -137,7 +137,7 @@ public partial class Encounter
         if(now<touch||now-touch>460+490||i<0||i>=springSpots.Length)return false;
         const float Radius=1.85f/.8f,Clearance=.24f;
         float d=Num(hit,"d"),x=Num(hit,"x"),z=Num(hit,"z"),size=Radius*Rise(0,460,now-start),entry=Clamp01((d-Clearance)/Radius);
-        float contact=Max(touch,start+460*(.5f-Sin(Asin(1-2*entry)/3))),age=now-contact;if(age>490)return false;
+        float contact=Max(touch-start,460*(.5f-Sin(Asin(1-2*entry)/3))),age=(now-start)-contact;if(age>490)return false; // whole milliseconds first: a float cannot hold the clock
         float u=Max(0,age/490),kick=Sin(PI*Sqrt(u))*(1-u),radial=Max(d,size+Clearance);var o=springSpots[i];float px=at.x,pz=-at.z;
         // Never pin a runner who is already walking clear of the growing shell.
         float blend=Max(Rise(0,210,now-start-460),Rise(0,.45f,new Vector2(px-o.x,pz-o.y).magnitude-Radius-Clearance));

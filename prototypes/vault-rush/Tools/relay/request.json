@@ -1,13 +1,15 @@
 {
-  "id": "hd-play-016",
-  "original_id": "hd-play-016",
+  "id": "hd-play-017",
+  "original_id": "hd-play-017",
   "mode": "quick",
-  "focus": "First build since the menu, HUD, sound and world merges (d3ba96f1), which did not compile until this commit (RoomPoses.cs). Check those and the new How to play guide. Never sign in to the live site or use a real account. No timed suites.",
+  "focus": "Fixes for hd-play-016: island deals on Classic and the minimap, spring kicks, performance monitor place and guide colours. Never sign in to the live site or use a real account. No timed suites.",
   "audit_checks": [
-    "Q1 Quick suite end to end on the default build without LiveKit, with no player exception in any log. Say if the com.unity.modules.video package entry needed changes.",
-    "G1 Guide: open How to play from the menu before a run and during one. Capture all 24 topics in Play, Items and Arena beside the web guide at 1280x720 and 1160x536. Icons, titles and both paragraphs must be complete, inside the panel and readable.",
-    "G2 Guide replays: each plays, loops, pauses and resumes, and expands and shrinks. Colours match the web replay. Switch topics quickly ten times and open and close the guide five times: no errors, no stuck picture, no growth in render textures. With reduced motion on, replays start paused on the still picture.",
-    "M1 Menu, Settings, Players, Leave and the performance monitor: each opens, closes and does not let presses through, before, during and after a run.",
-    "S1 Springs: a closing spring shell pushes a nearby runner out with a lift and a tilt, as on the web. Running, punching, throwing and landing poses are unchanged."
+    "Q1 Quick suite end to end on the default build, with no player exception in any log and no CS0414 warning for Encounter.movingAt.",
+    "D1 Island deals: in at least three online matches with different deals, on both the Classic and the HD map, every island stands in the same corner as on the web in the same room. Trees, water, platforms and bridges are whole, with nothing missing, doubled or floating.",
+    "D2 Walking: on a dealt island you are stopped by what you see and not by empty air, on both maps, with no pull back from the server.",
+    "D3 Minimap: all four corner icons match the web for each of those deals, with no seam through the middle of the picture.",
+    "S1 Springs: a closing shell pushes a nearby runner out with a lift, a lean and a sideways kick, as on the web.",
+    "M1 With the performance monitor on, it sits below the Gold Rush timer and covers nothing.",
+    "G1 Guide: the selected tab is bright gold with readable text, the selected topic is bright teal, topic buttons have clean round corners, and the menu behind is dimmed."
   ]
 }

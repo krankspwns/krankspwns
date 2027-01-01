@@ -68,6 +68,29 @@ public partial class VaultModel
             part.sharedMaterials=highlighted?new[]{normal,mask}:new[]{normal};
         }
     }
+    // The classic map's four islands, each built in its own corner. A match deals them to other corners (map.js, scenery.js).
+    Transform[] islands;
+    const float IslandAt=31,IslandReach=14.5f;
+    public static int IslandOf(float x,float webZ)=>new Vector2(Mathf.Abs(x)-IslandAt,Mathf.Abs(webZ)-IslandAt).magnitude>IslandReach?-1:
+        webZ>0?x>0?0:1:x<0?2:3;
+    // The island a mesh belongs to, or -1 when it is shared between corners or is not on one.
+    static int Home(Vector3[] v,Vector3 origin){
+        int home=-1;
+        foreach(var p in v){
+            int i=IslandOf(p.x+origin.x,-p.z-origin.z);
+            if(i<0||i==home)continue;
+            if(home>=0)return -1;
+            home=i;
+        }
+        return home;
+    }
+    public void Deal(int[] tricks){
+        if(islands==null)return;
+        for(int corner=0;corner<4;corner++){
+            int kind=tricks!=null&&tricks.Length==4?tricks[corner]&3:corner;
+            islands[kind].localRotation=Quaternion.Euler(0,(corner-kind)*90,0);
+        }
+    }
     void LoadBody(string id)
     {
         root = new GameObject(id).transform;
@@ -103,6 +126,10 @@ public partial class VaultModel
         });
         var shader = Resources.Load<Shader>(classic ? (polish?"Terraces":"Citadel") :
             polish ? "Hero" : enhanced?"Enhanced":"VaultTint");
+        if(classic){
+            islands=new Transform[4];
+            for(int i=0;i<4;i++){islands[i]=new GameObject("Island "+i).transform;islands[i].SetParent(root,false);}
+        }
         foreach (var part in header.meshes)
         {
             var target = new GameObject(id + " mesh").transform;
@@ -126,6 +153,7 @@ public partial class VaultModel
                     weight0=r.ReadSingle(), weight1=r.ReadSingle(), weight2=r.ReadSingle(), weight3=r.ReadSingle()
                 };
             }
+            if(classic){int home=Home(v,origin);if(home>=0)target.SetParent(islands[home],true);}
             var indices = new int[part.tri];
             for (int i = 0; i < indices.Length; i+=3)
             {

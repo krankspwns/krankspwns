@@ -113,6 +113,20 @@ public sealed class HudPaint
         if(until<=from)return;var p=pieces[name];
         Quad(new Rect(p.uv.x+p.uv.width*from,p.uv.y,p.uv.width*(until-from),p.uv.height),p.at.x+dx+p.at.width*from,p.at.y+dy,p.at.width*(until-from),p.at.height,0,tint);
     }
+    // A plain box with round corners.
+    public void Round(float x,float y,float w,float h,float r,Color tint)
+    {
+        var p=pieces["disc"].uv;r=Mathf.Min(r,Mathf.Min(w,h)/2);
+        float[] X={0,r,w-r,w},Y={0,r,h-r,h},U={0,.49f,.51f,1};
+        for(int i=0;i<3;i++)for(int j=0;j<3;j++)if(X[i+1]>X[i]&&Y[j+1]>Y[j])
+            Quad(new Rect(p.x+p.width*U[i],p.y+p.height*(1-U[j+1]),p.width*(U[i+1]-U[i]),p.height*(U[j+1]-U[j])),x+X[i],y+Y[j],X[i+1]-X[i],Y[j+1]-Y[j],0,tint);
+    }
+    // One quarter of a piece: 0 or 1 across, 0 or 1 down.
+    public void Quarter(string name,int across,int down,float dx=0,float dy=0)
+    {
+        var p=pieces[name];float w=p.uv.width/2,h=p.uv.height/2;
+        Quad(new Rect(p.uv.x+w*across,p.uv.y+h*(1-down),w,h),p.at.x+dx+p.at.width/2*across,p.at.y+dy+p.at.height/2*down,p.at.width/2,p.at.height/2,0,Color.white);
+    }
     // A round portrait.
     Texture2D faces; string[] faceNames; Texture picture;
     public void Face(string name,float x,float y,float size)

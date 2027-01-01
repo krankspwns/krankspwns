@@ -39,7 +39,7 @@ public partial class Encounter
     HdMap Presentation=>hd??classicLooks;
     readonly List<Vector3> crowd=new();
     int chased=-1; // the frame the follow camera last ran
-    JToken dealtFrom;
+    JToken dealtFrom,dealtSolids;
 
     void LoadHd(VaultModel classic)
     {
@@ -66,6 +66,7 @@ public partial class Encounter
     }
     void DrawHd()
     {
+        if(Online&&lobby!=null&&(string)lobby["phase"]=="run"&&lobby["tricks"] is JArray deal&&deal.Count==4&&deal!=dealtSolids){dealtSolids=deal;DealIslands(deal.Select(x=>(int)x).ToArray());}
         if(Presentation==null||DrawStage())return;
         if(hd==null){
             classicLooks.SetMood(0,0);

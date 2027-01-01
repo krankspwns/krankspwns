@@ -525,8 +525,12 @@ public partial class Encounter {
 
     void Radar(JToken me,JToken w,long now,float yaw,bool team){
         const float U=1.032f,CX=57,CY=57;
-        int deal=0;if(lobby["tricks"] is JArray t&&t.Count==4)deal=(int)t[0];
-        paint.Art("map_"+deal);
+        // Picture j has every island moved on by j corners, so the right corner of the right picture covers all 24 deals.
+        var t=lobby["tricks"] as JArray;
+        for(int i=0;i<4;i++){
+            int kind=t!=null&&t.Count==4?(int)t[i]&3:i;
+            paint.Quarter("map_"+(kind-i+4)%4,gardenSpots[i].x>0?1:0,gardenSpots[i].y>0?1:0);
+        }
         float X(float x)=>CX+x*U;float Y(float z)=>CY+z*U;
         void Dot(float x,float z,float r,Color c,Color edge,float line=.55f){float d=2*(r+line/2)*U,i=2*(r-line/2)*U;paint.Mid("disc",X(x),Y(z),d,d,edge);paint.Mid("disc",X(x),Y(z),i,i,c);}
         void Bar(float x,float z,float a,float b,Color c)=>paint.Mid("white",X(x),Y(z),a*U,b*U,c);

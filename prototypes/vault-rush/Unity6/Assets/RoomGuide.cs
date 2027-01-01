@@ -26,7 +26,7 @@ public partial class Encounter
             guideArt=Resources.Load<Texture2D>("HUD/guide");
         }
         if(guideTopic<0){guidePaused=VaultOptions.Gentle;guidePart=0;ShowTopic(0);}
-        paint.Front();drawn=1300;var b=paint.Bleed;paint.Put("white",b.x,b.y,b.width,b.height,Hex(0x060c1d,.62f));
+        paint.Front();drawn=1300;var b=paint.Bleed;paint.Put("white",b.x,b.y,b.width,b.height,Hex(0x060c1d,.78f));
         float gap=Clamp(paint.H*.018f,7,16),w=Min(940,paint.W-20),h=Min(560,paint.H*.94f),x=(paint.W-w)/2,y=(paint.H-h)/2;
         paint.Solid(x,y,w,h,22,Hex(0x0f2140));paint.Sheet("panel",x,y,w,h,22);
         float left=x+gap+1,top=y+gap+1,wide=w-2*gap-2,bar=36;
@@ -35,7 +35,7 @@ public partial class Encounter
         paint.Pill("lob_invite",tx,top,tabs,bar);
         for(int i=0;i<3;i++){
             float at=tx+3+i*(tab+4);bool on=i==guidePart;
-            if(on)paint.Pill("lob_start",at,top+2,tab,bar-4);
+            if(on){paint.Round(at,top+2,tab,bar-4,99,Hex(0xffe59a));paint.Round(at+1.5f,top+3.5f,tab-3,bar-7,99,Hex(0xffc64d));}
             paint.Text(GuideParts[i],at+tab/2,top+bar/2,14,on?Hex(0x3a2308):Hex(0xd5eaff));
             if(Hit(at,top,tab,bar)&&!on){guidePart=i;ShowTopic(0);}
         }
@@ -48,7 +48,7 @@ public partial class Encounter
             for(int i=0;i<topics.Count;i++){
                 float cx=left+3+i%cols*(cw+space),cy=by+3+i/cols*(ch+space),icon=Min(ch-5,cols==2?paint.H*.07f:Clamp(paint.H*.066f,23,44));
                 bool on=i==guideTopic;
-                paint.Sheet("panel",cx,cy,cw,ch,12,on?Hex(0x3bb9c8):Hex(0x9dc0e6,.62f));
+                paint.Round(cx,cy,cw,ch,9,on?Hex(0x6fe6ee):Hex(0x31568a));paint.Round(cx+1,cy+1,cw-2,ch-2,8,on?Hex(0x17808f):Hex(0x16305a));
                 float pad=cw*(cols==2?.05f:.06f);
                 GuideIcon((string)topics[i]["icon"],cx+pad,cy+(ch-icon)/2,icon);
                 paint.Text((string)topics[i]["label"],cx+pad+icon+cw*.05f,cy+ch/2,cols==2?12.5f:14,on?Color.white:Hex(0xd5eaff),0);

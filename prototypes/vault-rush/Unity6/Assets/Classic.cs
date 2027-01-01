@@ -7,14 +7,17 @@ public partial class Encounter
     static bool Classic => Polished || !LabMode || modeLab=="inspectOld" || modeLab=="captureWalk" || modeLab=="captureClassic" || modeLab=="classic";
     [System.Serializable] struct Solid { public float x,z,ux,uz,r,h; }
     [System.Serializable] class Obstacles { public Solid[] solids; }
-    Solid[] solids;
+    Solid[] solids,solidsHome;
+    VaultModel classicMap;
+    int[] dealtIslands;
     float orbit;
     bool overview;
 
     void LoadClassic()
     {
-        var classic=new VaultModel("classic");
+        var classic=classicMap=new VaultModel("classic");
         solids=JsonUtility.FromJson<Obstacles>(Resources.Load<TextAsset>("Obstacles").text).solids;
+        solidsHome=(Solid[])solids.Clone();
         var sky=new Material(Resources.Load<Shader>("Archipelago"));
         var panorama=Resources.Load<Texture2D>("Horizon");
         if (!panorama) throw new System.InvalidOperationException("Horizon.jpg must import as a 2D texture, not a cubemap.");
@@ -27,6 +30,19 @@ public partial class Encounter
         view.farClipPlane=300;
         if(HdOn)LoadHd(classic);
         else if(Online)classicLooks=new HdMap(presentationOnly:true);
+    }
+
+    // Each match deals the four islands to different corners. Their solid parts go with them, on either map.
+    void DealIslands(int[] tricks)
+    {
+        if(tricks==null||tricks.Length!=4||dealtIslands!=null&&System.Linq.Enumerable.SequenceEqual(tricks,dealtIslands))return;
+        dealtIslands=tricks;
+        if(hd==null)classicMap?.Deal(tricks);
+        for(int i=0;i<solids.Length;i++){
+            var o=solidsHome[i];int kind=VaultModel.IslandOf(o.x,o.z),turns=kind<0?0:(System.Array.IndexOf(tricks,kind)-kind+4)%4;
+            for(;turns>0;turns--){(o.x,o.z)=(-o.z,o.x);(o.ux,o.uz)=(-o.uz,o.ux);}
+            solids[i]=o;
+        }
     }
 
     // Map 43. Geometry is mirrored in Z going from Three to Unity.
