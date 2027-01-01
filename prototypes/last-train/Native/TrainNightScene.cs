@@ -138,7 +138,12 @@ sealed class TrainNightScene : TrainScene {
     void Layer(Transform parent,string picture,float z,float w,float h,float y,float speed,int order){
         var map=TrainSet.Picture(picture);
         map.wrapMode=TextureWrapMode.Repeat;
-        var m=world.Soft(Color.white,false,map);
+        // Match the dark blue silhouettes of the web cabin. These five
+        // unlit layers bypass the traveller lights. Keep snow subdued at night.
+        var moonlight=order==0?new Color(.42f,.35f,.42f):
+            order==1?new Color(.27f,.27f,.36f):
+            order==2?new Color(.18f,.22f,.34f):new Color(.11f,.16f,.27f);
+        var m=world.Soft(moonlight,false,map);
         float repeat=Mathf.Max(1,w/(h*(map.width/(float)Mathf.Max(1,map.height))));
         m.mainTextureScale=new Vector2(repeat,1);
         m.renderQueue=2980+order;

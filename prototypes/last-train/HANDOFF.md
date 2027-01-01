@@ -67,3 +67,7 @@ Record the tested SHA, pass or fail, issues, and one screenshot per phase beside
 ## Landscape gameplay review
 
 [Matched captures and remaining gaps](Reports/Visual11/README.md) cover 15 room checkpoints. Keep the full controls fallback accessible. Visual approval is pending.
+
+## Lighting and materials · Phase 1
+
+[Before and after captures, limits and repeatable visual checks](Reports/Phase1Lighting/README.md). Use the same room projections and frame sizes for future comparisons.
