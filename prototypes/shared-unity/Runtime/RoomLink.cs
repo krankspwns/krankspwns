@@ -11,7 +11,7 @@ public interface IRoomTransport {
     void Send(string method,string url,string body,string token,Action<int,string> done);
 }
 
-public sealed class RoomLink {
+public sealed partial class RoomLink {
     public sealed class Seat {public string code,pid,tok;}
     public const int Timeout=8000;
     readonly string endpoint;
