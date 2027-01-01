@@ -23,20 +23,24 @@ public partial class Encounter {
     bool Allowed(string op){foreach(var k in keys)if(k.op==op)return !k.off;return false;}
     void Fire(bool down){
         if(down&&press==0){
-            if(!Allowed("punch"))return;
+            if(!Allowed("punch")||Jammed())return;
             if(Yes(localRunner,"robot")||(string)localRunner["item"]=="hammer"){Edge("punch");return;}
             press=link.Clock;Edge("charge");
-        }else if(!down&&press!=0){Edge(link.Clock-press>=470?"smash":"punch");press=0;}
+        }else if(!down&&press!=0){if(!Jammed())Edge(link.Clock-press>=470?"smash":"punch");press=0;}
     }
+    // Sixteen actions wait for the server already, so this one would be dropped (play.js:812).
+    bool Jammed(){if(pendingActions.Count<16)return false;Tell("Waiting for the connection…");return true;}
     void Tap(string op){
         if(op=="menu"){pausedControls=true;return;}
         if(op.StartsWith("voice")){VoiceTap(op);return;}
-        if(!Allowed(op))return;
+        if(!Allowed(op)||Jammed())return;
         if(op=="grab"&&rescueNear)op="revive";
         Edge(op);
         if(op=="jump")sound.Play("jump");if(op=="slide")sound.Play("slide");
     }
-    void ClearTouch(){moveFinger=lookFinger=fireFinger=peekFinger=-1;press=0;touchAxis=Vector2.zero;lookBack=false;}
+    void ClearTouch(){moveFinger=lookFinger=fireFinger=peekFinger=-1;press=0;touchAxis=Vector2.zero;lookBack=false;aimFingers.Clear();}
+    // A thumb on an action button keeps aiming when it drags: x,y where it last was, z 1 once it has moved 9 px (play.js:744-754).
+    readonly Dictionary<int,Vector3> aimFingers=new();
     void OnApplicationFocus(bool focused){
         if(!focused&&Online&&automation==""){ClearTouch();pausedControls=true;if(link!=null)link.input=null;}
     }
@@ -54,10 +58,11 @@ public partial class Encounter {
                 int b=KeyAt(at);
                 if(b>=0){
                     string op=keys[b].op;
-                    if(op=="punch"){fireFinger=id;Fire(true);if(lookFinger<0)lookFinger=id;}
+                    if(op=="punch"){fireFinger=id;Fire(true);}
                     else if(op=="behind"){peekFinger=id;lookBack=true;}
                     else Tap(op);
-                }else if(at.x<paint.W*.36f&&moveFinger<0){originStick=at;moveFinger=id;}
+                    if(op is "punch" or "jump" or "grab" or "slide" or "swap" or "replace")aimFingers[id]=new Vector3(at.x,at.y,0); // play.js:838
+                }else if(at.x<paint.W*.4f&&at.y>paint.H*.38f&&moveFinger<0){originStick=new Vector2(Max(58.9f,at.x),Min(paint.H-58.9f,at.y));moveFinger=id;} // play.js:759
                 else if(lookFinger<0)lookFinger=id;
             }
             if(t.phase==TouchPhase.Ended||t.phase==TouchPhase.Canceled){
@@ -65,6 +70,11 @@ public partial class Encounter {
                 if(lookFinger==id)lookFinger=-1;
                 if(peekFinger==id){peekFinger=-1;lookBack=false;}
                 if(fireFinger==id){fireFinger=-1;Fire(false);}
+                aimFingers.Remove(id);
+            }else if(aimFingers.TryGetValue(id,out var held)){
+                // The wobble of a plain tap does not turn (play.js:749).
+                var moved=at-new Vector2(held.x,held.y);
+                if(held.z>0||moved.magnitude>=9){if(held.z>0)delta+=new Vector2(moved.x,-moved.y)*(.14f*2.3f);aimFingers[id]=new Vector3(at.x,at.y,1);}
             }else if(id==moveFinger)touchAxis=Vector2.ClampMagnitude(Vector2.Scale(at-originStick,new Vector2(1,-1))/42,1);
             else if(id==lookFinger)delta+=t.deltaPosition*(.14f*2.3f/paint.Scale);
         }
@@ -139,26 +149,42 @@ public partial class Encounter {
     // A round action button. Icon, word and count sit where the web game puts them.
     readonly Dictionary<string,string> loud=new();
     string Loud(string word){if(!loud.TryGetValue(word,out var up))loud[word]=up=word.ToUpperInvariant();return up;}
+    float moveScale=1,glassShade; // #app.mouse #moves scale (style.css:134) and the extra glass of VaultOptions.Glass
     void Button(string op,string icon,string word,float x,float y,bool off,string count="",bool ready=false,float charge=0,Color glow=default){
-        bool big=op=="punch";float d=big?89.7f:61.2f,cx=x+d/2,cy=y+d/2;
-        if(charge>0)paint.Ring(cx,cy,d-6,charge,glow);
-        string face=(big?"big":"btn")+(off?"_off":ready?"_ready":"");var from=paint[face];float w=from.size.x,h=from.size.y;
-        paint.Put(face,cx-w/2,cy-h/2+(off||!ready?.8f:0),w,h);
-        float a=off?.55f:1,i=big?57.4f:icon=="smash"?36.1f:42.2f;
-        paint.Put("i_"+icon,cx-i/2,big?y+10.8f:icon=="smash"?y+7:y+4,i,i,a);
-        paint.Text(Loud(word),cx,y+(big?73.5f:49.5f),big?11.7f:8.97f,new Color(1,1,1,a));
+        bool big=op=="punch";float k=moveScale,d=(big?89.7f:61.2f)*k;
+        if(k<1){x=paint.W-(paint.W-x)*k;y=paint.H-(paint.H-y)*k;} // transform-origin: bottom right
+        float cx=x+d/2,cy=y+d/2,seen=k<1?.9f:1;
+        if(charge>0)paint.Ring(cx,cy,d-6*k,charge,glow);
+        string face=(big?"big":"btn")+(off?"_off":ready?"_ready":"");var from=paint[face];float w=from.size.x*k,h=from.size.y*k;
+        paint.Put(face,cx-w/2,cy-h/2+(off||!ready?.8f*k:0),w,h,seen);
+        // The art carries the clear glass; Balanced and Dark darken it (arcade.css:66-72).
+        if(glassShade>0)paint.Mid("disc",cx,cy,d-3*k,d-3*k,Hex(0x0c1c3d,glassShade*seen));
+        float a=(off?.55f:1)*seen,i=(big?57.4f:icon=="smash"?36.1f:42.2f)*k;
+        paint.Put("i_"+icon,cx-i/2,y+(big?10.8f:icon=="smash"?7:4)*k,i,i,a);
+        paint.Text(Loud(word),cx,y+(big?73.5f:49.5f)*k,(big?11.7f:8.97f)*k,new Color(1,1,1,a));
         if(count!=""){
-            float b=big?Max(29.3f,paint.Width(count,11.7f)+13):16.1f;
-            if(big){paint.Pill("badge_big",cx-b/2-3,y-15,b+6,31,1,.45f);paint.Text(count,cx,y+.5f,11.7f,Night);}
-            else{paint.Put("badge",x+d-17,y-1,18,18);paint.Text(count,x+d-8,y+8,10,Night);}
+            float b=big?Max(29.3f*k,paint.Width(count,11.7f*k)+13*k):16.1f*k;
+            if(big){paint.Pill("badge_big",cx-b/2-3*k,y-15*k,b+6*k,31*k,seen,.45f);paint.Text(count,cx,y+.5f*k,11.7f*k,Night);}
+            else{paint.Put("badge",x+d-17*k,y-k,18*k,18*k,seen);paint.Text(count,x+d-8*k,y+8*k,10*k,Night);}
+        }
+        // Keycaps on a computer (style.css:130-135): with the mouse in play, the mouse buttons.
+        if(!Touches){
+            string cap=k<1&&op=="punch"?"Click":k<1&&op=="grab"?"Right click":op switch{"replace"=>"R","behind"=>"Q","slide"=>"Shift","grab"=>"E","punch"=>"F","jump"=>"Space",_=>""};
+            if(cap!=""){float cw=paint.Width(cap,10*k,0)+14*k,ch=15*k;Capsule(cx,y+3.5f*k,cw,ch,new Color(1,1,1,.3f*seen));Capsule(cx,y+3.5f*k,cw-2*k,ch-2*k,Hex(0x0f1628,seen));paint.Text(cap,cx,y+3.5f*k,10*k,new Color(1,1,1,seen),1,0);}
         }
         keys.Add(new Key{op=op,x=cx,y=cy,r=d/2,off=off});
+    }
+    // A capsule in one colour, from discs and a bar.
+    void Capsule(float cx,float cy,float w,float h,Color c){
+        w=Max(w,h);paint.Mid("disc",cx-w/2+h/2,cy,h,h,c);paint.Mid("disc",cx+w/2-h/2,cy,h,h,c);paint.Mid("white",cx,cy,w-h,h,c);
     }
 
     void RoomHUD(){
         if(!roomStarted)return;
         if(paint==null)LoadScreen();
-        paint.Begin();keys.Clear();
+        paint.Begin();keys.Clear();Struck(false);
+        string phaseNow=lobby==null?"":Name(lobby,"phase");
+        if(phaseNow!=heardPhase){if(phaseNow=="results")sound.Play("horn");heardPhase=phaseNow;} // the results horn (play.js:201)
         float mid=paint.W/2;
         if(Screen.width<Screen.height){paint.Pill("note",mid-130,paint.H/2-20,260,42);paint.Text("Rotate to landscape",mid,paint.H/2,15,Amber);paint.Finish();sound.Mood(-1,0,Time.unscaledDeltaTime);return;}
         bool run=lobby!=null&&(string)lobby["phase"]=="run"&&localRunner!=null&&link!=null;
@@ -174,11 +200,15 @@ public partial class Encounter {
         paint.Finish();marks.Clear();
     }
 
+    string heardPhase;
     void Match(){
         var p=localRunner;var w=snapshot["world"]??new JObject();long at=link.Clock;
         float R=paint.W-844,M=R/2,D=paint.H-390,mid=paint.W/2,yaw=orbit*Deg2Rad+(lookBack?PI:0);
         long left=lobby.Value<long>("end")-at,wait=roundStart-at;
         bool gone=Yes(p,"out"),team=Yes(lobby,"team"),robot=Yes(p,"robot"),flat=Lies(p,at),air=Num(p,"y")>WebFloor(Num(p,"x"),Num(p,"z"))+.05f;
+        bool assembling=Ms(p,"assembleUntil")>at; // buttons, stick, loadout, aim and hint hide while the suit assembles (arcade.css:522)
+        moveScale=!Touches&&Cursor.lockState==CursorLockMode.Locked?.72f:1;
+        var glass=VaultOptions.GlassAlpha;glassShade=Max(0,((glass.x-.086f)/.914f+(glass.y-.455f)/.545f)/2);
         string item=Name(p,"item"),spare=Name(p,"spare");
         Happen(p,w,at,left,yaw);
         Overlays(p,at,flat);
@@ -191,7 +221,8 @@ public partial class Encounter {
         paint.Art("needle",M,0,1,(Atan2(-Num(p,"x"),Num(p,"z"))-yaw)*Rad2Deg);
         paint.Text("BANK",358.4f+M,25.7f,8,Cream);paint.Text(home?"Here":Count(CeilToInt(dist))+" m",358.4f+M,38.4f,15,White);
         int secs=Secs(System.Math.Max(0,left));bool last=secs<=10&&secs>0,alert=secs<=30&&secs>=27;
-        paint.Text(wait>0?"5:00":last?Count(secs):alert?"30 s":Clockface(secs),493.2f+M,34,last?19:16.9f,last||alert?Hex(0xff8261):left<=60000?Amber:White);
+        float beat=1-System.Math.Max(0,left)%1000/1000f; // the last ten seconds beat, unless reduced motion (style.css:192)
+        paint.Text(wait>0?"5:00":last?Count(secs):alert?"30 seconds":Clockface(secs),493.2f+M,34,(last?19:16.9f)*(last&&!VaultOptions.Gentle&&beat<.35f?Lerp(1.14f,1,beat/.35f):1),last||alert?Hex(0xff8261):left<=60000?Amber:White);
         if(wait<=0&&!Yes(p,"returnTrip")){
             bool claimed=w["claimed"]!=null&&w["claimed"].Type!=JTokenType.Null,contest=Yes(w,"contested");var goal=gardenSpots[Rush(at)];
             paint.Art("rush",M);
@@ -199,6 +230,7 @@ public partial class Encounter {
             paint.Text(claimed?"Next rush":contest?"Contested":"Gold Rush · 250",(claimed?411:417.8f)+M,69,10.1f,contest&&!claimed?Hex(0xff8d74):Hex(0xffdf91));
             paint.Text(Count(30-(int)(System.Math.Max(0,at-roundStart)/1000%30))+"s",473.8f+M,69,10.1f,White);
         }
+        PowerBadge(p,w,at,M);
         Score(p,R,team);
         paint.Art("menu",R);keys.Add(new Key{op="menu",x=808+R,y=30,r=26});
         VoiceControls(118,6,42,false,true); // beside the radar, where the web's run header puts #voice
@@ -207,8 +239,11 @@ public partial class Encounter {
         // Health and gold
         float limit=Yes(p,"hull")||robot?300:FullHP(p),hp=flat?0:p["hull"]!=null&&p["hull"].Type!=JTokenType.Null?Num(p,"hull"):Num(p,"hp",limit);
         float full=Clamp01(hp/limit);const float L=.135f,HR=.823f,SR=.675f;
-        if(!gone){
-            paint.Art("hp_empty",M,D);paint.Part(full<=.3f?"hp_low":"hp_full",L,Lerp(L,HR,full),M,D,White);
+        if(!gone&&!assembling){
+            // Healing, then low, then the robot hull colour the cells (arcade.css:146-149).
+            bool hull=p["hull"]!=null&&p["hull"].Type!=JTokenType.Null,mending=Yes(p,"healing");
+            paint.Art("hp_empty",M,D);
+            if(mending||hull&&full>.3f)Cells(Lerp(L,HR,full),M,D,mending?HealPaint:HullPaint);else paint.Part(full<=.3f?"hp_low":"hp_full",L,Lerp(L,HR,full),M,D,White);
             paint.Text(flat?"Up in "+Count(Secs(Lying-(at-Ms(p,"ko")))):Count(CeilToInt(hp))+(limit!=100?"/"+Count((int)limit):""),422.3f+M,333.2f+D,limit!=100&&!flat?11.5f:14.8f,White,2);
             int sack=Haul(p);
             if(sack>0){
@@ -217,7 +252,7 @@ public partial class Encounter {
             }
         }
         // Inventory
-        if(!robot){
+        if(!robot&&!assembling){
             paint.Art("slot",M,D);paint.Put(item==""?"i_punch":Portrait(item),441+9.4f+M,322.2f+5.4f+D,35,35);
             paint.Text(item==""?"FISTS":"ACTIVE",467.9f+M,363.1f+D,8.6f,White);
             if(Num(p,"ammo")>1&&item!=""){paint.Art("badge",M,D);paint.Text(Count((int)Num(p,"ammo")),487.8f+M,329+D,10,Night);}
@@ -227,13 +262,14 @@ public partial class Encounter {
                 paint.Art("slotb",M,D,stuck?.55f:1);paint.Put(Portrait(spare),502.8f+9.4f+M,322.2f+5.4f+D,35,35,stuck?.55f:1);
                 paint.Art("badge_swap",M,D);paint.Text("SWAP",529.7f+M,363.1f+D,8.6f,White);
                 keys.Add(new Key{op="swap",x=529.7f+M,y=349+D,r=27,off=stuck});
+                if(!Touches){Capsule(549.2f+M,369.5f+D,19,18,Hex(0x83f8ff));Capsule(549.2f+M,369.5f+D,17,16,Hex(0x10243e));paint.Text("X",549.2f+M,369.5f+D,12,White);} // arcade.css:504
             }
         }
-        Actions(p,w,at,R,D,item,spare,air,robot,flat);
+        if(!assembling)Actions(p,w,at,R,D,item,spare,air,robot,flat);else rescueNear=false;
 
         // Stick
         var stick=moveFinger>=0?originStick:new Vector2(64.7f,325.3f+D);
-        if(Touches||Input.touchCount>0||automation!=""){
+        if((Touches||Input.touchCount>0||automation!="")&&!assembling){
             paint.Art("stick",stick.x-64.7f,stick.y-325.3f);paint.Art("knob",stick.x-64.7f+touchAxis.x*30,stick.y-325.3f-touchAxis.y*30);
         }
         Aim(p,at,gone);
@@ -241,6 +277,39 @@ public partial class Encounter {
     }
     static string Portrait(string item)=>item is "spear" or "hammer" or "bomb"?"p_"+item:"i_"+item;
     string Clockface(int secs)=>Count(secs/60)+(secs%60<10?":0":":")+Count(secs%60);
+    static readonly Color[] HullPaint={Hex(0xe0fbff),Hex(0x63faff),Hex(0x288aff),Hex(0x4552bd)},HealPaint={Hex(0xeaffef),Hex(0x46ffe3),Hex(0x14a699)};
+    // The ten health cells in another paint, top to bottom; the art's own cells are green or red.
+    void Cells(float until,float M,float D,Color[] tone){
+        const float k=257f/666,left=178.45f;float end=left+257*until;
+        for(int i=0;i<10;i++){
+            float x=left+(90+45.35f*i)*k,w=Min(41*k,end-x);if(w<=0)break;
+            for(int j=0;j<4;j++){float f=(j+.5f)/4*(tone.Length-1);int s=Min((int)f,tone.Length-2);paint.Put("white",x+M,318.94f+(21+8*j)*k+D,w,8*k,Color.Lerp(tone[s],tone[s+1],f-s));}
+        }
+    }
+    // The island power badge under the compass, on both maps (play.js:581-597).
+    void PowerBadge(JToken p,JToken w,long at,float M){
+        var sites=w["sites"] as JArray;string text=null;Color edge=Hex(0xc59bff);
+        bool robot=Yes(p,"robot");var attune=p["attune"] as JObject;var dock=sites!=null?DockFor(p,w,at):null;
+        JToken site=null;if(sites!=null)foreach(var s in sites)if(Away(p,s)<4){site=s;break;}
+        int power=-1;
+        if(attune!=null&&sites==null){int i=(int)Num(attune,"i");power=lobby["tricks"] is JArray deal&&i>=0&&i<deal.Count?(int)deal[i]:i;}
+        else if(p["aura"] is JObject aura&&aura["kind"]!=null&&aura["kind"].Type!=JTokenType.Null)power=(int)Num(aura,"kind");
+        if(power>=0&&paint.Places["powers"] is JArray specs&&power<specs.Count){
+            edge=Hex((int)specs[power][1]);
+            text=(string)specs[power][0]+" · "+(attune!=null?Count(Min(100,(int)((at-Ms(attune,"at"))/20)))+"%":Count(Secs(Ms(p["aura"],"until")-at))+"s");
+        }
+        if(sites!=null&&(robot||dock!=null||attune!=null||site!=null&&Num(site,"hp")>0)){
+            int type=site!=null?(int)Num(site,"type"):0;bool astral=robot?Name(p,"robot")=="astral":type==1;
+            edge=robot||dock!=null||attune!=null?astral?Hex(0xd784ff):Hex(0x56ff95):type==2?Hex(0x54eaff):Hex(0xff873b);
+            bool did=false;if(site!=null&&w["summoners"] is JArray all&&3-type>=0&&3-type<all.Count&&all[3-type] is JArray who)foreach(var q in who)did|=(string)q==link.id;
+            text=Ms(p,"assembleUntil")>at?"Armor incoming · Protected":robot?(astral?"Astral":"Verdant")+" · Pilot "+Count(CeilToInt(Num(p,"hp")))+" HP":
+                dock!=null?"Board · "+Count(Secs(Ms(dock,"expires")-at))+"s":attune!=null?"Assembling · "+Count(Min(100,(int)((at-Ms(attune,"at"))/30)))+"%":
+                did?"New summoner needed":"Crystal · "+Count((int)Num(site,"hp"))+" HP";
+        }
+        if(text==null)return;
+        float cx=421.6f+M,cy=94.3f,wide=paint.Width(text,10.1f)+20;
+        Capsule(cx,cy,wide,18,edge);Capsule(cx,cy,wide-2,16,Hex(0x182746,.93f));paint.Text(text,cx,cy,10.1f,Hex(0xffeaff));
+    }
 
     void Actions(JToken p,JToken w,long at,float R,float D,string item,string spare,bool air,bool robot,bool flat){
         bool riding=Ms(p,"rocketUntil")>at,crown=Yes(p,"crown"),home=Yes(p,"returnTrip"),dive=Yes(p,"dive"),netted=Ms(p,"netUntil")>at;
@@ -311,7 +380,7 @@ public partial class Encounter {
         int value=team?mine:(int)Num(me,"score");
         if(shown<0)shown=value;
         if(value>gained){if(gained>=0){gainAt=Time.unscaledTime;gainText="+"+(value-gained);}gained=value;}else if(value<gained)gained=value;
-        shown=Abs(value-shown)<1?value:Lerp(shown,value,1-Exp(-9*Time.unscaledDeltaTime));
+        shown=VaultOptions.Gentle||Abs(value-shown)<1?value:Lerp(shown,value,1-Exp(-9*Time.unscaledDeltaTime)); // reduced motion: no roll (arcade.js:33)
         string digits=Count(RoundToInt(shown));bool many=live>1;
         paint.Art(many?"score_multi":"score",R);
         if(many){
@@ -321,7 +390,9 @@ public partial class Encounter {
             paint.Text("KO",689.3f+R,54.5f,9.1f,Hex(0xff9685),0);paint.Text(Count((int)Num(me["st"]??new JObject(),"kos")),768.6f+R,54.5f,16,White,2);
         }else{paint.Text("SCORE",701.6f+R,31.6f,9.1f,Hex(0xffdc89),0);paint.Text(digits,767.8f+R,31.7f,16,White,2);}
         float f=(Time.unscaledTime-gainAt)/1.1f;
-        if(f<1)paint.Text(gainText,768.6f+R,(many?80:62)-8*Clamp01((f-.78f)/.22f),15.2f,new Color(1,.957f,.518f,f>.78f?1-(f-.78f)/.22f:1),2);
+        // Rises in from 5 px below at .65 size, leaves 8 px up; still with reduced motion (arcade.js:39).
+        float lift=VaultOptions.Gentle?0:f<.22f?5*(1-f/.22f):-8*Clamp01((f-.78f)/.22f),grow=VaultOptions.Gentle||f>=.22f?1:Lerp(.65f,1,f/.22f);
+        if(f<1)paint.Text(gainText,768.6f+R,(many?80:62)+lift,15.2f*grow,new Color(1,.957f,.518f,f>.78f?1-(f-.78f)/.22f:1),2);
     }
     string gainText="";
 
@@ -343,7 +414,8 @@ public partial class Encounter {
 
     void Overlays(JToken p,long at,bool flat){
         var b=paint.Bleed;void Full(string n,float a){if(a>0)paint.Put(n,b.x,b.y,b.width,b.height,a);}
-        Full("fx_grade",1);
+        long struck=at-Ms(p,"hit");bool red=Ms(p,"hit")>0&&struck>=0&&struck<260; // #app.struck #grade for 260 ms (style.css:83, hud.js:165)
+        Full("fx_grade",red?0:1);Struck(red);
         if(flat){float f=(at-Ms(p,"ko"))/(float)Lying;Full("fx_veil",Min(1,Min(f*9,(1-f)*5)));}
         if(threatNear>0){var q=paint["fx_threat"];paint.Put("fx_threat",b.x+b.width*.46f*Sin(threatTurn),b.y,b.width,b.height,Min(.95f,1.25f-threatNear/5.2f));}
         long hurt=at-Ms(p,"hit");
@@ -356,33 +428,67 @@ public partial class Encounter {
             Full("fx_shield",safe?1:1-(at-Ms(p,"popped"))/750f);paint.Art("shield_tag",M);
             paint.Text(burst?"Burst!":(Num(p,"shieldHits")==2?"2 hits":"1 hit")+" · "+Count(Secs(Ms(p,"shield")-at))+"s",563.8f+M,74,12,Hex(0xd4ffff));
         }
-        if(Ms(p,"magnet")>at){Full("fx_magnet",1);paint.Art("magnet_tag",M);paint.Text(Count(Secs(Ms(p,"magnet")-at))+"s",330+M,119,12,Hex(0xfff2bf));}
+        // The magnet glow pulses, and holds still with reduced motion (arcade.css:255).
+        if(Ms(p,"magnet")>at){Full("fx_magnet",VaultOptions.Gentle?1:.63f+.37f*(.5f-.5f*Cos(Time.unscaledTime*PI/1.15f)));paint.Art("magnet_tag",M);paint.Text(Count(Secs(Ms(p,"magnet")-at))+"s",330+M,119,12,Hex(0xfff2bf));}
     }
 
+    // The red edge of a hit: the web's radial gradient, drawn once into a texture under the match screen.
+    RawImage redEdge;
+    void Struck(bool on){
+        if(redEdge==null){
+            if(!on)return;
+            const int TW=96,TH=48;var tex=new Texture2D(TW,TH,TextureFormat.RGBA32,false){wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear};var px=new Color32[TW*TH];
+            for(int y=0;y<TH;y++)for(int x=0;x<TW;x++){float u=(x+.5f)/(TW/2)-1,v=(y+.5f)/(TH/2)-1,r=Sqrt(u*u+v*v)/Sqrt(2);px[y*TW+x]=new Color32(255,42,26,(byte)RoundToInt(255*.65f*Clamp01((r-.3f)/.85f)));}
+            tex.SetPixels32(px);tex.Apply(false,true);
+            var host=new GameObject("Struck");var c=host.AddComponent<Canvas>();c.renderMode=RenderMode.ScreenSpaceOverlay;c.sortingOrder=9; // just under the match screen
+            redEdge=new GameObject("Red edge").AddComponent<RawImage>();redEdge.transform.SetParent(host.transform,false);redEdge.texture=tex;redEdge.raycastTarget=false;
+            var box=redEdge.rectTransform;box.anchorMin=Vector2.zero;box.anchorMax=Vector2.one;box.offsetMin=box.offsetMax=Vector2.zero;
+        }
+        if(redEdge.enabled!=on)redEdge.enabled=on;
+    }
+    // ✚ and ⚑ are not in the HUD fonts (Inter, Lilita), so they are drawn (world.js:730).
+    void Glyph(int mark,float x,float y,float size,Color c){
+        if(mark==1){paint.Mid("white",x,y,size*.62f,size*.2f,c);paint.Mid("white",x,y,size*.2f,size*.62f,c);}
+        else if(mark==2){paint.Mid("white",x-size*.24f,y+size*.04f,size*.11f,size*.8f,c);paint.Put("white",x-size*.19f,y-size*.36f,size*.48f,size*.32f,c);}
+    }
     void Labels(JToken me,long at,bool team){
         foreach(var q in snapshot["players"]){
             string id=(string)q["id"];
             if(Yes(q,"departed")||Yes(q,"out")||!actors.TryGetValue(id,out var a))continue;
             bool self=id==link.id;var head=a.root.position;
-            long hit=Ms(q,"hit");float f=(at-hit)/720f;
-            if(hit>0&&f>=0&&f<1&&Num(q,"taken")>0&&!(self&&firstPerson)){
-                var v=view.WorldToScreenPoint(head+Vector3.up*((Yes(q,"robot")?3.6f:2.35f)+1.12f*Sqrt(f)));
-                if(v.z>.2f){var s=ScreenUI(v);float k=(1+.36f*Sin(PI*Min(1,f*4)))*Clamp(230/v.z,14,46);paint.Text("−"+Count(RoundToInt(Num(q,"taken"))),s.x,s.y,k*.72f,new Color(1,.88f,.48f,1-Rise(.55f,1,f)));}
+            long hit=Ms(q,"hit");float f=(at-hit)/720f;bool gentle=VaultOptions.Gentle;
+            // Only hits you dealt, never on yourself; a robot's punch in its own colour (world.js:787-806).
+            if(!self&&hit>0&&f>=0&&f<1&&Num(q,"taken")>0&&Name(q,"by")==link.id){
+                string suit=Name(me,"robot");var pop=suit=="astral"?Hex(0xffd3ff):suit!=""?Hex(0xbcff74):Hex(0xffdf84);
+                var v=view.WorldToScreenPoint(head+Vector3.up*((Yes(q,"robot")?3.6f:2.35f)+(gentle?.45f:1.12f*Sqrt(f))));
+                if(v.z>.2f){var s=ScreenUI(v);float k=(gentle?1:1+.36f*Sin(PI*Min(1,f*4)))*Clamp(230/v.z,14,46);pop.a=1-Rise(.55f,1,f);paint.Text("−"+Count(RoundToInt(Num(q,"taken"))),s.x,s.y,k*.72f,pop);}
             }
             if(self)continue;
-            var at3=view.WorldToScreenPoint(head+Vector3.up*1.95f);if(at3.z<.3f||at3.z>34)continue;
-            var pos=ScreenUI(at3);if(pos.x<-60||pos.x>paint.W+60)continue;
-            bool ally=team&&Num(q,"side")==Num(me,"side"),flat=Lies(q,at);
-            string name=(Name(snapshot["world"]??new JObject(),"wanted")==id?"60 · ":"")+(string)q["name"];
-            var tone=team?ally?Jade:Coral:Hex(0xffcc69);
+            // Over the head: 2.24 m, 3.33 m in a suit, .45 m more under a crown. Rivals past 15 m (25 m with the
+            // crown) are hidden; far allies shrink to a beacon pinned inside the screen edge (world.js:1444-1456).
+            bool ally=team&&Num(q,"side")==Num(me,"side"),flat=Lies(q,at),crowned=Yes(q,"crown");
+            var at3=view.WorldToScreenPoint(head+Vector3.up*((Yes(q,"robot")?3.33f:2.24f)+(crowned?.45f:0)));
+            bool far=(head-view.transform.position).sqrMagnitude>(crowned?625:225),beacon=ally&&far;
+            if(at3.z<.3f||far&&!beacon)continue;
+            var pos=ScreenUI(at3);if(pos.x<-.15f*paint.W||pos.x>1.15f*paint.W)continue;
+            if(ally)pos.x=Clamp(pos.x,52,paint.W-52);
+            float floor=Abs(pos.x-paint.W/2)<130?138:94;pos.y=Max(beacon?floor-20:floor,pos.y); // below the top of the screen
+            int mark=Name(snapshot["world"]??new JObject(),"wanted")==id?2:ally&&q["hp"]!=null&&Num(q,"hp",1)==0?1:0; // ⚑ wanted, ✚ downed ally
+            string name=(mark==2?"60 · ":"")+(string)q["name"];
+            var tone=team?ally?Jade:Coral:Hex(0xffcc69);var ink=team?tone:White;
             float limit=Yes(q,"robot")?300:FullHP(q),hp=flat?0:q["hull"]!=null&&q["hull"].Type!=JTokenType.Null?Num(q,"hull"):Num(q,"hp",limit);
             string health=flat?"KO":Count(CeilToInt(hp))+(limit!=100?"/"+Count((int)limit):"")+(Yes(q,"robot")?" Hull":" HP"),gold=Count(Haul(q))+" G";
-            if(at3.z>19){float bw=paint.Width(name,10)+12;if(UnderBanner(pos,bw/2,18))continue;paint.Put("white",pos.x-bw/2,pos.y-18,bw,16,Hex(0x180e21,.88f));paint.Text(name,pos.x,pos.y-10,10,team?tone:White);continue;}
-            float wn=paint.Width(name,13.5f),wh=paint.Width(health,12.2f),wg=paint.Width(gold,12.2f),wide=Max(wn,wh+wg+7)+16,x=pos.x-wide/2,y=pos.y-50;if(UnderBanner(pos,wide/2+5,53))continue;float fade=flat?.65f:1;
+            if(beacon){
+                float gb=mark>0?10:0,nb=paint.Width(name,10),bw=nb+gb+10;if(UnderBanner(pos,bw/2,18))continue;
+                paint.Mid("white",pos.x,pos.y-2,8,8,tone,45);Capsule(pos.x,pos.y-10,bw,17,tone);Capsule(pos.x,pos.y-10,bw-2,15,Hex(0x082038,.96f));
+                Glyph(mark,pos.x-(nb+gb)/2+gb/2,pos.y-10,10,tone);paint.Text(name,pos.x+gb/2,pos.y-10,10,tone);continue;
+            }
+            float gm=mark>0?14:0,wn0=paint.Width(name,13.5f),wn=wn0+gm,wh=paint.Width(health,12.2f),wg=paint.Width(gold,12.2f),wide=Max(wn,wh+wg+7)+16,x=pos.x-wide/2,y=pos.y-50;if(UnderBanner(pos,wide/2+5,53))continue;float fade=flat?.65f:1;
+            if(ally)paint.Mid("white",pos.x,pos.y+2,10,10,Alpha(tone,fade),45); // the ally's pointer (style.css:254)
             paint.Pill("tag",x-5,y-3,wide+10,53,fade,.22f);
             paint.Put("white",x+6,y+40.5f,wide-12,4,new Color(.17f,.14f,.2f,fade));
             paint.Put("white",x+6,y+40.5f,(wide-12)*Clamp01(hp/limit),4,hp<=.3f*limit?Hex(0xff5a45):Hex(0x5fdc62));
-            paint.Text(name,pos.x,y+11.5f,13.5f,team?tone:White);
+            Glyph(mark,pos.x-wn/2+gm/2,y+11.5f,13.5f,ink);paint.Text(name,pos.x+gm/2,y+11.5f,13.5f,ink);
             float row=(wh+wg+7)/2;
             paint.Text(health,pos.x-row,y+30,12.2f,flat||hp<=.3f*limit?Hex(0xff877d):Mint,0);paint.Text(gold,pos.x+row,y+30,12.2f,Hex(0xffdb76),2);
         }
@@ -436,6 +542,8 @@ public partial class Encounter {
             bool kind=Name(s,"by")==link.id||team&&Num(me,"side")==Num(s,"side");
             Dot(Num(s,"x"),Num(s,"z"),3.4f,kind?Hex(0x07d9a6,.45f):Hex(0xff7820,.4f),kind?Hex(0x74ffdb,.4f):Hex(0xffa358,.4f));Dot(Num(s,"x"),Num(s,"z"),.65f,White,White);
         }
+        // Your own banana peels once they land (radar.js:132).
+        if(w["peels"] is JArray peels)foreach(var b in peels)if(Name(b,"by")==link.id&&Ms(b,"land")<=now&&Ms(b,"until")>now)Dot(Num(b,"x"),Num(b,"z"),1,Hex(0xffe034),Hex(0x673f06));
         foreach(var q in snapshot["players"]){
             if((string)q["id"]==link.id||Yes(q,"out")||Yes(q,"departed"))continue;float x=Num(q,"x"),z=Num(q,"z");
             if(Name(w,"wanted")==(string)q["id"])Dot(x,z,2.5f,Hex(0x481522),Hex(0xffbd44));
@@ -458,8 +566,8 @@ public partial class Encounter {
 
     float popAt=-9;int popped;bool poppedKo;
     void Aim(JToken p,long at,bool gone){
-        if(gone||Ms(p,"assembleUntil")>at)return;
-        float x=paint.W/2,y=paint.H/2;var a=paint["aim"].size;paint.Put("aim",x-a.x/2,y-a.y/2,a.x,a.y);
+        if(gone)return;
+        float x=paint.W/2,y=paint.H/2;var a=paint["aim"].size;if(!(Ms(p,"assembleUntil")>at))paint.Put("aim",x-a.x/2,y-a.y/2,a.x,a.y); // #aim hides during assembly, the marker does not
         float f=(Time.unscaledTime-popAt)/.5f;
         if(f<1){
             float k=29*(f<.18f?Lerp(1.5f,1,f/.18f):1),fade=f<.6f?1:1-(f-.6f)/.4f;paint.Put(poppedKo?"mark_1":"mark_0",x-k/2,y-k/2,k,k,fade);

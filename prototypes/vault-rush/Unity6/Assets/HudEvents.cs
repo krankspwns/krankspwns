@@ -165,26 +165,26 @@ public partial class Encounter {
         float mid=paint.W/2,time=Time.unscaledTime;
         for(int i=0;i<feed.Count;i++){
             var k=feed[i];float f=(time-k.at)/2.85f;if(f>=1){feed.RemoveAt(i--);continue;}
-            float a=f<.07f?f/.07f:f>.88f?(1-f)/.12f:1,dx=f<.07f?-22*(1-f/.07f):0,y=i*28f;
+            float a=f<.07f?f/.07f:f>.88f?(1-f)/.12f:1,dx=f<.07f&&!VaultOptions.Gentle?-22*(1-f/.07f):0,y=i*28f; // reduced motion: no slide (arcade.js:52)
             paint.Art(k.kind==1?"feed_win":k.kind==2?"feed_loss":"feed_plain",dx,y,a);
             float mw=paint.Width(k.left,11.5f);paint.Text(k.left,20+dx,123.8f+y,11.5f,new Color(1,1,1,a),0);paint.Text("KO",30+mw+dx,123.8f+y,10.5f,new Color(1,.6f,.5f,a),0);paint.Text(k.right,52+mw+dx,123.8f+y,11.5f,new Color(1,1,1,a),0);
         }
         paint.Over();
         float b=time-bannerAt;
         if(b<3.1f){
-            float t=Clamp01(b/.45f),grow=1+.35f*Pow(1-t,3)*Cos(t*4),a=Min(1,t*2.5f),y=BannerY;
+            float t=VaultOptions.Gentle?1:Clamp01(b/.45f),grow=1+.35f*Pow(1-t,3)*Cos(t*4),a=Min(1,t*2.5f),y=BannerY;
             if(bannerTone is "golden" or "obsidian"){float bw=Max(paint.Width(banner,27),paint.Width(bannerSub,15.2f,0))+72;paint.Put("banner_"+bannerTone,mid-bw/2,y-24,bw,70,a);}
             float size=(bannerTone is "golden" or "obsidian"?27:45.5f)*grow;float fit=Min(1,(paint.W-250)/paint.Width(banner,size));
             paint.Text(banner,mid,y,size*fit,Alpha(bannerTone switch{"gold"=>Hex(0xffd45e),"red"=>Hex(0xff8261),"golden"=>Hex(0xffd56f),"obsidian"=>Hex(0xcf9aff),_=>White},a));
             paint.Text(bannerSub,mid,y+30,15.2f,Alpha(Pale,a),1,0);
-        }else if(time-noteAt<2.3f){float w0=paint.Width(note,12,0)+30;paint.Pill("note",mid-w0/2-6,102,w0+12,45);paint.Text(note,mid,124.5f,12,Pale,1,0);}
+        }else if(time-noteAt<2.3f){float w0=paint.Width(note,12,0)+30;paint.Pill("note",mid-w0/2-6,102,w0+12,45);paint.Text(note,mid,124.5f,12,Hex(0xffe6a3),1,0);} // hidden while a banner shows, as the web's output (style.css:191)
         float g=(time-gainShown)/1.3f;
         if(g<1&&gainGold>0){
             float k=g<.18f?Lerp(.6f,1.14f,g/.18f):g<.3f?Lerp(1.14f,1,(g-.18f)/.12f):1,y=g<.18f?24*(1-g/.18f):g>.3f?-34*(g-.3f)/.7f:0,a=g<.18f?g/.18f:g>.75f?(1-g)/.25f:1;
             paint.Text("+"+Count(gainGold),mid,196+(paint.H-390)/2+y,50.6f*k,Alpha(Amber,a));
         }
         int idle=Yes(w,"idleLimit")?Secs((Ms(p,"activeAt")>0?Ms(p,"activeAt"):roundStart)+(long)Num(w,"idleLimit")-at):99;
-        if(idle<=10&&!Yes(p,"out")){string say="Move or act to stay · "+Max(0,idle)+"s";float iw=paint.Width(say,14)+30;paint.Pill("hunted",mid-iw/2,124,iw,36,1,.3f);paint.Text(say,mid,142,14,Pale);}
+        if(idle<=10&&!Yes(p,"out")&&!Yes(p,"departed")){string say="Move or act to stay · "+Max(0,idle)+"s";float iw=paint.Width(say,14)+30,iy=paint.H*.32f;paint.Pill("hunted",mid-iw/2,iy,iw,34,1,.3f);paint.Text(say,mid,iy+17,14,Hex(0xfff0c0));} // top:32% (style.css:427)
         string hint=Hint(p,w,at,wait,air,robot);
         if(hint!=""&&!(Ms(p,"assembleUntil")>at)){float hw=paint.Width(hint,10.3f,0)+28,x=369.3f+M;paint.Pill("hint",x-hw/2,288.6f+D,hw,24.6f);paint.Text(hint,x,301+D,10.3f,Pale,1,0);}
     }
@@ -226,7 +226,7 @@ public partial class Encounter {
         if(w["stations"] is JArray fields)foreach(var s in fields)if(at>=Ms(s,"active")&&at<Ms(s,"until")&&Away(p,s)<3.4f&&(Name(s,"by")==own||Yes(lobby,"team")&&Num(s,"side")==Num(p,"side")))return "Healing field · "+Secs(Ms(s,"until")-at)+"s";
         if(pad!=null&&Ms(pad,"until")>at)return "Spring recharging · "+Secs(Ms(pad,"until")-at)+"s";
         if(Near(p,springSpots,1.85f)>=0&&hurt&&!air)return healing?"Healing · +30 HP/s":"Stay out of combat to heal";
-        if(Num(p,"hp",100)<=.3f*FullHP(p))return item=="medkit"?"Low health! Tap Deploy":"Low health! Find a green + on the map";
+        if(Num(p,"hp",100)<=.3f*FullHP(p))return item=="medkit"?"Low health! Tap Deploy":"Low health! Find a green + on the radar";
         if(Name(w,"wanted")==own)return "60 gold bounty on you!";
         if(Yes(p,"crown"))return "Bank the crown";
         int bag=Haul(p);
