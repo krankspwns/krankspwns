@@ -1,5 +1,5 @@
 #!/bin/bash
-# Native client only. No account, room URL or signing credentials are bundled.
+# Native client. Optional public staging origin only. No account or signing credentials.
 set -euo pipefail
 cd "$(dirname "$0")"
 game=${1:?crown-clash or last-train}

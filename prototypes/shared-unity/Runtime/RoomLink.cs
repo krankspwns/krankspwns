@@ -123,7 +123,7 @@ public sealed partial class RoomLink {
         }));
         return true;
     }
-    void Forget(){seat=null;state=null;remember?.Invoke(null);}
+    void Forget(){seat=null;state=null;connected=false;interrupted=false;wear=null;remember?.Invoke(null);}
     long Delay(){
         if(hidden)return 10000;
         string phase=state.Text("phase");
