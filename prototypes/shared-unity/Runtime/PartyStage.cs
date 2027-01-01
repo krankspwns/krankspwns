@@ -127,7 +127,7 @@ public sealed partial class PartyStage {
     }
  }
  public void Dispose(){
-    Object.Destroy(set.gameObject);
+    if(set)Object.Destroy(set.gameObject);
     foreach(var m in finishes.Values)Object.Destroy(m);
  }
 }

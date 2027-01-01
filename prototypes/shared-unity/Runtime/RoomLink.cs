@@ -11,7 +11,7 @@ public interface IRoomTransport {
     void Send(string method,string url,string body,string token,Action<int,string> done);
 }
 
-public sealed class RoomLink {
+public sealed partial class RoomLink {
     public sealed class Seat {public string code,pid,tok;}
     public const int Timeout=8000;
     readonly string endpoint;
@@ -123,7 +123,7 @@ public sealed class RoomLink {
         }));
         return true;
     }
-    void Forget(){seat=null;state=null;remember?.Invoke(null);}
+    void Forget(){seat=null;state=null;connected=false;interrupted=false;wear=null;remember?.Invoke(null);}
     long Delay(){
         if(hidden)return 10000;
         string phase=state.Text("phase");

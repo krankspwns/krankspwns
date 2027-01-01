@@ -135,7 +135,11 @@ public sealed partial class PartyTable : MonoBehaviour {
     }
     catch(Exception e){error=e.Message;}
  }
+ partial void DrawVoice();
+ partial void StopVoice();
+ partial void PollVoice();
  void OnDestroy(){
+    StopVoice();
     CloseGear();DisposePracticePiece();
     DisposeOptions();
     if(tableFont)Destroy(tableFont);
@@ -214,6 +218,7 @@ public sealed partial class PartyTable : MonoBehaviour {
  }
  bool releaseInput;
  void CoverTable(){
+    StopVoice();
     CancelRotation();
     privateOpen=false;
     guide.Close();
@@ -277,6 +282,7 @@ public sealed partial class PartyTable : MonoBehaviour {
  partial void ReadTaskKeys(ref bool handled);
  partial void ReadFloorKeys(ref bool ownsArrows);
  void Update(){
+    PollVoice();
     if(error!=null)return;
     if(cam)FitCamera();
     bool escape=Input.GetKeyDown(KeyCode.Escape);
@@ -457,6 +463,10 @@ public sealed partial class PartyTable : MonoBehaviour {
     if(guide.Open){DrawGuide();return;}
     bool playing=false;DrawActivity(ref playing);if(playing)return;
     Box(new Rect(0,0,1280,63),Ink);
+#if PARTY_VOICE
+    if(VoiceControls)DrawVoice();
+    else
+#endif
     DrawOptions();
     DrawLanguage();
     bool hint=turnHints&&CanGuide&&turnHint!=null;
@@ -475,6 +485,11 @@ public sealed partial class PartyTable : MonoBehaviour {
     Box(new Rect(18,305,1244,483),Ink);
     var labels=local!=null&&language.index!=0?state.activity as IPracticeLabels:null;
     string phaseCaption=HomeScreen?Caption(state.phase):labels?.Phase(language.index,state.phase)??state.phase;
+    if(!state.localRoom&&(state.game=="crown-clash"||state.game=="last-train")&&
+       (state.phase=="Practice settings"||state.phase=="Choose your role"||state.phase=="Arrange seven cards")){
+        phaseCaption+=RoomWeb.Current==null?language.Pick("  ·  Offline practice","  ·  离线练习","  ·  離線練習"):
+            state.phase=="Arrange seven cards"?language.Pick("  ·  Online via Settings","  ·  在设置中联机","  ·  在設定中連線"):"";
+    }
     Label(new Rect(40,315,1200,50),phaseCaption,28,Gold);
     if(state.arcade&&!privateOpen&&Button(new Rect(284,10,106,42),Caption(menu!=null&&menu.game!="arcade"?"Back":"Games"))&&!waiting){Send(-3);return;}
     bool handled=false;
