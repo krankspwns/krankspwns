@@ -291,7 +291,7 @@ public sealed partial class PartyTable {
                 "ice-draw"=>.94f,"ice-frozen"=>2.24f,"ice-shatter"=>2.46f,
                 "cannon-fuse"=>.95f,"cannon-opening"=>1.27f,"cannon-final"=>1.71f,"cannon-impact"=>2.16f,
                 "clash-dragon" or "clash-wolf" or "clash-katana" or "clash-ice"=>1.12f,
-                "clash-impact"=>2.05f,"clash-hands"=>2.85f,"clash-settled"=>3.45f,
+                "clash-impact"=>2.05f,"clash-hands"=>2.95f,"clash-settled"=>3.45f,
                 "dragon-rise"=>.55f,"dragon-coil"=>.86f,"dragon-charge"=>1.32f,"dragon-launch"=>1.68f,
                 "dragon-impact"=>1.94f,"dragon-climb"=>2.64f,
                 "eagle-sky"=>.30f,"eagle-phoenix"=>.74f,"eagle-dive"=>.98f,"eagle-bank"=>1.27f,
@@ -489,6 +489,7 @@ public sealed partial class PartyTable {
                 Expect(leave.Valid(state)&&key=="leave-"+state.game,"Missing leave confirmation");
                 var area=Display();
                 var button=frame.GetPixel((int)(area.x+340*area.scale),Screen.height-1-(int)(area.y+430*area.scale));
+                if(QualitySettings.activeColorSpace==ColorSpace.Linear)button=button.linear;
                 Expect(button.r>.8f&&button.g>.55f&&button.b<.6f,"Missing Stay button");
                 leave.Cancel();
             }
@@ -816,20 +817,25 @@ public sealed partial class PartyTable {
                 var area=Display();
                 var active=frame.GetPixel((int)(area.x+(85+394*list.group)*area.scale),
                     Screen.height-1-(int)(area.y+255*area.scale));
+                if(QualitySettings.activeColorSpace==ColorSpace.Linear)active=active.linear;
                 Expect(active.r>.8f&&active.g>.55f&&active.b<.6f,"Missing selected role highlight");
                 SetLanguage(0,false);
             }
             if(key=="train-aisle"||key=="train-cabin"){
                 Expect(stage.PatrolVisible(state.activity as TrainPatrol,seats[0]),"Missing 3D patrol or leaked figures for "+key);
                 var display=Display();
-                int teal=0,linen=0;
+                int teal=0,linen=0,exposed=0;
                 for(int y=390;y<490;y+=2)for(int x=62;x<750;x+=2){
                     int row=Screen.height-1-(int)(display.y+y*display.scale);
                     var pixel=pixels[row*Screen.width+(int)(display.x+x*display.scale)];
                     if(pixel.g>pixel.r+35&&pixel.b>pixel.r+35)teal++;
-                    if(pixel.r>220&&pixel.g>220&&pixel.b>220)linen++;
+                    if(pixel.r>220&&pixel.g>220&&pixel.b>220){
+                        linen++;
+                        // Only the sheet left of the blanket and below the pillow is fully visible.
+                        if(x>=334&&x<436&&y>=470&&y<486)exposed++;
+                    }
                 }
-                Expect(key=="train-aisle"?teal>2500&&linen<500:linen>650&&teal>1500,"Missing patrol scenery for "+key);
+                Expect(key=="train-aisle"?teal>2500&&linen<500:exposed>=390&&teal>1500,"Missing patrol scenery for "+key);
             }
             if(IsTrainSample(key)){
                 var display=Display();

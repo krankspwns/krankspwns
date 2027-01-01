@@ -542,10 +542,16 @@ public sealed partial class PartyTable {
             pose("hint-"+route);
             yield return FrameOnly;
             capture("hint-"+route);
+            // Live practice polls can refresh the deal while the guide is open.
+            var beforeLeave=Read();
             pose("leave-"+route);
             yield return FrameOnly;
             capture("leave-"+route);
-            Expect(Read()==v,"Cancelling leave changed the practice view");
+            Expect(Read()==beforeLeave,"Cancelling leave changed the practice view");
+#if UNITY_5_3_OR_NEWER
+            // The modal was dismissed after rendering. Capture the table on the next frame.
+            yield return FrameOnly;
+#endif
             switch(route){
                 case "crown-clash":
                     var dealtCards=((CrownArrange)Read().activity).pocket;
