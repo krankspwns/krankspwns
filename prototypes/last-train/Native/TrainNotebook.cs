@@ -62,6 +62,7 @@ public sealed partial class PartyTable {
 
 #if UNITY_5_3_OR_NEWER
 public sealed partial class PartyTable {
+    public partial class View { [System.NonSerialized] internal string personalRole; }
     TrainNotebook openBook;
     int bookPage,bookSeat;
     TrainNotebook.Entry selectedPerson;
@@ -86,7 +87,8 @@ public sealed partial class PartyTable {
         }
         selectedPerson=book.Person(bookSeat);
         string T(string en,string zh,string tw)=>language.Pick(en,zh,tw);
-        Box(new Rect(0,0,1280,800),Ink);
+        Fill(new Rect(-4096,-4096,9472,8992),0x1e1423);
+        Fill(new Rect(-4096,0,9472,169),0x371d30);
         Label(new Rect(45,20,335,55),T("Private notebook","私人笔记","私人筆記"),28,Gold);
         Label(new Rect(385,20,507,55),state.notebookClock??state.phase,19,Color.white);
         if(Button(new Rect(920,22,130,50),Caption("Hide"))){CoverTable();return;}
@@ -135,6 +137,21 @@ public sealed partial class PartyTable {
             if(value!=entry.text)entry.Write(value);
         }else{
             string value=bookPage==5?state.journal.TeamText(language.index):bookPage==0?state.PrivateText(language.index):book.text;
+            if(bookPage==0&&!string.IsNullOrEmpty(state.journal?.cardRole??state.personalRole)){
+                string role=state.journal?.cardRole??state.personalRole;
+                Tile(new Rect(54,183,373,530),0x151024,0xd2ab63,16);
+                Tile(new Rect(73,204,221,42),0x522133,0xd6b982,8);
+                Words(new Rect(73,204,221,42),"CONFIDENTIAL",21,Cream);
+                Portrait(240,389,244,0);
+                Words(new Rect(69,526,339,44),"YOUR PRIVATE ROLE",21,Soft);
+                Words(new Rect(69,576,339,62),char.ToUpperInvariant(role[0])+role.Substring(1),46,Cream,TextAnchor.MiddleCenter,true);
+                Tile(new Rect(449,183,780,530),0x211729,0x59394a,16);
+                var roleStyle=new GUIStyle(style){fontSize=26};roleStyle.normal.textColor=Color.white;
+                var textArea=new Rect(0,0,692,Mathf.Max(452,roleStyle.CalcHeight(new GUIContent(value),692)+20));
+                bookScroll=GUI.BeginScrollView(new Rect(475,212,733,470),bookScroll,textArea);
+                GUI.Label(textArea,value,roleStyle);GUI.EndScrollView();
+                return;
+            }
             float Height(string s)=>Mathf.Max(510,style.CalcHeight(new GUIContent(s),1090)+24);
             var area=new Rect(0,0,1110,Height(value));
             bookScroll=GUI.BeginScrollView(new Rect(77,192,1140,510),bookScroll,area);

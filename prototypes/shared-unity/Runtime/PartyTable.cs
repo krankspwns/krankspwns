@@ -139,8 +139,10 @@ public sealed partial class PartyTable : MonoBehaviour {
  partial void StopVoice();
  partial void PollVoice();
  partial void TickSpeech();
+ partial void ReleaseStation();
  partial void ResetSpeech();
  void OnDestroy(){
+    ReleaseStation();
     ResetSpeech();StopVoice();
     CloseGear();DisposePracticePiece();
     DisposeOptions();
@@ -381,6 +383,8 @@ public sealed partial class PartyTable : MonoBehaviour {
     s.normal.textColor=c;GUI.Label(rect,text,s);
  }
  bool Button(Rect rect,string text,bool accent=false){
+    if(state!=null&&(state.game=="crown-clash"||state.game=="last-train"))
+        return WebButton(rect,text,accent?0xf7d78c:0x213451,accent?Navy:Ice,20,accent?0xffefbd:0x52688a);
     var fill=accent?Gold:new Color(.13f,.26f,.39f);
     if(rect.Contains(Event.current.mousePosition))fill=Color.Lerp(fill,Color.white,.13f);
     Box(new Rect(rect.x,rect.y+3,rect.width,rect.height),Color.black);
@@ -463,7 +467,10 @@ public sealed partial class PartyTable : MonoBehaviour {
     if(leave.Open){DrawLeave();return;}
     if(guide.Open){DrawGuide();return;}
     bool playing=false;DrawActivity(ref playing);if(playing)return;
+    if(LegacyScreen())return;
+    FrameTable();
     Box(new Rect(0,0,1280,63),Ink);
+    if(openTools!=null&&Button(new Rect(284,10,108,42),"Back",true)){openTools=null;return;}
 #if PARTY_VOICE
     if(VoiceControls)DrawVoice();
     else
@@ -482,7 +489,7 @@ public sealed partial class PartyTable : MonoBehaviour {
        Box(new Rect(x-102*SeatScale,260,204*SeatScale,37),Ink);
        Label(new Rect(x-105*SeatScale,259,210*SeatScale,40),state.names[i],seats.Length>8?16:20,i==state.active?Gold:Color.white);
     }
-    Box(new Rect(18,305,1244,483),Ink);
+    Tile(new Rect(18,305,1244,483),0x101b31,0x4a607e,20);
     var labels=local!=null&&language.index!=0?state.activity as IPracticeLabels:null;
     string phaseCaption=HomeScreen?Caption(state.phase):labels?.Phase(language.index,state.phase)??state.phase;
     if(!state.localRoom&&(state.game=="crown-clash"||state.game=="last-train")&&
@@ -527,7 +534,7 @@ public sealed partial class PartyTable : MonoBehaviour {
     }
     }
     if(privateOpen){
-       Box(new Rect(18,305,1244,483),Ink);
+       Tile(new Rect(18,305,1244,483),0x101b31,0x4a607e,20);
        var secretStyle=new GUIStyle(GUI.skin.label){fontSize=22,wordWrap=true,richText=false};
        if(tableFont)secretStyle.font=tableFont;
        string privateText=state.PrivateText(language.index);

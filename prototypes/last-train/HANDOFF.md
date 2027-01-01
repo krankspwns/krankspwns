@@ -16,3 +16,7 @@ Record tested SHA, Unity version, pass/fail, issues and screenshots in prototype
 ## Phase 7D · Mac verification
 
 [Boarding, timed speech, patrol and test coverage](Reports/Phase7D/README.md). Use this branch's shared-unity/build-client.sh to include the Apple audio bridge and the matching loopback fixture. The new timed speech feature is enabled in PARTY_VOICE builds. Keep the public role mix separate from private seat identities. No public endpoint is configured.
+
+## Legacy visual review · 1 January 2027
+
+See [paired captures and test scope](Reports/Visual8/README.md). Keep the shared interface and import settings with this branch. Review the remaining native screens before declaring full visual parity.
