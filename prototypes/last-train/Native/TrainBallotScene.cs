@@ -165,6 +165,7 @@ sealed class TrainBallotScene : TrainScene {
         for(int i=0;i<n;i++)alive[i]=i==chosen||!(v.names!=null&&i<v.names.Length&&v.names[i].EndsWith(" OUT"));
         var line=new List<int>();
         for(int i=0;i<n;i++)if(alive[i])line.Add(i);
+        if(f.landscapeTable&&v.platformOrder?.Length==n)line.Sort((a,b)=>v.platformOrder[a].CompareTo(v.platformOrder[b]));
         float middle=(line.Count-1)*.5f;
         int pickedSeat=(v.activity as TrainVote)?.selected??-1;
 
@@ -200,7 +201,7 @@ sealed class TrainBallotScene : TrainScene {
         world.camera.backgroundColor=inSpace?new Color(.027f,.024f,.086f):t>FIRE-.25f&&exit!=null?new Color(.082f,.086f,.235f):new Color(.078f,.047f,.086f);
 
         // ---- camera: the line, then the door, then up and out after them ----
-        float half=Mathf.Max(1.3f,(line.Count*.455f+.42f)/aspect),back=half/.364f;
+        float half=Mathf.Max(1.3f,(line.Count*.455f+.42f)/aspect),back=half/(f.landscapeTable?.267f:.364f);
         Vector3 seat,goal;
         if(inSpace){
             seat=new Vector3(0,SKY,7);goal=new Vector3(0,SKY,0);
@@ -216,6 +217,11 @@ sealed class TrainBallotScene : TrainScene {
             }
             float shake=calm?0:kick*.09f;
             seat+=new Vector3(shake*Mathf.Sin(Time.time*90),shake*Mathf.Cos(Time.time*110),0);
+        }
+        if(f.landscapeTable&&f.phase=="voteResult"&&exit==null&&!calm){
+            float zoom=Ease(f.phaseAge,.1f,1.4f);
+            seat=Vector3.Lerp(seat,new Vector3(0,1.5f,LINE+back*.56f),zoom);
+            goal=Vector3.Lerp(goal,new Vector3(0,1.08f,LINE),zoom);
         }
         world.Look(seat,goal,30);
 

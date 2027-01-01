@@ -41,3 +41,7 @@ From a clean checkout of this branch run `bash prototypes/shared-unity/play.sh l
 5. Motion off holds still poses.
 
 Record the tested SHA, pass or fail, issues and up to 10 screenshots in Reports/Rooms3D on this branch.
+
+## Landscape gameplay review
+
+[Matched captures and remaining gaps](Reports/Visual11/README.md) cover 15 room checkpoints. Keep the full controls fallback accessible. Visual approval is pending.

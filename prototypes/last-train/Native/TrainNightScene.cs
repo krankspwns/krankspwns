@@ -230,7 +230,7 @@ sealed class TrainNightScene : TrainScene {
         world.camera.farClipPlane=120;
         var me=Traveller(f,0);
         if(me!=null){
-            me.Place(visit?-.93f:0,0,-2.1f,visit?.82f:0);
+            me.Place(visit?-.93f:0,0,-2.1f,visit?.82f:f.landscapeTable&&f.phase=="night"?Mathf.PI:0);
             me.Pose(TrainActor.Idle,dt,f.calm);
         }
         if(visit&&!p.empty&&p.door>0){
@@ -238,7 +238,7 @@ sealed class TrainNightScene : TrainScene {
             if(host!=null){host.Place(.93f,0,-2f,-.62f);host.Pose(TrainActor.Idle,dt,f.calm,.4f);}
         }
         float sway=f.calm?0:Mathf.Sin(clock*.3f)*.06f,bob=f.calm?0:Mathf.Sin(clock*7.1f)*.003f;
-        world.Look(new Vector3(sway,2.02f+bob,6.58f),new Vector3(sway*.3f,1.14f,1.65f),34);
+        world.Look(new Vector3(sway,2.02f+bob,6.58f),new Vector3(sway*.3f,1.14f,1.65f),f.landscapeTable?48:34);
         if(!f.calm)foreach(var (m,rate) in scenery){
             var o=m.mainTextureOffset;
             m.mainTextureOffset=new Vector2(Mathf.Repeat(o.x+rate*dt,1),o.y);
@@ -296,6 +296,7 @@ sealed class TrainNightScene : TrainScene {
             arm=1.6f;
         }else{
             yaw=Mathf.LerpAngle(fromLook,turn,u)+bayYaw;
+            if(f.landscapeTable)yaw+=40;
             var heading=Quaternion.Euler(0,yaw,0);
             var shoulder=origin+heading*Vector3.right*.34f;
             if(!walk.Open(shoulder.x,shoulder.z))shoulder=origin;
@@ -310,7 +311,7 @@ sealed class TrainNightScene : TrainScene {
             }
         }
         if(!f.calm)eye.y+=Mathf.Sin(clock*7.1f)*.004f;
-        Aim(eye,Quaternion.Euler(p.hidden?9:11,yaw,0),46);
+        Aim(eye,Quaternion.Euler(p.hidden?9:11,yaw,0),f.landscapeTable?64:46);
         // Distance haze, one tint per bay: the baked shader has no fog of its own.
         for(int i=0;i<bays.Length;i++){
             var c=frames[i].Point(0,WIDE/2);

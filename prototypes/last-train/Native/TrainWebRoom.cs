@@ -136,6 +136,7 @@ public sealed partial class TrainWebRoom {
         string phase=S.Text("phase");
         v.localRoom=true;v.title="Last Train    /    "+S.Text("code");v.phase=phase;
         v.trainPhase=phase;
+        v.platformOrder=visible.Select(p=>p.Int("seat")).ToArray();
         if(phase=="finished"&&S.Has("winner")){
             v.trainWinner=S.Text("winner");
             bool badWon=v.trainWinner=="bad";

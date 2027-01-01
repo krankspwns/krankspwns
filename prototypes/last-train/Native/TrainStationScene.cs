@@ -117,6 +117,10 @@ sealed class TrainStation : TrainScene {
             middle=tall*(304f/390-.5f)-.05f;
             lift=.55f;
         }
+        bool board=f.landscapeTable&&f.phase=="boarding";
+        if(board){
+            tall=3.95f;middle=1.14f;lift=.48f;focus=1.72f;
+        }
         float sway=calm||lobby?0:Mathf.Sin(time*.35f)*.12f;
         world.Look(new Vector3(sway,middle+lift,focus+tall/2/tan),new Vector3(sway*.4f,middle,focus),30);
 
@@ -125,7 +129,8 @@ sealed class TrainStation : TrainScene {
         int lanes=Mathf.CeilToInt(n/2f);
         for(int i=0;i<(v.actors?.Length??0);i++){
             var a=world.Actor(i,v.actors[i]);
-            var home=Spot(i,wide);
+            int slot=board&&v.platformOrder?.Length==n?Mathf.Clamp(v.platformOrder[i]-1,0,n-1):i;
+            var home=Spot(slot,wide);
             if(lobby)home=new Vector2((20+(i+.5f)*pitch-422)*tall/390,2.6f);
             float x=home.x,z=home.y,y=0,face=-home.x*.05f,scale=1;
             bool walking=false;
@@ -135,14 +140,14 @@ sealed class TrainStation : TrainScene {
                 face=-home.x*.05f+glance;
             }else if(!calm){
                 // The nearest to each doorway go first, one after another.
-                int side=Side(Spot(i,1),i);
+                int side=Side(Spot(slot,1),slot);
                 var mates=new List<int>();
                 for(int j=0;j<n;j++)if(Side(Spot(j,1),j)==side)mates.Add(j);
                 mates.Sort((p,q)=>{
                     float dp=Mathf.Abs(Mathf.Abs(Spot(p,1.3f).x)-DOOR)+Spot(p,1).y,dq=Mathf.Abs(Mathf.Abs(Spot(q,1.3f).x)-DOOR)+Spot(q,1).y;
                     int c=dp.CompareTo(dq);return c!=0?c:p.CompareTo(q);
                 });
-                int turn=mates.IndexOf(i);
+                int turn=mates.IndexOf(slot);
                 float start=.55f+turn*Mathf.Min(.85f,2.2f/Mathf.Max(1,Mathf.Max(mates.Count,lanes)-1));
                 float u=(s-start)/1.45f;
                 float dx=side*DOOR;

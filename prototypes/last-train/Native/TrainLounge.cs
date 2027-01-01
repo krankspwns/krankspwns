@@ -116,7 +116,8 @@ sealed class TrainLounge : TrainScene {
         var v=f.view;
         bool calm=f.calm;
         float dt=Mathf.Clamp(f.dt,0,.1f);
-        if(f.phase=="gathering")clock=f.phaseAge;else clock+=dt;
+        if(f.landscapeTable)clock=f.phase=="gathering"?Mathf.Lerp(SETTLED*.78f,SETTLED,Mathf.Clamp01(f.phaseAge/4)):SETTLED;
+        else if(f.phase=="gathering")clock=f.phaseAge;else clock+=dt;
         float t=calm?SETTLED:clock;
         int count=v.actors?.Length??0;
         present.Clear();
@@ -150,6 +151,9 @@ sealed class TrainLounge : TrainScene {
             var a=world.Actor(i,v.actors[i]);
             if(Out(v,i)){a.Visible=false;continue;}
             int k=rank++,seat=i+1;
+            if(f.landscapeTable&&v.platformOrder?.Length==count){
+                k=0;for(int j=0;j<count;j++)if(!Out(v,j)&&v.platformOrder[j]<v.platformOrder[i])k++;
+            }
             bool own=i==0;
             float side=seat%2==1?-1:1,z=.2f-((seat-1)/2)*2.1f;
             float u=calm?1:Ease(t,own?.65f:.85f+k*.06f,2.3f+k*.06f);
@@ -158,6 +162,7 @@ sealed class TrainLounge : TrainScene {
             float x=side*(2.95f-2.33f*u);
             float spread=Ease(w,.59f,1);
             float px=Mathf.Lerp(x,EndX(ang),spread),pz=Mathf.Lerp(z,EndZ(ang),w);
+            if(f.landscapeTable&&f.phase=="morning"){px=(k%3-1)*.65f;pz=4+(k/3)*.63f;}
             float yaw=-side*1.57f*(1-u)-ang*.67f*spread;
             bool walking=!calm&&u>0&&w<1;
             a.Visible=true;

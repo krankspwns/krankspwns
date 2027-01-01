@@ -69,6 +69,7 @@ public sealed partial class PartyTable {
     bool liveStation;
     partial void DrawTrainLegacy(ref bool used){
         liveStation=false;
+        if(JourneyOverlay()){used=true;return;}
         if(state.phase=="lobby"&&state.localRoom||state.phase=="boarding"||state.phase=="Departing"||state.briefing!=null)trainLegacyFrame=Time.frameCount;
         if((state.phase=="boarding"||state.phase=="Departing")&&state.names?.Length>0){
             used=true;StationView("Board");
@@ -82,13 +83,15 @@ public sealed partial class PartyTable {
             int count=state.names.Length;
             float step=821f/count;
             for(int i=0;i<count;i++){
-                float x=12+i*step;
+                int position=state.platformOrder?.Length==count?state.platformOrder[i]-1:i;
+                if(position<0||position>=count)position=i;
+                float x=12+position*step;
                 // Follow the local traveller while the other seats board.
                 float elapsed=Time.time-changed;
                 float u=reduce?1:Mathf.SmoothStep(0,1,Mathf.Clamp01((elapsed-i*.12f)/2.5f));
                 if(i!=0&&u<1)Traveller(i,Mathf.Lerp(x+step*.5f,i<count/2?142:710,u),319-u*67,Mathf.Min(164,step*1.15f)*(1-u*.88f));
                 Tile(new Rect(x,336,step-4,36),Navy,i==0?Cream:0x606478,7);
-                Words(new Rect(x+2,336,step-8,36),(i+1).ToString("00")+"  "+state.names[i],13,i==0?Cream:Ice);
+                Words(new Rect(x+2,336,step-8,36),(position+1).ToString("00")+"  "+state.names[i],13,i==0?Cream:Ice);
             }
             Traveller(0,422,335,215);
             if(FindChoice("Continue")>=0)Choice(new Rect(576,14,165,39),"Continue");

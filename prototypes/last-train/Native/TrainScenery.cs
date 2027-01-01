@@ -25,6 +25,7 @@ public sealed partial class PartyTable {
     public partial class View {
         // The rules phase behind the scene, e.g. "boarding". Unset for menus and other games.
         [NonSerialized] public string trainPhase;
+        [NonSerialized] public int[] platformOrder;
         [NonSerialized] public long trainPhaseStart;
         [NonSerialized] public float trainPhaseLength;
     }
@@ -275,7 +276,32 @@ public sealed partial class PartyTable {
     internal bool TrainSceneUp=>trainWorld!=null&&trainWorld.Active;
     int trainLegacyFrame=-100;
     // The live scene as a picture, while one is up and a landscape web screen asked for it last frame.
-    Texture TrainLive()=>trainWorld!=null&&trainWorld.Active?trainWorld.Texture:null;
+    Material displayTrain;
+    RenderTexture displayPicture;
+    int displayedFrame=-1;
+    void ReleaseDisplay(){
+        if(displayPicture){displayPicture.Release();Destroy(displayPicture);displayPicture=null;}
+        if(displayTrain){Destroy(displayTrain);displayTrain=null;}
+    }
+    Texture TrainLive(){
+        var source=trainWorld?.Texture;
+        if(!source)return null;
+        if(displayPicture&&(displayPicture.width!=source.width||displayPicture.height!=source.height))ReleaseDisplay();
+        if(!displayTrain){
+            var shader=Resources.Load<Shader>("TrainDisplay");
+            if(!shader||!shader.isSupported)return source;
+            displayTrain=new Material(shader);
+            displayPicture=new RenderTexture(source.width,source.height,0,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+            displayedFrame=-1;
+        }
+        if(Event.current.type==EventType.Repaint&&displayedFrame!=Time.frameCount){
+            var old=RenderTexture.active;
+            displayTrain.SetFloat("_Night",TrainScenes.For(state.trainPhase)==TrainScenes.Night?1:0);
+            try{Graphics.Blit(source,displayPicture,displayTrain);displayedFrame=Time.frameCount;}
+            finally{RenderTexture.active=old;}
+        }
+        return displayPicture;
+    }
     partial void SeatPlates(ref bool show){if(TrainSceneUp)show=false;}
     // Called every frame from AnimateTrain, after the portraits have been posed.
     void UpdateTrainWorld(){
@@ -323,6 +349,6 @@ public sealed partial class PartyTable {
         bool hideSeats=on&&Time.frameCount-trainLegacyFrame>2&&!(privateOpen&&bookPage==0&&state.notebook!=null);
         if(seats!=null)foreach(var s in seats)if(s.root.gameObject.activeSelf==hideSeats)s.root.gameObject.SetActive(!hideSeats);
     }
-    void DisposeTrainWorld(){trainWorld?.Dispose();trainWorld=null;trainPhaseSeen=null;if(cam)cam.cullingMask=~0;}
+    void DisposeTrainWorld(){ReleaseDisplay();trainWorld?.Dispose();trainWorld=null;trainPhaseSeen=null;if(cam)cam.cullingMask=~0;}
 }
 #endif
