@@ -29,14 +29,21 @@ public sealed class RoomWeb : IRoomTransport {
     }
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     static void Bind(){
-        RoomLink.SavedName=()=>PlayerPrefs.GetString("party.rooms.name","Player");
-        RoomLink.SaveName=name=>{PlayerPrefs.SetString("party.rooms.name",name);PlayerPrefs.Save();};
+        // Local multi-window games must never share a stored seat or save a
+        // temporary room token over a player's normal rejoin credentials.
+        bool temporary=Array.IndexOf(Environment.GetCommandLineArgs(),"-partyMultiSeat")>=0;
+        if(!temporary){
+            RoomLink.SavedName=()=>PlayerPrefs.GetString("party.rooms.name","Player");
+            RoomLink.SaveName=name=>{PlayerPrefs.SetString("party.rooms.name",name);PlayerPrefs.Save();};
+        }
         RoomLink.Open=game=>{
             string url=Address();
             if(url==null)return null;
             var link=new RoomLink(url,game,new RoomWeb(),()=>(long)(Time.realtimeSinceStartupAsDouble*1000));
-            link.remember=seat=>Save(game,seat);
-            link.Resume(Load(game));
+            if(!temporary){
+                link.remember=seat=>Save(game,seat);
+                link.Resume(Load(game));
+            }
             return link;
         };
     }
