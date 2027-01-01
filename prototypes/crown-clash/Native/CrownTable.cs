@@ -125,7 +125,7 @@ public sealed partial class PartyTable {
         if(!t||Event.current.type!=EventType.Repaint)return;
         float hw=own?56:w*.64f,hh=own?61:hw*1.2f;
         for(int side=-1;side<=1;side+=2)
-            GUI.DrawTextureWithTexCoords(new Rect(x+side*(half+(own?5:0))-hw/2,y-hh/2,hw,hh),t,new Rect(side<0?0:1,0,side,1));
+            GUI.DrawTextureWithTexCoords(new Rect(x+side*(half+(own?5:0))-hw/2,y-hh/2,hw,hh),t,new Rect(side<0?1:0,0,side,1));
     }
     bool myRows;
     static readonly string[] RowRules={"Lowest Card Loses","Highest Card Loses","Closest To 10.5","Weakest Pattern Loses"};
@@ -142,7 +142,7 @@ public sealed partial class PartyTable {
         for(int r=0;r<4;r++){
             var d=new Rect(chip.xMax+8+r*29,19,24,24);
             if(r==row){Fill(new Rect(d.x-3,d.y-3,30,30),0xe8d3a2,15,.2f);Fill(d,0xffffff,12);Fill(new Rect(d.x+2,d.y+2,20,20),0x2c5a48,10);}
-            else Fill(d,r<row?0xdcc080:0xffffff,12,r<row?1:.12f);
+            else Fill(d,r<row?0xdcc080:0x27493c,12);
             Words(d,(r+1).ToString(),12,r<row?0x1a1407:r==row?0xffffff:0xa9bdb2);
         }
         if(WebButton(new Rect(713,19,110,24),"      Classic view",0x1c4537,Ice,11,0x3b6354))openTools=LegacyKey;
@@ -285,7 +285,7 @@ public sealed partial class PartyTable {
         string name=seat>=0?state.names[seat]:ready.Text("name");
         if(string.IsNullOrEmpty(name))return;
         if(ids.Length>1)name+=" +"+(ids.Length-1);
-        bool big=table&&age<2.6f;
+        bool big=age<2.6f;
         Rect r;
         if(big){
             float slide=reduce?0:Mathf.Pow(1-Mathf.Clamp01(age/.35f),3)*-70;
