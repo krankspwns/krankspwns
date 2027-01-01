@@ -17,3 +17,7 @@ Record tested SHA, Unity version, pass/fail, issues and screenshots under protot
 ## Phase 7C · Mac verification
 
 See [small-screen captures and room checks](Reports/Phase7C/README.md). This branch includes the matching shared CardArt sizing change. Keep covering the seven targets with both touch and mouse tests. Store, gifts and public routing remain outside this local test.
+
+## Legacy visual review · 1 January 2027
+
+See [paired captures and test scope](Reports/Visual8/README.md). Keep the shared interface and import settings with this branch. Review the remaining native screens before declaring full visual parity.
