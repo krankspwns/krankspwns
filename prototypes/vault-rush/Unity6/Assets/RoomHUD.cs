@@ -399,6 +399,9 @@ public partial class Encounter {
             float high=(wide?3.875f:.72f)*paint.H/(2*v.z*Tan(view.fieldOfView*Deg2Rad/2)),k=high/(wide?160:96),half=wide?249*k:91*k;
             if(high<(wide?12:7)||s.x<-half||s.x>paint.W+half||Physics.Linecast(view.transform.position,where,1<<8,QueryTriggerInteraction.Ignore))continue;
             if(!wide){paint.Pill("tag",s.x-91*k,s.y-43*k,182*k,86*k,1,.5f);paint.Text(text,s.x,s.y,48*k,Hex(0xfff4d4));continue;}
+            // Keep bridge signs below the fixed score panel at phone aspect ratios.
+            if(s.x+half>paint.W-248&&s.y+61*k>0&&s.y-74*k<76)
+                s.y=76+74*k;
             paint.Put("white",s.x-249*k,s.y-74*k,498*k,135*k,new Color(tone.r*.16f,tone.g*.24f,tone.b*.3f,.94f));
             paint.Put("white",s.x-249*k,s.y-74*k,498*k,4*k,tone);paint.Put("white",s.x-249*k,s.y+57*k,498*k,4*k,tone);
             paint.Text(top,s.x,s.y-40*k,Min(30*k,30*k*444*k/Max(1,paint.Width(top,30*k))),tone);
