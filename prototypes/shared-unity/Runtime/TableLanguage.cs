@@ -109,7 +109,11 @@ public sealed partial class PartyTable {
         tableFont=null;
         if(language.index!=0){
             string family=language.index==1?"PingFang SC":"PingFang TC";
-            tableFont=Font.CreateDynamicFontFromOSFont(new[]{family,"Heiti SC","Microsoft YaHei","Noto Sans CJK SC","Arial Unicode MS"},22);
+            // On macOS PingFang can be listed but unavailable to Unity's font loader.
+            var families=Application.platform==RuntimePlatform.OSXPlayer||Application.platform==RuntimePlatform.OSXEditor
+                ?new[]{"Arial Unicode MS","Heiti SC",family}
+                :new[]{family,"Heiti SC","Microsoft YaHei","Noto Sans CJK SC","Arial Unicode MS"};
+            tableFont=Font.CreateDynamicFontFromOSFont(families,22);
             if(!tableFont||!tableFont.HasCharacter('王'))language=default;
         }
         if(save&&!checkingOptions){
