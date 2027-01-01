@@ -13,3 +13,7 @@ bash prototypes/shared-unity/play.sh crown-clash
 Verify the four rendered avatars, head and arm motion, outfits, readable card names and selection, two swaps, auto arrangement, lock, four predictions, four reveals, penalty totals, shared wins and replay. Capture hand, reveal and standings. Confirm no other hand appears before its reveal. This is a single-player practice table with three bots, default multiplier and no late penalty, account rewards, room, voice or attack cinematics.
 
 Record tested SHA, Unity version, pass/fail, issues and screenshots under prototypes/crown-clash/Reports/001 on this branch only. Include build errors if blocked. Keep BenchRuns, caches, player binaries, full logs and credentials out of Git. Skip if already reported. Do not edit the shared roster or any other checkout.
+
+## Phase 7C · Mac verification
+
+See [small-screen captures and room checks](Reports/Phase7C/README.md). This branch includes the matching shared CardArt sizing change. Keep covering the seven targets with both touch and mouse tests. Store, gifts and public routing remain outside this local test.

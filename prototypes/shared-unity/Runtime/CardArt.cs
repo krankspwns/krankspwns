@@ -62,7 +62,7 @@ public sealed partial class PartyTable {
         Box(new Rect(r.x+3,r.y+3,r.width-6,r.height-6),Fade(paper));
         ink=Fade(ink);
         float h=r.height*.44f;
-        int font=Mathf.FloorToInt(Mathf.Min(h*.71f,(r.width-12)*.59f));
+        int font=Mathf.FloorToInt(Mathf.Min(h*(r.width>=110 && r.height>=115 ? .86f : .71f),(r.width-12)*.59f));
         Label(new Rect(r.x+3,r.y+4,r.width-6,h),rank,font,ink);
         float side=Mathf.Min(r.width-10,r.height-h-9);
         GUI.color=ink;
