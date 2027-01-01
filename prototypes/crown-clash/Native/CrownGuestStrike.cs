@@ -6,6 +6,9 @@ public sealed partial class PartyTable {
     [Serializable] public sealed class StrikePacket {
         public int deal,penalty,age;
         public int[] order,picks;
+        // Practice only.
+        [NonSerialized] public string code;
+        [NonSerialized] public double mult;
     }
     sealed class GuestStrike {
         public readonly CrownShowdown show;

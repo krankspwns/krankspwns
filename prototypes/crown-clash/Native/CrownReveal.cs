@@ -69,10 +69,26 @@ public sealed partial class PartyTable {
         return spots;
     }
 
+    // ---- practice ----
+    // Practice sends the same public board as a room, so both open rows on one table.
+    // The older detailed view keeps its own effects.
+    int tableFrame=-10;
+    CrownShowdown practiceShow;
+    GuestStrike practiceStrike;
+    RevealPacket TableRow()=>state.activity as RevealPacket??(state.activity as CrownShowdown)?.board;
+    void BindPractice(){
+        if(!(state.activity is CrownShowdown s)||s.board==null||practiceShow==s)return;
+        practiceShow=s;s.board.received=Time.unscaledTime;
+        practiceStrike=GuestStrike.Bind(new View{names=state.names,reveal=s.board},practiceStrike);
+    }
+    GuestStrike Strike=>state.activity is RevealPacket?guestStrike:practiceStrike;
+
     // ---- timeline ----
     bool FollowRow(RevealPacket board){
-        var s=RoomWeb.Current?.state;
-        if(guestStrike==null||s==null){rowShow=null;return false;}
+        bool room=state.localRoom;
+        var s=room?RoomWeb.Current?.state:null;
+        var guestStrike=Strike;
+        if(guestStrike==null||room&&s==null){rowShow=null;return false;}
         if(rowShow?.strike==guestStrike)return true;
         int row=board.row-1,count=board.seats.Length,first=CrownArena.Start(row),n=CrownArena.Rows[row];
         var order=guestStrike.order;
@@ -83,13 +99,13 @@ public sealed partial class PartyTable {
             hands[i]=new string[n];Array.Copy(board.faces,7*j+first,hands[i],0,n);
             if(board.ages[7*j+first+n-1]>120)up.Add(j);
         }
-        double mult=s.Map("settings")?.TryGetValue("mult",out var m)==true&&m is double d&&d>0?d:1;
+        double mult=!room?board.strike.mult:s.Map("settings")?.TryGetValue("mult",out var m)==true&&m is double d&&d>0?d:1;
         var res=CrownArena.Score(row,order,hands,mult);
         res.penalty=guestStrike.show.penalty;
-        var plan=CrownArena.PlanReveal(res,s.Text("code"),s.Int("round"),mult,up);
+        var plan=CrownArena.PlanReveal(res,room?s.Text("code"):board.strike.code,room?s.Int("round"):board.strike.deal,mult,up);
         var show=new RowShow{strike=guestStrike,plan=plan,row=row,pot=CrownArena.PotSpans(plan),
             spots=CrownArena.Spotlight(plan),sounds=CrownArena.Sounds(plan),turned=(float)(plan.end/1000),
-            result=s.List("rowResults")?.Find(r=>r.Int("row")==row) as System.Collections.Generic.Dictionary<string,object>};
+            result=!room?board.result:s.List("rowResults")?.Find(r=>r.Int("row")==row) as System.Collections.Generic.Dictionary<string,object>};
         for(int j=0;j<count;j++)show.danger[j]=CrownArena.DangerSpans(plan,j);
         var fight=guestStrike.show;
         float length=CrownClash.End;
@@ -106,11 +122,11 @@ public sealed partial class PartyTable {
         rowShow=show;
         return true;
     }
-    float ShowTime=>Time.unscaledTime-guestStrike.start+guestStrike.shift;
+    float ShowTime=>Time.unscaledTime-Strike.start+Strike.shift;
     void SkipShow(){
         if(rowShow==null)return;
         float t=ShowTime;
-        guestStrike.shift+=(t<rowShow.turned?rowShow.turned:t<rowShow.fuse?rowShow.fuse:t<rowShow.fought?rowShow.fought:rowShow.done)-t;
+        Strike.shift+=(t<rowShow.turned?rowShow.turned:t<rowShow.fuse?rowShow.fuse:t<rowShow.fought?rowShow.fought:rowShow.done)-t;
         while(rowShow.heard<rowShow.sounds.Count&&rowShow.sounds[rowShow.heard].t/1000<ShowTime)rowShow.heard++;
     }
     bool Landed(int seat,float t)=>rowShow!=null&&t>=rowShow.fuse+rowShow.strike.show.Contact(seat)-rowShow.strike.show.cascade;
@@ -360,8 +376,8 @@ public sealed partial class PartyTable {
         if(comment!=null)lines.Add((comment,0xf4ead2));
         string Listed(string key)=>string.Join(", ",r.Strings(key));
         var room=RoomWeb.Current?.state;
-        if(r!=null&&r.Strings("hits").Length>0)lines.Add((Listed("hits")+" called it! +"+(r.Int("wp")>0?r.Int("wp"):room.Int("predWp"))+" C",0x9ef0bd));
-        if(r!=null&&r.Strings("misses").Length>0)lines.Add((Listed("misses")+" guessed wrong (−"+Mathf.Max(1,room.Int("predPen"))+" C)",0xffb0b6));
+        if(r!=null&&r.Strings("hits").Length>0)lines.Add((Listed("hits")+" called it!"+(state.localRoom?" +"+(r.Int("wp")>0?r.Int("wp"):room.Int("predWp"))+" C":""),0x9ef0bd));
+        if(r!=null&&r.Strings("misses").Length>0)lines.Add((Listed("misses")+" guessed wrong"+(state.localRoom?" (−"+Mathf.Max(1,room.Int("predPen"))+" C)":""),0xffb0b6));
         var others=rowShow.strike.hits.Where(i=>i!=0).Select(i=>state.names[i]).ToArray();
         string names=tie?"TIE":mine?"YOU LOSE!":string.Join("  ·  ",others);
         float w=Mathf.Clamp(Wide(names,40)+44,388,480);
@@ -390,7 +406,7 @@ public sealed partial class PartyTable {
     }
     string RowComment(System.Collections.Generic.Dictionary<string,object> r){
         var res=rowShow.plan.res;
-        string Name(CrownArena.Entry e)=>state.names[((RevealPacket)state.activity).seats[e.id]];
+        string Name(CrownArena.Entry e)=>state.names[TableRow().seats[e.id]];
         string Face(CrownArena.Entry e)=>e.effective[0].Substring(0,e.effective[0].Length-1);
         if(res.tie)return "Dead heat! Nobody takes a penalty.";
         var streak=r.Map("streak");
@@ -427,7 +443,7 @@ public sealed partial class PartyTable {
     // +C for a right call and −C for a wrong one, rising from the caller's seat.
     void CallPops(RevealPacket b,float t){
         var r=rowShow.result;
-        if(r==null||rowShow.strike.hits.Length==0||!AllLanded(t))return;
+        if(r==null||!state.localRoom||rowShow.strike.hits.Length==0||!AllLanded(t))return;
         float landed=0;
         foreach(int seat in rowShow.strike.hits)landed=Mathf.Max(landed,rowShow.fuse+rowShow.strike.show.Contact(seat)-rowShow.strike.show.cascade);
         float k=(t-landed)/1.55f;

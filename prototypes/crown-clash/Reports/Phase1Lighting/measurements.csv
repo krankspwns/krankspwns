@@ -1,0 +1,17 @@
+checkpoint,area,before_mae,after_mae,status
+c00-lobby,frame,19.632,18.2,closer
+c01-arrange,frame,16.887,15.617,closer
+c01-arrange,region,6.018,0.679,closer
+c02-placed,frame,12.995,11.72,closer
+c03-ready,frame,18.699,17.372,closer
+c04-calls,frame,22.699,22.369,stable
+c05-locked,frame,24.527,24.198,stable
+c06-first,frame,18.245,14.359,closer
+c06-first,region,7.618,0.412,closer
+c07-second,frame,18.969,15.144,closer
+c07-second,region,7.621,0.415,closer
+c08-third,frame,20.882,17.097,closer
+c08-third,region,7.621,0.415,closer
+c09-final,frame,23.834,17.314,closer
+c09-final,region,21.735,8.042,closer
+c10-redeal,frame,17.089,15.819,closer

@@ -55,6 +55,11 @@ public sealed partial class PartyTable {
     // Who called this player to lose the row. Only after the calls are public.
     List<int> Callers(int seat,int row){
         var found=new List<int>();
+        if(!state.localRoom){
+            var all=TableRow()?.calls;
+            if(all!=null)for(int i=0;i<all.GetLength(0);i++)if(all[i,row]==seat)found.Add(i);
+            return found;
+        }
         var calls=RoomWeb.Current?.state?.Map("allCalls");
         string id=PersonId(seat);
         if(calls==null||id==null)return found;
@@ -172,6 +177,7 @@ public sealed partial class PartyTable {
     }
     bool callsOpen;
     bool Called(out bool all){
+        if(!state.localRoom)return all=TableRow()?.calls!=null;
         var room=RoomWeb.Current?.state;
         var open=room?.Map("allCalls");
         all=open!=null&&open.Count>0;
@@ -189,7 +195,7 @@ public sealed partial class PartyTable {
     // Your four picks, or everyone's once they are public.
     void CallsSheet(RevealPacket b){
         if(!callsOpen||!Called(out bool all))return;
-        var room=RoomWeb.Current.state;
+        var room=RoomWeb.Current?.state;
         var who=all?b.seats:new[]{0};
         float step=Mathf.Min(26,250f/who.Length);
         var box=new Rect(222,48,400,58+who.Length*step);
@@ -200,10 +206,11 @@ public sealed partial class PartyTable {
             int seat=who[i];float y=80+i*step;
             Portrait(240,y+step/2,Mathf.Min(22,step-1),seat);
             Words(new Rect(255,y,74,step),state.names[seat],12,Ice,TextAnchor.MiddleLeft);
-            var picks=all?room.Map("allCalls").List(PersonId(seat)??""):room.List("myPreds");
+            var open=state.localRoom?null:TableRow().calls;
+            var picks=open!=null?null:all?room.Map("allCalls").List(PersonId(seat)??""):room.List("myPreds");
             for(int r=0;r<4;r++){
-                string id=picks!=null&&r<picks.Count?picks[r] as string:null;
-                int at=string.IsNullOrEmpty(id)||id=="-"?-1:SeatOf(id);
+                string id=open!=null?open[seat,r]<0?"-":"?":picks!=null&&r<picks.Count?picks[r] as string:null;
+                int at=open!=null?open[seat,r]:string.IsNullOrEmpty(id)||id=="-"?-1:SeatOf(id);
                 Words(new Rect(330+r*70,y,68,step),at<0?id=="-"?"Skip":"—":at==0?"You":state.names[at],12,at<0?Soft:0xf4ead2);
             }
         }
@@ -241,7 +248,7 @@ public sealed partial class PartyTable {
         if(crownMark=="bitten"){Fill(new Rect(r.xMax-r.width*.34f,r.y+r.height*.1f,r.width*.5f,r.width*.5f),0x0f3529,r.width*.25f);Fill(new Rect(r.x-r.width*.14f,r.y+r.height*.55f,r.width*.42f,r.width*.42f),0x0f3529,r.width*.21f);}
     }
     void WebFelt(RevealPacket b){
-        if(Web("Felt"))GUI.DrawTexture(new Rect(0,0,844,390),Web("Felt"),ScaleMode.StretchToFill);else Backdrop();
+        CrownSurface("Felt");
         var show=playingGuest!=null&&rowShow?.strike==playingGuest?rowShow:null;
         float t=show!=null?ShowTime:0;
         int row=show!=null?show.row:Mathf.Min(3,b.row),n=CrownArena.Rows[row],first=CrownArena.Start(row);
@@ -310,7 +317,8 @@ public sealed partial class PartyTable {
         // Left: the host's row control and the two views.
         if(!striking){
             Fill(new Rect(20,294,217,82),0x4c4a46,12);Fill(new Rect(21.5f,295.5f,214,79),0x131426,11);
-            int open=FindChoice("Reveal next");
+            bool last=!state.localRoom&&b.row==4;
+            int open=state.localRoom?FindChoice("Reveal next"):0;
             if(show!=null){
                 if(t<show.fought){if(WebButton(new Rect(25.6f,299,206,33),"Skip",0x11131f,Cream,12,0x8f7a4e))SkipShow();}
                 else if(show.strike.hits.Length==0)Words(new Rect(26,301,206,30),"TIE  ·  No penalty",13,0xe8d3a2);
@@ -324,7 +332,7 @@ public sealed partial class PartyTable {
                 }
             }else if(open>=0){
                 Pic("Open",new Rect(25.6f,299,206,34));
-                Words(new Rect(25.6f,299,206,33),"OPEN ROW "+(row+1)+" FOR EVERYONE",12,0xffffff);
+                Words(new Rect(25.6f,299,206,33),last?"SEE THE STANDINGS":state.localRoom?"OPEN ROW "+(row+1)+" FOR EVERYONE":"OPEN ROW "+(row+1),12,0xffffff);
                 if(GUI.Button(new Rect(25.6f,299,206,34),GUIContent.none,GUIStyle.none)&&!waiting){Tap();Send(open);return;}
             }else Words(new Rect(26,301,206,30),FindChoice("Reveal my row")>=0?"•  Flip up or wait for host":"•  Waiting for the host",12,0xe8d3a2);
             if(ToolButton(new Rect(25.6f,337,101,33),"Mine","My 4 rows"))myRows=!myRows;
@@ -338,7 +346,7 @@ public sealed partial class PartyTable {
         if(myRows)MyRows(b);
         if(!striking)CallsSheet(b);
         LateBanner(true);
-        CrownRail();
+        if(state.localRoom)CrownRail();
     }
     void OwnHand(RevealPacket b,int j,int row,int n,int first,bool open,Func<int,string> shown,Func<int,float> flip,Standing mood,int points,int losses,int dots){
         float w=CrownArena.HandWidth(row,838,384,true,true),h=w*1.43f,x=421.5f,y=331-h/2-(n==3?4:0);
@@ -426,7 +434,7 @@ public sealed partial class PartyTable {
         Fill(new Rect(r.x+5,r.yMax-3.5f,(r.width-10)*Mathf.Clamp01(left/8),2.5f),0xffe3a0,1.2f);
     }
     void WebPodium(RevealPacket b){
-        if(Web("Hall"))GUI.DrawTexture(new Rect(0,0,844,390),Web("Hall"),ScaleMode.StretchToFill);else Backdrop();
+        CrownSurface("Hall");
         var s=RoomWeb.Current?.state;
         var people=s?.List("players");
         bool Again(int seat)=>people?.Find(p=>p.Text("id")==PersonId(seat)).Flag("nextReady")==true;

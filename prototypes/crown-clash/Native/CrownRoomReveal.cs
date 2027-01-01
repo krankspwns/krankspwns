@@ -14,6 +14,10 @@ public sealed partial class PartyTable {
         public StrikePacket strike;
         public string[] faces;
         [NonSerialized] public float received;
+        // Practice only: your own seven cards, everyone's calls and who called this row.
+        [NonSerialized] public string[] own;
+        [NonSerialized] public int[,] calls;
+        [NonSerialized] public System.Collections.Generic.Dictionary<string,object> result;
         static readonly int[] edges={0,1,2,4,7};
         static readonly System.Collections.Generic.HashSet<string> deck=new(CrownRules.Deck());
         public bool Valid(int count){

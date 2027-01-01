@@ -15,7 +15,10 @@ public sealed partial class PartyTable {
         var before=playingGuest;
         StrikeSpots.layout??=SpotsOnFelt;
         playingGuest=null;
-        if(state.activity is RevealPacket shown){
+        BindPractice();
+        bool onTable=state.activity is RevealPacket||Time.frameCount-tableFrame<=2;
+        var guestStrike=Strike;
+        if(onTable&&TableRow() is RevealPacket shown){
             bool followed=FollowRow(shown);
             if(guestStrike!=null&&privacy.Hidden)guestStrike.skipped=true;
             if(followed&&guestStrike.Playing(Time.unscaledTime,false)){
@@ -28,6 +31,7 @@ public sealed partial class PartyTable {
             }else if(before!=null&&before==guestStrike&&!guestStrike.skipped){
                 nextCard=Time.unscaledTime;nextRow=shown.row;
             }
+            if(playingGuest==null)show=null;
             targets=state.hits=playingGuest?.hits;
             state.champions=playingGuest?.leaders;
         }

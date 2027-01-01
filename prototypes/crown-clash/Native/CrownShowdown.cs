@@ -28,6 +28,10 @@ sealed class CrownCalls {
 }
 sealed class CrownShowdown {
     public CrownCallSheet sheet;
+#if UNITY_5_3_OR_NEWER || ARCADE_TESTS
+    // Practice: the same public board an online room sends.
+    public PartyTable.RevealPacket board;
+#endif
     public bool Settled(float age,bool skipped){
         if(tier==0)return skipped||age>=cascade+CrownClash.Lead+CrownClash.End;
         foreach(int seat in targets)if(age<Contact(seat))return false;

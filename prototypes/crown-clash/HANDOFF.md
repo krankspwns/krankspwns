@@ -60,3 +60,11 @@ Run `bash prototypes/shared-unity/play.sh crown-clash` and put results in `proto
 3. The large late-player banner shows for its first 2.6 seconds over the predictions too.
 
 Still open from WebTable02: opening a row jumps to the older screen instead of staying on the green table, its title and early winner, the row result and next-row cards, and the smaller layout differences. Do not report these again.
+
+## Row opening on the table
+
+Two versions of the row opening were written at the same time. Both were built and played in Unity with 3, 7 and 12 players ([results](Reports/WebTable03/README.md)). The branch keeps `CrownReveal.cs` and `CrownTable.cs`, which sit closer to the web: one arc of seats at 12 players, the same verdict card and the calls button. From the other version it takes the smooth table and podium backdrops (`CrownSurface.shader`) and practice opening on the same table (`CrownShowdown.board`). `CrownOpening.cs`, `CrownSeats.cs`, `CrownStrikeStage.cs`, `CrownStrikeInk.shader`, the `Scene*.jpg` backdrops and `OpeningChecks.cs` are superseded and remain in history.
+
+## Lighting and materials · Phase 1
+
+[Before and after captures, limits and repeatable visual checks](Reports/Phase1Lighting/README.md). Use the same room projections and frame sizes for future comparisons.
