@@ -38,6 +38,7 @@ partial class Parity {
         CheckArena();
         CrownMatch.CheckDoubleHit();
         CrownMatch.CheckSession();
+        CheckSocial();
         var rng=new Random(20);
         void Test(int row,string[][] hands){
             var r=Evaluate(row,hands);
