@@ -24,14 +24,14 @@ sealed class CrownEagle {
         bank=tier==3?.38f:tier==2?.32f:.25f;
         int columns=Math.Min(4,hands.Length);
         float pitch=1188f/columns;
-        float X(int seat)=>48+seat%columns*pitch+29+22*(hands[seat].Length-1);
-        float Y(int seat)=>342+seat/columns*112;
+        float X(int seat)=>StrikeSpots.X(seat,48+seat%columns*pitch+29+22*(hands[seat].Length-1));
+        float Y(int seat)=>StrikeSpots.Y(seat,342+seat/columns*112);
         sourceX=tier==1?X(leader):640;
         sourceY=tier==1?Y(leader):288;
         flights=new Flight[targets.Length];
         for(int i=0;i<targets.Length;i++){
             int seat=targets[i];
-            flights[i]=new Flight(i,X(seat),Y(seat),48+seat%columns*pitch+(pitch-9)/2,Y(seat)+14,sourceX,sourceY);
+            flights[i]=new Flight(i,X(seat),Y(seat),StrikeSpots.X(seat,48+seat%columns*pitch+(pitch-9)/2),Y(seat)+14,sourceX,sourceY);
         }
     }
     public float Clock(float elapsed){

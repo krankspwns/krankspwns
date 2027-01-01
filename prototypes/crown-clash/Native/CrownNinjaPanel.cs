@@ -8,7 +8,7 @@ public sealed partial class PartyTable {
         if(elapsed<0||elapsed>3.81f+(show.targets.Length-1)*CrownNinja.Interval)return;
         if(!ninjaSheet)ninjaSheet=Resources.Load<Texture2D>("Crown/ninja");
         if(!ninjaSheet)return;
-        GUI.BeginGroup(new Rect(0,64,1280,646));
+        var board=GUI.matrix;GUI.matrix=board*Matrix4x4.Translate(new Vector3(0,64,0));
         var prior=GUI.color;
         var saved=GUI.matrix;
         int tier=show.tier;
@@ -28,14 +28,14 @@ public sealed partial class PartyTable {
             var s=new CrownNinja(elapsed,tier,n);
             if(!s.Visible)continue;
             int seat=show.targets[n];
-            var target=new Vector2(48+seat%columns*pitch+29+22*(show.cards[seat].Length-1),342+seat/columns*112);
+            var target=new Vector2(StrikeSpots.X(seat,48+seat%columns*pitch+29+22*(show.cards[seat].Length-1)),StrikeSpots.Y(seat,342+seat/columns*112));
             int dir=target.x>640?1:-1;
             float t=s.clock,u=Mathf.Clamp01(t-.54f),scale=1.44f*(tier==1?1:1.15f);
             var focus=new Vector2(1280*(dir>0?.36f:.64f),344);
             var drift=new Vector2(-dir*90,60);
             if(t<1.54f){
                 float k=Mathf.Clamp01(t/.54f),v=1-k,e=k<.5f?4*k*k*k:1-4*v*v*v;
-                var origin=new Vector2(640+(champion-(show.cards.Length-1)*.5f)*1.95f*SeatScale*800/7.1f,130);
+                var origin=new Vector2(StrikeSpots.X(champion,640+(champion-(show.cards.Length-1)*.5f)*1.95f*SeatScale*800/7.1f),StrikeSpots.Y(champion,130));
                 var center=Vector2.Lerp(origin,focus,e)+drift*u*u-Vector2.up*(48*Mathf.Sin(k*Mathf.PI));
                 float size=scale*(.14f+.86f*e);
                 int pose=Mathf.RoundToInt(Mathf.Clamp01((t-.47f)/.21f)*7);
@@ -79,7 +79,7 @@ public sealed partial class PartyTable {
         }
         GUI.matrix=saved;
         GUI.color=prior;
-        GUI.EndGroup();
+        GUI.matrix=board;
     }
 }
 #endif

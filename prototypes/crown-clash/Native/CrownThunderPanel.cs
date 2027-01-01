@@ -8,7 +8,7 @@ public sealed partial class PartyTable {
         if(elapsed<0||elapsed>storm.storms[storm.storms.Length-1].Release+1.45f)return;
         if(!thunderSheet)thunderSheet=Resources.Load<Texture2D>("Crown/thunder");
         if(!thunderSheet)return;
-        GUI.BeginGroup(new Rect(0,64,1280,646));
+        var board=GUI.matrix;GUI.matrix=board*Matrix4x4.Translate(new Vector3(0,64,0));
         var saved=GUI.matrix;
         var prior=GUI.color;
         int tier=storm.tier;
@@ -133,7 +133,7 @@ public sealed partial class PartyTable {
             }
         }
         GUI.matrix=saved;GUI.color=prior;
-        GUI.EndGroup();
+        GUI.matrix=board;
     }
 }
 #endif

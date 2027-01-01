@@ -19,6 +19,7 @@ sealed class CrownThunder {
             float pitch=1188f/columns;
             left=48+seat%columns*pitch;top=304+seat/columns*112;width=pitch-9;
             x=left+29+22*(cards-1);y=top+38;
+            if(StrikeSpots.spots!=null){x=StrikeSpots.X(seat,x);y=StrikeSpots.Y(seat,y);width=150;left=x-75;top=y-52;}
             cx=(left+width/2)*.35f+416;
             cy=Math.Max(48,top+52-344);
             start=index*.45f;

@@ -8,7 +8,7 @@ public sealed partial class PartyTable {
         if(elapsed<0||elapsed>boss.Impact(boss.strikes.Length-1)+1.2f)return;
         if(!krakenSheet)krakenSheet=Resources.Load<Texture2D>("Crown/kraken");
         if(!krakenSheet)return;
-        GUI.BeginGroup(new Rect(0,64,1280,646));
+        var board=GUI.matrix;GUI.matrix=board*Matrix4x4.Translate(new Vector3(0,64,0));
         var prior=GUI.color;
         var saved=GUI.matrix;
         int row=boss.tier-1,frame=Mathf.RoundToInt(elapsed/.088f)&7;
@@ -84,7 +84,7 @@ public sealed partial class PartyTable {
             }
         }
         GUI.matrix=saved;GUI.color=prior;
-        GUI.EndGroup();
+        GUI.matrix=board;
     }
 }
 #endif

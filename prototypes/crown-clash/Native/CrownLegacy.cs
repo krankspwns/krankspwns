@@ -44,9 +44,10 @@ public sealed partial class PartyTable {
     }
     partial void DrawCrownLegacy(ref bool used){
         if(state.activity is CrownCalls calls&&calls.seats>=2){used=true;LegacyCalls(calls);return;}
-        if(state.activity is RevealPacket packet&&playingGuest==null){
+        if(state.activity is RevealPacket packet){
             used=true;
-            if(packet.row==4)WebPodium(packet);else WebFelt(packet);
+            if(packet.row==4&&playingGuest==null)WebPodium(packet);else WebFelt(packet);
+            NextRowCard();WinCard();
             return;
         }
         var hand=state.activity as CrownArrange;
@@ -98,6 +99,7 @@ public sealed partial class PartyTable {
         }
         if(locked)LockedCards();else WebArrange(hand);
         if(link!=null)CrownRail();
+        RoundIntro();
     }
     static readonly string[] reactionKeys={"laugh","wow","cry","cool","fire","gg","gl","wp"};
     float reactionTime=-10;
@@ -108,12 +110,12 @@ public sealed partial class PartyTable {
         GUI.DrawTextureWithTexCoords(rect,Art("Controls/Faces"),new Rect(i/8f,0,.125f,1));
     }
     void CrownRail(){
-        if(Face("Fold",new Rect(790,326,46,46)))railFolded=!railFolded;
+        if(Face("Fold",new Rect(790,331,46,46)))railFolded=!railFolded;
         if(!railFolded){
-            if(ActionFace("Chat",new Rect(790,164,46,46),"Table chat"))return;
-            if(Face("React",new Rect(790,218,46,46)))ShowSheet("Reactions");
-            if(WebButton(new Rect(790,272,46,46),""))ShowSheet("Profile");
-            Portrait(813,295,41,0);
+            if(ActionFace("Chat",new Rect(790,178,46,46),"Table chat"))return;
+            if(Face("React",new Rect(790,229,46,46)))ShowSheet("Reactions");
+            if(WebButton(new Rect(790,280,46,46),""))ShowSheet("Profile");
+            Portrait(813,303,41,0);
         }
         var current=RoomWeb.Current?.state;
         if(current==null)return;

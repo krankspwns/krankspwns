@@ -12,13 +12,21 @@ public sealed partial class PartyTable {
     partial void PrepareShowdown(ref int[] targets,ref float elapsed,ref bool customStrike){
         CheckCrownCapture();
         var show=state.activity as CrownShowdown;
+        var before=playingGuest;
+        StrikeSpots.layout??=SpotsOnFelt;
         playingGuest=null;
-        if(state.activity is RevealPacket){
-            if(guestStrike!=null&&(reduce||privacy.Hidden))guestStrike.skipped=true;
-            if(guestStrike?.Playing(Time.unscaledTime,reduce)==true){
+        if(state.activity is RevealPacket shown){
+            bool followed=FollowRow(shown);
+            if(guestStrike!=null&&privacy.Hidden)guestStrike.skipped=true;
+            if(followed&&guestStrike.Playing(Time.unscaledTime,false)){
+                // Motion off: no turning or strike, just the verdict.
+                if(reduce&&ShowTime<rowShow.fought)guestStrike.shift+=rowShow.fought-ShowTime;
                 playingGuest=guestStrike;
                 show=guestStrike.show;
-                elapsed=Time.unscaledTime-guestStrike.start;
+                elapsed=ShowTime-rowShow.turned+show.cascade;
+                HearShow();
+            }else if(before!=null&&before==guestStrike&&!guestStrike.skipped){
+                nextCard=Time.unscaledTime;nextRow=shown.row;
             }
             targets=state.hits=playingGuest?.hits;
             state.champions=playingGuest?.leaders;
@@ -79,7 +87,7 @@ public sealed partial class PartyTable {
             for(int i=0;i<3;i++){
                 var c=new CrownComet(elapsed,show.tier,i,targets.Length,hidden);
                 if(!c.Visible){stage.HideComet(i);continue;}
-                stage.DrawComet(i,c,seats[targets[i]].root.position,SeatScale);
+                stage.DrawComet(i,c,StrikeSeat(targets[i]),StrikeSize);
                 if(c.sinceHit>=0&&c.sinceHit<.42f){
                     strikeTarget[0]=targets[i];
                     sinceHit=c.sinceHit;
@@ -90,37 +98,70 @@ public sealed partial class PartyTable {
             var saucer=new CrownSaucer(elapsed,show.tier,targets.Length,hidden);
             if(!saucer.Visible){stage.ClearSaucer();targets=null;elapsed=-1;return;}
             strikeTarget[0]=targets[saucer.index];
-            stage.DrawSaucer(saucer,seats[strikeTarget[0]].root.position,SeatScale);
+            stage.DrawSaucer(saucer,StrikeSeat(strikeTarget[0]),StrikeSize);
             sinceHit=saucer.sinceHit;
         }else if(show.style=="cannon"){
             var shot=new CrownCannon(elapsed,show.tier,targets.Length,hidden);
             if(!shot.Visible){stage.ClearCannons();targets=null;elapsed=-1;return;}
             strikeTarget[0]=targets[shot.index];
-            stage.DrawCannons(shot,seats[strikeTarget[0]].root.position,SeatScale);
+            stage.DrawCannons(shot,StrikeSeat(strikeTarget[0]),StrikeSize);
             sinceHit=shot.sinceHit;
         }else if(show.style=="ice"){
             var ice=new CrownIce(elapsed,show.tier,targets.Length,hidden);
             if(!ice.Visible){stage.ClearIce();targets=null;elapsed=-1;return;}
             strikeTarget[0]=targets[ice.index];
             int source=ice.index==0?state.champions[0]:targets[ice.index-1];
-            stage.DrawIce(ice,seats[source].root.position,seats[strikeTarget[0]].root.position,SeatScale);
+            stage.DrawIce(ice,StrikeSeat(source),StrikeSeat(strikeTarget[0]),StrikeSize);
             sinceHit=ice.sinceHit;
         }else if(show.style=="fist"){
             var hammer=new CrownHammer(elapsed,show.tier,targets.Length,hidden);
             if(!hammer.Visible){stage.ClearHammer();targets=null;elapsed=-1;return;}
             strikeTarget[0]=targets[hammer.index];
-            stage.DrawHammer(hammer,seats[strikeTarget[0]].root.position,SeatScale);
+            stage.DrawHammer(hammer,StrikeSeat(strikeTarget[0]),StrikeSize);
             sinceHit=hammer.SinceHit;
         }else if(show.style=="swords"){
             var volley=new CrownVolley(elapsed,show.tier,targets.Length,hidden);
             if(!volley.Visible){stage.ClearVolley();targets=null;elapsed=-1;return;}
             strikeTarget[0]=targets[volley.index];
-            stage.DrawVolley(volley,seats[strikeTarget[0]].root.position,SeatScale,show.tier);
+            stage.DrawVolley(volley,StrikeSeat(strikeTarget[0]),StrikeSize,show.tier);
             sinceHit=volley.age-CrownVolley.Impact;
         }else{customStrike=false;return;}
         targets=strikeTarget;
         // The standard seat pose starts recoiling at 45% of an 840 ms strike.
         elapsed=sinceHit+.45f*.84f;
+    }
+    // Every flat effect, at `age` seconds after the cards finished turning.
+    void DrawEffects(CrownShowdown show,float age,int columnsPerRow,float pitch,int champion,float duelTime){
+        meteorSample=default;
+        ninjaSample=default;
+        holeSample=default;
+        bladeSample=default;
+        eagleSample=default;
+        dragonSample=default;
+        clashSample=default;
+        if(show.clash!=null&&duelTime>=0)DrawClash(show.clash,duelTime);
+        if(show.dragon!=null&&!reduce&&!privacy.Hidden)DrawDragons(show.dragon,age);
+        if(show.eagle!=null&&!reduce&&!privacy.Hidden)DrawEagles(show.eagle,age);
+        thunderSample=default;
+        if(show.thunder!=null&&!reduce&&!privacy.Hidden)DrawThunder(show.thunder,age);
+        krakenSample=default;
+        if(show.kraken!=null&&!reduce&&!privacy.Hidden)DrawKraken(show.kraken,age);
+        tarotSample=default;
+        if(show.tarot!=null&&!reduce&&!privacy.Hidden)DrawTarot(show.tarot,age);
+        wolfSample=default;
+        if(show.wolf!=null&&!reduce&&!privacy.Hidden)DrawWolves(show.wolf,age);
+        foxSample=default;
+        if(show.kitsune!=null&&!reduce&&!privacy.Hidden)DrawKitsune(show.kitsune,age);
+        if(show.style=="katana"&&!reduce&&!privacy.Hidden&&show.targets.Length>0)
+            DrawKatana(show,age,columnsPerRow,pitch,champion);
+        if(show.style=="blackhole"&&!reduce&&!privacy.Hidden)
+            DrawBlackHoles(show,age,columnsPerRow,pitch);
+        if(show.style=="ninja"&&!reduce&&!privacy.Hidden&&show.targets.Length>0)
+            DrawNinjas(show,age,columnsPerRow,pitch,champion);
+        if(show.style=="shark"&&!reduce&&!privacy.Hidden)
+            DrawSharks(show,age,columnsPerRow,pitch);
+        if(show.style=="meteors"&&!reduce&&!privacy.Hidden)
+            DrawMeteors(show,age,columnsPerRow,pitch);
     }
     partial void DrawCrownPanel(ref bool handled){
         if(DrawCallSheet()){handled=true;return;}
@@ -239,36 +280,7 @@ public sealed partial class PartyTable {
             GUI.matrix=matrix;
         }
         if(Event.current.type==EventType.Repaint){
-            meteorSample=default;
-            ninjaSample=default;
-            holeSample=default;
-            bladeSample=default;
-            eagleSample=default;
-            dragonSample=default;
-            clashSample=default;
-            if(duel)DrawClash(show.clash,duelTime);
-            if(show.dragon!=null&&!reduce&&!privacy.Hidden)DrawDragons(show.dragon,age-show.cascade);
-            if(show.eagle!=null&&!reduce&&!privacy.Hidden)DrawEagles(show.eagle,age-show.cascade);
-            thunderSample=default;
-            if(show.thunder!=null&&!reduce&&!privacy.Hidden)DrawThunder(show.thunder,age-show.cascade);
-            krakenSample=default;
-            if(show.kraken!=null&&!reduce&&!privacy.Hidden)DrawKraken(show.kraken,age-show.cascade);
-            tarotSample=default;
-            if(show.tarot!=null&&!reduce&&!privacy.Hidden)DrawTarot(show.tarot,age-show.cascade);
-            wolfSample=default;
-            if(show.wolf!=null&&!reduce&&!privacy.Hidden)DrawWolves(show.wolf,age-show.cascade);
-            foxSample=default;
-            if(show.kitsune!=null&&!reduce&&!privacy.Hidden)DrawKitsune(show.kitsune,age-show.cascade);
-            if(show.style=="katana"&&!reduce&&!privacy.Hidden&&show.targets.Length>0)
-                DrawKatana(show,age-show.cascade,columnsPerRow,pitch,state.champions[0]);
-            if(show.style=="blackhole"&&!reduce&&!privacy.Hidden)
-                DrawBlackHoles(show,age-show.cascade,columnsPerRow,pitch);
-            if(show.style=="ninja"&&!reduce&&!privacy.Hidden&&show.targets.Length>0)
-                DrawNinjas(show,age-show.cascade,columnsPerRow,pitch,state.champions[0]);
-            if(show.style=="shark"&&!reduce&&!privacy.Hidden)
-                DrawSharks(show,age-show.cascade,columnsPerRow,pitch);
-            if(show.style=="meteors"&&!reduce&&!privacy.Hidden)
-                DrawMeteors(show,age-show.cascade,columnsPerRow,pitch);
+            DrawEffects(show,age-show.cascade,columnsPerRow,pitch,state.champions?.Length>0?state.champions[0]:0,duel?duelTime:-1);
         }
         string attack=CrownShowdown.AttackName(show.style,show.tier,language.index);
         if(playingGuest!=null){

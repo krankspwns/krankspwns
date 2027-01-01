@@ -10,23 +10,29 @@ public sealed partial class PartyTable {
     sealed class GuestStrike {
         public readonly CrownShowdown show;
         public readonly int[] hits,leaders;
-        public readonly float start,end;
+        public readonly float start;
+        public float end,shift;
+        public readonly (float x,float y)[] spots;
         public bool skipped;
         readonly int deal,row;
         readonly string[] names;
-        readonly int[] order,seats;
+        public readonly int[] order;
+        readonly int[] seats;
         GuestStrike(View v,StrikePacket packet,CrownRules.Result result,string[][] hands,string[] calls){
             var board=v.reveal;
             names=v.names;order=packet.order;seats=board.seats;
             deal=packet.deal;row=board.row;
-            start=board.received-packet.age*.001f;
+            // Play it all, however late the poll was.
+            start=board.received;
             hits=result.losers;leaders=hits.Length==0?Array.Empty<int>():result.champions;
-            show=new CrownShowdown(deal,row-1,result,hands,calls);
+            spots=StrikeSpots.layout?.Invoke(packet.order.Select(i=>seats[i]).OrderBy(seat=>Array.IndexOf(seats,seat)).ToArray(),row-1);
+            StrikeSpots.spots=spots;
+            try{show=new CrownShowdown(deal,row-1,result,hands,calls);}finally{StrikeSpots.spots=null;}
             for(int i=0;i<seats.Length;i++)show.skippedCalls[seats[i]]=packet.picks[i]==-1;
             end=hits.Length==0?show.cascade+CrownClash.Lead+CrownClash.End:
                 hits.Max(i=>show.Contact(i))+1.5f;
         }
-        public bool Playing(float now,bool reduced)=>!reduced&&!skipped&&now-start<end;
+        public bool Playing(float now,bool reduced)=>!reduced&&!skipped&&now-start+shift<end;
         public static GuestStrike Bind(View v,GuestStrike prior){
             var board=v.reveal;
             var p=board.strike;
@@ -46,7 +52,7 @@ public sealed partial class PartyTable {
                 return prior.names.SequenceEqual(v.names)&&prior.order.SequenceEqual(p.order)&&
                     prior.seats.SequenceEqual(board.seats)?prior:null;
             }
-            if(p.age>=1500)return null;
+            if(p.age>=6000)return null;
             int first=r<3?r:4,width=r<2?1:r==2?2:3;
             var hands=new string[n][];
             var calls=new string[n];

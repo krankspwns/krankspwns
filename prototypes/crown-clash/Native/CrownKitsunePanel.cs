@@ -11,7 +11,7 @@ public sealed partial class PartyTable {
         var sheet=foxSheets[tier-1];
         if(!sheet)return;
         float clock=cast.Clock(elapsed);
-        GUI.BeginGroup(new Rect(0,64,1280,646));
+        var board=GUI.matrix;GUI.matrix=board*Matrix4x4.Translate(new Vector3(0,64,0));
         var prior=GUI.color;
         void Stamp(float x,float y,int u,int v,int w,int h,float cx,float cy,float scale,Color tint,float alpha){
             tint.a=alpha;
@@ -73,7 +73,7 @@ public sealed partial class PartyTable {
             }
         }
         GUI.color=prior;
-        GUI.EndGroup();
+        GUI.matrix=board;
     }
 }
 #endif

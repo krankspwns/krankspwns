@@ -9,12 +9,12 @@ public sealed partial class PartyTable {
         if(!sharkAtlas)sharkAtlas=Resources.Load<Texture2D>("Crown/shark");
         if(!sharkAtlas)return;
         var original=GUI.color;
-        GUI.BeginGroup(new Rect(0,64,1280,646));
+        var board=GUI.matrix;GUI.matrix=board*Matrix4x4.Translate(new Vector3(0,64,0));
         var saved=GUI.matrix;
         for(int i=0;i<show.targets.Length;i++){
             int seat=show.targets[i],count=show.cards[seat].Length;
-            float cx=77+seat%columns*pitch,cy=342.5f+seat/columns*112;
-            int dir=CrownShark.Direction(seat,columns);
+            float cx=StrikeSpots.spots!=null?StrikeSpots.X(seat,0)-22*(count-1):77+seat%columns*pitch,cy=StrikeSpots.Y(seat,342.5f+seat/columns*112);
+            int dir=StrikeSpots.spots!=null?(StrikeSpots.X(seat,0)<640?1:-1):CrownShark.Direction(seat,columns);
             var s=new CrownShark(elapsed,i,show.tier,count,dir,cx,cy);
             if(!s.visible)continue;
             float line=cy+105,mid=cx+(count-1)*22;
@@ -59,7 +59,7 @@ public sealed partial class PartyTable {
                 }
             }
         }
-        GUI.EndGroup();
+        GUI.matrix=board;
         GUI.color=original;
     }
 }

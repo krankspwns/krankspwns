@@ -10,7 +10,7 @@ public sealed partial class PartyTable {
         if(!eagleSheets[tier-1])eagleSheets[tier-1]=Resources.Load<Texture2D>("Crown/eagle-"+tier);
         var sheet=eagleSheets[tier-1];
         if(!sheet)return;
-        GUI.BeginGroup(new Rect(0,64,1280,646));
+        var board=GUI.matrix;GUI.matrix=board*Matrix4x4.Translate(new Vector3(0,64,0));
         var saved=GUI.matrix;
         var prior=GUI.color;
         float clock=bird.Clock(elapsed);
@@ -106,7 +106,7 @@ public sealed partial class PartyTable {
             Ring(f.tileX,f.tileY,after/.38f,165,Color.white);
         }
         GUI.matrix=saved;GUI.color=prior;
-        GUI.EndGroup();
+        GUI.matrix=board;
     }
 }
 #endif

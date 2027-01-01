@@ -11,6 +11,8 @@ public sealed partial class PartyTable {
         var c=new Color(((rgb>>16)&255)/255f,((rgb>>8)&255)/255f,(rgb&255)/255f,alpha);
         return QualitySettings.activeColorSpace==ColorSpace.Linear?c.linear:c;
     }
+    // Text keeps its colour as written: IMGUI only converts pictures in linear colour.
+    static Color TextInk(int rgb)=>new Color(((rgb>>16)&255)/255f,((rgb>>8)&255)/255f,(rgb&255)/255f);
     static void Fill(Rect r,int rgb,float radius=0,float alpha=1){
         if(Event.current.type!=EventType.Repaint)return;
         GUI.DrawTexture(r,Texture2D.whiteTexture,ScaleMode.StretchToFill,true,0,Paint(rgb,alpha),0,radius);
@@ -35,7 +37,7 @@ public sealed partial class PartyTable {
         webText.font=title?displayFace:inter;
         for(int j=0;j<text.Length;j++)if(text[j]>0x2fff){webText.font=tableFont;break;}
         webText.alignment=align;webText.fontSize=size;
-        webText.normal.textColor=Paint(ink);
+        webText.normal.textColor=TextInk(ink);
         var content=new GUIContent(text);
         float w=webText.CalcSize(content).x;
         if(w>r.width-4)webText.fontSize=Mathf.Max(Mathf.Min(10,size),Mathf.FloorToInt(size*(r.width-4)/w));

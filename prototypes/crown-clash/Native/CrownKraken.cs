@@ -19,7 +19,7 @@ sealed class CrownKraken {
         strikes=new Strike[targets.Length];
         for(int i=0;i<targets.Length;i++){
             int seat=targets[i];
-            strikes[i]=new Strike(48+seat%columns*pitch+(pitch-9)/2,356+seat/columns*112,i);
+            strikes[i]=new Strike(StrikeSpots.X(seat,48+seat%columns*pitch+(pitch-9)/2),StrikeSpots.Y(seat,356+seat/columns*112),i);
         }
     }
     public float Impact(int i)=>strikes[i].hit+i*pause*1.84f;

@@ -14,8 +14,8 @@ sealed class CrownWolf {
         boost=1+tier*.065f;
         int columns=Math.Min(4,hands.Length);
         float pitch=1188f/columns;
-        float CardX(int seat)=>48+seat%columns*pitch+29+22*(hands[seat].Length-1);
-        float CardY(int seat)=>342+seat/columns*112;
+        float CardX(int seat)=>StrikeSpots.X(seat,48+seat%columns*pitch+29+22*(hands[seat].Length-1));
+        float CardY(int seat)=>StrikeSpots.Y(seat,342+seat/columns*112);
         sourceX=tier==1?CardX(leader):640;
         sourceY=tier==1?CardY(leader):288;
         strikes=new Strike[targets.Length];

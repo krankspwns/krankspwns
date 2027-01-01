@@ -10,7 +10,7 @@ public sealed partial class PartyTable {
         if(!dragonSheets[tier-1])dragonSheets[tier-1]=Resources.Load<Texture2D>("Crown/dragon-"+tier);
         var sheet=dragonSheets[tier-1];
         if(!sheet)return;
-        GUI.BeginGroup(new Rect(0,64,1280,646));
+        var board=GUI.matrix;GUI.matrix=board*Matrix4x4.Translate(new Vector3(0,64,0));
         var saved=GUI.matrix;
         var prior=GUI.color;
         float clock=dragon.Clock(elapsed);
@@ -58,7 +58,7 @@ public sealed partial class PartyTable {
             }
         }
         GUI.matrix=saved;GUI.color=prior;
-        GUI.EndGroup();
+        GUI.matrix=board;
     }
 }
 #endif

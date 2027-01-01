@@ -10,17 +10,17 @@ public sealed partial class PartyTable {
         if(!meteorTrails)meteorTrails=Resources.Load<Texture2D>("Crown/meteor-trails");
         if(!meteorSheet||!meteorTrails)return;
         // Keep the header controls and next-row button outside the shower.
-        GUI.BeginGroup(new Rect(0,64,1280,646));
+        var board=GUI.matrix;GUI.matrix=board*Matrix4x4.Translate(new Vector3(0,64,0));
         var prior=GUI.color;
         for(int i=0;i<show.targets.Length;i++){
             var shower=new CrownMeteors(elapsed,show.tier,i,show.targets.Length,false);
             if(!shower.Visible)continue;
             int seat=show.targets[i];
-            var target=new Vector2(48+seat%columns*pitch+29+22*(show.cards[seat].Length-1),342+seat/columns*112);
+            var target=new Vector2(StrikeSpots.X(seat,48+seat%columns*pitch+29+22*(show.cards[seat].Length-1)),StrikeSpots.Y(seat,342+seat/columns*112));
             for(int n=0;n<shower.Count;n++)DrawMeteor(shower,shower.At(n),target);
         }
         GUI.color=prior;
-        GUI.EndGroup();
+        GUI.matrix=board;
     }
     void MeteorLight(Vector2 center,float radius,Color tint,bool ring=false){
         GUI.color=tint;

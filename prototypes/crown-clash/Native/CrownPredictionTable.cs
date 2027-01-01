@@ -28,7 +28,7 @@ public sealed partial class PartyTable {
             float y=68+r*70;
             Tile(new Rect(15,y,812,66),r==calls.current?0x292b34:0x242631,r==calls.current?0x454652:0x424552,12);
             Words(new Rect(26,y+3,112,18),"Row "+(r+1),13,0xf4ead2,TextAnchor.MiddleLeft);
-            Words(new Rect(26,y+20,116,16),r==2?"10.5 · Over Loses":RowRules[r],10,0xd8cdb0,TextAnchor.MiddleLeft);
+            Words(new Rect(26,y+20,116,16),RowRules[r],r==2?9:10,0xd8cdb0,TextAnchor.MiddleLeft);
             if(CrownButton(calls.press,(r+1)*calls.seats-1,new Rect(26,y+39,48,22),CallText("Skip","跳过","跳過"),calls.targets[r]==CrownCalls.Skip)&&calls.Pick(r,CrownCalls.Skip)){
                 Send(calls.PickAction());return;
             }
@@ -36,19 +36,21 @@ public sealed partial class PartyTable {
                 float x=145+(i-1)*stride;
                 int j=room?calls.roomSeats[i]:i;
                 var rect=new Rect(x,y+5,stride-5,56);
-                bool chosen=calls.targets[r]==i;
+                bool chosen=calls.targets[r]==i,passed=calls.targets[r]==CrownCalls.Skip;
                 if(CrownButton(calls.press,r*calls.seats+i-1,rect,"",chosen)&&calls.Pick(r,i)){
                     Send(calls.PickAction());return;
                 }
                 Portrait(rect.center.x,y+23,34,j);
                 Words(new Rect(x+2,y+39,stride-9,19),state.names[j],12,Ice);
+                if(passed)Fill(rect,0x242631,10,.72f);
             }
         }
-        if(room)CrownRail();
         bool late=room&&(RoomWeb.Current?.state?.Has("allReady")??false)&&RoomWeb.Current.ServerNow()-RoomWeb.Current.state.Map("allReady").Long("at")<8000;
+        if(room)CrownRail();
         if(late)LateBanner(false);
+        if(late);
         else Words(new Rect(18,349,596,32),"Pick any row. Select a player or skip again to clear.",12,Soft);
-        if(room&&calls.roomChat>=0&&CrownButton(calls.press,4*calls.seats,new Rect(607,349,174,31),"Table chat"))Send(calls.roomChat);
+        if(room&&calls.roomChat>=0&&!late&&CrownButton(calls.press,4*calls.seats,new Rect(607,349,174,31),"Table chat"))Send(calls.roomChat);
         if(!room&&calls.current==4&&CrownButton(calls.press,4*calls.seats,new Rect(607,349,174,31),"Reveal now",true))Send(0);
     }
 }

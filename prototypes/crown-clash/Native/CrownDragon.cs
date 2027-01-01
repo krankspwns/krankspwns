@@ -34,8 +34,8 @@ sealed class CrownDragon {
         boost=tier==3?1.24f:tier==2?1.13f:1;
         head=1.32f+.08f*tier;
         int columns=Math.Min(4,hands.Length);
-        float X(int seat)=>48+seat%columns*(1188f/columns)+29+22*(hands[seat].Length-1);
-        float Y(int seat)=>342+seat/columns*112;
+        float X(int seat)=>StrikeSpots.X(seat,48+seat%columns*(1188f/columns)+29+22*(hands[seat].Length-1));
+        float Y(int seat)=>StrikeSpots.Y(seat,342+seat/columns*112);
         sourceX=tier==1?X(leader):640;
         sourceY=tier==1?Y(leader):288;
         flights=new Flight[targets.Length];
