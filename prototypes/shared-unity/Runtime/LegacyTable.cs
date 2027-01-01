@@ -75,28 +75,7 @@ public sealed partial class PartyTable {
     }
     string openTools;
     string LegacyKey=>state.game+"/"+state.phase;
-    bool Toolbar(){
-        if(WebButton(new Rect(14,12,43,40),"",0x1b2236,Cream,13,0x8a7244)){
-            if(FindChoice("Practice")>=0)Send(FindChoice("Practice"));
-            else if(FindChoice("Leave")>=0)Send(FindChoice("Leave"));
-            else if(FindChoice("Settings")>=0)Send(FindChoice("Settings"));
-            else openTools=LegacyKey;
-            return true;
-        }
-        Badge(new Rect(22,19,26,26),0);
-        if(CanGuide){
-            if(WebButton(new Rect(65,14,127,36),"     How to play")){OpenGuide();return true;}
-            Badge(new Rect(72,20,24,24),1);
-        }
-        if(WebButton(new Rect(200,14,38,36),"")){openTools=LegacyKey;return true;}
-        Badge(new Rect(206,19,26,26),2);
-        if(WebButton(new Rect(659,14,56,36),"")){muted=!muted;SaveOptions();}
-        Badge(new Rect(670,21,23,22),muted?3:0,true);
-        Words(new Rect(693,20,18,21),"⌄",11,Cream);
-        if(WebButton(new Rect(723,14,56,36),language.Pick("EN","简体","繁體")))SetLanguage(language.Next.index,true);
-        if(WebButton(new Rect(788,13,44,39),"Hide",0x252d41,Ice,11)){CoverTable();return true;}
-        return false;
-    }
+    bool Toolbar()=>HeaderTools();
     void Logo(){
         string a=state.train?"LAST":"CROWN",b=state.train?"TRAIN":"CLASH";
         float w=state.train?59:91;
@@ -110,10 +89,12 @@ public sealed partial class PartyTable {
         Tile(new Rect(12,65,820,310),0x122745,0x28627d,18);
         Logo();
         Words(new Rect(25,103,240,21),"Join with a room code",13,Mint,TextAnchor.MiddleLeft);
-        Portrait(408,95,46,0);
-        if(Choice(new Rect(447,78,125,44),"Join room","Join by code",0x192c48))return;
-        if(Choice(new Rect(582,78,124,44),"Create room","Create Room",0xf6f8ff,Navy))return;
-        Choice(new Rect(716,78,102,44),"Practice","Practice",0x2357b8);
+        float top=state.train?80:76;
+        if(WebButton(new Rect(374,top,46,46),"")){ShowSheet("Profile");return;}
+        Portrait(397,top+23,46,0);
+        if(ActionFace("Join",new Rect(430,top,125,44),"Join room"))return;
+        if(ActionFace("Create",new Rect(562,top,125,44),"Create room"))return;
+        Choice(new Rect(695,top,125,44),"Practice","Practice",0x2357b8);
         Tile(new Rect(25,137,794,221),0x101e36,0x294268,14);
         Words(new Rect(60,218,724,35),"Create a room or join by code",16);
         Words(new Rect(60,249,724,25),RoomWeb.Current?.error,14,Soft);
@@ -141,27 +122,38 @@ public sealed partial class PartyTable {
     partial void DrawCrownLegacy(ref bool used);
     partial void DrawTrainLegacy(ref bool used);
     bool LegacyScreen(){
-        if(language.index!=0||state.arcade||state.fitting>0||state.draft!=null||privateOpen||state.options==null)return false;
+        if(language.index!=0||state.arcade||state.fitting>0||privateOpen||state.options==null){sheet=null;return false;}
         if(openTools!=LegacyKey)openTools=null;
         if(openTools!=null)return false;
         Rect area=Screen.safeArea;if(area.width<1||area.height<1)area=new Rect(0,0,Screen.width,Screen.height);
-        if(area.width/area.height<1.48f)return false;
+        if(area.width/area.height<1.48f){sheet=null;return false;}
+        if(sheetKey!=MenuScope)sheet=null;
+        bool modal=sheet!=null;
+        var enabled=GUI.enabled;
         var old=GUI.matrix;
         float scale=Mathf.Min(area.width/844,area.height/390);
         GUI.matrix=Matrix4x4.identity;
         bool used=false;
         try{
             GUI.matrix=Matrix4x4.TRS(new Vector3(area.center.x-422*scale,Screen.height-area.center.y-195*scale,0),Quaternion.identity,Vector3.one*scale);
+            if(state.draft!=null){
+                if(state.editor==null||(!state.editor.StartsWith("crown-")&&!state.editor.StartsWith("train-")))return false;
+                sheet=null;EntryForm();return true;
+            }
+            if(modal&&Event.current.type!=EventType.Repaint){ShowControls();return true;}
+            if(modal)GUI.enabled=false;
             if(FindChoice("Create room")>=0&&FindChoice("Join room")>=0&&FindChoice("Enter rejoin code")<0){RoomPicker();used=true;}
             else if(state.game=="crown-clash")DrawCrownLegacy(ref used);
             else if(state.game=="last-train")DrawTrainLegacy(ref used);
+            GUI.enabled=enabled;
+            if(modal){ShowControls();used=true;}
             if(used){
                 float w=Screen.width/scale,h=Screen.height/scale;
                 if(w>844){Fill(new Rect(-w,-h,w,2*h),0x080c17);Fill(new Rect(844,-h,w,2*h),0x080c17);}
                 if(h>390){Fill(new Rect(-w,-h,2*w,h),0x080c17);Fill(new Rect(-w,390,2*w,h),0x080c17);}
             }
             return used;
-        }finally{GUI.matrix=old;}
+        }finally{GUI.enabled=enabled;GUI.matrix=old;}
     }
 }
 #endif
