@@ -365,6 +365,8 @@ public sealed partial class PartyTable : MonoBehaviour {
     UpdateMuseumView();
  }
  partial void AnimateTrain();
+ // A game drawing its own scene behind the seats can hide the portrait name plates.
+ partial void SeatPlates(ref bool show);
  partial void UpdateMuseumView();
  static void Box(Rect r, Color c){GUI.color=c;GUI.DrawTexture(r,Texture2D.whiteTexture);GUI.color=Color.white;}
  static void Label(Rect rect,string text,int size,Color c){
@@ -464,7 +466,8 @@ public sealed partial class PartyTable : MonoBehaviour {
     if(CanGuide&&Button(new Rect(766,10,106,42),Caption("Rules"))){OpenGuide();return;}
     if(Button(new Rect(880,10,108,42),Caption("Hide"))){CoverTable();return;}
     if(state.fitting>0){DrawFitting();return;}
-    for(int i=0;i<seats.Length;i++){
+    bool plates=true;SeatPlates(ref plates);
+    if(plates)for(int i=0;i<seats.Length;i++){
        float x=640+(i-(seats.Length-1)*.5f)*1.95f*SeatScale*800/7.1f;
        Box(new Rect(x-102*SeatScale,260,204*SeatScale,37),Ink);
        Label(new Rect(x-105*SeatScale,259,210*SeatScale,40),state.names[i],seats.Length>8?16:20,i==state.active?Gold:Color.white);
