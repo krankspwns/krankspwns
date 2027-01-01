@@ -130,7 +130,7 @@ Shader "Vault/HD Surface"
       float bent=clamp((.32+max(dot(n,uSun),0.))/(.32+max(dot(N,uSun),0.)),.3,1.8);
       float3 fill=lerp(_HdDown.rgb,_HdUp.rgb,n.y*.5+.5)*ao*(.82+.18*n.y+.5*(n.y-N.y)),L=uSunColor*sun*bent+fill;
       float lamp=SAMPLE_TEXTURE2D(_Lamps,sampler_LightA,vL).r;
-      if(_Baked>.5)L+=_Glow.rgb*lamp*lamp*_HdLamp*5.*(.8+.2*n.y);
+      if(_Baked>.5)L+=_Glow.rgb*lamp*lamp*_HdLamp*lerp(5.,3.5,saturate(_RushQuality))*(.8+.2*n.y);
       float3 o=c*L;
       // Sunlight coming off warm stone fills the shade beside it.
       o+=c*uSunColor*_HdDown.rgb*ao*(1.-lit)*.10;
@@ -140,7 +140,10 @@ Shader "Vault/HD Surface"
       float3 H=normalize(uSun+V);float seen=clamp(sun*.5+ao*.75,.08,1.),nv=max(dot(n,V),0.),nh=max(dot(n,H),0.);
       #if defined(GOLD)
          float dull=smoothstep(.35,.95,(1.-ao)*.8+big*.35);c*=lerp(1.,.5,dull);float3 R=reflect(-V,n);float f=pow(1.-nv,4.);
-         o=c*L*.32+lerp(1.,1.6,f)*c*SkyAt(R,lerp(3.,5.5,dull))*seen*1.9+c*uSunColor*lit*(pow(nh,lerp(150.,24.,dull))*lerp(4.,.8,dull)+.2*max(dot(n,uSun),0.));
+         // Sharpen the sky on exposed bevels and soften the return on recessed gold.
+         float finish=saturate(_RushQuality)*(1.-dull);
+         float3 sky=SkyAt(R,lerp(3.,5.5,dull)-finish);
+         o=c*L*.32+lerp(1.,1.6,f)*c*sky*seen*(1.9+finish*(.48*f-.30))+c*uSunColor*lit*(pow(nh,lerp(150.,24.,dull))*lerp(4.,.8,dull)+.2*max(dot(n,uSun),0.));
       #elif defined(ENAMEL)
          float3 R=reflect(-V,n);float f=.045+.80*pow(1.-nv,4.);c*=.66+.12*big;
          o=c*L+SkyAt(R,3.5)*f*seen+uSunColor*lit*(pow(nh,260.)*.45+pow(nh,30.)*.05);

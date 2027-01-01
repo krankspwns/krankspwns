@@ -40,7 +40,11 @@ public partial class Encounter
         ultra=high && GraphicsLook=="ultra";
         sun.color=new Color(1,.985f,.949f);
         sun.intensity=1.12f;
-        sun.shadowNormalBias=.24f;
+        sun.shadowNormalBias=high ? .21f : .24f;
+        // Tighten contact on High and restore the pipeline defaults on a quality switch.
+        livePipeline.shadowDepthBias=high ? .85f : 1f;
+        livePipeline.shadowNormalBias=high ? .72f : 1f;
+        livePipeline.cascade2Split=high ? .34f : .25f;
         if(ultra){
             livePipeline.mainLightShadowmapResolution=4096;
             livePipeline.shadowDistance=60;
@@ -52,8 +56,16 @@ public partial class Encounter
             var bloom=exposure.profile.Add<Bloom>();
             bloom.threshold.Override(1.04f);
             bloom.clamp.Override(4f);
-            bloom.scatter.Override(.52f);
-            bloom.intensity.Override(.22f);
+            bloom.scatter.Override(.42f);
+            bloom.intensity.Override(.15f);
+            // HD materials already apply Film(). Keep the display transform single-pass.
+            var grade=exposure.profile.Add<ColorAdjustments>();
+            grade.postExposure.Override(-.09f);
+            grade.contrast.Override(6f);
+            grade.saturation.Override(-2f);
+            var edge=exposure.profile.Add<Vignette>();
+            edge.intensity.Override(.095f);
+            edge.smoothness.Override(.38f);
         }
         bool post=high&&!Arg("-noBloom");
         exposure.enabled=post;

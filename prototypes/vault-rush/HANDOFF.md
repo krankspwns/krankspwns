@@ -273,3 +273,7 @@ Point the local Unity package reference at the resulting sdk folder. For Crown C
 ## Phase 7B · Mac follow-up
 
 See the [slow-load regression and Classic/HD captures](Reports/Phase7B/README.md). Repeat the delayed-load fixture before changing snapshot delivery.
+
+### Mac · Phase 2 lighting · 2027-01-02
+
+[Metal review, paired screenshots and all 24 runs](Reports/Phase2Lighting/README.md). High retains the existing HD film curve, reduces aerial haze and adjusts gold, glow, shadow bias and runtime grading. The HD 120 FPS cap measured 119.18 at 1080p and 117.60 at 4K. Watch rare 1080p spikes, 4K pacing, forge shadow detail and the bright diamond pedestal. Classic was checked visually. Retest Ultra and mobile separately. No gameplay, networking or relay changes.
