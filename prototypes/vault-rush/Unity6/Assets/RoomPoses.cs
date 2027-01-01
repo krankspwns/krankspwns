@@ -17,9 +17,9 @@ public partial class Encounter
         // Weight on landing, then a little spring.
         if(!airborne&&rig.airborne&&rig.peak>.23f){rig.landedAt=now;rig.weight=Clamp01(.36f+rig.peak*.28f);}
         rig.peak=airborne?Max(height,rig.peak):0;rig.airborne=airborne;
-        float f=rig.landedAt>0?Clamp01((now-rig.landedAt)/310f):1;rig.squash=(f<.28f?Rise(f/.28f):1-Rise((f-.28f)/.72f))*rig.weight;
+        float f=rig.landedAt>0?Clamp01((now-rig.landedAt)/310f):1;rig.squash=Gentle?0:(f<.28f?Rise(f/.28f):1-Rise((f-.28f)/.72f))*rig.weight; // motion.js:15-21, none with reduced motion
         float ease=1-Exp(-dt*19);rig.pace+=((airborne?0:Clamp01(speed/4.8f))-rig.pace)*ease;rig.flight+=((airborne?1:0)-rig.flight)*ease;
-        rig.drive=rig.flight*Clamp(Num(p,"vy")/6,-1,1);
+        rig.drive=Gentle?0:rig.flight*Clamp(Num(p,"vy")/6,-1,1);
 
         long ko=Ms(p,"ko"),swing=Ms(p,"swing");bool flat=Lies(p,now),surf=Ms(p,"rocketUntil")>now,heavy=swing>0&&Ms(p,"heavy")==swing;
         string held=surf?"":InHand(p,now),item=Name(p,"item");bool hammer=held=="hammer",spear=held=="spear",braced=hammer||spear;
@@ -30,7 +30,7 @@ public partial class Encounter
         bool moving=speed>.1f;float dir=jab>0&&p["swingAngle"]!=null&&p["swingAngle"].Type!=JTokenType.Null?Num(p,"swingAngle"):moving&&use==0&&cast==null?Atan2(dx,dz):aim;
         if(float.IsNaN(rig.face))rig.face=aim;
         rig.face+=Wrap(dir-rig.face)*(1-Exp(-dt*(jab>0?42:19)));
-        rig.turn=Clamp((dx*Cos(rig.face)-dz*Sin(rig.face))/5,-1,1);
+        rig.turn=Gentle?0:Clamp((dx*Cos(rig.face)-dz*Sin(rig.face))/5,-1,1);
         float sweep=swing>0&&!flat?After(ms,heavy):0;
         float wind=Yes(p,"rushAt")?1:!flat&&Yes(p,"charge")?Rise(0,ChargeTime(p),now-Ms(p,"charge")):!flat&&item=="hammer"&&heavy?1-Rise(0,80,ms):0;
         bool swung=blow&&hammer;
@@ -57,6 +57,9 @@ public partial class Encounter
             reach=snap*reset;plant=Rise(-930,-565,a)*reset;lean=Rise(-285,32,a)*(1-Rise(80,460,a));look=Rise(-840,-310,a)*(1-Rise(-245,-42,a));finish=Rise(0,160,a)*reset;
             Y+=.14f*wind-.39f*look+.27f*reach;X+=.09f*reach;Z+=.14f*draw-.13f*finish;
         }
+        // A closing spring shell shoves the body out, lifts it and tips it away (world.js:767-768, 1041-1044).
+        bool pushed=!Gentle&&SpringRecoil(p,root.position,now,out var recoil);
+        if(pushed)root.position=new Vector3(recoil.x,root.position.y,-recoil.y);
         var place=root.position;
         Transform right=rig.right,left=rig.left,rightLeg=rig.leg[1],leftLeg=rig.leg[0],head=rig.head,torso=rig.torso;
         if(!flat&&!Yes(p,"robot")){
@@ -112,36 +115,72 @@ public partial class Encounter
             root.rotation=WebTurn(0,Num(p,"angle"),0);root.localScale=Vector3.one*(1+.04f*fit);return;
         }
         root.position+=Vector3.down*drop;
+        if(pushed&&p["springPush"] is JObject shove){
+            float sx=Num(shove,"x"),sz=Num(shove,"z");root.position+=Vector3.up*recoil.z;
+            X+=recoil.w*(sx*Sin(rig.face)+sz*Cos(rig.face));Z-=recoil.w*(sx*Cos(rig.face)-sz*Sin(rig.face));
+        }
         root.rotation=WebTurn(X,Y,Z);
         float squeeze=.13f*rig.squash+.11f*slide;root.localScale=new Vector3(1+squeeze*.43f,1-squeeze,1+squeeze*.43f);
+    }
+
+    // Reduced motion: the Settings sheet's "Camera shake, tilt and strong flashes" unticked (the web's view.gentle).
+    static bool Gentle=>VaultOptions.Gentle;
+    // treasure.js chestKick: one jolt as your own chest's lid slams open.
+    static float ChestKick(float age)=>age<160?0:.48f*(1-Rise(0,135,age-160));
+    // healing.js springRecoil: where a closing spring shell puts a runner it touches. `at` is the body's Unity position.
+    // Gives web x and z, then the lift and the lean.
+    bool SpringRecoil(JToken p,Vector3 at,long now,out Vector4 r)
+    {
+        r=default;
+        if(p["springPush"] is not JObject hit||Yes(p,"out")||Num(p,"hp")<=0||springSpots==null)return false;
+        long start=Ms(hit,"start"),touch=Ms(hit,"at");int i=(int)Num(hit,"i");
+        if(now<touch||now-touch>460+490||i<0||i>=springSpots.Length)return false;
+        const float Radius=1.85f/.8f,Clearance=.24f;
+        float d=Num(hit,"d"),x=Num(hit,"x"),z=Num(hit,"z"),size=Radius*Rise(0,460,now-start),entry=Clamp01((d-Clearance)/Radius);
+        float contact=Max(touch,start+460*(.5f-Sin(Asin(1-2*entry)/3))),age=now-contact;if(age>490)return false;
+        float u=Max(0,age/490),kick=Sin(PI*Sqrt(u))*(1-u),radial=Max(d,size+Clearance);var o=springSpots[i];float px=at.x,pz=-at.z;
+        // Never pin a runner who is already walking clear of the growing shell.
+        float blend=Max(Rise(0,210,now-start-460),Rise(0,.45f,new Vector2(px-o.x,pz-o.y).magnitude-Radius-Clearance));
+        r=new Vector4(Lerp(o.x+x*radial,px,blend)+x*kick*.62f,Lerp(o.y+z*radial,pz,blend)+z*kick*.62f,kick*.36f,kick*.52f);
+        return true;
     }
 
     float crouch,sway,fovNow=59;
     void PlaceCamera(JToken p,Vector3 feet,long now,float dt)
     {
+        // Out of the match: the overview lens over the court (world.js:703, 1397-1401).
+        if(Yes(p,"out")){
+            int people=0;if(snapshot["players"] is JArray all)foreach(var q in all)if(!Yes(q,"departed"))people++;
+            float aspect=Max(.5f,view.aspect),far=(people>8?8.6f:people>2?7:6)*Max(1,1.92f/aspect),ax=-far*.168f*aspect;
+            view.transform.position=new Vector3(ax+Sin(sceneTime*.16f)*.3f,people>4?4:people>2?2.7f:2.1f,-(far+1.1f));view.transform.LookAt(new Vector3(ax,1.25f,0));
+            fovNow=view.fieldOfView=people>2?55:42;view.nearClipPlane=.19f;Shader.SetGlobalVector("_SightTarget",Vector4.zero);return;
+        }
+        bool strong=!Gentle; // world.js:1163: shake and tilt only with full effects on
         float yaw=orbit*Deg2Rad+(lookBack?PI:0),dx=Sin(yaw),dz=Cos(yaw),floor=ClassicFootY(feet)-.018f,height=feet.y-.018f,speed=new Vector2(Num(p,"dx"),Num(p,"dz")).magnitude;
         bool out0=Lies(p,now),first=Hands&&!Yes(p,"returnTrip")&&!Yes(p,"robot"),grounded=Abs(height-floor)<.05f;float slide=Sliding(p,now),hurt=Yes(p,"hit")?Max(0,1-(now-Ms(p,"hit"))/480f):0;
         if(grounded&&slide==0&&speed>.6f&&Ms(p,"stun")<=now)gait+=dt*speed*1.42f;
         // Your own slam or spear landing punches the lens and dips the view.
         float pulse=0,slamDip=0;
-        if(p["slam"] is JObject slam&&now-Ms(slam,"at") is >=0 and <620){long since=now-Ms(slam,"at");pulse=1-Rise(0,245,since);slamDip=1-Rise(70,380,since);}
-        if(snapshot["world"]?["plunges"] is JArray hits)foreach(var d in hits)if(Name(d,"by")==link.id&&now>=Ms(d,"land"))pulse=Max(pulse,1-Rise(0,220,now-Ms(d,"land")));
+        if(strong&&p["slam"] is JObject slam&&now-Ms(slam,"at") is >=0 and <620){long since=now-Ms(slam,"at");pulse=1-Rise(0,245,since);slamDip=1-Rise(70,380,since);}
+        if(strong&&snapshot["world"]?["plunges"] is JArray hits)foreach(var d in hits)if(Name(d,"by")==link.id&&now>=Ms(d,"land"))pulse=Max(pulse,1-Rise(0,220,now-Ms(d,"land")));
         float jolt=pulse*.8f;
         if(snapshot["world"]?["guards"] is JArray guards)foreach(var g in guards){float far=Away(p,g);if(Yes(g,"slam"))jolt=Max(jolt,Max(0,1-(now-Ms(g,"slam"))/520f)*Max(0,1-far/16));if(Name(g,"mode")=="hunt")jolt=Max(jolt,Pow(Abs(Cos(Num(g,"steps")*2.1f)),14)*Max(0,1-far/11)*.3f);}
         jolt=Max(jolt,Max(hurt*.55f,Yes(p,"landed")&&now-Ms(p,"landed")<140?.35f:0));
+        if(Yes(p,"opened"))jolt=Max(jolt,ChestKick(now-Ms(p,"opened"))); // world.js:1186
+        if(!strong)jolt=0;
         Vector3 eye,aim;float t=sceneTime,roll=0;
         if(first){
-            float bob=grounded?(1-slide)*Min(1,speed/4.65f):0;crouch+=(slide*.72f-crouch)*Min(1,dt*15);
-            eye=new Vector3(feet.x,1.48f-crouch+height-poses[link.id].squash*.13f+Abs(Sin(gait))*.04f*bob,feet.z);
+            float bob=grounded?(1-slide)*Min(1,speed/4.65f)*(strong?1:.25f):0;crouch+=(slide*.72f-crouch)*Min(1,dt*15);
+            eye=new Vector3(feet.x,1.48f-crouch+height-poses[link.id].squash*.13f*(strong?1:.4f)+Abs(Sin(gait))*.04f*bob,feet.z);
             float pitch=lookPitch;
             if(slamDip>0&&!lookBack&&!out0){pitch+=Min(0,-.72f-pitch)*slamDip;eye.y-=.19f*pulse;}
             if(p["dive"] is JObject dive&&!lookBack){eye.y=height+1.48f;if(Yes(dive,"land")){float tilt=Atan2(Num(dive,"y")-eye.y,Max(1.5f,Away(dive,p)));pitch+=(tilt-pitch)*Rise(0,100,now-Ms(dive,"release"));}}
             aim=eye+new Vector3(dx,Tan(pitch),dz);
             float strafe=(Num(p,"dx")*Cos(yaw)+Num(p,"dz")*Sin(yaw))/4.65f;
-            sway+=(-strafe*.022f+.1f*hurt+.13f*crouch+(Yes(p,"wall")?.19f*Num(p,"wallSide"):0)-sway)*Min(1,dt*9);roll=sway;
+            sway+=((strong?-strafe*.022f+.1f*hurt+.13f*crouch+(Yes(p,"wall")?.19f*Num(p,"wallSide"):0):0)-sway)*Min(1,dt*9);roll=sway; // world.js:1206
             if(out0){
                 // Drop to the ground, look up at the sky, then get back up.
-                float age=now-Ms(p,"ko"),e=Rise(Min(1,Min(age/330,(Lying-age)/420)));eye.y+=(floor+.42f-eye.y)*e;aim=new Vector3(feet.x+dx,eye.y+Tan(lookPitch)*(1-e)+.42f*e,feet.z+dz);roll=.95f*e;
+                float age=now-Ms(p,"ko"),e=Rise(Min(1,Min(age/330,(Lying-age)/420)));eye.y+=(floor+.42f-eye.y)*e;aim=new Vector3(feet.x+dx,eye.y+Tan(lookPitch)*(1-e)+.42f*e,feet.z+dz);roll=(strong?.95f:.25f)*e; // world.js:1389
             }
         }else{
             // Follow the full arc and pull back to keep the landing zone visible.
@@ -162,9 +201,18 @@ public partial class Encounter
             if(robot){var beside=new Vector3(dz,0,-dx);eye+=beside*1.85f;aim+=beside*.65f;}
         }
         eye+=new Vector3(Sin(t*71)*.055f,Sin(t*83)*.06f,0)*jolt;aim.y+=Sin(t*67)*.02f*jolt;
+        // Only the summoner gets the orbit. It returns along an arc so the lens never passes through the suit (world.js:1404-1416).
+        if(strong&&Ms(p,"assembleUntil")>now){
+            float age=now-Ms(p,"boarded"),back=Rise(2480,3400,age),zoom=Rise(450,2250,age),floorY=ClassicFootY(feet);
+            float orbitAt=Num(p,"angle")-.66f+zoom*1.1f,ex=eye.x-feet.x,ez=-eye.z+feet.z,delta=Atan2(ex,ez)-orbitAt,az=orbitAt+back*Atan2(Sin(delta),Cos(delta));
+            float range=(6.85f-2.03f*zoom)*(1-back)+back*new Vector2(ex,ez).magnitude,lift=1.92f+.06f*Rise(350,1750,age);
+            aim=Vector3.Lerp(aim,new Vector3(feet.x,floorY+lift,feet.z),1-back);
+            eye=new Vector3(feet.x+Sin(az)*range,eye.y*back+(1-back)*(floorY+1.02f+1.57f*zoom),feet.z-Cos(az)*range);roll=0;
+        }
         view.transform.position=eye;view.transform.LookAt(aim);if(roll!=0)view.transform.Rotate(0,0,roll*Rad2Deg,Space.Self);
-        float wide=first?72+(Ms(p,"dash")>now-240||Ms(p,"slide")>now-300?9:5*Min(1,Num(p,"run")/1000))+(Ms(p,"boost")>now?6:0)+(Yes(p,"hook")||Ms(p,"launch")>now-500?9:0):59;
-        if(Yes(p,"bounce")&&Ms(p,"bounce")>now-650)wide+=7*(1-Rise(100,650,now-Ms(p,"bounce")));
+        // world.js:1394-1396: the FOV kicks go with reduced motion.
+        float wide=first?72+(strong?(Ms(p,"dash")>now-240||Ms(p,"slide")>now-300?9:5*Min(1,Num(p,"run")/1000))+(Ms(p,"boost")>now?6:0)+(Yes(p,"hook")||Ms(p,"launch")>now-500?9:0):0):59;
+        if(strong&&Yes(p,"bounce")&&Ms(p,"bounce")>now-650)wide+=7*(1-Rise(100,650,now-Ms(p,"bounce")));
         fovNow+=(wide+pulse*8-fovNow)*Min(1,dt*10);view.fieldOfView=fovNow;view.nearClipPlane=first?.08f:.19f;
         Shader.SetGlobalVector("_SightTarget",first?Vector4.zero:new Vector4(feet.x,feet.y+.82f,feet.z,1));
     }

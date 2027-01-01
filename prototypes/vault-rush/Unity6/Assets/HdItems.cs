@@ -126,6 +126,7 @@ public sealed class HdItems : IDisposable
         var m=shapes[models[name].parts[0].shape].mesh;var P=m.vertices;var N=m.normals;for(int i=0;i<P.Length;i++){P[i].z=-P[i].z;N[i].z=-N[i].z;}return new(){at=P,normal=N,ids=m.triangles};
     }
     public bool Has(string name)=>models.ContainsKey(name);
+    public IEnumerable<string> Names=>models.Keys; // for the lobby warm-up (HdRoom.cs WarmRoom)
     public Figure Take(string name)=>new(models[name]);
     // Gives this copy its own material for the parts hanging from one node.
     public Material[] Own(Figure f,string node=null){

@@ -27,7 +27,7 @@ public partial class Encounter
     {
         items=new HdItems(hd);
         hdGuards=new[]{new HdGuardian(hd,items,false,WebFloor),new HdGuardian(hd,items,true,WebFloor)};
-        supplyEdge=hd.Make("HdSheet");supplyFill=hd.Make("HdSheet");supplyFill.SetVector("_Tint",HdMap.Linear(0x76ffdb));supplyFill.SetFloat("_Power",.9f);supplyEdge.SetFloat("_Power",.95f);
+        supplyEdge=hd.Make("HdSheet");supplyFill=hd.Make("HdSheet");supplyFill.SetVector("_Tint",HdMap.Linear(Minty));supplyFill.SetFloat("_Power",1);supplyEdge.SetFloat("_Power",1);
         footRing=HdGuardian.Flat(.635f/.71f,1,48);footShade=HdGuardian.Flat(0,1,24);shadeLook=hd.Make("HdSheet");shadeLook.SetVector("_Tint",HdMap.Linear(0x141a24));shadeLook.SetFloat("_Power",.22f);
         // Ally, rival, sped up, you, and anyone in a free-for-all.
         for(int i=0;i<5;i++){footLooks[i]=hd.Make("HdSheet");footLooks[i].SetVector("_Tint",HdMap.Linear(new[]{0x45ffcf,0xff5367,0xfff4a9,0x62ffef,0xffcc69}[i]));footLooks[i].SetFloat("_Power",1);}
@@ -68,7 +68,7 @@ public partial class Encounter
         Vector3 focus=actors.TryGetValue(me??"",out var self)&&self!=null?Web(self.root.position):Web(view.transform.position);
         Treasure(now,t,focus);Chests(now,t,focus);Crates(world,now,t,focus);
         if(world!=null&&world.Type==JTokenType.Object){Supply(world,now,t,focus);Stations(world,now);Traps(world,now);Flights(world,now,t);}
-        Gates(t);Carried(now,t);Summons(world,now,t);
+        Gates(t);SpeedLanes(now,t);Carried(now,t);Summons(world,now,t);
         if(Hands&&localRunner!=null&&!Yes(localRunner,"returnTrip")&&!Yes(localRunner,"robot")&&!Yes(localRunner,"out"))DrawHands(localRunner,now,Min(.1f,Time.deltaTime));
         var guards=world?["guards"] as JArray;
         for(int i=0;i<2;i++){
@@ -89,27 +89,45 @@ public partial class Encounter
     {
         if(!(snapshot["loot"] is JArray loot))return;
         int active=Yes(snapshot["world"]??new JObject(),"claimed")?-1:Jackpot(now);var chests=snapshot["chests"] as JArray;int i=-1;
+        // Reduced motion holds the gems still (world.js strong). In first person your own pulls gather under the reticle.
+        bool strong=!VaultOptions.Gentle,first=Hands&&localRunner!=null&&!Yes(localRunner,"returnTrip")&&!Yes(localRunner,"robot")&&!Yes(localRunner,"out");
+        var eye=Web(view.transform.position);
         foreach(var g in loot){
             i++;float x=Num(g,"x"),z=Num(g,"z");bool garden=g["garden"]!=null&&g["garden"].Type!=JTokenType.Null;
             if(garden&&(int)g["garden"]==active)continue; // that garden's crown is the one still being fought over
             if(Abs(x-focus.x)>27||Abs(z-focus.z)>27)continue;
             int tier=HdItems.Tier((int)Num(g,"value"));float floor=Ground(World(g));
             if(g["pullTo"]!=null&&g["pullTo"].Type!=JTokenType.Null&&actors.TryGetValue((string)g["pullTo"],out var owner)&&owner!=null){
-                float u=Rise(Ms(g,"pullAt"),Ms(g,"arrive"),now),bend=.29f*Sin(u*PI);var o=Web(owner.root.position);float dx=x-o.x,dz=z-o.z;
+                float u=Rise(Ms(g,"pullAt"),Ms(g,"arrive"),now),bend=strong?.29f*Sin(u*PI):0;var o=Web(owner.root.position);float dx=x-o.x,dz=z-o.z;
                 var p=new Vector3(o.x+dx*(1-u)-dz*bend,(floor+.62f)*(1-u)+(o.y+.87f)*u+2*bend,o.z+dz*(1-u)+dx*bend);
-                if(Yes(g,"crown"))Prize(p,Yes(g,"royal"),t);else items.Gem(p,tier,t*7+i,t,1-.45f*Rise(.7f,1,u));
+                bool local=first&&(string)g["pullTo"]==link.id;
+                if(local){
+                    // Converge below the reticle even if the runner passes the spawn; the server still awards it at `arrive` (world.js:1490-1506).
+                    float draw=Rise(.09f,.93f,u);var v=view.transform.InverseTransformPoint(new Vector3(p.x,p.y,-p.z));float side=v.x<0?-1:1;
+                    v.x=v.x*(1-draw)+side*.16f*Sin(PI*u)*draw;v.y=v.y*(1-draw)-.165f*draw;v.z=Max(.36f,v.z*(1-draw)+.43f*draw);
+                    var back=view.transform.TransformPoint(v);p=new Vector3(back.x,back.y,-back.z);
+                }
+                float size=local?1-Rise(.15f,.98f,u):1;
+                if(Yes(g,"crown"))Prize(p,Yes(g,"royal"),t);
+                else{
+                    items.Gem(p,tier,strong?t*7+i:i,t,local?size:1-.45f*Rise(.7f,1,u),size*size);
+                    // A rose and cyan jewel trail back along the pull (activation.js:170-175).
+                    if(local&&strong)for(int j=1;j<=7;j++){float w=j*.022f,k=(1-j/8f)*.046f*Sin(u*PI);paint3.Solid("~octa",HdPaint.Zxy(p+new Vector3(dx,floor+.62f-p.y,dz)*w,0,0,j,Vector3.one*k),paint3.Tone(j<3?0xeeffff:i%2==1?0xff3983:0x20eaff));}
+                }
                 continue;
             }
             if(Yes(g,"wait")){
                 float age=Yes(g,"claimAt")?now-Ms(g,"claimAt"):now-Ms(g,"wait")+(garden?20000:Yes(g,"slow")?Num(g,"slow"):16000);
-                if(!Yes(g,"magnetic")&&age>=0&&age<480)Collected(new(x,.62f+Max(0,floor),z),tier,t*1.8f+i,age,t);
+                // No sparkle right at the lens, and none with reduced motion.
+                if(!Yes(g,"magnetic")&&age>=0&&age<480&&strong&&(!first||(x-eye.x)*(x-eye.x)+(z-eye.z)*(z-eye.z)>1))Collected(new(x,.62f+Max(0,floor),z),tier,t*1.8f+i,age,t);
                 continue;
             }
             if(Yes(g,"crown")){Prize(new(x,floor+1.15f+.1f*Sin(t*2.4f),z),Yes(g,"royal"),t);continue;}
-            float y=.62f+Max(0,floor)+.1f*Sin(t*3+i);long hold=Ms(g,"hold");
+            float y=.62f+Max(0,floor)+(strong?.1f*Sin(t*3+i):0);long hold=Ms(g,"hold");
             bool thrown=g["fromX"]!=null&&g["fromX"].Type!=JTokenType.Null;
             if(Yes(g,"loose")&&hold>now&&!thrown&&chests!=null){
                 JToken from=null;foreach(var c in chests)if(Ms(c,"open")==hold-420&&Abs(new Vector2(x-Num(c,"x"),z-Num(c,"z")).magnitude-1.5f)<.01f)from=c;
+                if(from!=null&&!strong){items.Gem(new(x,y,z),tier,t*1.8f+i,t);continue;} // props.js release: no flight with reduced motion
                 if(from!=null){
                     float age=now-Ms(from,"open"),u=Min(1,(age-150)/270),cx=Num(from,"x"),cz=Num(from,"z");if(age<150)continue;
                     float go=1-(1-u)*(1-u),arc=3.95f+.8f*(x-cx);
@@ -121,7 +139,8 @@ public partial class Encounter
                 items.Gem(new(Num(g,"fromX")+(x-Num(g,"fromX"))*u,y+1.6f*(1-u)+Sin(PI*u)*2.1f,Num(g,"fromZ")+(z-Num(g,"fromZ"))*u),tier,t*6+i,t);continue;
             }
             if(hold>now)y+=Sin(Min(1,(hold-now)/450f)*PI)*1.2f;
-            items.Gem(new(x,y,z),tier,t*1.8f+i,t);
+            if(first&&(x-eye.x)*(x-eye.x)+(z-eye.z)*(z-eye.z)+(y-eye.y)*(y-eye.y)<.72f)continue; // a gem right at the eye would fill the lens
+            items.Gem(new(x,y,z),tier,strong?t*1.8f+i:i,t);
         }
     }
     void Collected(Vector3 at,int tier,float turn,float age,float t)
@@ -191,11 +210,118 @@ public partial class Encounter
     {
         var d=world["drop"];if(d==null||d.Type!=JTokenType.Object)return;
         var spot=items.places["drops"][Clamp((int)Num(d,"i"),0,3)];float age=now-Ms(d,"at"),x=spot.x,z=spot.y;
-        var f=Next("parcel");f.root=Set(new(x,.82f+12*(1-Rise(0,2500,age))+.08f*Sin(4*t),z),t*.65f);items.Draw(f);
-        supplyEdge.SetVector("_Tint",HdMap.Linear(Yes(d,"contested")?0xff4fc0:0xfff0b8));
+        // world.js:169-181 and 1570-1574. In first person the parcel rises to meet you as you reach it.
+        float lift=0;if(Hands&&localRunner!=null&&!Yes(localRunner,"returnTrip")&&!Yes(localRunner,"robot"))lift=2.38f*(1-Rise(.85f,2.1f,Away(localRunner,spot)));
+        float y=.82f+lift+12*(1-Rise(0,2500,age))+.08f*Sin(4*t);
+        var f=Next("parcel");f.root=Set(new(x,y,z),t*.65f);items.Draw(f);
+        // The gold star turns on top of the parcel, which glows from inside.
+        paint3.Lit("~octa",HdItems.Join(new(x,y+1,z),new(0,t*2.65f,0),new(.34f,.53f,.34f)),paint3.Tone(0xffb54a));
+        items.Glow(new(x,y+1,z),2.5f,(Color)HdMap.Linear(0xffb730),.7f);
+        // A soft gold beam and a pulsing pool of light on the floor.
+        if(supplyBeam==null){supplyBeam=items.Take("shaft");foreach(var m in items.Own(supplyBeam)){m.SetVector("_Tint",HdMap.Linear(0xffaa29));m.SetFloat("_Power",.28f);}}
+        supplyBeam.root=Set(new(x,0,z))*Matrix4x4.Scale(new(2.06f/.55f,5/16f,2.06f/.55f));items.Draw(supplyBeam,false);
+        paint3.Ray(SupplyPool(),HdItems.Join(new(x,.07f,z),Vector3.zero,Vector3.one*2.1f),paint3.Tone(0xffac32,.6f+.2f*Sin(t*4)));
+        supplyEdge.SetVector("_Tint",HdMap.Linear(Yes(d,"contested")?Magenta:Light));
         Lay(supplyRing,supplyEdge,new(x,.075f,z),2.1f);Lay(supplyBand,supplyFill,new(x,.09f,z),1.92f*(1-.73f*Num(d,"progress")/2000));
     }
 
+    // ---- speed lanes (boost.js:53-95) ----
+    // vaultMap.routes in web axes: each pad and 65 evenly spaced points along its lane, with the way forward.
+    static Vector2[] lanePads; static Vector4[][] laneSteps;
+    readonly long[] laneUntil=new long[8]; readonly Vector4[] laneState=new Vector4[8];
+    static void MakeLanes()
+    {
+        if(lanePads!=null)return;
+        lanePads=new Vector2[8];laneSteps=new Vector4[8][];int[,] axes={{1,0},{0,1},{-1,0},{0,-1}};
+        for(int g=0;g<4;g++)for(int h=0;h<2;h++){
+            int i=g*2+h,k=(g+h)%4;var end=new Vector2(axes[g,0]*31-axes[g,1]*31,axes[g,1]*31+axes[g,0]*31);var a=new Vector2(axes[k,0]*12,axes[k,1]*12);
+            var d=end-a;var pad=a+d*(6.9f/d.magnitude);var control=pad*1.32f;lanePads[i]=pad;
+            // The web's Catmull-Rom runs through 17 points of this curve; the curve itself is close enough.
+            const int Fine=256;var at=new Vector2[Fine+1];var run=new float[Fine+1];
+            for(int j=0;j<=Fine;j++){float u=j/(float)Fine,v=1-u;at[j]=v*v*pad+2*u*v*control+u*u*end*.51f;if(j>0)run[j]=run[j-1]+(at[j]-at[j-1]).magnitude;}
+            var steps=laneSteps[i]=new Vector4[65];int c=0;
+            for(int j=0;j<=64;j++){
+                float want=run[Fine]*j/64;while(c<Fine-1&&run[c+1]<want)c++;
+                float f=Clamp01((want-run[c])/Max(1e-5f,run[c+1]-run[c]));var p=Vector2.Lerp(at[c],at[c+1],f);var w=(at[c+1]-at[c]).normalized;
+                steps[j]=new(p.x,p.y,w.x,w.y);
+            }
+        }
+    }
+    void SpeedLanes(long now,float t)
+    {
+        MakeLanes();bool still=VaultOptions.Gentle;var people=snapshot["players"] as JArray;var eye=Web(view.transform.position);
+        for(int i=0;i<8;i++){
+            var pad=lanePads[i];
+            if(people!=null)foreach(var p in people){
+                long boost=Ms(p,"boost"),remaining=boost-now;
+                if(remaining>900&&remaining<=1350&&Ms(p,"cache")+3500!=boost&&new Vector2(pad.x-Num(p,"x"),pad.y-Num(p,"z")).sqrMagnitude<5.76f)laneUntil[i]=Math.Max(laneUntil[i],boost);
+            }
+            float left=Clamp01((laneUntil[i]-now)/1350f),age=1-left;bool active=left>0;laneState[i]=new(left,0,0,0);
+            if(still||(pad-new Vector2(eye.x,eye.z)).sqrMagnitude>60*60)continue;
+            var steps=laneSteps[i];
+            for(int s=-1;s<=1;s+=2)for(int j=0;j<10;j++){
+                if(!active&&j>=3)break;
+                float f=active?age*1.52f-j*.055f:Repeat(t*.52f-j*.12f+2,1);if(f<=0||f>=1)continue;
+                float u=f*63;int n=Min(63,(int)u);float k=u-n;var a=steps[n];var b=steps[n+1];float glow=Sin(f*PI);
+                float w=s*(active?1.05f+.26f*Sin(j*7):1.53f),y=active?.29f+glow*(.3f+.62f*(j%4)/3f):.092f,size=active?.064f:.034f;
+                var at=new Vector3(a.x+(b.x-a.x)*k-a.w*w,y,a.y+(b.y-a.y)*k+a.z*w);
+                paint3.Solid("~octa",HdItems.Join(at,new(0,Atan2(-a.w,a.z),0),new Vector3((active?.98f:.46f)*glow,size*glow,size*glow)),paint3.Tone(active&&j%2==1?0xffee81:0x08e7ff));
+            }
+        }
+        Shader.SetGlobalVectorArray("_HdLanes",laneState);
+    }
+
+    void BubbleLooks(){if(!bubbleLook){bubbleLook=hd.Make("HdBubble");bubbleWorn=hd.Make("HdBubble");bubbleWorn.SetFloat("_Cracked",1);bubbleMesh=Ball(28,18);}}
+
+    // ---- warm-up (warm.js) ----
+    // A match would build its items, effects, suits and their shaders the first time each is needed, which is a pause.
+    // The lobby does it instead, one step a frame: load, make the pooled materials, then draw every figure once,
+    // far too small to see, just ahead of the lens, a few parts a frame.
+    int warmStage; int warmNext; readonly List<HdItems.Figure> warmFigures=new();
+    void WarmRoom()
+    {
+        if(warmStage<0||hd==null||view==null)return;
+        if(warmStage==0){if(items==null)LoadItems();warmStage=1;return;}
+        if(warmStage==1){if(!suitsReady){suitsReady=true;items.Load("suits");}warmStage=2;return;}
+        if(warmStage==2){
+            foreach(var name in items.Names)warmFigures.Add(items.Take(name));
+            for(int i=0;i<2;i++){var s=suits[i]??=Build(i==1);warmFigures.Add(s.body);warmFigures.Add(s.wave);warmFigures.Add(s.skill);warmFigures.Add(s.drop);}
+            for(int i=0;i<4;i++){warmFigures.Add(altars[i]??=items.Take("altar"+i));warmFigures.Add(rituals[i]??=items.Take("ritual"+i));}
+            for(int i=0;i<2;i++)if(arrivals[i]==null){var f=arrivals[i]=items.Take("arrive"+i);foreach(var m in items.Own(f,"beam"))arriveBeam[i]=m;warmFigures.Add(f);}
+            if(supplyBeam==null){supplyBeam=items.Take("shaft");foreach(var m in items.Own(supplyBeam)){m.SetVector("_Tint",HdMap.Linear(0xffaa29));m.SetFloat("_Power",.28f);}}
+            BubbleLooks();for(int i=0;i<shells.Length;i++){shells[i]??=hd.Make("HdSpring");shells[i].SetFloat("_Radius",1);}
+            warmStage=3;return;
+        }
+        var lens=view.transform;var spot=Web(lens.position+lens.forward*(view.nearClipPlane+2.4f));var tiny=HdItems.Join(spot,Vector3.zero,Vector3.one*.0015f);
+        items.Begin(view);paint3.Begin(view);int parts=0;
+        if(warmStage==3){
+            // The loose pieces first: nets, shells, the magnet, scorch marks, the Guardians' lanes and strikes, the painter's layers.
+            WarmEffects(tiny);Place(bubbleMesh,bubbleLook,tiny,1);Place(bubbleMesh,bubbleWorn,tiny,1);foreach(var m in shells)Place(globe,m,tiny,1);
+            foreach(var g in hdGuards)g.Warm(view,tiny);
+            for(int i=0;i<4;i++)items.Gem(spot,i,0,0,.012f);
+            warmStage=4;parts=12;
+        }
+        while(warmNext<warmFigures.Count&&parts<16){
+            var f=warmFigures[warmNext++];var keep=(bool[])f.show.Clone();var root=f.root;
+            for(int i=0;i<f.show.Length;i++)f.show[i]=true;f.root=tiny;items.Draw(f);
+            f.root=root;Array.Copy(keep,f.show,keep.Length);parts+=Max(1,f.model.parts.Length);
+        }
+        items.End();paint3.End();
+        if(warmNext>=warmFigures.Count){warmFigures.Clear();warmStage=-1;}
+    }
+
+    HdItems.Figure supplyBeam;
+    // A flat disc that fades from the middle out, like the web's radial canvas glow. Kept once with the painter.
+    string SupplyPool()
+    {
+        const string name="~pool";
+        if(poolKept)return name;poolKept=true;
+        const int n=32;var at=new Vector3[n+1];var up=new Vector3[n+1];var alpha=new float[n+1];var ids=new int[n*3];
+        at[0]=Vector3.zero;up[0]=Vector3.up;alpha[0]=1;
+        for(int i=0;i<n;i++){float a=i*2*PI/n;at[i+1]=new(Sin(a),0,Cos(a));up[i+1]=Vector3.up;alpha[i+1]=0;ids[i*3]=0;ids[i*3+1]=i+1;ids[i*3+2]=(i+1)%n+1;}
+        paint3.Keep(name,new HdPaint.Stamp{at=at,normal=up,ids=ids,alpha=alpha});return name;
+    }
+    bool poolKept;
     void Stations(JToken world,long now)
     {
         if(!(world["stations"] is JArray list))return;
@@ -336,7 +462,7 @@ public partial class Encounter
     void Shell(Vector3 web,JToken p,long now,float t)
     {
         bool shield=Ms(p,"shield")>now;float hit=Yes(p,"shieldHit")?1-Rise(0,420,now-Ms(p,"shieldHit")):0,grow=shield?Rise(0,220,now-Ms(p,"used")):1;
-        if(!bubbleLook){bubbleLook=hd.Make("HdBubble");bubbleWorn=hd.Make("HdBubble");bubbleWorn.SetFloat("_Cracked",1);bubbleMesh=Ball(28,18);}
+        BubbleLooks();
         bool worn=Yes(p,"popped")&&now-Ms(p,"popped")<145||shield&&Num(p,"shieldHits")==1;
         float pop=now-Ms(p,"popped");if(Yes(p,"popped")&&pop>=0&&pop<145){Lay(bubbleMesh,bubbleWorn,web,(1+.48f*Rise(0,145,pop))*1.15f);return;}
         Lay(bubbleMesh,worn?bubbleWorn:bubbleLook,web,(shield?.35f+.65f*Max(grow,.01f)+.015f*Sin(t*3)-.17f*hit:.95f)*1.15f);

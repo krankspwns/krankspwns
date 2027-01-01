@@ -27,9 +27,12 @@ Shader "Vault/HD Prop"
    TEXTURE2D(_Lines); SAMPLER(sampler_Lines); TEXTURE2D(_Worn); SAMPLER(sampler_Worn);
    struct Corner { float3 pos:POSITION; float3 normal:NORMAL; float4 tint:COLOR; float2 uv:TEXCOORD0; };
    struct Spot { float4 clip:SV_POSITION; float3 w:TEXCOORD0; float3 n:TEXCOORD1; float3 c:TEXCOORD2; };
+   // boost.js:56-68, as HD Light: the brass arrows bob, and jump when a runner takes the pad.
+   float4 _HdLanes[8];
    Spot Vert(Corner i){
-      Spot o;float3 world=TransformObjectToWorld(i.pos);
-      world.y+=_Wave*.066*pow(max(0.,cos(_HdTime*5.2-i.uv.x*1.4)),3.);
+      Spot o;float3 world=TransformObjectToWorld(i.pos);float still=step(.5,_HdStill),wave=(1.-still)*pow(max(0.,cos(_HdTime*5.2-i.uv.x*1.4)),3.);
+      float left=_HdLanes[min(7,(int)(i.uv.y+.5))].x,active=step(.0001,left),age=1.-left,kick=active*(1.-still)*max(0.,sin((age-i.uv.x*.064)*6.2831853))*(1.-age);
+      world.y+=_Wave*(.066*wave+.31*kick);
       o.w=Web(world);o.n=Web(i.normal);o.c=i.tint.rgb;o.clip=TransformWorldToHClip(world);return o;
    }
    float3 Lines(float2 st){return SAMPLE_TEXTURE2D(_Lines,sampler_Lines,float2(st.x,-st.y)).rgb;}

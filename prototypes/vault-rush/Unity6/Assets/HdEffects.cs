@@ -18,6 +18,20 @@ public partial class Encounter
     float beatNow,beatWas; readonly Dictionary<string,Blade> blades=new(); readonly Dictionary<string,float> lastPuff=new(); readonly Vector3[] ribbon=new Vector3[16]; readonly Color[] ribbonTint=new Color[16];
     Material[] scars,puffs; Material flux,dome,inside; Mesh fluxRing,globe,floorCard; int scarred,puffed;
     sealed class Cloth { public Mesh mesh; public Material look; public readonly Vector3[] at=new Vector3[33*33]; } readonly List<Cloth> cloths=new();
+    Cloth NewCloth()
+    {
+        var fresh=new Cloth{look=hd.Make("HdNet"),mesh=new Mesh{name="hd-net"}};fresh.mesh.MarkDynamic();var uv=new Vector2[33*33];var ids=new int[32*32*6];int q=0;
+        for(int k=0;k<33;k++)for(int j=0;j<33;j++){uv[k*33+j]=new(j/32f,k/32f);if(k<32&&j<32){int a0=k*33+j;ids[q++]=a0;ids[q++]=a0+1;ids[q++]=a0+34;ids[q++]=a0;ids[q++]=a0+34;ids[q++]=a0+33;}}
+        fresh.mesh.SetVertices(fresh.at);fresh.mesh.SetUVs(0,uv);fresh.mesh.SetTriangles(ids,0);return fresh;
+    }
+    // warm.js: the lobby makes the first net and draws every effect material once, too small to see (HdRoom WarmRoom).
+    void WarmEffects(Matrix4x4 tiny)
+    {
+        if(cloths.Count==0)cloths.Add(NewCloth());
+        Place(cloths[0].mesh,cloths[0].look,tiny,1);Place(fluxRing,flux,tiny,1);Place(Half(),dome,tiny,1);Place(globe,inside,tiny,1);
+        Place(floorCard,scars[0],tiny,1);Place(floorCard,scars[1],tiny,1);Place(globe,puffs[0],tiny,1);
+        paint3.Solid("~octa",tiny,paint3.Tone(0xffffff));paint3.Lit("~octa",tiny,paint3.Tone(0xffffff));paint3.Veil("~octa",tiny,paint3.Tone(0xffffff,.5f));paint3.Ray("~octa",tiny,paint3.Tone(0xffffff,.5f));
+    }
     readonly HashSet<string> joined=new(); readonly Dictionary<string,long> diveLand=new();
     static float Clip(float x)=>Clamp01(x);
 
@@ -229,11 +243,7 @@ public partial class Encounter
         if(!(world?["nets"] is JArray list))return;int n=0;const float Reach=2.35f;
         foreach(var d in list){
             float fade=Yes(d,"until")?Max(0,(now-Ms(d,"until"))/720f):0;if(fade>=1)continue;
-            if(n==cloths.Count){
-                var fresh=new Cloth{look=hd.Make("HdNet"),mesh=new Mesh{name="hd-net"}};fresh.mesh.MarkDynamic();var uv=new Vector2[33*33];var ids=new int[32*32*6];int q=0;
-                for(int k=0;k<33;k++)for(int j=0;j<33;j++){uv[k*33+j]=new(j/32f,k/32f);if(k<32&&j<32){int a0=k*33+j;ids[q++]=a0;ids[q++]=a0+1;ids[q++]=a0+34;ids[q++]=a0;ids[q++]=a0+34;ids[q++]=a0+33;}}
-                fresh.mesh.SetVertices(fresh.at);fresh.mesh.SetUVs(0,uv);fresh.mesh.SetTriangles(ids,0);cloths.Add(fresh);
-            }
+            if(n==cloths.Count)cloths.Add(NewCloth());
             var c=cloths[n++];bool shut=Yes(d,"caught");long at=Ms(d,"at"),caught=Ms(d,"caught");float nx=Num(d,"x"),ny=Num(d,"y"),nz=Num(d,"z"),fx0=Num(d,"dx"),fz=Num(d,"dz");
             float open=Clip((shut?caught-at:now-at)/135f),radius=Reach*(.07f+.93f*(1-(1-open)*(1-open))),since=shut?Max(0,now-caught):0;var ids2=d["ids"] as JArray;joined.Clear();if(ids2!=null)foreach(var i in ids2)joined.Add((string)i);
             float grab=Min(1,since/(joined.Count>0?315:215)),wrap=grab*grab*(3-2*grab),spring=Sin(since*.025f)*Exp(-since*.005f);

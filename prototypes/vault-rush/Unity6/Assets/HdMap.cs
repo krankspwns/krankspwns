@@ -60,7 +60,7 @@ public sealed class HdMap : IDisposable
         ReadExtras();
         Area("court",-1,false);Area("vault",-1,false);
         for(int i=0;i<4;i++){Area(Gardens[i],i,false);Area(Gardens[i]+"-mark",i,true);}
-        Water();Mist();Dust();Lights();
+        Water();Mist();Dust();Lights();Motes();
         Deal(null);SetMood(0,0);
     }
 
@@ -366,6 +366,16 @@ public sealed class HdMap : IDisposable
         Add(sparks,Make("HdSpark"));
     }
 
+    // Warm motes floating over the plaza, turning slowly (world.js:219-222, 1464). Fewer on phones, as the web's `limited`.
+    Mesh motes; Material moteLook;
+    void Motes()
+    {
+        int n=Application.isMobilePlatform?120:320;var dice=new System.Random(29);float Next()=>(float)dice.NextDouble();
+        var rows=new List<(Vector3,Vector4)>();var tint=new Color[n];var warm=(Color)Linear(0xfff2c8);warm.a=.75f;
+        for(int i=0;i<n;i++){rows.Add((new(Next()*56-28,Next()*9-1,-(Next()*56-28)),new(.085f,.085f,0,0)));tint[i]=warm;}
+        motes=Cards("hd-motes",rows,tint);owned.Add(motes);moteLook=Make("HdSpark");
+    }
+
     // Sprint pads, waterfalls, lava and the great diamond.
     void ReadExtras()
     {
@@ -379,7 +389,7 @@ public sealed class HdMap : IDisposable
             for(int i=0;i<n;i++)N[i]=new(F(),F(),-F());
             for(int i=0;i<n;i++)C[i]=new(F(),F(),F(),1);
             for(int i=0;i<t;i+=3){I[i]=BitConverter.ToInt32(data,at);I[i+2]=BitConverter.ToInt32(data,at+4);I[i+1]=BitConverter.ToInt32(data,at+8);at+=12;}
-            if(name.StartsWith("arrow"))for(int i=0;i<n;i++)U[i].x=i/(n/24)%3;
+            if(name.StartsWith("arrow"))for(int i=0;i<n;i++){int k=i/(n/24);U[i]=new(k%3,k/3);} // the arrow on its pad, and the pad in vaultMap.routes order
             var mesh=new Mesh{name="hd-"+name,indexFormat=IndexFormat.UInt32};mesh.SetVertices(P);mesh.SetNormals(N);mesh.SetColors(C);mesh.SetUVs(0,U);mesh.SetTriangles(I,0);mesh.RecalculateBounds();
             Material m;
             if(name=="diamond"){
@@ -488,7 +498,7 @@ public sealed class HdMap : IDisposable
     {
         Calls=Triangles=0;
         Vector3 from=eye.transform.position,sight=aim-from;
-        Shader.SetGlobalFloat("_HdTime",t);
+        Shader.SetGlobalFloat("_HdTime",t);Shader.SetGlobalFloat("_HdStill",VaultOptions.Gentle?1:0);
         Shader.SetGlobalVector("_HdEye",new(from.x,from.y,-from.z));Shader.SetGlobalVector("_HdSight",new(sight.x,sight.y,-sight.z));
         people.Sort((a,b)=>(a-aim).sqrMagnitude.CompareTo((b-aim).sqrMagnitude));
         for(int i=0;i<4;i++)push[i]=i<people.Count?new Vector4(people[i].x,people[i].y,-people[i].z):new Vector4(0,-9,0);
@@ -517,6 +527,7 @@ public sealed class HdMap : IDisposable
             }
         }
         foreach(var f in fields)Grow(f,eye,from);
+        Graphics.RenderMesh(new RenderParams(moteLook){camera=eye,shadowCastingMode=ShadowCastingMode.Off,worldBounds=Everywhere},motes,0,Flip(Turn(1,t*.02f)));Calls++;
         foreach(var e in extras){
             var at=Place(e.garden,e.layer,e.rest,t,kick);Aim(at);
             if(!Inside(local,e.box))continue;

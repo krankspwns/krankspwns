@@ -69,6 +69,13 @@ public sealed class HdStrikes : IDisposable
         for(int i=0;i<f.p.Length;i++){var p=web.MultiplyPoint3x4(f.p[i]);at[used]=new(p.x,p.y,-p.z);var c=f.c[i];shade[used++]=new(c.r*by.r,c.g*by.g,c.b*by.b,1);}
     }
     void Bit(int i,Matrix4x4 web)=>Piece(bit,web,i%3!=0?bitTint:bitHot);
+    // warm.js: every look made and drawn once in the lobby, too small to see (HdGuardian.Warm).
+    public void Warm(Camera camera,Matrix4x4 tiny)
+    {
+        eye=camera;clock=0;
+        foreach(Look look in Enum.GetValues(typeof(Look)))Paint(look,plane,tiny,1);
+        Put(plane,core,tiny);Put(loose,looseLook,tiny);
+    }
 
     // ---- layers ----
     void Paint(Look look,Mesh m,Matrix4x4 web,float power,int copy=0,float phase=0,float direction=1)
@@ -109,7 +116,8 @@ public sealed class HdStrikes : IDisposable
     public void Draw(Camera camera,string skill,float t,Vector3 body,float angle,IReadOnlyList<Zone> zones,HdItems.Figure rig,Vector4? travelPath)
     {
         if(zones.Count==0||t>.9f||!Casts.TryGetValue(skill,out var cast))return;
-        eye=camera;clock=t;used=0;float flight=cast.flight>0?cast.flight/1000:.25f,travel=Ease(t,-flight,0),power=Ease(t,-cast.wind/1000,-flight)*(1-Ease(t,.02f,.74f));
+        // arena-casts.js:41-44: the cast turns slowly with reduced motion.
+        eye=camera;clock=VaultOptions.Gentle?t*.3f:t;used=0;float flight=cast.flight>0?cast.flight/1000:.25f,travel=Ease(t,-flight,0),power=Ease(t,-cast.wind/1000,-flight)*(1-Ease(t,.02f,.74f));
         if(skill is "gravity" or "judgment" or "barrage" or "titan")Great(skill,t,body,angle,zones,rig,power,travel);else Quick(skill,t,body,angle,zones,rig,travelPath,power,travel);
         if(used==0&&before==0)return;
         for(int i=used;i<before;i++)at[i]=default;

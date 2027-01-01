@@ -54,12 +54,13 @@ public partial class Encounter
         var by=owner==""?null:Seat(snapshot,owner);
         if(by!=null&&Num(by,"hp")>0&&since<3000&&new Vector2(Num(by,"x")-eye.x,Num(by,"z")-eye.z).sqrMagnitude<41*41){
             var r=rituals[type]??=items.Take("ritual"+type);float u=Clamp01(since/3000);
-            r.root=HdItems.Join(new(Num(by,"x"),Num(by,"y")+.09f,Num(by,"z")),new(0,Tau*u,0),Vector3.one*Min(1,Min(u*7,(1-u)*5)));items.Draw(r);
+            bool quiet=VaultOptions.Gentle; // summons.js `quiet`: reduced motion
+            r.root=HdItems.Join(new(Num(by,"x"),Num(by,"y")+.09f,Num(by,"z")),new(0,quiet?0:Tau*u,0),Vector3.one*(quiet?1:Min(1,Min(u*7,(1-u)*5))));items.Draw(r);
         }
         if(!(hp>0||(type<2?owner!="":since<1400))||new Vector2(x-eye.x,z-eye.z).sqrMagnitude>=41*41)return;
         var a=altars[type]??=items.Take("altar"+type);float f=hp>0?0:Clamp01(since/1400),floor=WebFloor(x,z);int core=a["core"],ghost=a["ghost"];
         a.root=Set(new(x,floor,z));a.show[core]=a.show[ghost]=hp>0;
-        a.at[core]=new(0,1.78f+.095f*Sin(t*3),0);a.turn[core]=new(0,t*.63f,0);a.size[core]=Vector3.one*(.8f+.2f*hp/300+.12f*Clamp01(1-(now-Ms(s,"hit"))/250f));
+        a.at[core]=new(0,1.78f+(VaultOptions.Gentle?0:.095f*Sin(t*3)),0);a.turn[core]=new(0,t*.63f,0);a.size[core]=Vector3.one*(.8f+.2f*hp/300+.12f*Clamp01(1-(now-Ms(s,"hit"))/250f));
         a.at[ghost]=new(0,3.47f,0);a.turn[ghost]=new(0,Atan2(eye.x-x,eye.z-z),0);
         for(int i=0;i<8;i++){
             int k=a["shard"+i];float n=i*Tau/8+t*.61f,d=1+f*2;
@@ -78,10 +79,10 @@ public partial class Encounter
         plaques.Add((new(x,4.7f+.5f*tier,-z),(owner==null?"Pilot":(string)owner["name"])+" · "+(int)Num(g,"hp")+" HP",Plaque(mine?0x63ffd9:0xff8791)));
         if(Name(g,"mode")!="rise")return;
         var f=arrivals[slot];if(f==null){f=arrivals[slot]=items.Take("arrive"+slot);foreach(var m in items.Own(f,"beam"))arriveBeam[slot]=m;}
-        float k=Clamp01((now-Ms(g,"at"))/3000f);int beam=f["beam"],cracks=f["cracks"];float wide=(1+tier*.28f)*Sin(PI*k);
+        float k=Clamp01((now-Ms(g,"at"))/3000f);int beam=f["beam"],cracks=f["cracks"];bool quiet=VaultOptions.Gentle;float wide=(quiet?.34f:1+tier*.28f)*Sin(PI*k);
         f.root=Set(new(x,0,z));f.size[beam].x=f.size[beam].z=wide;arriveBeam[slot].SetFloat("_Power",.68f*(1-k));
         f.size[cracks]=Vector3.one*((.7f+.23f*tier)*Clamp01(k*3));
-        for(int i=0;i<3;i++){int c=f["circle"+i];f.show[c]=i<tier;f.size[c]=Vector3.one*(1.1f+3.6f*k+.48f*i);f.at[c].y=.12f+Sin(k*PI)*(i+.35f);}
+        for(int i=0;i<3;i++){int c=f["circle"+i];f.show[c]=i<tier;f.size[c]=Vector3.one*(1.1f+3.6f*k+.48f*i);f.at[c].y=quiet?.15f:.12f+Sin(k*PI)*(i+.35f);}
         items.Draw(f);
     }
 
@@ -102,14 +103,14 @@ public partial class Encounter
 
     void DrawSuit(Suit s,JToken p,long now,float t)
     {
-        float fire=Skill(s,p,now);var f=s.body;bool astral=s.astral;
+        float fire=Skill(s,p,now);var f=s.body;bool astral=s.astral,quiet=VaultOptions.Gentle; // summons.js `quiet`
         string id=(string)p["id"];Vector3 pos=actors.TryGetValue(id,out var actor)&&actor!=null&&poses.TryGetValue(id,out var rig)?Web(rig.place):new(Num(p,"x"),Num(p,"y"),Num(p,"z"));
         float yaw=Num(p,"angle"),age=Ms(p,"assembleUntil")>now?now-Ms(p,"boarded"):4000;
         float Lock(float at,float time)=>Rise((age-at)/time);
         float k=Lock(470,890),chest=Lock(1580,620),flare=Lock(2080,340)*(1-Lock(2420,590));
         if(age<3200){
             var d=s.drop;d.root=Set(pos);
-            d.size[s.gate]=Vector3.one*(.001f+Lock(0,360)*(1-Lock(1800,620)));d.turn[s.gate].y=age*.002f;d.at[s.gate].y=4.1f+Lock(400,700)*1.4f;
+            d.size[s.gate]=Vector3.one*(.001f+Lock(0,360)*(1-Lock(1800,620)));d.turn[s.gate].y=quiet?0:age*.002f;d.show[s.tube]=!quiet;d.show[s.sparks]=!quiet;d.at[s.gate].y=4.1f+Lock(400,700)*1.4f;
             s.ray.SetFloat("_Power",.17f*Lock(0,300)*(1-Lock(1780,600))+.29f*flare);
             d.size[s.ring]=Vector3.one*(.001f+Lock(0,430)*(1-Lock(2600,550))*(.86f+Lock(2110,670)*1.45f));
             d.size[s.sparks]=Vector3.one*(.001f+flare*(.7f+Lock(2040,850)));d.turn[s.sparks].y=t*1.6f;items.Draw(d,false);
@@ -125,22 +126,22 @@ public partial class Encounter
         // The fist is fully out on the server's 80 ms contact frame.
         float hitAge=now-Ms(p,"swing"),castAge=now-(p["tech"] is JObject tech?Ms(tech,"at"):0);bool punch=hitAge>=0&&hitAge<450;
         float reach=punch?Rise(hitAge/80)*(1-Rise((hitAge-110)/300)):0,cock=punch?Sin(PI*Clamp01(hitAge/68)):0;
-        float drive=castAge>=0&&castAge<500?Rise(castAge/65)*(1-Rise((castAge-95)/405)):0,recoil=1-Rise((now-Ms(p,"hit"))/260f);
-        f.root=HdItems.Join(pos,new(.095f*reach+.11f*drive*(astral?-1:1)-.14f*recoil,yaw-.29f*reach,0),Vector3.one);
-        ref var body=ref f.at[s.torso];body.z=-1.58f*(1-Lock(1100,1470));body.y=7*(1-k)+(astral?.12f:.046f)*Sin(t*5)+(astral?.39f:-.38f)*wind;
+        float drive=castAge>=0&&castAge<500?Rise(castAge/65)*(1-Rise((castAge-95)/405)):0,recoil=quiet?0:1-Rise((now-Ms(p,"hit"))/260f),power=quiet?.45f:1;
+        f.root=HdItems.Join(pos,new(power*(.095f*reach+.11f*drive*(astral?-1:1)-.14f*recoil),yaw-power*.29f*reach,0),Vector3.one);
+        ref var body=ref f.at[s.torso];body.z=-1.58f*(1-Lock(1100,1470));body.y=7*(1-k)+(quiet?0:(astral?.12f:.046f)*Sin(t*5)+(astral?.39f:-.38f)*wind);
         for(int i=0;i<2;i++){f.at[s.plate[i]].y+=body.y;f.at[s.collar[i]].y+=Min(.1f,body.y)*.26f;}
         var hot=HdMap.Linear(flare>.54f?0xffffff:astral?0x8cffff:0xffec73);foreach(var m in s.hot)m.SetVector("_Tint",hot);
-        f.turn[s.torso].x=.21f*wind+(astral?-.13f:.37f)*fire;f.turn[s.rotor].z=t*.86f+pulse*Tau;
+        f.turn[s.torso].x=quiet?0:.21f*wind+(astral?-.13f:.37f)*fire;f.turn[s.rotor].z=quiet?0:t*.86f+pulse*Tau;
         float walk=Min(.49f,new Vector2(Num(p,"dx"),Num(p,"dz")).magnitude*.08f);
         for(int i=0;i<2;i++){
             int sign=i*2-1;float boot=Lock(140+sign*80,710),down=Lock(760+sign*115,805),grip=Lock(1490+sign*90,510);
-            float stride=Sin(t*9)*walk*sign,strike=sign==1?reach:0,brace=sign==-1?reach:0,force=Max(strike,Max(drive,wind));
+            float stride=quiet?0:Sin(t*9)*walk*sign,strike=sign==1?reach:0,brace=sign==-1?reach:0,force=Max(strike,Max(drive,wind));
             f.at[s.leg[i]]=new(sign*(.47f+1.26f*(1-boot)),1.13f+6.8f*(1-boot),0);
             f.turn[s.leg[i]]=new(astral?-.32f*force:stride+.27f*sign*reach,0,sign*(1-boot)*.51f);
-            f.at[s.arm[i]]=new(sign*(1.13f+(1-grip)*1.29f)-sign*.37f*strike,1.92f+6*(1-down)+body.y*.35f-.22f*strike-(astral?0:.48f*wind+.28f*drive),.25f*(1-grip)+.72f*strike-.22f*brace+.24f*drive);
+            f.at[s.arm[i]]=new(sign*(1.13f+(1-grip)*1.29f)-sign*.37f*strike,1.92f+6*(1-down)+body.y*.35f-.22f*strike-power*(astral?0:.48f*wind+.28f*drive),.25f*(1-grip)+power*(.72f*strike-.22f*brace+.24f*drive));
             f.turn[s.arm[i]]=new(-stride*.6f-1.21f*strike-.49f*brace+(sign==1?.55f*cock:0)-(astral?1.46f:.38f)*drive-(astral?1.32f:.12f)*wind-.38f*fire,
                 sign*(-.42f*strike+(astral?-.38f:.22f)*drive),sign*(.14f+(1-grip)*.67f+wind*(astral?1.05f:.45f)+.35f*brace));
-            f.show[s.burst[i]]=force>.05f;f.size[s.burst[i]]=Vector3.one*(.72f+.52f*force);f.turn[s.burst[i]].y=t*sign*12;
+            f.show[s.burst[i]]=force>.05f;f.size[s.burst[i]]=Vector3.one*(.72f+.52f*force);f.turn[s.burst[i]].y=quiet?0:t*sign*12;
         }
         items.Draw(f);
         if(pulse<1){
