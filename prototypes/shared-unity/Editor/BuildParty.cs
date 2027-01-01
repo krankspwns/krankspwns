@@ -8,11 +8,34 @@ public static class BuildParty {
     PlayerSettings.productName=game;
     PlayerSettings.colorSpace=ColorSpace.Linear;
     PlayerSettings.runInBackground=true;
+    var target=EditorUserBuildSettings.activeBuildTarget;
+    string path="Output/"+game+".app";
+    if(target==BuildTarget.iOS||target==BuildTarget.Android){
+        if(game!="crown-clash"&&game!="last-train")throw new System.Exception("Unsupported phone game");
+        var platform=target==BuildTarget.iOS?UnityEditor.Build.NamedBuildTarget.iOS:UnityEditor.Build.NamedBuildTarget.Android;
+        PlayerSettings.SetApplicationIdentifier(platform,"com.krankspwns."+game.Replace("-","")+".lab");
+        PlayerSettings.defaultInterfaceOrientation=UIOrientation.AutoRotation;
+        PlayerSettings.allowedAutorotateToPortrait=false;
+        PlayerSettings.allowedAutorotateToPortraitUpsideDown=false;
+        PlayerSettings.allowedAutorotateToLandscapeLeft=true;
+        PlayerSettings.allowedAutorotateToLandscapeRight=true;
+        PlayerSettings.SetScriptingBackend(platform,ScriptingImplementation.IL2CPP);
+        if(target==BuildTarget.Android){
+            PlayerSettings.Android.targetArchitectures=AndroidArchitecture.ARM64;
+            PlayerSettings.Android.useCustomKeystore=false;
+            EditorUserBuildSettings.buildAppBundle=false;
+        }
+        path=target==BuildTarget.iOS?"Output/"+game+"-Xcode":"Output/"+game+".apk";
+    }else if(target!=BuildTarget.StandaloneOSX)throw new System.Exception("Unsupported build target");
+#if PARTY_VOICE
+    PlayerSettings.iOS.microphoneUsageDescription="Speak with players in your room when you join voice.";
+    PlayerSettings.iOS.cameraUsageDescription="The voice library includes camera support. This game only uses audio.";
+#endif
     var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
     new GameObject("Table").AddComponent<PartyTable>();
     if(!EditorSceneManager.SaveScene(scene,"Assets/Table.unity")) throw new System.Exception("Scene");
-    var report=BuildPipeline.BuildPlayer(new[]{"Assets/Table.unity"},"Output/"+game+".app",
-       BuildTarget.StandaloneOSX,BuildOptions.None);
+    var report=BuildPipeline.BuildPlayer(new[]{"Assets/Table.unity"},path,target,BuildOptions.None);
+    Debug.Log($"Party build {game} {target} {report.summary.result} errors={report.summary.totalErrors} warnings={report.summary.totalWarnings}");
     if(report.summary.result!=BuildResult.Succeeded)throw new System.Exception("Player build failed");
  }
 }

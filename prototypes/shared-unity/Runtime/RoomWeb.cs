@@ -22,6 +22,8 @@ public sealed class RoomWeb : IRoomTransport {
     }
     // The room service address comes from the launcher or a saved preference.
     // Nothing is contacted unless one is set.
+    internal static RoomLink Current {get;private set;}
+    internal static string Game {get;private set;}
     public static string Address(){
         string url=Environment.GetEnvironmentVariable("PARTY_ROOMS_URL");
         if(string.IsNullOrEmpty(url))url=PlayerPrefs.GetString("party.rooms.url","");
@@ -44,6 +46,7 @@ public sealed class RoomWeb : IRoomTransport {
                 link.remember=seat=>Save(game,seat);
                 link.Resume(Load(game));
             }
+            Current=link; Game=game;
             return link;
         };
     }
