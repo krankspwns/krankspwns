@@ -78,7 +78,7 @@ sealed class TrainMoon {
     // queue: where the moon is drawn among the painted skies.
     public TrainMoon(TrainWorld world,Transform parent,int queue){
         root=new GameObject("Truth moon").transform;root.SetParent(parent,false);
-        Material Glow(int at){var m=world.Soft(Color.clear,true);m.renderQueue=at;return m;}
+        Material Glow(int at){var m=world.Soft(Color.clear,true);m.SetFloat("_Web",1);m.renderQueue=at;return m;}
         wide=Glow(queue);halo=Glow(queue+1);burst=Glow(queue+3);burst.mainTexture=Texture2D.whiteTexture;
         foreach(var (m,size) in new[]{(wide,7f),(halo,3.7f)}){
             var q=world.Quad(root,m,"Moon glow");q.localScale=Vector3.one*size;q.localPosition=new Vector3(0,0,1.05f);

@@ -12,6 +12,67 @@ sealed class TrainBallotScene : TrainScene {
     static readonly Color Bad=new Color(1,.184f,.294f),Good=new Color(.169f,1,.659f),Grey=new Color(.663f,.753f,1);
     Transform room,outside,space,gun,barrel,stars,globe,flash,bubble,pool,fuse;
     TrainMoon moon;
+    // Ported from last-train-wail.js: a howl, squeezed eyes and tears thrown up and out in an arc.
+    const int Drops=14;
+    Transform[] tears;
+    Transform cried;
+    Transform[] gaze;
+    Vector3[] brim;
+    Vector3 gapAt,gapSize;Quaternion gapTurn;
+    Transform gap;
+    Vector3[] gazeSize;
+    // The idle clip leaves some joints alone, so a turn is always added to the joint's own pose, never to last frame's turn.
+    readonly Dictionary<Transform,(Quaternion own,Quaternion put)> twists=new();
+    void Twist(Transform joint,Quaternion by){
+        if(!joint)return;
+        var own=twists.TryGetValue(joint,out var was)&&joint.localRotation==was.put?was.own:joint.localRotation;
+        joint.localRotation=own*by;twists[joint]=(own,joint.localRotation);
+    }
+    void Wail(AvatarRig rig,string id,float amount,float time){
+        var head=rig.Joint("Head");
+        if(!head)return;
+        if(cried!=head){
+            Hush();cried=head;
+            gaze=new[]{rig.Joint("eyeR"),rig.Joint("eyeL")};gazeSize=new[]{gaze[0]?gaze[0].localScale:Vector3.one,gaze[1]?gaze[1].localScale:Vector3.one};
+            brim=new Vector3[2];
+            for(int k=0;k<2;k++)brim[k]=gaze[k]?gaze[k].localPosition:new Vector3(k==0?-.14f:.14f,id=="ghost"?.09f:.23f,-.31f);
+            gap=rig.Joint("MouthOpen");if(gap){gapAt=gap.localPosition;gapSize=gap.localScale;gapTurn=gap.localRotation;}
+            var water=world.Solid(TrainMood.Hex(0x8fdcff),1,0);
+            tears=new Transform[Drops*2+2];
+            for(int i=0;i<tears.Length;i++){tears[i]=TrainProps.Thing("Tear",head,TrainProps.Ball,water);tears[i].gameObject.layer=TrainLook.Airborne;}
+        }
+        float sob=.8f+.2f*Mathf.Sin(time*13),squeeze=.6f+.25f*Mathf.Max(0,Mathf.Sin(time*5));
+        if(gap){
+            gap.localRotation=gapTurn*Quaternion.Euler(0,0,180);gap.localPosition=gapAt+new Vector3(0,.012f*amount,-.012f);
+            gap.localScale=new Vector3(1+.5f*amount,Mathf.Max(.02f,2.1f*sob*amount),1);
+        }
+        for(int k=0;k<2;k++)if(gaze[k]){var s=gazeSize[k];s.y=Mathf.Lerp(s.y,squeeze,amount);gaze[k].localScale=s;}
+        Twist(head,Quaternion.Euler(-(-.16f+.05f*Mathf.Sin(time*31))*amount*Mathf.Rad2Deg,0,0)*Quaternion.Euler(0,0,amount*.07f*Mathf.Sin(time*9)*Mathf.Rad2Deg));
+        for(int k=0;k<2;k++){
+            Twist(rig.Joint(k==0?"Leg_R":"Leg_L"),Quaternion.Euler(-amount*.65f*Mathf.Sin(time*17+k*Mathf.PI)*Mathf.Rad2Deg,0,0));
+            float side=k==0?-1:1;var from=brim[k];
+            var pool=tears[k*(Drops+1)];pool.gameObject.SetActive(true);
+            pool.localPosition=from+new Vector3(side*.018f,-.05f,-.024f);pool.localScale=new Vector3(.046f,.017f,.02f)*amount;
+            for(int i=0;i<Drops;i++){
+                float u=Mathf.Repeat(i/(float)Drops+time*1.7f,1),wide=.7f+.5f*(i*7%5)/4f;
+                float size=(.026f-.012f*u)*Mathf.Min(1,u*9)*Mathf.Min(1,(1-u)*5)*amount*(.8f+.4f*(i*3%4)/3f);
+                var drop=tears[k*(Drops+1)+1+i];drop.gameObject.SetActive(true);
+                drop.localPosition=from+new Vector3(side*(.04f+.5f*u*wide),-.02f+.62f*u*wide-1.15f*u*u,-.03f-.16f*u);
+                drop.localScale=new Vector3(size,size*1.35f,size);
+            }
+        }
+    }
+    void Hush(){
+        if(tears!=null)foreach(var q in tears)if(q)UnityEngine.Object.Destroy(q.gameObject);
+        tears=null;
+        foreach(var (joint,turn) in twists)if(joint&&joint.localRotation==turn.put)joint.localRotation=turn.own;
+        twists.Clear();
+        if(cried){
+            for(int k=0;k<2;k++)if(gaze[k])gaze[k].localScale=gazeSize[k];
+            if(gap){gap.localPosition=gapAt;gap.localScale=gapSize;gap.localRotation=gapTurn;}
+        }
+        cried=null;
+    }
     Material moonlightMat,spillMat,haloMat,flashMat,poolMat,bubbleMat;
     readonly List<(Transform t,Material m,bool smoke)> puffs=new();
     readonly List<(TrainSet.Part part,float side)> leaves=new();
@@ -82,7 +143,7 @@ sealed class TrainBallotScene : TrainScene {
             q.gameObject.layer=TrainLook.Airborne;q.gameObject.SetActive(false);
             puffs.Add((q,m,smoke));
         }
-        flashMat=world.Soft(new Color(1,.953f,.816f,0),false);flashMat.renderQueue=3200;
+        flashMat=world.Soft(new Color(1,.953f,.816f,0),false);flashMat.renderQueue=3200;flashMat.SetFloat("_Web",1);
         flash=world.Quad(world.root,flashMat,"Flash");flash.gameObject.layer=TrainLook.Airborne;
         poolMat=world.Soft(new Color(1,.831f,.541f,0),true);
         pool=Sheet(room,poolMat,1.7f,1.7f,Vector3.zero,true);pool.gameObject.layer=TrainLook.Airborne;
@@ -90,7 +151,7 @@ sealed class TrainBallotScene : TrainScene {
         space=Group("Space",world.root);space.localPosition=new Vector3(0,SKY,0);
         stars=TrainProps.Thing("Stars",space,Stars(),world.Soft(Color.white,true));
         foreach(var (c,a,w,h,x,y,z,turn) in new[]{(new Color(.231f,.165f,.561f),.75f,70f,26f,-12f,8f,-45f,.4f),(new Color(.11f,.373f,.541f),.6f,60f,18f,16f,-2f,-46f,.5f),(new Color(.541f,.184f,.486f),.4f,36f,12f,4f,6f,-44f,.35f)}){
-            var m=world.Soft(new Color(c.r,c.g,c.b,a),true);
+            var m=world.Soft(new Color(c.r,c.g,c.b,a),true);m.SetFloat("_Web",1);
             var q=Sheet(space,m,w,h,U(x,y,z));q.localRotation=Quaternion.Euler(0,0,-turn*Mathf.Rad2Deg);
         }
         // The world they left: snowfields, dark seas and cloud bands under a thin blue air.
@@ -138,6 +199,7 @@ sealed class TrainBallotScene : TrainScene {
         seen=false;lastSeat=-2;
     }
     public override void Exit(){
+        Hush();
         if(room==null)return;
         room.gameObject.SetActive(false);space.gameObject.SetActive(false);flash.gameObject.SetActive(false);
         foreach(var q in puffs)q.t.gameObject.SetActive(false);
@@ -149,7 +211,7 @@ sealed class TrainBallotScene : TrainScene {
         var ballot=v.activity as TrainBallot??v.trainExit;
         var exit=ballot?.departure;
         int chosen=exit?.seat??-1;
-        if(chosen!=lastSeat){lastSeat=chosen;seen=false;}
+        if(chosen!=lastSeat){lastSeat=chosen;seen=false;Hush();}
         bool snap=!seen||calm;seen=true;
         float t=exit!=null?exit.Age:0;
         float clock=f.time;
@@ -349,12 +411,13 @@ sealed class TrainBallotScene : TrainScene {
                 // Flailing arms from the bang onwards, still sobbing under the moon.
                 float flail=Ease(t,FIRE-.15f,FIRE+.1f);
                 var l=actor.rig.Joint("Arm_L");var r=actor.rig.Joint("Arm_R");
-                if(l)l.localRotation*=Quaternion.Euler(0,0,-70*flail+25*Mathf.Sin(t*17));
-                if(r)r.localRotation*=Quaternion.Euler(0,0,70*flail+25*Mathf.Sin(t*19));
+                Twist(l,Quaternion.Euler(0,0,-70*flail+25*Mathf.Sin(t*17)));
+                Twist(r,Quaternion.Euler(0,0,70*flail+25*Mathf.Sin(t*19)));
+                Wail(actor.rig,actor.id,flail*Mathf.Lerp(1,.72f,Ease(t,REVEAL,REVEAL+2)),t);
             }
         }
     }
-    static void Blend(Material m,bool add){m.SetFloat("_Add",add?1:0);m.SetFloat("_Src",add?1:5);m.SetFloat("_Dst",add?1:10);}
+    static void Blend(Material m,bool add){m.SetFloat("_Web",1);m.SetFloat("_Add",add?1:0);m.SetFloat("_Src",add?1:5);m.SetFloat("_Dst",add?1:10);}
     // Colours blend in linear light, as three.js does it.
     static Color Mix(Color a,Color b,float u)=>Color.Lerp(a.linear,b.linear,u).gamma;
     static void SetAlpha(Material m,float a){var c=m.color;c.a=a;m.color=c;}

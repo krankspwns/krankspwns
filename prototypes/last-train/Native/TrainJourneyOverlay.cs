@@ -40,6 +40,9 @@ public sealed partial class PartyTable {
         if(cabin&&!waiting&&!string.IsNullOrEmpty(state.secret)&&settledFor!=s.Text("code")+s.Int("match")+"/"+s.Int("round")){
             settledFor=s.Text("code")+s.Int("match")+"/"+s.Int("round");privateScroll=Vector2.zero;privateOpen=true;BookPage(0);
         }
+        // Once the flight is over the web turns to the votes.
+        long spent=s.Long("duration")*1000-(s.Long("remainingMs")-link.ServerNow()+s.Long("now"));
+        if(p=="voteResult"&&spent>=Mathf.Min(11,s.Int("duration")-4)*1000&&VotePage(s,(int)System.Math.Max(0,(s.Long("duration")*1000-spent+999)/1000)))return true;
         // Each screen shows the room at the web version's own shape.
         bool plain=p=="gathering"||p=="revoteInfo"||p=="voteResult";
         Rect area=end?new Rect(10,0,774,283):cabin?new Rect(16,74,406,208):night?new Rect(0,0,844,390):
@@ -54,7 +57,7 @@ public sealed partial class PartyTable {
         void Secret(int page){if(string.IsNullOrEmpty(state.secret))return;privateScroll=Vector2.zero;privateOpen=true;BookPage(page);}
         int mail=System.Array.FindIndex(state.options,o=>o.StartsWith("Letters"));
         if(!night&&!plain){
-            if(!string.IsNullOrEmpty(state.secret)&&RoundButton(new Rect(741,9,40,40),BOOK))Secret(1);
+            if(!end&&!string.IsNullOrEmpty(state.secret)&&RoundButton(new Rect(741,9,40,40),BOOK))Secret(1);
             var x=new Rect(789,9,40,40);Glass(x,2);
             if(end||cabin)Words(x,"•••",14,Cream);else Icon(new Rect(797,17,24,24),CROSS);
             if(Press(x))openTools=LegacyKey;
@@ -100,6 +103,7 @@ public sealed partial class PartyTable {
                 float x=210+i%6*94,y=292+i/6*45;Portrait(x+42,y+13,28,i);
                 Words(new Rect(x,y+27,84,16),state.names[i],11);
             }
+            SideIcons(60);
             return true;
         }
         if(night||cabin){
