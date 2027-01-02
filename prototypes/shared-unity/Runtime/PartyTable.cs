@@ -152,6 +152,7 @@ public sealed partial class PartyTable : MonoBehaviour {
     foreach(var mark in marks)if(mark)Destroy(mark);
     UpdateActivity(null,false);
     UpdateArena(null,false);
+    UpdateHunt(null,false);
     stage?.Dispose();
     if(seats!=null)foreach(var seat in seats)seat?.Dispose();
     try{if(engine!=null&&!engine.HasExited)engine.StandardInput.Close();engine?.Dispose();}catch(InvalidOperationException){}
@@ -339,6 +340,7 @@ public sealed partial class PartyTable : MonoBehaviour {
     if(waiting&&Time.realtimeSinceStartup-sent>10)error="Rules process timed out. Check the player log.";
     UpdateActivity(state?.activity,!leave.Open&&!guide.Open&&!privacy.Hidden&&!waiting&&!privateOpen);
     UpdateArena(state?.activity,!leave.Open&&!guide.Open&&!privacy.Hidden&&!waiting&&!privateOpen);
+    UpdateHunt(state?.activity,!leave.Open&&!guide.Open&&!privacy.Hidden&&!waiting&&!privateOpen);
     if(seats==null)return;
     if(state.poll&&!waiting&&(!privateOpen||state.refreshPrivate)&&
        TableInput.CanPoll(state.game,state.roomActivity,Input.GetMouseButton(0),Input.GetMouseButtonUp(0))&&
@@ -443,6 +445,9 @@ public sealed partial class PartyTable : MonoBehaviour {
  // Joker Bomb's 3D arena (last-laugh/Native/BombTable.cs).
  partial void UpdateArena(object activity,bool interactive);
  partial void DrawArena(ref bool playing);
+ // Museum Hide and Seek's 3D museum (grand-con/Native/HuntTable.cs).
+ partial void UpdateHunt(object activity,bool interactive);
+ partial void DrawHunt(ref bool playing);
  partial void DrawIllustration(ref float inset);
  partial void DrawBriefing(ref bool drawn);
  partial void DrawTrainBallot(ref float inset);
@@ -475,6 +480,7 @@ public sealed partial class PartyTable : MonoBehaviour {
     if(guide.Open){DrawGuide();return;}
     bool playing=false;DrawActivity(ref playing);if(playing)return;
     DrawArena(ref playing);if(playing)return;
+    DrawHunt(ref playing);if(playing)return;
     if(LegacyScreen())return;
     FrameTable();
     Box(new Rect(0,0,1280,63),Ink);

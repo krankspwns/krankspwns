@@ -37,6 +37,7 @@ public sealed partial class PartyStage {
        "joker-bomb"=>new Color(.36f,.14f,.5f),
        "gallery"=>new Color(.36f,.17f,.15f),
        "grand-con"=>new Color(.12f,.24f,.39f),
+       "museum-hide"=>new Color(.14f,.16f,.36f),
        _=>new Color(.18f,.21f,.46f)
     };
     Panel(0,1,4,20,6,dark);
