@@ -31,6 +31,13 @@ public sealed class CrownBeast {
         backdrop=Resources.LoadAsync<Texture2D>("Crown/Scenes/"+key);
         Begin(next);
     }
+    public bool TakeBackdrop(out Texture2D art){
+        art=null;
+        if(backdrop==null||!backdrop.isDone)return false;
+        art=backdrop.asset as Texture2D;
+        backdrop=null;
+        return art!=null;
+    }
     void Begin(string next){
         if(next==wanted||next==style)return;
         brushing??=Task.Run(CrownBeastSkin.Dabs);

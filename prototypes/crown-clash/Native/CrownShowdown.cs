@@ -160,6 +160,8 @@ sealed class CrownShowdown {
         float ramp=pause*1.8f,t=elapsed-hit-pause,k=Math.Min(1,Math.Max(0,t/ramp));
         return hit+ramp*(.3f*k+.7f*k*k*k/3)+Math.Max(0,t-ramp);
     }
+    // The felt shares hit stops. The older detailed view keeps its individual clocks.
+    public bool sharedSharkClock;
     public float Contact(int seat){
         int index=Array.IndexOf(targets,seat);
         if(index<0)index=targets.Length-1;
@@ -174,7 +176,7 @@ sealed class CrownShowdown {
             "katana"=>CrownKatana.Impact(tier,index)+(index>=0&&seat!=targets[index]?.65f:0),
             "blackhole"=>CrownBlackHole.Impact+index*CrownBlackHole.Interval+(index>=0&&seat!=targets[index]?1.5f:0),
             "ninja"=>CrownNinja.Impact(tier)+index*CrownNinja.Interval,
-            "shark"=>CrownShark.Release(cards[seat].Length)+index*CrownShark.Interval,
+            "shark"=>CrownShark.Release(cards[seat].Length)+index*(CrownShark.Interval+(sharedSharkClock?CrownShark.Hold:0)),
             "meteors"=>CrownMeteors.Impact(tier)+index*CrownMeteors.Interval,
             "comet"=>CrownComet.Impact+index*CrownComet.Interval,
             "ufo"=>CrownSaucer.Impact+index*CrownSaucer.Interval,
