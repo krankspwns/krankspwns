@@ -317,13 +317,12 @@ public sealed partial class PartyTable {
         Words(new Rect(172,12,500,16),"C R O W N   C L A S H",10,0xe8d3a2);
         Words(new Rect(172,25,500,34),"Session Scoreboard",24,0xffe6a6,TextAnchor.MiddleCenter,true);
         {string played=Say(rounds==1?"1 round played":rounds+" rounds played"),line=s!=null?Say("Room")+" "+s.Text("code")+" · "+played:played;verbatim=true;Words(new Rect(172,57,500,18),line,12,0xc9c6c0);verbatim=false;}
-        float y=82;
+        float y=82;var awards=new List<(string name,int icon,int ink,List<Score> who,string value)>();
         if(rounds==0){Words(new Rect(172,y,500,24),"Finish a round to fill the scoreboard.",13,0xf4ead2);y+=32;}
         else{
             List<Score> Top(Func<Score,bool> ok,Func<Score,double> score){var c=list.Where(e=>e.rounds>0&&ok(e)).ToList();if(c.Count==0)return null;double best=c.Max(score);var all=c.Where(e=>score(e)==best).ToList();return all.Count>2?null:all;}
-            var awards=new List<(string name,int icon,int ink,List<Score> who,string value)>();
             var a=Top(e=>e.wins>0,e=>e.wins);if(a!=null)awards.Add(("Most Wins",BESTWIN,0xffcf40,a,"×"+a[0].wins));
-            a=Top(e=>e.hits>0,e=>e.hits*100-e.calls);if(a!=null)awards.Add(("Best Caller",BESTCALL,0xff8fb8,a,a[0].hits+"/"+a[0].calls));
+            a=Top(e=>e.hits>0,e=>e.hits*100-e.calls);if(a!=null)awards.Add(("Best Caller",BESTCALL,0x5ad7ff,a,a[0].hits+"/"+a[0].calls));
             a=list.Count(e=>e.rounds>0)>1?Top(e=>true,e=>-e.pen/(double)e.rounds):null;if(a!=null)awards.Add(("Fewest Penalties",CLEANEST,0x6fdf9f,a,a[0].pen.ToString()));
             float w=(468-8*(awards.Count-1))/Mathf.Max(1,awards.Count);
             for(int i=0;i<awards.Count;i++){
@@ -352,7 +351,11 @@ public sealed partial class PartyTable {
             for(int k=0;k<(purse?4:3);k++)Bold(new Rect(cols[k]-4-view.x,r.y,58,r.height),v[k],14,k==3?0xffd56b:0xffffff);
         }
         ShutGroup();
-        if(GoldButton(new Rect(372,340,100,36),"Close")||Event.current.type==EventType.KeyDown&&Event.current.keyCode==KeyCode.Escape)sheet=null;
+        // The picture's own message, above the dialog it came from.
+        if(notes.Count>0&&Time.unscaledTime-notes[^1].at<3.3f){string said=notes[^1].text;float w=Mathf.Min(470,BoldWidth(Say(said),13)+32);var r=new Rect(422-w/2,302,w,30);Pane(r,0x151c35,0xc9a96a,15);Bold(r,said,13,0xffe9b8);}
+        storyList=list;storyAwards=awards;storyRounds=rounds;
+        if(rounds>0){var share=new Rect(222,340,262,36);if(WebButton(share,"Share to Instagram Story",0xc13584,0xffffff,13,0xf58529))storyWanted=true;}
+        if(GoldButton(rounds>0?new Rect(494,340,128,36):new Rect(372,340,100,36),"Close")||Event.current.type==EventType.KeyDown&&Event.current.keyCode==KeyCode.Escape)sheet=null;
     }
 
     // ---- invite ----

@@ -154,3 +154,4 @@ Quick play	快速开始	快速開始
 Refresh	刷新	重新整理
 EVOLVED · ×{0} FUSION	进化 · ×{0} 融合	進化 · ×{0} 融合
 R O O M   C O D E	房 间 号	房 間 號
+Hall of Fame →	名人堂 →	名人堂 →

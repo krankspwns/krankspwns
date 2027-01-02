@@ -66,28 +66,65 @@ public sealed partial class PartyTable {
         if(drinkRow!=key){if(drinkRow==null&&now-drinkAt<.4f)return;drinkRow=key;drank.Clear();foreach(string id in owed.Keys)if(s.Map("drunk").Map(key).Flag(id))drank.Add(id);CrownPlay("pop");}
         foreach(string id in owed.Keys)if(s.Map("drunk").Map(key).Flag(id)&&drank.Add(id))CrownPlay("gulp");
         string me=s.Text("meId");bool late=key=="late",mine=owed.ContainsKey(me),done=mine&&drank.Contains(me);
-        int n=owed.Count,cols=n>4?2:1,rows=(n+cols-1)/cols;float h=Mathf.Min(376,186+rows*50),wide=cols==2?620:430;
-        Fill(CrownAll,0x070a16,0,.78f);var box=new Rect(422-wide/2,195-h/2,wide,h);Glow(box.center,wide*.6f,0xffa23a,.16f);Pane(box,0x2f1f17,0xe0a84a,20);
-        Words(new Rect(box.x,box.y+10,wide,18),late?"Last To Be Ready · Drink Up":"Row "+((int)row+1)+" · Drink Up",12,0xe8d3a2);
-        Words(new Rect(box.x,box.y+25,wide,38),"Bottoms Up!",27,0xffe3a0,TextAnchor.MiddleCenter,true);
-        var bar=new Rect(box.x+60,box.y+70,wide-210,8);Fill(bar,0x3a3550,4);Fill(new Rect(bar.x,bar.y,bar.width*drank.Count/n,8),0xffc04a,4);Words(new Rect(bar.xMax+8,bar.y-8,90,24),drank.Count+"/"+n+" Done",12,0xf4ead2,TextAnchor.MiddleLeft);
-        int i=0;
+        int n=owed.Count,cols=n>6?3:n>2?2:1,rows=(n+cols-1)/cols;bool host=TableHost;
+        float gap=6,foot=54,skip=host?56:0,room=390-16-104-foot-skip-30,rowH=Mathf.Clamp((room-(rows-1)*gap)/rows,28,95),h=104+rows*rowH+(rows-1)*gap+14+foot+skip+16,wide=cols==1?420:cols==2?580:680;
+        Fill(CrownAll,0x060814,0,.94f);Glow(new Vector2(422,156),460,0xff9628,.035f);
+        var box=new Rect(422-wide/2,195-h/2,wide,h);Glow(box.center,wide*.62f,0xff9628,.05f);
+        Fill(new Rect(box.x-1,box.y-1,wide+2,h+2),0xbf8a50,23);DrinkWood(box);Glow(new Vector2(422,box.y+14),100,0xffb446,.13f);
+        string kick=Say(late?"Last To Be Ready · Drink Up":"Row "+((int)row+1)+" · Drink Up").ToUpperInvariant();verbatim=true;Words(new Rect(box.x,box.y+17,wide,16),kick,12,0xffc27a);verbatim=false;
+        Words(new Rect(box.x,box.y+32,wide,44),"Bottoms Up!",35,0xffd083);
+        var bar=new Rect(422-91,box.y+84,120,6);Fill(bar,0x4f4440,3);if(drank.Count>0)Fill(new Rect(bar.x,bar.y,120f*drank.Count/n,6),0x4ccf83,3);Words(new Rect(bar.xMax+8,bar.y-9,90,24),drank.Count+"/"+n+" Done",12,0xd9d2cc,TextAnchor.MiddleLeft);
+        int i=0;float cell=(wide-32-(cols-1)*gap)/cols;
         foreach(var kv in owed){
-            var r=new Rect(box.x+14+i%cols*((wide-20)/cols),box.y+88+i/cols*50,(wide-20)/cols-8,46);i++;bool ok=drank.Contains(kv.Key);
-            Pane(r,ok?0x1c4237:0x3b2a20,kv.Key==me?0xffd56b:ok?0x5fae86:0x7a5a3a,11);
-            var p=s.List("players").Find(q=>q.Text("id")==kv.Key);PersonFace(r.x+25,r.center.y,36,p);
-            verbatim=true;Bold(new Rect(r.x+50,r.y+2,170,20),p.Text("name")+(kv.Key==me?" "+Say("(You)"):""),13,0xffffff,TextAnchor.MiddleLeft);verbatim=false;
-            int glasses=Mathf.Min(8,kv.Value);for(int k=0;k<glasses;k++)CrownIcon(new Rect(r.x+48+k*17,r.y+21,20,22),ok?NOGLASS:FULLGLASS);
-            if(kv.Value>8)Bold(new Rect(r.x+50+glasses*17,r.y+21,40,22),"×"+kv.Value,12,0xffe3a0,TextAnchor.MiddleLeft);
-            Bold(new Rect(r.xMax-92,r.y,84,46),ok?"Finished":kv.Value==1?"1 Drink":kv.Value+" Drinks",12,ok?0x9ff0c0:0xffc98a,TextAnchor.MiddleRight);
+            var r=new Rect(box.x+16+i%cols*(cell+gap),box.y+104+i/cols*(rowH+gap),cell,rowH);i++;bool ok=drank.Contains(kv.Key),own=kv.Key==me,full=rowH>=78,slim=rowH<50;
+            Pane(r,ok?0x2b3a31:0x3b2d2a,ok?0x5fae86:own?0xd6a566:0x7a5a40,Mathf.Min(16,rowH*.3f));
+            var p=s.List("players").Find(q=>q.Text("id")==kv.Key);float face=full?50:slim?rowH-8:40,fx=r.x+12+face/2;
+            Fill(new Rect(fx-face/2-2,r.center.y-face/2-2,face+4,face+4),ok?0x4cd483:0x675852,face/2+2);PersonFace(fx,r.center.y,face,p);
+            if(ok){var tick=new Rect(fx+face/2-12,r.center.y+face/2-13,16,16);Fill(tick,0x23a25a,8);Words(tick,"✓",10,0xffffff);}
+            float tx=fx+face/2+12,ty=full?r.y+10:slim?r.y:r.y+5;
+            string count=ok?"Finished":kv.Value==1?"1 Drink":kv.Value+" Drinks";float pill=Wide(Say(count),12)+22;
+            verbatim=true;Words(new Rect(tx,ty,r.xMax-tx-pill-12,slim?rowH:20),p.Text("name")+(own?" "+Say("(You)"):""),slim?12:15,0xfff3df,TextAnchor.MiddleLeft);verbatim=false;
+            if(!slim){
+                float each=full?24:19;int most=Mathf.Clamp(Mathf.FloorToInt((r.xMax-tx-pill-20)/each),1,8),glasses=Mathf.Min(most,kv.Value);float gy=ty+21,since=now-drinkAt;
+                for(int k=0;k<glasses;k++){
+                    float drop=reduce?1:Mathf.Clamp01((since-.1f*i-.07f*k)/.35f);if(drop<=0)continue;
+                    var g=new Rect(tx+k*each-(full?7:4),gy-(full?3:0)-(1-drop)*12,full?38:25,full?38:25);
+                    Turned(ok?-12:0,g.center,()=>CrownIcon(g,ok?NOGLASS:FULLGLASS,ok?.6f:drop));
+                }
+                if(kv.Value>glasses)Words(new Rect(tx+4+glasses*each,gy,40,24),"×"+kv.Value,13,0xffc27a,TextAnchor.MiddleLeft);
+                if(full&&late)Words(new Rect(tx,r.yMax-26,r.xMax-tx-pill,16),s.Map("allReady").Flag("timer")?"Cards Placed By The Timer":"Last To Be Ready",11,0xffc27a,TextAnchor.MiddleLeft);
+            }
+            var tag=new Rect(r.xMax-pill-10,r.center.y-Mathf.Min(13,rowH*.4f),pill,Mathf.Min(26,rowH*.8f));Pane(tag,ok?0x2f5140:0x56402c,ok?0x6fcf97:0xa8763f,tag.height/2);Words(new Rect(tag.x-2,tag.y,tag.width+4,tag.height),count,12,ok?0xb9f0cd:0xffd08a);
         }
-        float foot=box.yMax-(TableHost?86:50);
-        if(mine&&!done){if(WebButton(new Rect(box.x+30,foot,wide-60,40),owed[me]==1?"I've finished my drink":"I've finished my drinks",0x2fa35c,0xffffff,15,0x8fe0ae)&&!link.busy&&link.Act("drank",new J{["row"]=row}))Buzz(30);}
-        else{
+        var act=new Rect(box.x+16,box.y+104+rows*rowH+(rows-1)*gap+14,wide-32,foot);
+        if(mine&&!done){
+            float breathe=reduce?.5f:.5f+.5f*Mathf.Sin(now*2.6f);Fill(new Rect(act.x-2,act.y+4,act.width+4,act.height+4),0x23a25a,18,.22f+.2f*breathe);
+            Fill(act,0x8fe8b4,16);Fill(new Rect(act.x+1,act.y+1,act.width-2,act.height-2),0x23a05a,15);Sheen(new Rect(act.x+1,act.y+1,act.width-2,act.height-2),0x4cd483,15,1);
+            string say=owed[me]==1?"I've finished my drink":"I've finished my drinks";float w=Wide(Say(say),17)+36,x=act.center.x-w/2;
+            Fill(new Rect(x,act.center.y-12,24,24),0xffffff,12,.28f);Words(new Rect(x,act.center.y-12,24,24),"✓",15,0xffffff);Words(new Rect(x+34,act.y,w,foot),say,17,0xffffff,TextAnchor.MiddleLeft);
+            if(Hit(act)&&!link.busy&&link.Act("drank",new J{["row"]=row}))Buzz(30);
+        }else{
             string wait=string.Join(", ",owed.Keys.Where(id=>!drank.Contains(id)).Select(id=>link.NameOf(id)));
-            Words(new Rect(box.x+10,foot,wide-20,40),mine?"Done! Waiting for the others…":"Waiting for "+wait,14,0xd6d3cb);
+            Fill(act,0x2b2629,14);Words(new Rect(act.x+10,act.y,act.width-20,foot),mine?"Done! Waiting for the others…":"Waiting for "+wait,14,0xd6d3cb);
         }
-        if(TableHost&&WebButton(new Rect(box.x+80,box.yMax-40,wide-160,32),"Continue Without Waiting",0x3b2a20,0xf4ead2,12,0x7a5a3a)&&!link.busy)link.Act("drank",new J{["row"]=row,["all"]=true});
+        if(host){
+            var go=new Rect(act.x,act.yMax+10,act.width,46);Pane(go,0x3a2826,0xb17d49,14);
+            float a=Wide(Say("Continue Without Waiting"),14),c=Wide(Say("HOST"),10)+16,w=32+a+10+c,x=go.center.x-w/2;
+            Fill(new Rect(x,go.center.y-11,22,22),0x6b4f3a,11);for(int q=0;q<2;q++)for(int k=0;k<6;k++)Fill(new Rect(x+5+q*6+k,go.center.y-4.5f+k*.75f,1.1f,9-k*1.5f),0xffc27a);
+            Words(new Rect(x+32,go.y,a+8,46),"Continue Without Waiting",14,0xffe2b8,TextAnchor.MiddleLeft);
+            var tag=new Rect(x+42+a,go.center.y-8,c,16);Fill(tag,0xf0b850,8);Words(new Rect(tag.x-2,tag.y,c+4,16),"HOST",10,0x2a1a06);
+            if(Hit(go)&&!link.busy)link.Act("drank",new J{["row"]=row,["all"]=true});
+        }
     }
+    Texture2D drinkFade;
+    // Clear at the bottom, solid at the top.
+    Texture2D DrinkFade(){
+        if(drinkFade)return drinkFade;
+        drinkFade=new Texture2D(1,32,TextureFormat.RGBA32,false,true){wrapMode=TextureWrapMode.Clamp,hideFlags=HideFlags.HideAndDontSave};
+        for(int i=0;i<32;i++)drinkFade.SetPixel(0,i,new Color(1,1,1,i/31f));drinkFade.Apply();return drinkFade;
+    }
+    // A rounded face that grows lighter towards the top.
+    void Sheen(Rect r,int ink,float radius,float alpha){if(Event.current.type==EventType.Repaint)GUI.DrawTexture(r,DrinkFade(),ScaleMode.StretchToFill,true,0,Paint(ink,alpha),0,radius);}
+    void DrinkWood(Rect r){Fill(r,0x17131f,22);Fill(new Rect(r.x,r.y,r.width,60),0x3a2414,22);Fill(new Rect(r.x,r.y+30,r.width,r.height-60),0x17131f);Stamped(DrinkFade(),new Rect(r.x,r.y+30,r.width,r.height-60),0x3a2414,1);}
 }
 #endif

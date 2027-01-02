@@ -46,15 +46,18 @@ public sealed partial class PartyTable {
     }
     partial void DrawCrownLegacy(ref bool used){
         ReadDeck();groupAt=Vector2.zero;if(sheet==null)crownFor=null;
+        // Nothing under the drinks can be pressed.
+        if(drinkRow!=null&&Event.current.isMouse&&Table!=null&&Owed().HasValue){used=true;DrinkPage();return;}
         DrawCrownScreen(ref used);
-        if(used){Confetti();ThrownGifts();if(Table!=null)DrinkPage();Notices();}
+        if(used){Confetti();ThrownGifts();if(Table!=null)DrinkPage();Notices();ShareStory();}
     }
     void DrawCrownScreen(ref bool used){
         if(!state.localRoom&&state.activity is CrownCallSheet done&&done.board?.latest.Length>0&&done.roomSeats==null){used=true;PracticeHall(done);return;}
         if(state.activity is CrownCalls calls&&calls.seats>=2){used=true;LegacyCalls(calls);return;}
         if(TableRow() is RevealPacket packet){
             used=true;tableFrame=Time.frameCount;
-            if(packet.row==4&&playingGuest==null&&state.localRoom)WebPodium(packet);else WebFelt(packet);
+            bool ended=packet.row==4&&playingGuest==null&&state.localRoom;
+            if(ended){CrownSurface("Room");if(MatchBreak()){if(breakId!=Table.Text("matchBreak"))NextRowCard();return;}WebPodium(packet);}else WebFelt(packet);
             if(!DrinkWaiting)NextRowCard();WinCard();
             return;
         }
