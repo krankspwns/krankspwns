@@ -30,6 +30,9 @@ public sealed class RoomWeb : IRoomTransport {
 #if UNITY_WEBGL && !UNITY_EDITOR
         // Keep LAN play on this page's own private test origin.
         if(Uri.TryCreate(Application.absoluteURL,UriKind.Absolute,out var page)){
+            if(page.Scheme=="https"&&page.Port==9443&&page.UserInfo.Length==0&&
+               page.Host.EndsWith(".ts.net",StringComparison.OrdinalIgnoreCase))
+                return page.GetLeftPart(UriPartial.Authority);
             if(page.IsLoopback)return RoomService.Origin(page.GetLeftPart(UriPartial.Authority),true);
             if(page.Scheme=="http"&&page.Port==3193&&page.UserInfo.Length==0&&
                System.Net.IPAddress.TryParse(page.Host,out var ip)){

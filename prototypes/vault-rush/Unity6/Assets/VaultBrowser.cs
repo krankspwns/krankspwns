@@ -43,10 +43,12 @@ internal static class VaultBrowser {
         do {stop.ThrowIfCancellationRequested();await Task.Yield();}
         while(UnityEngine.Time.realtimeSinceStartupAsDouble<until);
     }
+    static bool Tailnet(Uri host)=>host.Scheme=="https"&&host.Port==9443&&host.UserInfo.Length==0&&
+        host.Host.EndsWith(".ts.net",StringComparison.OrdinalIgnoreCase);
     internal static async Task<HttpResponseMessage> Request(Uri endpoint,string json,CancellationToken token){
         var host=new Uri(UnityEngine.Application.absoluteURL);
         bool lab=host.Port==3193&&VaultServers.PrivateHost(host.Host)&&host.Host==VaultServers.TestHost;
-        if((!host.IsLoopback&&!lab)||endpoint.Host!=VaultServers.TestHost||endpoint.AbsolutePath!="/api/vault")
+        if((!host.IsLoopback&&!lab&&!Tailnet(host))||endpoint.Host!=VaultServers.TestHost||endpoint.AbsolutePath!="/api/vault")
             throw new HttpRequestException("Web comparison requires the local Vault API.");
         var sameOrigin=new Uri(host,endpoint.PathAndQuery);
         using var req=UnityWebRequest.Get(sameOrigin);
@@ -75,7 +77,13 @@ internal static class VaultBrowser {
         [DllImport("__Internal")] static extern void VaultClose(int id);
         readonly int id;
         public Socket(Uri uri){
-            if(!VaultServers.TestSocket(uri)||uri.Host!=new Uri(UnityEngine.Application.absoluteURL).Host)throw new IOException("Local play socket required");
+            var page=new Uri(UnityEngine.Application.absoluteURL);
+            if(!VaultServers.TestSocket(uri))throw new IOException("Local play socket required");
+            // The isolated gateway grants its loopback socket. On Tailscale the
+            // browser connects only to /play on the same secure origin.
+            if(Tailnet(page)&&uri.IsLoopback)
+                uri=new UriBuilder("wss",page.Host,page.Port,"/play").Uri;
+            else if(uri.Host!=page.Host)throw new IOException("Unexpected play host");
             id=VaultOpen(uri.AbsoluteUri);
         }
         public async Task Connect(CancellationToken token){
