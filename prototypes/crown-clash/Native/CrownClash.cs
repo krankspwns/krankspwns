@@ -14,6 +14,7 @@ sealed class CrownClash {
         float middle=48+(pitch-9)/2;
         ax=middle+first%columns*pitch;ay=420+first/columns*112;
         bx=middle+last%columns*pitch;by=420+last/columns*112;
+        if(StrikeSpots.spots!=null){ax=StrikeSpots.X(first,ax);ay=StrikeSpots.Y(first,ay)+64;bx=StrikeSpots.X(last,bx);by=StrikeSpots.Y(last,by)+64;}
     }
     static float Unit(float v)=>Math.Min(1,Math.Max(0,v));
     static float Pulse(float k)=>Unit(Math.Min(k/.4f,(1-k)/.6f));

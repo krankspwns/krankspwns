@@ -1,6 +1,6 @@
 Shader "Party/StageMetal" {
  Properties { _Color("Tint",Color)=(1,1,1,1) _Polish("Polish",Range(0,1))=0.2 }
- SubShader { Pass {
+ SubShader { Tags{"RenderType"="Opaque"} Pass {
  CGPROGRAM
  #pragma vertex vert
  #pragma fragment frag

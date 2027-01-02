@@ -11,7 +11,7 @@ public sealed partial class PartyTable {
         var sheet=foxSheets[tier-1];
         if(!sheet)return;
         float clock=cast.Clock(elapsed);
-        GUI.BeginGroup(new Rect(0,64,1280,646));
+        var board=GUI.matrix;GUI.matrix=board*Matrix4x4.Translate(new Vector3(0,64,0));
         var prior=GUI.color;
         void Stamp(float x,float y,int u,int v,int w,int h,float cx,float cy,float scale,Color tint,float alpha){
             tint.a=alpha;
@@ -29,14 +29,18 @@ public sealed partial class PartyTable {
             if(open>.02f){
                 float size=(.65f+.35f*open)*(tier==3?1.14f:tier==2?1.04f:.94f);
                 int gate=Mathf.RoundToInt(age/.3f)&3;
-                Stamp(f.x,f.y-44,gate*512,1280,512,512,256,270,size,Color.white,Mathf.Clamp01(open*1.35f));
+                Stamp(f.x,Mathf.Max(StrikeSpots.Down(152,0),f.y-44),gate*512,1280,512,512,256,270,size,Color.white,Mathf.Clamp01(open*1.35f));
                 foxSample.gates++;
             }
             if(fade<.99f){
                 var p=cast.Fox(f,clock);
                 float size=(.28f+.74f*Mathf.Clamp01(leap*2.5f))*(tier==3?1.12f:tier==2?1.06f:1.02f);
                 int frame=leap<1?Mathf.RoundToInt(leap*11):11+Mathf.Clamp(Mathf.RoundToInt((age-f.leap)/.14f),0,4);
-                Stamp(p.x,p.y,frame%4*512,frame/4*320,512,320,272,164,size/.875f,Color.white,1-fade);
+                var soon=cast.Fox(f,clock-.03f);
+                var live=new BeastState{t=clock*1000,stride=2*Mathf.PI*(-.12f+1.5f*Mathf.Min(1,leap/.72f)),
+                    leap=Mathf.Clamp01((leap-.56f)/.2f),stand=Mathf.Clamp01((leap-.8f)/.2f)*(1-Mathf.Min(1,fade*2.5f))};
+                if(!Creature("kitsune",tier,live,p.x,p.y,.0532f,size,size,1-fade,(p.x-soon.x)/.03f,(p.y-soon.y)/.03f))
+                    Stamp(p.x,p.y,frame%4*512,frame/4*320,512,320,272,164,size/.875f,Color.white,1-fade);
                 foxSample.foxes++;
             }
             for(int i=0;i<cast.Count;i++){
@@ -73,7 +77,7 @@ public sealed partial class PartyTable {
             }
         }
         GUI.color=prior;
-        GUI.EndGroup();
+        GUI.matrix=board;
     }
 }
 #endif

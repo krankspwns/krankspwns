@@ -11,8 +11,15 @@ public sealed partial class PartyTable {
         var c=new Color(((rgb>>16)&255)/255f,((rgb>>8)&255)/255f,(rgb&255)/255f,alpha);
         return QualitySettings.activeColorSpace==ColorSpace.Linear?c.linear:c;
     }
+    // Text keeps its colour as written: IMGUI only converts pictures in linear colour.
+    static Color TextInk(int rgb)=>new Color(((rgb>>16)&255)/255f,((rgb>>8)&255)/255f,(rgb&255)/255f);
+    // A game may offer its own colour schemes, text sizes and translations.
+    static partial void ThemeInk(ref int rgb);
+    partial void TextTweak(ref string text,ref int size);
+    partial void PortraitRing(int seat,Rect r);
     static void Fill(Rect r,int rgb,float radius=0,float alpha=1){
         if(Event.current.type!=EventType.Repaint)return;
+        ThemeInk(ref rgb);
         GUI.DrawTexture(r,Texture2D.whiteTexture,ScaleMode.StretchToFill,true,0,Paint(rgb,alpha),0,radius);
     }
     static void Tile(Rect r,int color=0x192032,int edge=0x394155,float radius=11,float opacity=1){
@@ -29,13 +36,14 @@ public sealed partial class PartyTable {
     GUIStyle webText;
     void Words(Rect r,string text,int size=13,int ink=Ice,TextAnchor align=TextAnchor.MiddleCenter,bool title=false){
         if(Event.current.type!=EventType.Repaint||string.IsNullOrEmpty(text))return;
+        TextTweak(ref text,ref size);
         if(!inter)inter=Resources.Load<Font>("Legacy/Inter");
         if(!displayFace)displayFace=Resources.Load<Font>("Legacy/Lilita");
         webText??=new GUIStyle{richText=false,wordWrap=false,clipping=TextClipping.Clip};
         webText.font=title?displayFace:inter;
         for(int j=0;j<text.Length;j++)if(text[j]>0x2fff){webText.font=tableFont;break;}
         webText.alignment=align;webText.fontSize=size;
-        webText.normal.textColor=Paint(ink);
+        webText.normal.textColor=TextInk(ink);
         var content=new GUIContent(text);
         float w=webText.CalcSize(content).x;
         if(w>r.width-4)webText.fontSize=Mathf.Max(Mathf.Min(10,size),Mathf.FloorToInt(size*(r.width-4)/w));
@@ -60,10 +68,49 @@ public sealed partial class PartyTable {
     }
     void Portrait(float x,float y,float size,int seat){
         var r=new Rect(x-size/2,y-size/2,size,size);
-        Tile(r,0x232d46,seat==0?0xe2bd6c:0x48516a,size/2);
         var keys=state.actors;
-        var image=Art("People/"+(keys!=null&&seat<keys.Length?keys[seat]:"cat"))??Art("People/cat");
-        if(image)GUI.DrawTexture(new Rect(r.x+2,r.y+2,size-4,size-4),image,ScaleMode.ScaleToFit,true,0,Color.white,0,size/2);
+        string who=keys!=null&&seat>=0&&seat<keys.Length?keys[seat]:"cat",border=null,worn=null;
+        PortraitLook(seat,r,ref border,ref worn);
+        Likeness(r,who,border,worn,seat==0);
+        PortraitRing(seat,r);
+    }
+    // What a player bought and wears, where the game has a shop.
+    partial void PortraitLook(int seat,Rect r,ref string border,ref string worn);
+    void Likeness(Rect r,string who,string border,string worn,bool mine=false){
+        float size=r.width;
+        var ring=string.IsNullOrEmpty(border)?null:Art("Shop/bd-"+border);
+        if(ring)GUI.DrawTexture(new Rect(r.x-size/6,r.y-size/6,size*4/3,size*4/3),ring);
+        else Tile(r,0x232d46,mine?0xe2bd6c:0x48516a,size/2);
+        float inset=ring?size*.076f:2;
+        var face=new Rect(r.x+inset,r.y+inset,size-2*inset,size-2*inset);
+        // Sculpted gear belongs to the picture. Drawn gear is laid over it.
+        var image=string.IsNullOrEmpty(worn)?null:Art("Shop/worn-"+who+"-"+worn);
+        bool dressed=image;
+        if(!image)image=Art("People/"+who)??Art("People/cat");
+        if(image)GUI.DrawTexture(face,image,ScaleMode.ScaleToFit,true,0,Color.white,0,face.width/2);
+        if(!dressed&&!string.IsNullOrEmpty(worn))Gear(face,who,worn);
+    }
+    Dictionary<string,float[]> gearFit;
+    void Gear(Rect face,string who,string key){
+        var art=Art("Shop/acc-"+key);
+        if(!art)return;
+        if(gearFit==null){
+            gearFit=new();
+            foreach(var line in (Resources.Load<TextAsset>("Legacy/Shop/fit")?.text??"").Split('\n')){
+                var p=line.Split(' ');if(p.Length<4)continue;
+                float N(int i)=>float.Parse(p[i],System.Globalization.CultureInfo.InvariantCulture);
+                gearFit[p[0]]=new[]{N(1),N(2),N(3)};
+            }
+        }
+        if(!gearFit.TryGetValue(who,out var fit))fit=new[]{24f,6f,1f};
+        // The web's accFit, on its 48-unit portrait.
+        bool top=key=="hat"||key=="crown"||key=="halo"||key=="horns"||key=="flower",frog=who=="frog";
+        float scale=top?frog?.73f:.95f:key=="headphones"?1.13f:fit[2];
+        float unit=face.width/48,x=face.x+(24+(top?0:fit[1]*.18f))*unit,y=face.y+(top?frog?20:26:fit[0])*unit,s=face.width*scale;
+        var old=GUI.matrix;
+        GUI.matrix=old*Matrix4x4.TRS(new Vector3(x,y,0),Quaternion.Euler(0,0,fit[1]),Vector3.one);
+        GUI.DrawTexture(new Rect(-s*.5f,-s*26/48f,s,s),art);
+        GUI.matrix=old;
     }
     void Backdrop(string asset=null){
         var t=asset==null?null:Art(asset);
@@ -95,10 +142,7 @@ public sealed partial class PartyTable {
         if(ActionFace("Join",new Rect(430,top,125,44),"Join room"))return;
         if(ActionFace("Create",new Rect(562,top,125,44),"Create room"))return;
         Choice(new Rect(695,top,125,44),"Practice","Practice",0x2357b8);
-        Tile(new Rect(25,137,794,221),0x101e36,0x294268,14);
-        Words(new Rect(60,218,724,35),"Create a room or join by code",16);
-        Words(new Rect(60,249,724,25),RoomWeb.Current?.error,14,Soft);
-        foreach(var option in state.options)if(option.StartsWith("Name: "))Choice(new Rect(316,281,212,40),option);
+        RoomDirectory(new Rect(25,137,794,221));
     }
     // Keep the existing interaction handlers on secondary tables. The
     // central view stays transparent whenever a moving 3D set is active.
@@ -122,12 +166,13 @@ public sealed partial class PartyTable {
     partial void DrawCrownLegacy(ref bool used);
     partial void DrawTrainLegacy(ref bool used);
     bool LegacyScreen(){
-        if(language.index!=0||state.arcade||state.fitting>0||privateOpen||state.options==null){sheet=null;return false;}
+        bool ours=state.train||state.game=="crown-clash";
+        if(ours&&!state.arcade&&Screen.height>Screen.width){RotatePage();return true;}
+        if(language.index!=0&&!ours||state.arcade||state.fitting>0||privateOpen||state.options==null){sheet=null;return false;}
         if(openTools!=LegacyKey)openTools=null;
-        if(openTools!=null)return false;
+        if(openTools!=null&&!state.train)return false;
         Rect area=Screen.safeArea;if(area.width<1||area.height<1)area=new Rect(0,0,Screen.width,Screen.height);
-        if(area.width/area.height<1.48f){sheet=null;return false;}
-        if(sheetKey!=MenuScope)sheet=null;
+        if(sheetKey!=MenuScope&&strayMove==null)sheet=null;
         bool modal=sheet!=null;
         var enabled=GUI.enabled;
         var old=GUI.matrix;
@@ -136,9 +181,10 @@ public sealed partial class PartyTable {
         bool used=false;
         try{
             GUI.matrix=Matrix4x4.TRS(new Vector3(area.center.x-422*scale,Screen.height-area.center.y-195*scale,0),Quaternion.identity,Vector3.one*scale);
-            if(state.draft!=null){
-                if(state.editor==null||(!state.editor.StartsWith("crown-")&&!state.editor.StartsWith("train-")))return false;
-                sheet=null;EntryForm();return true;
+            if(state.draft!=null&&!(state.train&&(state.localRoom?state.phase=="discussion":state.editor==null))){
+                bool entry=state.editor!=null&&(state.editor.StartsWith("crown-")||state.editor.StartsWith("train-"));
+                if(!entry&&!state.train)return false;
+                if(entry){sheet=null;EntryForm();return true;}
             }
             if(modal&&Event.current.type!=EventType.Repaint){ShowControls();return true;}
             if(modal)GUI.enabled=false;

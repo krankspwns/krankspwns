@@ -23,6 +23,7 @@ public sealed partial class PartyTable : MonoBehaviour {
  bool reduce;
  int page;
  float lastPoll;
+ bool refreshSoon; // asked for while drawing, sent at the start of the next frame
  string stageKey;
  Camera cam;
 
@@ -55,6 +56,8 @@ public sealed partial class PartyTable : MonoBehaviour {
  partial void StartChecks();
  void Start(){
     Application.targetFrameRate=60;
+    // Waiting for other players must not lock the phone and cover the table.
+    if(Application.isMobilePlatform)Screen.sleepTimeout=SleepTimeout.NeverSleep;
     InitOptions();
     InitLanguage();
     try{
@@ -141,6 +144,13 @@ public sealed partial class PartyTable : MonoBehaviour {
  partial void TickSpeech();
  partial void ReleaseStation();
  partial void ResetSpeech();
+ // Both tables can be in one player, so each has its own frame and clean-up step.
+ partial void CrownFrame();
+ partial void TrainFrame();
+ partial void CrownOff();
+ partial void TrainOff();
+ void LateUpdate(){CrownFrame();TrainFrame();}
+ void OnDisable(){CrownOff();TrainOff();}
  void OnDestroy(){
     ReleaseStation();
     ResetSpeech();StopVoice();
@@ -288,7 +298,7 @@ public sealed partial class PartyTable : MonoBehaviour {
  partial void ReadTaskKeys(ref bool handled);
  partial void ReadFloorKeys(ref bool ownsArrows);
  void Update(){
-    TickSpeech();PollVoice();
+    FollowRoom();TickSpeech();PollVoice();
     if(error!=null)return;
     if(cam)FitCamera();
     bool escape=Input.GetKeyDown(KeyCode.Escape);
@@ -312,6 +322,11 @@ public sealed partial class PartyTable : MonoBehaviour {
        if(!ownsArrows&&state.draft==null&&page>0&&Input.GetKeyDown(KeyCode.LeftArrow))page--;
        if(!ownsArrows&&state.draft==null&&(page+1)*10<state.options.Length&&Input.GetKeyDown(KeyCode.RightArrow))page++;
     }
+    // Refresh before reading the answer: a native table replies at once, so no button
+    // is ever drawn while "waiting" and a tap cannot fall into a refresh.
+    if(state!=null&&seats!=null&&!waiting&&pending==null&&(refreshSoon||state.poll&&(!privateOpen||state.refreshPrivate)&&
+       TableInput.CanPoll(state.game,state.roomActivity,Input.GetMouseButton(0),Input.GetMouseButtonUp(0))&&
+       Time.realtimeSinceStartup-lastPoll>(state.map!=null&&state.map.Length>0?.1f:.5f))){refreshSoon=false;Send(-2);}
     if(waiting&&seat!=null)ReadSeat(line=>JsonUtility.FromJson<View>(line),Time.realtimeSinceStartup-sent>9);
     if(pending==null&&inbox.TryDequeue(out var line))pending=JsonUtility.FromJson<View>(line);
     if(pending!=null){
@@ -342,9 +357,6 @@ public sealed partial class PartyTable : MonoBehaviour {
     UpdateArena(state?.activity,!leave.Open&&!guide.Open&&!privacy.Hidden&&!waiting&&!privateOpen);
     UpdateHunt(state?.activity,!leave.Open&&!guide.Open&&!privacy.Hidden&&!waiting&&!privateOpen);
     if(seats==null)return;
-    if(state.poll&&!waiting&&(!privateOpen||state.refreshPrivate)&&
-       TableInput.CanPoll(state.game,state.roomActivity,Input.GetMouseButton(0),Input.GetMouseButtonUp(0))&&
-       Time.realtimeSinceStartup-lastPoll>(state.map!=null&&state.map.Length>0?.1f:.5f))Send(-2);
     stage.Animate(reduce?0:Time.time);
     float elapsed=Time.time-changed;
     int[] targets=state.hits;

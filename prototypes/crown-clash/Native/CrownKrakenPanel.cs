@@ -8,7 +8,7 @@ public sealed partial class PartyTable {
         if(elapsed<0||elapsed>boss.Impact(boss.strikes.Length-1)+1.2f)return;
         if(!krakenSheet)krakenSheet=Resources.Load<Texture2D>("Crown/kraken");
         if(!krakenSheet)return;
-        GUI.BeginGroup(new Rect(0,64,1280,646));
+        var board=GUI.matrix;GUI.matrix=board*Matrix4x4.Translate(new Vector3(0,64,0));
         var prior=GUI.color;
         var saved=GUI.matrix;
         int row=boss.tier-1,frame=Mathf.RoundToInt(elapsed/.088f)&7;
@@ -46,14 +46,17 @@ public sealed partial class PartyTable {
                 Stamp(new Rect(p.x-192*p.rise,p.y+26-128*p.rise,384*p.rise,256*p.rise),
                     row*384,1076,384,256,Color.white,p.alpha);
             }
-            for(int i=0;i<boss.Back;i++)Arm(p,i);
-            if(p.rise>.02f){
+            var live=new BeastState{rise=p.rise,reach=p.reach,squeeze=p.squeeze,pleased=p.joy,t=elapsed*1000,x=(s.x-p.x)/scale,y=(p.y-s.y)/scale};
+            bool whole=p.rise>.02f&&Creature("kraken",boss.tier,live,p.x,p.y,0,scale,scale,p.alpha);
+            if(whole){krakenSample.bodies++;krakenSample.arms+=boss.Count;}
+            for(int i=0;i<boss.Back&&!whole;i++)Arm(p,i);
+            if(p.rise>.02f&&!whole){
                 float h=scale/.9f,w=h*(.84f+.16f*p.rise);
                 Stamp(new Rect(p.x-128*w,p.y+70*(1-p.rise)-184*h,256*w,256*h),
                     frame*256,row*256,256,256,Color.white,p.alpha*p.rise);
                 krakenSample.bodies++;
             }
-            for(int i=boss.Back;i<boss.Count;i++)Arm(p,i);
+            for(int i=boss.Back;i<boss.Count&&!whole;i++)Arm(p,i);
             if(p.rise>.02f){
                 Stamp(new Rect(p.x-128*scale,p.y+26*scale,256*scale,80*scale),
                     frame*256,768+row*80,256,80,Color.white,p.alpha);
@@ -84,7 +87,7 @@ public sealed partial class PartyTable {
             }
         }
         GUI.matrix=saved;GUI.color=prior;
-        GUI.EndGroup();
+        GUI.matrix=board;
     }
 }
 #endif

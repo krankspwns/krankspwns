@@ -13,12 +13,12 @@ sealed class CrownKitsune {
         pause=tier==3?.115f:.085f;
         int columns=Math.Min(4,hands.Length);
         float pitch=1188f/columns;
-        sourceX=tier==1?48+leader%columns*pitch+29+22*(hands[leader].Length-1):640;
-        sourceY=tier==1?342+leader/columns*112:288;
+        sourceX=tier==1?StrikeSpots.X(leader,48+leader%columns*pitch+29+22*(hands[leader].Length-1)):640;
+        sourceY=tier==1?StrikeSpots.Y(leader,342+leader/columns*112):288;
         flights=new Flight[targets.Length];
         for(int i=0;i<targets.Length;i++){
             int seat=targets[i];
-            flights[i]=new Flight(i,sourceX,sourceY,48+seat%columns*pitch+(pitch-9)/2,356+seat/columns*112);
+            flights[i]=new Flight(i,sourceX,sourceY,StrikeSpots.X(seat,48+seat%columns*pitch+(pitch-9)/2),StrikeSpots.Y(seat,356+seat/columns*112));
         }
     }
     public float Impact(int index)=>flights[index].hit+index*pause*1.84f;
@@ -47,9 +47,9 @@ sealed class CrownKitsune {
     }
     public (float x,float y) Fox(Flight f,float clock){
         float k=f.Jump(clock),v=1-k,e=k<.5f?4*k*k*k:1-4*v*v*v;
-        float px=Math.Min(1172,Math.Max(176,f.x+24));
+        float px=Math.Min(StrikeSpots.Across(736,1172),Math.Max(StrikeSpots.Across(176,176),f.x+24)),py=Math.Max(StrikeSpots.Down(206,0),f.y+4);
         float wave=3*(float)Math.Sin(2*Math.PI*Unit((clock-f.start-f.leap)/.62f));
-        return (sourceX+(px-sourceX)*e,sourceY+(f.y+4-sourceY)*e-52*(float)Math.Sin(Math.PI*e)+wave-96*f.Fade(clock));
+        return (sourceX+(px-sourceX)*e,sourceY+(py-sourceY)*e-52*(float)Math.Sin(Math.PI*e)+wave-96*f.Fade(clock));
     }
     public (float x,float y) Wisp(Flight f,float clock,int i){
         float cast=clock-f.start-f.leap;

@@ -4,11 +4,11 @@ using UnityEngine;
 #endif
 
 readonly struct TablePreferences {
-    public readonly bool calm,muted;
-    public TablePreferences(bool calm,bool muted){this.calm=calm;this.muted=muted;}
-    public int Encode()=>(calm?1:0)|(muted?2:0);
-    public static TablePreferences Decode(int flags)=>flags<0||flags>3?default:
-        new TablePreferences((flags&1)!=0,(flags&2)!=0);
+    public readonly bool calm,muted,effectsOnly;
+    public TablePreferences(bool calm,bool muted,bool effectsOnly=false){this.calm=calm;this.muted=muted;this.effectsOnly=effectsOnly;}
+    public int Encode()=>(calm?1:0)|(muted?2:0)|(effectsOnly?4:0);
+    public static TablePreferences Decode(int flags)=>flags<0||flags>7?default:
+        new TablePreferences((flags&1)!=0,(flags&2)!=0,(flags&4)!=0);
     public bool Audible(bool hidden)=>!muted&&!hidden;
     public enum CardSound { None,Deal,Slide }
     // Use only visible hand counts and the public draw counter. Polls, drag
@@ -67,7 +67,7 @@ readonly struct TablePreferences {
 #if UNITY_5_3_OR_NEWER
 public sealed partial class PartyTable {
     const string PreferencesKey="party.table.options.v1";
-    bool muted,checkingOptions;
+    bool muted,effectsOnly,checkingOptions; // effectsOnly: sounds without the music, where a game has music
     float originalVolume;
     AudioSource tapSource;
     AudioClip tapClip,dealClip,slideClip;
@@ -90,7 +90,7 @@ public sealed partial class PartyTable {
         originalVolume=AudioListener.volume;
         var options=TablePreferences.Decode(PlayerPrefs.GetInt(PreferencesKey,0));
         reduce=options.calm;
-        muted=options.muted;
+        muted=options.muted;effectsOnly=options.effectsOnly;
         if(!UnityEngine.Object.FindAnyObjectByType<AudioListener>())gameObject.AddComponent<AudioListener>();
         tapClip=Effect("Table tap",TablePreferences.Tap());
         dealClip=Effect("Card deal",TablePreferences.Paper(true));
@@ -115,7 +115,7 @@ public sealed partial class PartyTable {
         ApplySound();
         if(checkingOptions)return;
         try{
-            PlayerPrefs.SetInt(PreferencesKey,new TablePreferences(reduce,muted).Encode());
+            PlayerPrefs.SetInt(PreferencesKey,new TablePreferences(reduce,muted,effectsOnly).Encode());
             PlayerPrefs.Save();
         }catch(PlayerPrefsException){
             UnityEngine.Debug.LogWarning("Table options apply for this session only.");

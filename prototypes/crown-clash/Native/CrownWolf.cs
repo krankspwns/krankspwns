@@ -14,8 +14,8 @@ sealed class CrownWolf {
         boost=1+tier*.065f;
         int columns=Math.Min(4,hands.Length);
         float pitch=1188f/columns;
-        float CardX(int seat)=>48+seat%columns*pitch+29+22*(hands[seat].Length-1);
-        float CardY(int seat)=>342+seat/columns*112;
+        float CardX(int seat)=>StrikeSpots.X(seat,48+seat%columns*pitch+29+22*(hands[seat].Length-1));
+        float CardY(int seat)=>StrikeSpots.Y(seat,342+seat/columns*112);
         sourceX=tier==1?CardX(leader):640;
         sourceY=tier==1?CardY(leader):288;
         strikes=new Strike[targets.Length];
@@ -38,9 +38,10 @@ sealed class CrownWolf {
         public readonly float x,y,apexX,apexY,pitch,snap,endX,endY,start,hit;
         public Strike(float x,float y,float boost,int index){
             this.x=x;this.y=y;
-            facing=x>=640?1:-1;
+            // The felt centers our hand on a half pixel. Resolve the midpoint as the web does.
+            facing=x>=StrikeSpots.Across(421.5f,640)?1:-1;
             apexX=640-facing*62;
-            apexY=Math.Min(376,Math.Max(88,y-120));
+            apexY=Math.Min(StrikeSpots.Down(214.5f,376),Math.Max(StrikeSpots.Down(152,88),y-120));
             float dx=x-apexX,dy=y-apexY;
             pitch=(float)Math.Atan2(dy,Math.Abs(dx));
             snap=Math.Min(1,(float)Math.Sqrt(dx*dx+dy*dy)/192)*boost;
@@ -53,7 +54,7 @@ sealed class CrownWolf {
     static float Unit(float k)=>Math.Min(1,Math.Max(0,k));
     static float Ease(float k)=>k<.5f?4*k*k*k:1-4*(1-k)*(1-k)*(1-k);
     public readonly struct Pose {
-        public readonly float x,y,scale,rotation,moon,alpha;
+        public readonly float x,y,scale,rotation,moon,alpha,stride,bite,leap,joy;
         public readonly int frame;
         public Pose(CrownWolf pack,Strike s,float clock){
             float t=clock-s.start;
@@ -68,6 +69,9 @@ sealed class CrownWolf {
             float ay=pack.sourceY+(s.apexY-pack.sourceY)*e-38*(float)Math.Sin(Math.PI*e);
             x=ax+(s.endX-ax)*q+90*s.facing*fade;
             y=ay+(s.endY-ay)*q-64*fade;
+            stride=2*(float)Math.PI*(-.12f+1.4f*k+.14f*Unit(d*3)+.7f*fade);
+            bite=d>0?Math.Max(0,Math.Min(1,Math.Min(.56f+2*d,(1-d)*7))):.56f*e;
+            leap=Unit(d*2.6f)*(1-Unit(fade*2.2f));joy=Math.Max(0,d*3-2);
             frame=(int)Math.Floor(9*k+6*d+4*fade+.5f);
         }
     }

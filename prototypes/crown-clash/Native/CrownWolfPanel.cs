@@ -11,7 +11,7 @@ public sealed partial class PartyTable {
         var sheet=wolfSheets[tier-1];
         if(!sheet)return;
         float clock=pack.Clock(elapsed);
-        GUI.BeginGroup(new Rect(0,64,1280,646));
+        var board=GUI.matrix;GUI.matrix=board*Matrix4x4.Translate(new Vector3(0,64,0));
         var saved=GUI.matrix;
         var prior=GUI.color;
         void Stamp(float x,float y,float angle,float sx,float sy,int u,int v,int w,int h,float cx,float cy,Color tint,float alpha){
@@ -44,7 +44,12 @@ public sealed partial class PartyTable {
                             592,1744,512,112,256,56,ice,.52f);
                     }
                 }
-                for(int j=tier==1?0:2;j>=0;j--){
+                var soon=new CrownWolf.Pose(pack,s,clock-.03f);
+                // The live wolf hunts alone, as on the web. The painted pack is only the fallback.
+                GUI.matrix=saved;
+                if(Creature("wolf",tier,new BeastState{stride=p.stride,bite=p.bite,leap=p.leap,pleased=p.joy,t=clock*1000},
+                        p.x,p.y,p.rotation,p.scale*s.facing,p.scale,p.alpha,(p.x-soon.x)/.03f,(p.y-soon.y)/.03f))wolfSample.wolves++;
+                else for(int j=tier==1?0:2;j>=0;j--){
                     float size=p.scale*(j==0?1:.66f)/.95f;
                     float x=p.x-(j==0?0:j==1?94:78)*s.facing,y=p.y+(j==0?0:j==1?-56:52);
                     int frame=j==0?p.frame:Mathf.Clamp(p.frame+j-1,0,19);
@@ -81,7 +86,7 @@ public sealed partial class PartyTable {
         }
         GUI.matrix=saved;
         GUI.color=prior;
-        GUI.EndGroup();
+        GUI.matrix=board;
     }
 }
 #endif

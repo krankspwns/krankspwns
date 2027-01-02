@@ -10,7 +10,7 @@ public sealed partial class PartyTable {
         if(!tarotSheet)return;
         float clock=deck.Clock(elapsed);
         int tier=deck.tier,row=tier-1;
-        GUI.BeginGroup(new Rect(0,64,1280,646));
+        var board=GUI.matrix;GUI.matrix=board*Matrix4x4.Translate(new Vector3(0,64,0));
         var prior=GUI.color;
         var saved=GUI.matrix;
         void Place(float x,float y,float angle,float sx,float sy){
@@ -83,7 +83,7 @@ public sealed partial class PartyTable {
             }
         }
         GUI.matrix=saved;GUI.color=prior;
-        GUI.EndGroup();
+        GUI.matrix=board;
     }
 }
 #endif

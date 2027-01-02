@@ -19,7 +19,7 @@ sealed class CrownKraken {
         strikes=new Strike[targets.Length];
         for(int i=0;i<targets.Length;i++){
             int seat=targets[i];
-            strikes[i]=new Strike(48+seat%columns*pitch+(pitch-9)/2,356+seat/columns*112,i);
+            strikes[i]=new Strike(StrikeSpots.X(seat,48+seat%columns*pitch+(pitch-9)/2),StrikeSpots.Y(seat,356+seat/columns*112),i);
         }
     }
     public float Impact(int i)=>strikes[i].hit+i*pause*1.84f;
@@ -71,8 +71,8 @@ sealed class CrownKraken {
         return k<.5f?4*k*k*k:1-4*(1-k)*(1-k)*(1-k);
     }
     public readonly struct Pose {
-        public readonly float rise,reach,squeeze,alpha,x,y;
-        readonly Strike strike;
+        public readonly float rise,reach,squeeze,alpha,x,y,joy;
+        public readonly Strike strike;
         public Pose(Strike strike,float clock){
             this.strike=strike;
             float k=(clock-strike.start)/Charge;
@@ -80,8 +80,10 @@ sealed class CrownKraken {
             rise=Ease(k*1.55f)*alpha;
             reach=Ease((k-.14f)/.76f)*alpha;
             squeeze=Ease((clock-strike.start-Charge)/Crush);
+            joy=Math.Min(1,(1-alpha)*3);
             x=640+(strike.x-640)*(.10f+squeeze*.26f);
-            y=400+(strike.y-400)*squeeze*.24f;
+            float sea=StrikeSpots.Down(226,400);
+            y=sea+(strike.y-sea)*squeeze*.24f;
         }
         public (float x,float y) Point(CrownKraken boss,int index,int step,float elapsed){
             var a=boss.Spec(index);

@@ -10,16 +10,18 @@ public sealed partial class PartyTable {
         var settings=link.state.Map("settings");
         int timer=settings==null?0:settings.Int("timer");
         Tile(new Rect(14,60,816,319),0x232838,0x343c51,14);
-        Words(new Rect(32,70,270,22),"R O O M   C O D E",11,Cream,TextAnchor.MiddleLeft);
-        Words(new Rect(29,82,298,89),link?.seat?.code,80,0xe2c480,TextAnchor.MiddleLeft);
+        Words(new Rect(32,70,270,22),language.index==0?"R O O M   C O D E":"Room code",11,Cream,TextAnchor.MiddleLeft);
+        GoldWords(new Rect(32,84,300,87),link?.seat?.code,70,6);
         if(Face("InviteBig",new Rect(33,180,129,45)))ShowSheet("Invite");
+        BesideWord(SENDS,new Rect(33,180,129,45));
         if(Face("PlayersBig",new Rect(172,179,121,48)))ShowSheet("Players");
-        Words(new Rect(32,228,280,20),n+" of 12 players have joined",14,Cream,TextAnchor.MiddleLeft);
+        BesideWord(PEOPLE,new Rect(172,179,121,48));
+        Words(new Rect(32,228,280,20),n+" of 12 players have joined",13,Soft,TextAnchor.MiddleLeft);
         Tile(new Rect(32,258,90,27),0x303647,0x474b57,14);
         Words(new Rect(32,258,90,27),timer==0?"No timer":timer+"s",12);
         Tile(new Rect(128,258,99,27),0x303647,0x474b57,14);
         Words(new Rect(128,258,99,27),settings!=null&&settings.Flag("jokers")?"Jokers on":"Jokers off",12);
-        if(Choice(new Rect(232,258,100,27),"Settings","Edit rules",0x303647,Ice,12))return;
+        if(WebButton(new Rect(232,258,100,27),link.IsHost?"Edit rules":"Game rules",0x303647,Ice,12)){ShowSheet("Settings");return;}
         if(ActionFace("Add",new Rect(32,291,149,43),"Add bot"))return;
         if(ActionFace("Remove",new Rect(185,291,149,43),"Remove bot"))return;
         if(Choice(new Rect(32,338,302,36),"Start","Start game",0x345b91))return;
@@ -29,19 +31,44 @@ public sealed partial class PartyTable {
             if(i<n){
                 if(GUI.Button(new Rect(x,y,210,44),GUIContent.none,GUIStyle.none)){ShowSheet("Profile");viewedSeat=i;}
                 Portrait(x+23,y+22,35,i);
-                Words(new Rect(x+45,y,162,25),state.names[i]+(i==0?" (You)":""),14,Ice,TextAnchor.MiddleLeft);
-                string type=i==0&&link.IsHost?"HOST":state.names[i].Contains("[Bot]")?"BOT":"PLAYER";
-                Words(new Rect(x+46,y+23,125,17),type,10,Cream,TextAnchor.MiddleLeft);
-            }else Words(new Rect(x+14,y,201,44),"+     Waiting ...",13,0x878ea4,TextAnchor.MiddleLeft);
+                Words(new Rect(x+45,y,162,25),i==0?OwnName:state.names[i],14,Ice,TextAnchor.MiddleLeft);
+                string type=i==0&&link.IsHost?"HOST":state.names[i].Contains("[Bot]")?"BOT":"JOINED";
+                float tag=Wide(type,9)+14;
+                Fill(new Rect(x+46,y+24,tag,14),0xc9a96a,7,.28f);
+                Words(new Rect(x+46,y+24,tag,14),type,9,0xe8d3a2);
+            }else{
+                // An empty chair: a dashed ring around a plus.
+                for(int q=0;q<12;q++){float a=q*Mathf.PI/6;Fill(new Rect(x+22+Mathf.Cos(a)*14-1.5f,y+22+Mathf.Sin(a)*14-1.5f,3,3),0xc9a96a,1.5f,.55f);}
+                Words(new Rect(x+12,y+11,20,21),"+",17,0xa99668);
+                Words(new Rect(x+47,y,150,44),"Waiting •••",12,0x98a0b4,TextAnchor.MiddleLeft);
+            }
         }
     }
     partial void DrawCrownLegacy(ref bool used){
+        ReadDeck();groupAt=Vector2.zero;if(sheet==null)crownFor=null;
+        // Nothing under the drinks can be pressed.
+        if(drinkRow!=null&&Event.current.isMouse&&Table!=null&&Owed().HasValue){used=true;DrinkPage();return;}
+        DrawCrownScreen(ref used);
+        if(used){Confetti();ThrownGifts();if(Table!=null)DrinkPage();Notices();ShareStory();}
+    }
+    void DrawCrownScreen(ref bool used){
+        if(!state.localRoom&&state.activity is CrownCallSheet done&&done.board?.latest.Length>0&&done.roomSeats==null){used=true;PracticeHall(done);return;}
         if(state.activity is CrownCalls calls&&calls.seats>=2){used=true;LegacyCalls(calls);return;}
+        if(TableRow() is RevealPacket packet){
+            used=true;tableFrame=Time.frameCount;
+            bool ended=packet.row==4&&playingGuest==null&&state.localRoom;
+            if(ended){CrownSurface("Room");if(MatchBreak()){if(breakId!=Table.Text("matchBreak"))NextRowCard();return;}WebPodium(packet);}else WebFelt(packet);
+            if(!DrinkWaiting)NextRowCard();WinCard();
+            return;
+        }
         var hand=state.activity as CrownArrange;
+        bool locked=state.localRoom&&state.phase=="dealt"&&FindChoice("Unlock hand")>=0;
         bool lobby=state.localRoom&&state.phase=="lobby";
-        if(hand==null&&!lobby)return;
+        bool watch=Table!=null&&hand==null&&!lobby&&!locked&&state.names?.Length>0;
+        if(!state.localRoom&&state.phase=="Practice settings"){used=true;PracticeSetup();return;}
+        if(hand==null&&!lobby&&!locked&&!watch)return;
         used=true;
-        Backdrop();
+        CrownSurface("Room");
         if(Toolbar())return;
         if(lobby){CrownLobby();CrownRail();return;}
         Tile(new Rect(14,60,816,134),0x222738,0x35394a,15);
@@ -55,11 +82,13 @@ public sealed partial class PartyTable {
             int k=state.detail.IndexOf("Ready ");
             if(k>=0)int.TryParse(state.detail.Substring(k+6).Split(' ')[0],out ready);
         }
-        Words(new Rect(26,63,102,43),code,24,Cream,TextAnchor.MiddleLeft);
-        Words(new Rect(130,67,103,35),players+"/12 Players",13,Ice,TextAnchor.MiddleLeft);
-        Words(new Rect(233,67,104,35),lobby?"In lobby":ready+"/"+players+" Ready",13,Mint,TextAnchor.MiddleLeft);
-        Words(new Rect(328,67,93,35),lobby?"Waiting":link==null?"Practice":"Round "+Mathf.Max(1,link.state.Int("round")),12,Soft);
+        if(link!=null)GoldWords(new Rect(27,63,100,43),code,21,3);else Words(new Rect(26,63,102,43),code,20,Cream,TextAnchor.MiddleLeft);
+        Words(new Rect(118,67,92,35),players+"/12 Players",12,0xf4ead2,TextAnchor.MiddleLeft);
+        Words(new Rect(198,67,10,35),"·",12,Soft);Words(new Rect(276,67,10,35),"·",12,Soft);
+        Words(new Rect(211,67,80,35),lobby?"In lobby":ready+"/"+players+" Ready",12,0x8fe0ae,TextAnchor.MiddleLeft);
+        Words(new Rect(289,67,90,35),lobby?"Waiting":link==null?"Practice":"Round "+Mathf.Max(1,link.state.Int("round")),12,0xf4ead2,TextAnchor.MiddleLeft);
         if(Face("Players",new Rect(412,67,89,36)))ShowSheet("Players");
+            BesideWord(PEOPLE,new Rect(412,67,89,36));
         if(link!=null){
             if(Face("Invite",new Rect(509,67,95,36)))ShowSheet("Invite");
             if(link.IsHost&&Face("Round",new Rect(612,67,117,36)))ShowSheet("New Round");
@@ -73,65 +102,66 @@ public sealed partial class PartyTable {
         for(int i=0;i<players;i++){
             float x=422+(i-(players-1)*.5f)*pitch;
             if(GUI.Button(new Rect(x-pitch/2,114,pitch,76),GUIContent.none,GUIStyle.none)){ShowSheet("Profile");viewedSeat=i;}
-            Portrait(x,137,41,i);
-            Words(new Rect(x-pitch/2,158,pitch,17),state.names[i],11,i==0?Cream:Ice);
-            Words(new Rect(x-pitch/2,174,pitch,16),i==0?"You":""+(i+1),10,0xae9a73);
+            var person=link?.state.List("players")?.Find(p=>p.Text("id")==PersonId(i));
+            bool set=person.Flag("ready");
+            if(set){Fill(new Rect(x-23.5f,113.5f,47,47),0x6fcf97,23.5f,.3f);Fill(new Rect(x-21.5f,115.5f,43,43),0x6fcf97,21.5f);}
+            Portrait(x,137,39,i);
+            Words(new Rect(x-pitch/2,159,pitch,16),state.names[i],11,i==0?0xc9a96a:0xf4ead2);
+            int wins=person.Int("wins");
+            Pic("Trophy",new Rect(x-15,177,11,11),wins>0?1:.45f);
+            Words(new Rect(x-2,174,26,17),"×"+wins,10,wins>0?0xe8d3a2:0x8e8166,TextAnchor.MiddleLeft);
         }
-        WebArrange(hand);
+        if(link!=null)ArrangeClock();
+        if(watch)WatchPage();else if(locked)LockedCards();else WebArrange(hand);
         if(link!=null)CrownRail();
+        RoundIntro();
     }
-    static readonly string[] reactionKeys={"laugh","wow","cry","cool","fire","gg","gl","wp"};
     float reactionTime=-10;
-    int lastReaction=-1;
     int seenReaction;
-    string reactionRoom;
-    void ReactionArt(int i,Rect rect){
-        GUI.DrawTextureWithTexCoords(rect,Art("Controls/Faces"),new Rect(i/8f,0,.125f,1));
-    }
     void CrownRail(){
-        if(Face("Fold",new Rect(790,326,46,46)))railFolded=!railFolded;
+        if(Face("Fold",new Rect(789,327,46,46)))railFolded=!railFolded;
         if(!railFolded){
-            if(ActionFace("Chat",new Rect(790,164,46,46),"Table chat"))return;
-            if(Face("React",new Rect(790,218,46,46)))ShowSheet("Reactions");
-            if(WebButton(new Rect(790,272,46,46),""))ShowSheet("Profile");
-            Portrait(813,295,41,0);
-        }
-        var current=RoomWeb.Current?.state;
-        if(current==null)return;
-        if(reactionRoom!=current.Text("code")){
-            reactionRoom=current.Text("code");seenReaction=current.Int("emoteN");lastReaction=-1;
-        }
-        var recent=current.List("emotes");
-        if(recent!=null)foreach(var item in recent){
-            if(item.Int("n")<=seenReaction)continue;
-            seenReaction=item.Int("n");
-            if(item.Text("id")==current.Text("meId"))continue;
-            lastReaction=System.Array.IndexOf(reactionKeys,item.Text("e"));reactionTime=Time.unscaledTime;
-        }
-        float age=Time.unscaledTime-reactionTime;
-        if(lastReaction>=0&&age<1.6f)ReactionArt(lastReaction,new Rect(691,reduce?117:133-age*37,50,50));
-    }
-    partial void DrawGameSheet(string current){
-        if(current=="Reactions"){
-            for(int i=0;i<reactionKeys.Length;i++){
-                var cell=new Rect(190+i%4*119,119+i/4*101,106,90);
-                bool tap=WebButton(cell,"");
-                ReactionArt(i,new Rect(cell.x+23,cell.y+15,60,60));
-                if(tap&&Time.unscaledTime-reactionTime>1&&RoomWeb.Current?.Act("emote",new System.Collections.Generic.Dictionary<string,object>{{"e",reactionKeys[i]}})==true){
-                    lastReaction=i;reactionTime=Time.unscaledTime;sheet=null;return;
-                }
+            // The web's column, from the bottom up.
+            float y=273;
+            if(GUI.Button(new Rect(789,y,46,46),GUIContent.none,GUIStyle.none)){Tap();ShowSheet("Profile");}
+            Fill(new Rect(789,y,46,46),0xc9a96a,23,.6f);Fill(new Rect(790,y+1,44,44),0x101a33,22);
+            Pic("Profile",new Rect(793,y+4,38,38));
+            if(CanSwitch()){
+                y-=54;
+                if(GUI.Button(new Rect(789,y,46,46),GUIContent.none,GUIStyle.none)){Tap();OpenSwitch();return;}
+                Fill(new Rect(789,y,46,46),0xc9a96a,23,.45f);Fill(new Rect(790,y+1,44,44),0x1b2338,22);
+                Words(new Rect(788,y+9,48,15),"Switch",10,Ice);Words(new Rect(788,y+21,48,15),"game",10,Ice);
             }
-        }else if(current.StartsWith("Row ")){
-            string rule=current=="Row 1"?"Highest card wins.":current=="Row 2"?"Lowest card wins.":current=="Row 3"?"Get close to 10.5 with two cards.":"Make your strongest three-card pattern.";
-            Words(new Rect(166,146,510,52),rule,19);
-            if(WebButton(new Rect(326,242,192,42),"How to play")){sheet=null;if(CanGuide)OpenGuide();}
+            y-=54;
+            if(Face("React",new Rect(789,y,46,46)))ShowSheet("Reactions");
+            y-=54;
+            if(ChatOn){
+                if(Face("Chat",new Rect(789,y,46,46))){OpenChat();return;}
+                int unread=ChatUnread();if(unread>0){Fill(new Rect(820,y-3,19,19),0xe2442f,9.5f);Bold(new Rect(820,y-3,19,19),unread>9?"9+":unread.ToString(),10);}
+            }
+#if PARTY_VOICE
+            // The small microphone on the chat button opens voice.
+            if(VoiceControls){
+                if(session!=null)Fill(new Rect(783,y+27,13,13),0x2f9e5f,6.5f);
+                if(GUI.Button(new Rect(774,y+22,26,26),GUIContent.none,GUIStyle.none)){Tap();ShowSheet("Sound");return;}
+            }
+#endif
+            if(GiftCount()>0){
+                y-=54;
+                if(GUI.Button(new Rect(789,y,46,46),GUIContent.none,GUIStyle.none)){Tap();giftPick=null;ShowSheet("Consumables");return;}
+                Fill(new Rect(789,y,46,46),0xc9a96a,23,.6f);Fill(new Rect(790,y+1,44,44),0x101a33,22);
+                GiftArt("fab",new Rect(797,y+8,30,30));
+                Fill(new Rect(821,y-2,16,16),0xe2442f,8);Words(new Rect(817,y-2,24,16),GiftCount().ToString(),9,0xffffff);
+            }
         }
     }
     void WebCard(Rect r,string code,bool gold=false){
         if(string.IsNullOrEmpty(code))return;
+        if(code=="JK"){FeltCard(r,code);return;}
         var (rank,suit)=CardArt.Decode(code,false);
         Tile(r,gold?0xffecc1:0xfffcf7,gold?0xf4b441:0xd8dae1,5);
-        int color=suit=='D'||suit=='H'||suit=='J'?0xc82d43:0x161a27;
+        if(!gold){deckStyle=DeckOf(0);DeckFace(r);deckStyle=null;}
+        int color=SuitInk(suit,0xc82d43,0x161a27);
         float w=r.width;
         Words(new Rect(r.x+1,r.y+1,18,15),rank,12,color);
         var t=Mark(suit);
@@ -139,8 +169,7 @@ public sealed partial class PartyTable {
         void Pip(float x,float y,float size)=>GUI.DrawTexture(new Rect(x-size/2,y-size/2,size,size),t);
         Pip(r.x+10,r.y+19,8);Pip(r.center.x,r.center.y,w*.39f);
         Pip(r.xMax-10,r.yMax-19,8);GUI.color=Color.white;
-        var before=GUI.matrix;GUIUtility.RotateAroundPivot(180,new Vector2(r.xMax-10,r.yMax-8));
-        Words(new Rect(r.xMax-19,r.yMax-15,18,15),rank,12,color);GUI.matrix=before;
+        Turned(180,new Vector2(r.xMax-10,r.yMax-8),()=>Words(new Rect(r.xMax-19,r.yMax-15,18,15),rank,12,color));
     }
     void WebArrange(CrownArrange hand){
         int count=hand.pocket.Length;
@@ -203,7 +232,7 @@ public sealed partial class PartyTable {
         }
         Tile(new Rect(14,203,427,185),0x20263a,0x363e51);
         Portrait(47,230,38,0);
-        Words(new Rect(72,218,190,24),state.names[0]+" (You)",15,Ice,TextAnchor.MiddleLeft);
+        Words(new Rect(72,218,190,24),OwnName,15,Ice,TextAnchor.MiddleLeft);
         bool host=state.localRoom&&RoomWeb.Current?.IsHost==true;
         if(host){
             Tile(new Rect(29,251,51,20),0x403a30,0x98774d,10);
@@ -225,9 +254,7 @@ public sealed partial class PartyTable {
                 if(GUI.Button(new Rect(left,281,44,32),GUIContent.none,GUIStyle.none)){Tap();ShowSheet("Row "+row);}
                 Fill(new Rect(left,288,18,18),Cream,9);
                 Words(new Rect(left,288,18,18),row.ToString(),12,Navy);
-                Fill(new Rect(left+21,286,22,22),0x574626,11);
-                Fill(new Rect(left+27,290,10,10),0xffdc6a,5);
-                Fill(new Rect(left+30,300,4,4),Cream,2);
+                Pic("Bulb",new Rect(left+21,283,22.6f,32));
             }
             if(state.cards[i]==null){
                 Fill(r,sel?0x4a5970:0x232b3c,5);
@@ -249,8 +276,6 @@ public sealed partial class PartyTable {
         if(count==0){
             if(CrownButton(hand.press,7,new Rect(336,230,86,34),state.localRoom?"I’m Ready":"Lock hand",true)){Send(7);return;}
         }
-        if(!state.localRoom||RoomWeb.Current?.state?.Long("deadline")>0)
-            Words(new Rect(198,264,221,16),state.detail,10,Soft);
         if(hand.moving)WebCard(new Rect(p.x-25,p.y-52,50,72),hand.source<7?state.cards[hand.source]:hand.pocket[hand.source-7],true);
     }
 }

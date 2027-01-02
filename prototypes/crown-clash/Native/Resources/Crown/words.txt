@@ -1,0 +1,797 @@
+=	VIP supporter	VIP 支持者	VIP 支持者
+=	Ad · From our arcade	广告 · 游戏推荐	廣告 · 遊戲推薦
+=	Last Train	末班列车	末班列車
+=	Board the night train. Find the traitor before the last stop.	登上夜车，在终点站前找出叛徒。	登上夜車，在終點站前找出叛徒。
+=	Add a bot	添加电脑玩家	新增電腦玩家
+=	Remove a bot	移除电脑玩家	移除電腦玩家
+=	Practice players	练习玩家	練習玩家
+=	Bots arrange cards, make calls and reveal each row.	电脑玩家会摆牌、猜输家，并逐行翻牌。	電腦玩家會擺牌、猜輸家，並逐行翻牌。
+=	Crown Clash	王冠对决	王冠對決
+=	Language	语言	語言
+=	Every row has a loser	每一行，都有一个输家	每一行，都有一個輸家
+=	Deal. Arrange. 	发牌，排列，	發牌，排列，
+=	Reveal.	揭晓！	揭曉！
+=	Gather up to twelve friends, get dealt seven cards each, and arrange them in secret on your own table before the big reveal.	最多邀请十二位朋友，每人发七张牌，在自己的牌桌上悄悄排好，再一起揭晓。	最多邀請十二位朋友，每人發七張牌，在自己的牌桌上悄悄排好，再一起揭曉。
+=	Up to 12 players	最多 12 位玩家	最多 12 位玩家
+=	Drag & drop	拖放操作	拖放操作
+=	Hidden until you’re ready	准备前保持隐藏	準備前保持隱藏
+=	Works on phones	手机也能玩	手機也能玩
+=	Take a seat	入座	入座
+=	Your name	你的名字	你的名字
+=	e.g. Alex	例如：小明	例如：小明
+=	Create a new room	创建新房间	建立新房間
+=	or join a friend	或加入朋友的房间	或加入朋友的房間
+=	Room code	房间代码	房間代碼
+=	Join	加入	加入
+=	Create or join	创建或加入	建立或加入
+=	One person makes a room and shares the 4-letter code.	一人创建房间，并分享 4 位字母代码。	一人建立房間，並分享 4 位字母代碼。
+=	Get dealt 7 cards	获发 7 张牌	獲發 7 張牌
+=	The host shuffles and deals. Only you can see your hand.	房主洗牌并发牌，只有你能看到自己的手牌。	房主洗牌並發牌，只有你能看到自己的手牌。
+=	Fill your rows	排满牌行	排滿牌行
+=	Arrange cards in rows of 1, 1, 2 and 3, then press “I’m Ready”.	按 1、1、2、3 张的行数摆牌，然后点击“我准备好了”。	依 1、1、2、3 張的行數擺牌，然後點擊「我準備好了」。
+=	Reveal	揭晓	揭曉
+=	Flip cards face up when you’re ready to show the table.	准备好后翻开牌，向大家展示。	準備好後翻開牌，向大家展示。
+=	Copy Code	复制代码	複製代碼
+=	Copy invite link	复制邀请链接	複製邀請連結
+=	Copied ✓	已复制 ✓	已複製 ✓
+~	1 of {0} players have joined	已有 1/{0} 位玩家加入	已有 1/{0} 位玩家加入
+~	{0} of {1} players have joined	已有 {0}/{1} 位玩家加入	已有 {0}/{1} 位玩家加入
+=	host	房主	房主
+=	joined	已加入	已加入
+=	 (You)	（你）	（你）
+=	Waiting	等待中	等待中
+=	Choose your animal	选择你的动物	選擇你的動物
+=	Change animal	更换动物	更換動物
+=	Shuffle & Deal to 1 Player	洗牌并发给 1 位玩家	洗牌並發給 1 位玩家
+~	Shuffle & Deal to {0} Player	洗牌并发给 {0} 位玩家	洗牌並發給 {0} 位玩家
+=	Waiting for the host to deal…	等待房主发牌…	等待房主發牌…
+=	Penalty points so far this round	本回合目前的罚分	本回合目前的罰分
+=	Penalty	罚分	罰分
+=	Being last to get ready, or arranged by the timer, adds 1 penalty point to your round total	最后一个准备好，或被计时自动摆牌，本回合总罚分加 1	最後一個準備好，或被計時自動擺牌，本回合總罰分加 1
+=	Picked To Lose By	被猜会输	被猜會輸
+=	Joining room	正在进入房间	正在進入房間
+=	This is taking longer than usual. Check your connection.	比平时慢，请检查网络连接。	比平常慢，請檢查網路連線。
+=	Go to home	返回首页	返回首頁
+=	Leave this room?	离开这个房间？	離開這個房間？
+=	You can rejoin later with the room code.	之后可以用房间代码重新加入。	之後可以用房間代碼重新加入。
+=	You are the host: the host role passes to another player.	你是房主：离开后房主会交给其他玩家。	你是房主：離開後房主會交給其他玩家。
+=	Stay	留下	留下
+=	Leave	离开	離開
+=	Creating your room…	正在创建房间…	正在建立房間…
+=	Joining the room…	正在加入房间…	正在加入房間…
+=	Leaving the room…	正在离开房间…	正在離開房間…
+=	Shuffling & dealing…	正在洗牌发牌…	正在洗牌發牌…
+=	QR Code	二维码	QR 碼
+=	Scan to join	扫码加入	掃碼加入
+=	Point a phone camera at the code to open the room.	用手机相机对准二维码即可加入房间。	用手機相機對準 QR 碼即可加入房間。
+=	Copy Link	复制链接	複製連結
+=	Close	关闭	關閉
+=	Copy Invite Link	复制邀请链接	複製邀請連結
+=	Reconnecting…	正在重新连接…	正在重新連線…
+=	Retry	重试	重試
+=	Settings	设置	設定
+=	Game rules	游戏规则	遊戲規則
+=	Only the host can change these.	只有房主可以更改。	只有房主可以更改。
+=	Arranging timer	摆牌计时	擺牌計時
+=	Time to arrange cards each round (from the next deal)	每回合摆牌的时间（从下一次发牌起生效）	每回合擺牌的時間（從下一次發牌起生效）
+=	None	不限时	不限時
+=	No timer	不限时	不限時
+=	Jokers	鬼牌	鬼牌
+=	Wild cards that become the best card	万能牌，会变成最有利的牌	萬能牌，會變成最有利的牌
+=	On	开	開
+=	Off	关	關
+=	Penalty multiplier	罚分倍数	罰分倍數
+=	Multiplies every penalty from the next scored row (a fraction is rounded up)	从下一行结算起所有罚分乘以倍数（有小数则进位）	從下一行結算起所有罰分乘以倍數（有小數則進位）
+=	Look & accessibility	外观与无障碍	外觀與無障礙
+=	Colour-blind deck	色盲友好牌面	色盲友善牌面
+=	Four suit colours: spades black, hearts red, diamonds blue, clubs green	四种花色颜色：黑桃黑、红心红、方块蓝、梅花绿	四種花色顏色：黑桃黑、紅心紅、方塊藍、梅花綠
+=	Text size	文字大小	文字大小
+=	Vibration	震动	震動
+=	Buzz when you lose a row and in the last seconds of the timer	输掉一行时、以及倒计时最后几秒会震动	輸掉一行時、以及倒數最後幾秒會震動
+=	Borders	头像框	頭像框
+=	Colourful rings around your avatar, visible to everyone in this room.	头像外的彩色边框，房间里所有人都能看到。	頭像外的彩色邊框，房間裡所有人都能看到。
+=	Silver	银色	銀色
+=	Gold	金色	金色
+=	Emerald	翡翠	翡翠
+=	Ice	冰蓝	冰藍
+=	Neon	霓虹	霓虹
+=	Royal	皇家	皇家
+=	Fire	烈焰	烈焰
+=	Rainbow	彩虹	彩虹
+=	Tables	牌桌	牌桌
+=	Cards	卡牌	卡牌
+=	Choose your battle table. Only you see this design.	选择对战牌桌，仅自己可见。	選擇對戰牌桌，僅自己可見。
+=	Everyone sees this design on your cards only.	只改变你的牌面和牌背，所有玩家都能看到。	只改變你的牌面和牌背，所有玩家都能看到。
+=	Green Felt	绿绒牌桌	綠絨牌桌
+=	Classic	经典	經典
+=	Azure Tide	碧海潮生	碧海潮生
+=	Firebird	烈焰飞凰	烈焰飛凰
+=	Celestial	星月天穹	星月天穹
+=	Rosewood	红木	紅木
+=	Pine	青松	青松
+=	Coral Reef	珊瑚礁	珊瑚礁
+=	Frost	冰霜	冰霜
+=	Lotus	莲华	蓮華
+=	Viper	灵蛇	靈蛇
+=	Eclipse	日蚀	日蝕
+=	Sovereign	王权	王權
+=	Basic	基础	基礎
+=	Rare	稀有	稀有
+=	Epic	史诗	史詩
+=	Legendary	传说	傳說
+=	Immortal	不朽	不朽
+=	Chronarch	时序之主	時序之主
+=	Cinder Oni	烬火鬼王	燼火鬼王
+=	Lotus Queen	莲华女皇	蓮華女皇
+=	Sun Fox	日曜灵狐	日曜靈狐
+=	Ember	余烬	餘燼
+=	Glacier	冰川	冰川
+=	Jade	翡翠	翡翠
+=	Flame Wings	焰翼	焰翼
+=	Frostspire	霜晶冠	霜晶冠
+=	Jade Laurel	翠玉桂冠	翠玉桂冠
+=	Seraph	炽天使	熾天使
+=	Leviathan	深海巨兽	深海巨獸
+=	Solar	日冕	日冕
+=	Prism	棱镜	稜鏡
+=	Abyss	深渊	深淵
+=	Sun Crest	日曜冠	日曜冠
+=	Aureole	圣光环	聖光環
+=	Tide Horns	潮汐角	潮汐角
+=	Buying…	购买中…	購買中…
+=	Saving…	保存中…	儲存中…
+=	Special characters (from the shop)	特别角色（来自商店）	特別角色（來自商店）
+=	No shop items yet	还没有商店物品	還沒有商店物品
+=	Inventory	背包	背包
+=	Animals	动物	動物
+=	Accessories	配饰	配飾
+=	Consumables	消耗品	消耗品
+=	Nothing here yet — visit the shop.	还没有——去商店看看吧。	還沒有——去商店看看吧。
+=	You have 1 Crowns to spend.	你还有 1 王冠可用。	你還有 1 王冠可用。
+~	You have {0} Crowns to spend.	你还有 {0} 王冠可用。	你還有 {0} 王冠可用。
+=	Everyone	所有人	所有人
+=	Uses 1 Throws	用掉全部 1 次	用掉全部 1 次
+~	Uses {0} Throws	用掉全部 {0} 次	用掉全部 {0} 次
+=	Needs 1 Throws	需要满 1 次	需要滿 1 次
+~	Needs {0} Throws	需要满 {0} 次	需要滿 {0} 次
+~	{0} threw something at everyone!	{0} 向所有人扔了东西！	{0} 向所有人丟了東西！
+=	Phoenix	凤凰	鳳凰
+=	Shadow Phoenix	暗影凤凰	暗影鳳凰
+=	Moon Wolf	月狼	月狼
+=	Cyber Samurai	赛博武士	賽博武士
+=	Thunder Tiger	雷霆虎	雷霆虎
+=	Golden Lion	黄金狮王	黃金獅王
+=	Void Reaper	虚空死神	虛空死神
+=	Rose Princess	玫瑰公主	玫瑰公主
+=	Butterfly Fairy	蝴蝶仙子	蝴蝶仙子
+=	Star Witch	星辰魔女	星辰魔女
+=	Pop Star	流行歌星	流行歌星
+=	Pearl Mermaid	珍珠人鱼	珍珠人魚
+=	Moon Goddess	月亮女神	月亮女神
+=	Host only	仅房主	僅房主
+=	This phone	仅本机	僅本機
+=	Sound & feel	声音与触感	聲音與觸感
+=	Shop	商店	商店
+=	Avatars	头像	頭像
+=	Crowns (C): earned for a top three finish and for correct calls, more at a bigger table	王冠：回合前三名和猜中输家都能获得，人越多奖励越高	王冠：回合前三名和猜中輸家都能獲得，人越多獎勵越高
+=	Accessories are yours for the rest of this room. Wear one at a time.	配饰在这个房间内永久属于你，一次只能戴一件。	配飾在這個房間內永久屬於你，一次只能戴一件。
+=	Tap a portrait to preview it in 3D.	轻触头像即可预览 3D 造型。	輕觸頭像即可預覽 3D 造型。
+=	Throw consumables at other players during the game. Every purchase adds 1 throws, and you can buy as many as you like.	游戏中可以向其他玩家投掷消耗品。每次购买可投掷 1 次。	遊戲中可以向其他玩家投擲消耗品。每次購買可投擲 1 次。
+~	Throw consumables at other players during the game. Every purchase adds {0} throws, and you can buy as many as you like.	游戏中可以向其他玩家投掷消耗品。每次购买可投掷 {0} 次。	遊戲中可以向其他玩家投擲消耗品。每次購買可投擲 {0} 次。
+=	Buy · 1	购买 · 1	購買 · 1
+~	Buy · {0}	购买 · {0}	購買 · {0}
+=	Buy 3 More	再买 3 次	再買 3 次
+=	Buy	购买	購買
+=	1 more Crowns needed	还差 1 王冠	還差 1 王冠
+~	{0} more Crowns needed	还差 {0} 王冠	還差 {0} 王冠
+=	Wearing	佩戴中	佩戴中
+=	Owned	已拥有	已擁有
+=	Wear	佩戴	佩戴
+=	Take off	摘下	摘下
+=	In use	使用中	使用中
+=	Use	使用	使用
+~	1 Throws · {0} C	1 次 · {0} C	1 次 · {0} C
+~	{0} Throws · {1} C	{0} 次 · {1} C	{0} 次 · {1} C
+=	1 Throw Left	还剩 1 次	還剩 1 次
+~	{0} Throws Left	还剩 {0} 次	還剩 {0} 次
+=	Throw It	去投掷	去投擲
+=	Throw	投掷	投擲
+=	1 Throws Per Pack	每包 1 次	每包 1 次
+~	{0} Throws Per Pack	每包 {0} 次	每包 {0} 次
+=	Open the shop	打开商店	打開商店
+=	Buy accessories in the shop with your Crowns. You have 1 C.	用王冠在商店购买配饰。你现在有 1 C。	用王冠在商店購買配飾。你現在有 1 C。
+~	Buy accessories in the shop with your Crowns. You have {0} C.	用王冠在商店购买配饰。你现在有 {0} C。	用王冠在商店購買配飾。你現在有 {0} C。
+~	+1 Crowns · {0} to spend	+1 王冠 · 可用 {0} C	+1 王冠 · 可用 {0} C
+~	+{0} Crowns · {1} to spend	+{0} 王冠 · 可用 {1} C	+{0} 王冠 · 可用 {1} C
+~	Throw {0} at…	把{0}扔向…	把{0}丟向…
+~	{0} threw something at {1}!	{0} 向 {1} 扔了东西！	{0} 向 {1} 丟了東西！
+=	you	你	你
+=	Tomato	番茄	番茄
+=	Roses	玫瑰	玫瑰
+=	Snowball	雪球	雪球
+=	Party popper	彩带炮	彩帶砲
+=	Cream pie	奶油派	奶油派
+=	Rocket	火箭	火箭
+=	Bomb	炸弹	炸彈
+=	Fireworks	烟花	煙火
+=	Water balloon	水球	水球
+=	Kiss	飞吻	飛吻
+=	Ghost	幽灵	幽靈
+=	Lightning	闪电	閃電
+=	Disco ball	迪斯科球	迪斯可球
+=	Money rain	撒钱	撒錢
+=	Free	免费	免費
+=	Special	特别角色	特別角色
+=	Cat	猫	貓
+=	Dog	狗	狗
+=	Fox	狐狸	狐狸
+=	Bear	熊	熊
+=	Panda	熊猫	熊貓
+=	Rabbit	兔子	兔子
+=	Frog	青蛙	青蛙
+=	Lion	狮子	獅子
+=	Pig	小猪	小豬
+=	Koala	考拉	無尾熊
+=	Owl	猫头鹰	貓頭鷹
+=	Tiger	老虎	老虎
+=	Penguin	企鹅	企鵝
+=	Monkey	猴子	猴子
+=	Elephant	大象	大象
+=	Mouse	老鼠	老鼠
+=	Chicken	小鸡	小雞
+=	Cow	奶牛	乳牛
+=	Dino	恐龙	恐龍
+=	Unicorn	独角兽	獨角獸
+=	Dragon	龙	龍
+=	Robot	机器人	機器人
+=	Alien	外星人	外星人
+=	Wizard	巫师	巫師
+=	Ninja	忍者	忍者
+=	Collapse controls	收起快捷按钮	收起快捷按鈕
+=	Expand controls	展开快捷按钮	展開快捷按鈕
+=	Colour scheme	配色	配色
+=	Midnight gold	午夜金	午夜金
+=	Emerald table	翡翠牌桌	翡翠牌桌
+=	Royal purple	皇家紫	皇家紫
+=	Crimson	绯红	緋紅
+=	Ocean	海洋蓝	海洋藍
+=	Calm mode	安静模式	安靜模式
+=	Turns off the avatar movement	关闭头像的动作	關閉頭像的動作
+=	Refresh game state	刷新游戏状态	重新整理遊戲狀態
+=	Updated	已更新	已更新
+=	No jokers	无鬼牌	無鬼牌
+=	Jokers on	含鬼牌	含鬼牌
+=	Penalties ×1	罚分 ×1	罰分 ×1
+~	Penalties ×{0}	罚分 ×{0}	罰分 ×{0}
+=	Edit rules	修改规则	修改規則
+=	Time’s up!	时间到！	時間到！
+=	The clock ran out · cards auto-arranged	时间用完 · 已自动摆牌	時間用完 · 已自動擺牌
+=	Send a reaction	发送表情	傳送表情
+=	Win rounds to unlock them. You have 1 win in this room.	赢下回合即可解锁。你在这个房间已赢 1 回合。	贏下回合即可解鎖。你在這個房間已贏 1 回合。
+~	Win rounds to unlock them. You have {0} wins in this room.	赢下回合即可解锁。你在这个房间已赢 {0} 回合。	贏下回合即可解鎖。你在這個房間已贏 {0} 回合。
+=	1 win	1 胜	1 勝
+~	{0} wins	{0} 胜	{0} 勝
+=	Party hat	派对帽	派對帽
+=	Shades	墨镜	墨鏡
+=	Crown	皇冠	皇冠
+=	Halo	光环	光環
+=	New accessory unlocked!	解锁了新配饰！	解鎖了新配飾！
+=	You won the round!	你赢下了这一回合！	你贏下了這一回合！
+=	Round recap	本回合回顾	本回合回顧
+~	{0} took the biggest hit: ×1 in row {1}	{0} 受到最重一击：第 {1} 行 ×1	{0} 受到最重一擊：第 {1} 行 ×1
+~	{0} took the biggest hit: ×{1} in row {2}	{0} 受到最重一击：第 {2} 行 ×{1}	{0} 受到最重一擊：第 {2} 行 ×{1}
+~	{0}’s joker became {1} in row {2}	{0} 的鬼牌在第 {2} 行变成了 {1}	{0} 的鬼牌在第 {2} 行變成了 {1}
+~	{0} lost no rows	{0} 一行都没输	{0} 一行都沒輸
+~	{0} hit exactly 10.5	{0} 刚好凑到 10.5	{0} 剛好湊到 10.5
+=	1 row ended in a tie	1 行打成平局	1 行打成平手
+~	{0} rows ended in a tie	{0} 行打成平局	{0} 行打成平手
+=	Chat	聊天	聊天
+=	Join voice	加入语音	加入語音
+=	Waiting for others	等待其他玩家	等待其他玩家
+=	Link failed	连接失败	連接失敗
+=	Connecting…	连接中…	連接中…
+=	Connected	已连接	已連接
+=	Joining…	连接中…	連接中…
+=	Mute	静音	靜音
+=	Unmute	开麦	開麥
+=	Leave voice	退出语音	退出語音
+=	Message…	输入消息…	輸入訊息…
+=	Send	发送	傳送
+=	No messages yet. Say hi!	还没有消息，打个招呼吧！	還沒有訊息，打個招呼吧！
+=	👏 GG	👏 GG	👏 GG
+=	🔥 Nice One!	🔥 漂亮！	🔥 漂亮！
+=	⏰ Hurry Up!	⏰ 快点！	⏰ 快點！
+=	😅 Oops!	😅 哎呀！	😅 哎呀！
+=	now	刚刚	剛剛
+=	Skip	跳过	跳過
+=	Dead Heat!	势均力敌！	勢均力敵！
+~	{0} strikes!	{0} 发动攻击！	{0} 發動攻擊！
+~	{0} strike!	{0} 一起发动攻击！	{0} 一起發動攻擊！
+=	Dead heat! Nobody takes a penalty.	平局！没人受罚。	平手！沒人受罰。
+~	{0} has now lost Row {1} 1 times. Ouch!	{0} 已经第 1 次输掉第 {1} 行了，太惨了！	{0} 已經第 1 次輸掉第 {1} 行了，太慘了！
+~	{0} has now lost Row {1} {2} times. Ouch!	{0} 已经第 {2} 次输掉第 {1} 行了，太惨了！	{0} 已經第 {2} 次輸掉第 {1} 行了，太慘了！
+~	{0} shows a Royal Flush!	{0} 亮出皇家同花顺！	{0} 亮出皇家同花順！
+~	{0} lands a Straight Flush!	{0} 打出同花顺！	{0} 打出同花順！
+~	{0} shows Three of a Kind!	{0} 亮出三条！	{0} 亮出三條！
+~	{0} hits exactly 10.5!	{0} 刚好凑出 10.5！	{0} 剛好湊出 10.5！
+~	{0} went bust!	{0} 爆掉了！	{0} 爆掉了！
+~	Bust! {0} went over 10.5.	爆了！{0} 超过了 10.5。	爆了！{0} 超過了 10.5。
+~	{0} plays an Ace. The penalty doubles!	{0} 打出 A，罚分翻倍！	{0} 打出 A，罰分翻倍！
+=	1 Aces on the table! The penalty multiplies.	桌上有 1 张 A！罚分成倍增加。	桌上有 1 張 A！罰分成倍增加。
+~	{0} Aces on the table! The penalty multiplies.	桌上有 {0} 张 A！罚分成倍增加。	桌上有 {0} 張 A！罰分成倍增加。
+~	{0} drops a 2. The penalty doubles!	{0} 打出 2，罚分翻倍！	{0} 打出 2，罰分翻倍！
+=	1 twos on the table! The penalty multiplies.	桌上有 1 张 2！罚分成倍增加。	桌上有 1 張 2！罰分成倍增加。
+~	{0} twos on the table! The penalty multiplies.	桌上有 {0} 张 2！罚分成倍增加。	桌上有 {0} 張 2！罰分成倍增加。
+=	A Joker joins the fight!	鬼牌加入战局！	鬼牌加入戰局！
+~	×{0} penalty! That will hurt.	×{0} 的罚分！这下痛了。	×{0} 的罰分！這下痛了。
+~	{0} takes this one alone.	{0} 独自承担。	{0} 獨自承擔。
+~	{0} share the pain.	{0} 一起受罚。	{0} 一起受罰。
+~	🎯 {0} called it! +{1} C	🎯 {0} 猜中了！+{1} C	🎯 {0} 猜中了！+{1} C
+~	{0}'s {1} is the lowest card.	{0} 的 {1} 是最小的牌。	{0} 的 {1} 是最小的牌。
+~	{0}'s {1} is the highest card.	{0} 的 {1} 是最大的牌。	{0} 的 {1} 是最大的牌。
+~	{0} is furthest from 10.5 with {1}.	{0} 的 {1} 离 10.5 最远。	{0} 的 {1} 離 10.5 最遠。
+~	{0}'s {1} is the weakest hand.	{0} 的{1}牌型最弱。	{0} 的{1}牌型最弱。
+=	Me	我	我
+~	✗ {0} guessed wrong (−{1} C)	✗ {0} 猜错了（−{1} C）	✗ {0} 猜錯了（−{1} C）
+=	Guessing…	猜测中…	猜測中…
+=	Get Ready!	准备！	準備！
+=	Guessing opens in a moment…	马上开始猜测…	馬上開始猜測…
+=	Your Pick	你的选择	你的選擇
+=	Watching this round	本轮观战中	本輪觀戰中
+=	No guesses yet	还没有人猜	還沒有人猜
+=	Who Loses Each Row?	每一行谁会输？	每一行誰會輸？
+=	Your Calls 1/4	你的选择 1/4	你的選擇 1/4
+~	Your Calls {0}/4	你的选择 {0}/4	你的選擇 {0}/4
+=	Another Round?	再来一局？	再來一局？
+~	1/{0} Ready	1/{0} 已准备	1/{0} 已準備
+~	{0}/{1} Ready	{0}/{1} 已准备	{0}/{1} 已準備
+=	Deals When Everyone Is Ready	全员准备后自动发牌	全員準備後自動發牌
+=	Ready	准备	準備
+=	Your Calls	你的预测	你的預測
+=	Everyone’s Calls	大家的预测	大家的預測
+~	{0} called 1 of {1} rows right (+{2} C)	{0} 猜中了 {1} 行中的 1 行（+{2} C）	{0} 猜中了 {1} 行中的 1 行（+{2} C）
+~	{0} called {1} of {2} rows right (+{3} C)	{0} 猜中了 {2} 行中的 {1} 行（+{3} C）	{0} 猜中了 {2} 行中的 {1} 行（+{3} C）
+=	Scoreboard	积分榜	積分榜
+=	Session Scoreboard	本场积分榜	本場積分榜
+=	1 round played	已玩 1 回合	已玩 1 回合
+~	{0} rounds played	已玩 {0} 回合	已玩 {0} 回合
+=	Wins	胜	勝
+=	Calls	猜中	猜中
+=	Player	玩家	玩家
+=	Most Wins	最多胜场	最多勝場
+=	Best Caller	神预测	神預測
+=	Fewest Penalties	罚分最少	罰分最少
+=	Finish a round to fill the scoreboard.	打完一回合后这里就会有成绩。	打完一回合後這裡就會有成績。
+=	Screenshot to share	截图分享	截圖分享
+=	Share to Instagram Story	分享到 Instagram 快拍	分享到 Instagram 限時動態
+=	Image saved. Add it to your Instagram Story.	图片已保存，可以发到 Instagram 快拍。	圖片已儲存，可以發到 Instagram 限時動態。
+=	Could not make the image. Take a screenshot instead.	无法生成图片，请改用截图。	無法產生圖片，請改用截圖。
+=	Play Crown Clash	来玩 Crown Clash	來玩 Crown Clash
+=	On Fire: won 2+ rounds in a row	连胜中：连续赢下 2 回合以上	連勝中：連續贏下 2 回合以上
+=	Sharpshooter: 3+ calls right last round	神枪手：上回合猜中 3 行以上	神槍手：上回合猜中 3 行以上
+=	Untouchable: lost no rows last round	金刚不坏：上回合一行都没输	金剛不壞：上回合一行都沒輸
+=	Call the losers	预测输家	預測輸家
+=	Once everyone is ready you get 1 seconds to call who will lose each of the four rows.	大家都准备好后，你有 1 秒预测四行各自谁会输。	大家都準備好後，你有 1 秒預測四行各自誰會輸。
+~	Once everyone is ready you get {0} seconds to call who will lose each of the four rows.	大家都准备好后，你有 {0} 秒预测四行各自谁会输。	大家都準備好後，你有 {0} 秒預測四行各自誰會輸。
+=	Tap a player for each row, or Skip a row you are unsure about.	每一行点一位玩家，没把握的行可以选「不选」。	每一行點一位玩家，沒把握的行可以選「不選」。
+=	Correct call: +1 C for every player at the table (+5 with 5 players). Incorrect: −1 C. Skipped: nothing.	猜对：桌上每有一位玩家 +1 C（5 人就是 +5）。猜错 −1 C，不选不扣分。	猜對：桌上每有一位玩家 +1 C（5 人就是 +5）。猜錯 −1 C，不選不扣分。
+=	The top three of each round earn Crowns, more at a bigger table: 1st / 2nd / 3rd get 10 / 5 / 0 with 2–3 players, 15 / 10 / 5 with 4–6, 20 / 15 / 10 with 7–9 and 25 / 20 / 15 with 10–12. Last place earns nothing.	每回合前三名都能获得 王冠，人越多奖励越高：2–3 人为 10 / 5 / 0，4–6 人为 15 / 10 / 5，7–9 人为 20 / 15 / 10，10–12 人为 25 / 20 / 15。最后一名没有奖励。	每回合前三名都能獲得 王冠，人越多獎勵越高：2–3 人為 10 / 5 / 0，4–6 人為 15 / 10 / 5，7–9 人為 20 / 15 / 10，10–12 人為 25 / 20 / 15。最後一名沒有獎勵。
+=	Spend Crowns in the shop on avatars, accessories, borders and consumables to throw.	王冠 可以在商店买头像、配饰、边框和可以扔的消耗品。	王冠 可以在商店買頭像、配飾、邊框和可以丟的消耗品。
+~	+{0} C if right, −{1} if wrong. Skip to stay safe.	猜对 +{0} C，猜错 −{1}。不选就不扣。	猜對 +{0} C，猜錯 −{1}。不選就不扣。
+=	1 Done	1 人已选完	1 人已選完
+~	{0} Done	{0} 人已选完	{0} 人已選完
+=	Correct	猜对	猜對
+=	Incorrect	猜错	猜錯
+~	🎯 {0} called it (+{1} C)	🎯 {0} 猜中了（+{1} C）	🎯 {0} 猜中了（+{1} C）
+~	{0} threw {1} at {2}	{0} 向 {2} 扔了{1}	{0} 向 {2} 丟了{1}
+~	{0} threw {1} at everyone	{0} 向所有人扔了{1}	{0} 向所有人丟了{1}
+~	{0} lost Row 1 (×{1})	{0} 输掉了第 1 行（×{1}）	{0} 輸掉了第 1 行（×{1}）
+~	{0} lost Row {1} (×{2})	{0} 输掉了第 {1} 行（×{2}）	{0} 輸掉了第 {1} 行（×{2}）
+=	Row 1 was a tie	第 1 行平局	第 1 行平手
+~	Row {0} was a tie	第 {0} 行平局	第 {0} 行平手
+~	{0} joined	{0} 加入了	{0} 加入了
+~	{0} is now {1}	{0} 改名为 {1}	{0} 改名為 {1}
+=	Change Name	改名	改名
+=	Save	保存	儲存
+=	Guessing time	猜测时间	猜測時間
+=	How long everyone has to call the losers	大家预测输家的时间	大家預測輸家的時間
+=	Drink mode	喝酒模式	喝酒模式
+=	Penalty points become drinks. After each row the losers drink, and the next row waits until they have all finished.	罚分变成要喝的杯数。每行结束后输家要喝，全部喝完才进入下一行。	罰分變成要喝的杯數。每行結束後輸家要喝，全部喝完才進入下一行。
+=	1 Drink	1 杯	1 杯
+~	{0} Drinks	{0} 杯	{0} 杯
+=	Drinks	杯数	杯數
+=	Row 1 · Drink Up	第 1 行 · 喝酒时间	第 1 行 · 喝酒時間
+~	Row {0} · Drink Up	第 {0} 行 · 喝酒时间	第 {0} 行 · 喝酒時間
+=	Bottoms Up!	干杯！	乾杯！
+=	I've finished my drink	我喝完了	我喝完了
+=	I've finished my drinks	我喝完了	我喝完了
+=	Done! Waiting for the others…	完成！等待其他人…	完成！等待其他人…
+~	Waiting for {0}	等待 {0}	等待 {0}
+~	{0}/1 Done	{0}/1 已完成	{0}/1 已完成
+~	{0}/{1} Done	{0}/{1} 已完成	{0}/{1} 已完成
+=	Last To Be Ready	最后准备	最後準備
+=	Continue Without Waiting	不等了，继续	不等了，繼續
+=	Cheers!	干杯！	乾杯！
+=	Waiting For The Drinks	等待大家喝完	等待大家喝完
+=	Finished	已完成	已完成
+=	Last To Be Ready · Drink Up	最后准备 · 喝酒时间	最後準備 · 喝酒時間
+=	Everyone Is Done!	全部完成！	全部完成！
+=	Cards Placed By The Timer	超时自动摆牌	超時自動擺牌
+~	{0} left	{0} 离开了	{0} 離開了
+=	Stickers	贴纸	貼圖
+=	1 in the room	房间里 1 人	房間裡 1 人
+~	{0} in the room	房间里 {0} 人	房間裡 {0} 人
+=	Let players type and join voice chat	允许玩家发送文字消息和加入语音聊天	允許玩家傳送文字訊息和加入語音聊天
+=	Spoken reactions	语音表情	語音表情
+=	GG, EZ, GL, WP, Faster leh, Ai yo, Steady lah and Oof are spoken out loud	GG、EZ、GL、WP、“Faster leh”“Ai yo”“Steady lah”“Oof”会用语音说出来	GG、EZ、GL、WP、「Faster leh」「Ai yo」「Steady lah」「Oof」會用語音說出來
+=	WIN	胜	勝
+=	1 round wins in this room	在此房间赢了 1 回合	在此房間贏了 1 回合
+~	{0} round wins in this room	在此房间赢了 {0} 回合	在此房間贏了 {0} 回合
+=	Everyone tied, so nobody earns a round win.	大家打平，所以没有人获得回合胜利。	大家打平，所以沒有人獲得回合勝利。
+=	Headphones	耳机	耳機
+=	Moustache	小胡子	小鬍子
+=	Devil horns	恶魔角	惡魔角
+=	Flower	小花	小花
+~	Unlocked: {0}!	解锁：{0}！	解鎖：{0}！
+=	1 round win in this room	在此房间已赢 1 回合	在此房間已贏 1 回合
+~	1 more win for the {0}	再赢 1 回合解锁{0}	再贏 1 回合解鎖{0}
+~	{0} more wins for the {1}	再赢 {0} 回合解锁{1}	再贏 {0} 回合解鎖{1}
+=	Every accessory unlocked!	所有配饰都已解锁！	所有配飾都已解鎖！
+=	A round win = the lowest total penalty after row 4 (shared if tied; a full tie gives none).	回合胜利 = 第 4 行结束后总罚分最低（平分则共享；全员平局则无人获胜）。	回合勝利 = 第 4 行結束後總罰分最低（平分則共享；全員平手則無人獲勝）。
+=	Leave room	离开房间	離開房間
+=	Room	房间	房間
+~	1/{0} Players	1/{0} 位玩家	1/{0} 位玩家
+~	{0}/{1} Players	{0}/{1} 位玩家	{0}/{1} 位玩家
+~	{0}/1 Ready	{0}/1 已准备	{0}/1 已準備
+=	Round 1	第 1 轮	第 1 輪
+~	Round {0}	第 {0} 轮	第 {0} 輪
+=	Invite	邀请	邀請
+=	Copy a link so friends can join mid-game	复制链接，让朋友中途加入	複製連結，讓朋友中途加入
+=	New Round	新一局	新一局
+=	Game in progress	游戏进行中	遊戲進行中
+=	Unready (move cards)	取消准备（可移动牌）	取消準備（可移動牌）
+~	Cards Placed ({0}/{1})	已摆牌（{0}/{1}）	已擺牌（{0}/{1}）
+=	I'm Ready	我准备好了	我準備好了
+=	You're ready	你已准备	你已準備
+=	Waiting for 1 more player	还在等待 1 位玩家	還在等待 1 位玩家
+~	Waiting for {0} more player	还在等待 {0} 位玩家	還在等待 {0} 位玩家
+=	Revealed cards stay face up until the next deal.	翻开的牌会保持正面朝上，直到下一轮发牌。	翻開的牌會保持正面朝上，直到下一輪發牌。
+=	You are ready: all your cards are hidden and locked. Waiting for the other players. Press Unready to move cards again.	你已准备：所有牌都已盖上并锁定。正在等待其他玩家。点击“取消准备”可重新移动牌。	你已準備：所有牌都已蓋上並鎖定。正在等待其他玩家。點擊「取消準備」可重新移動牌。
+=	Fill all 7 slots, then press “I’m Ready” to lock your cards. Tap a placed card to send it back.	摆满 7 个位置，然后点击“我准备好了”锁定你的牌。点击已摆的牌可放回手牌。	擺滿 7 個位置，然後點擊「我準備好了」鎖定你的牌。點擊已擺的牌可放回手牌。
+=	READY	已准备	已準備
+~	Arranging 1/{0}	摆牌中 1/{0}	擺牌中 1/{0}
+~	Arranging {0}/{1}	摆牌中 {0}/{1}	擺牌中 {0}/{1}
+=	Your hand	你的手牌	你的手牌
+=	Hidden	已隐藏	已隱藏
+=	All cards are placed	所有牌都已摆好	所有牌都已擺好
+=	Tap a card to place it in the next free slot, or drag it to a slot	点击一张牌放入下一个空位，或拖到指定位置	點擊一張牌放入下一個空位，或拖到指定位置
+=	Observing	观战中	觀戰中
+=	Watching	观战	觀戰
+=	You’re watching this round	你正在观战本轮	你正在觀戰本輪
+=	You joined while a game was in progress. You can follow along below — the host will deal you in when the next round starts.	你是在游戏进行中加入的。可以先在下方观看，房主开始下一轮时你会被一起发牌。	你是在遊戲進行中加入的。可以先在下方觀看，房主開始下一輪時你會被一起發牌。
+=	Waiting for the next round…	等待下一轮…	等待下一輪…
+=	Wait for the next round	请等待下一轮	請等待下一輪
+=	Animated table	动画牌桌	動畫牌桌
+=	Sit at the table: your cards in your hands, cards turned over one by one and battles at your seat. Off: the classic grid.	坐到牌桌前：牌拿在手里，一张张翻开，对决就在你的座位上。关闭后为经典格子视图。	坐到牌桌前：牌拿在手裡，一張張翻開，對決就在你的座位上。關閉後為經典格子視圖。
+=	Table view	牌桌视图	牌桌視圖
+=	Classic view	经典视图	經典視圖
+=	Whole table	整张牌桌	整張牌桌
+=	Everyone’s rows. Rows not yet opened stay face down; only you can see your own.	所有人的每一行。还没翻开的行保持背面朝上；你自己的牌只有你能看到。	所有人的每一行。還沒翻開的行保持背面朝上；你自己的牌只有你能看到。
+=	My 4 rows	我的 4 行	我的 4 行
+=	Tap a seat to inspect	点座位查看详情	點座位查看詳情
+=	Strongest!	最强牌！	最強牌！
+=	In danger!	危险！	危險！
+=	Cards on the table	牌桌全景	牌桌全景
+=	You	你	你
+=	Only you can see	只有你能看到	只有你能看到
+=	1 · BUST	1 · 爆了	1 · 爆了
+~	{0} · BUST	{0} · 爆了	{0} · 爆了
+=	Row 1 of 4	第 1 / 4 行	第 1 / 4 行
+~	Row {0} of 4	第 {0} / 4 行	第 {0} / 4 行
+=	OPEN ROW 1 FOR EVERYONE	为所有人翻开第 1 行	為所有人翻開第 1 行
+~	OPEN ROW {0} FOR EVERYONE	为所有人翻开第 {0} 行	為所有人翻開第 {0} 行
+=	Waiting for host	等待房主翻牌	等待房主翻牌
+=	Flip up or wait for host	翻牌或等待房主	翻牌或等待房主
+=	Open your own cards, or wait for the host to open them all	翻开你自己的牌，或等房主一起翻开	翻開你自己的牌，或等房主一起翻開
+~	1/{0} Opened	1/{0} 已翻开	1/{0} 已翻開
+~	{0}/{1} Opened	{0}/{1} 已翻开	{0}/{1} 已翻開
+=	Opened	已翻开	已翻開
+=	LOST	输了	輸了
+=	SAFE	安全	安全
+=	YOU LOSE!	你输了！	你輸了！
+~	along with {0}	还有 {0}	還有 {0}
+=	Next up	下一行	下一行
+=	All four rows done	四行全部结束	四行全部結束
+=	Final Board	最终结果	最終結果
+=	Hall of Fame	名人堂	名人堂
+=	Round 1 · lowest penalty wins	第 1 回合 · 罚分最低者获胜	第 1 回合 · 罰分最低者獲勝
+~	Round {0} · lowest penalty wins	第 {0} 回合 · 罚分最低者获胜	第 {0} 回合 · 罰分最低者獲勝
+=	1 Pts	1 分	1 分
+~	{0} Pts	{0} 分	{0} 分
+=	+1 this round	本回合 +1	本回合 +1
+~	+{0} this round	本回合 +{0}	本回合 +{0}
+=	1 Row Lost	输了 1 行	輸了 1 行
+~	{0} Rows Lost	输了 {0} 行	輸了 {0} 行
+=	1 rd	1 回合	1 回合
+~	{0} rd	{0} 回合	{0} 回合
+=	Show Final Board	显示最终结果	顯示最終結果
+=	Hide Final Board	收起最终结果	收起最終結果
+=	Lost	输	輸
+=	Safe	安全	安全
+=	Tie	平局	平局
+=	Lost 1 Of 4 Rows	输了 4 行中的 1 行	輸了 4 行中的 1 行
+~	Lost {0} Of 4 Rows	输了 4 行中的 {0} 行	輸了 4 行中的 {0} 行
+=	All games	所有游戏	所有遊戲
+=	How to play	玩法说明	玩法說明
+=	Back	上一步	上一步
+=	Next	下一步	下一步
+=	Got it!	明白了！	明白了！
+=	Lowest Card Loses	最小的牌输	最小的牌輸
+=	Highest Card Loses	最大的牌输	最大的牌輸
+=	Closest To 10.5	最接近 10.5	最接近 10.5
+=	Best pattern	牌型最强	牌型最強
+=	1 card	1 张牌	1 張牌
+~	{0} card	{0} 张牌	{0} 張牌
+=	LOSES	输	輸
+=	safe	安全	安全
+=	BUST	爆了	爆了
+=	PERFECT	完美	完美
+=	The game in one minute	一分钟看懂玩法	一分鐘看懂玩法
+=	Up to 12 players. Everyone gets 7 cards and fills 4 rows. Each row is its own contest, and its loser takes a penalty.	最多 12 位玩家。每人 7 张牌，摆成 4 行。每一行各自比拼，输的人受罚。	最多 12 位玩家。每人 7 張牌，擺成 4 行。每一行各自比拼，輸的人受罰。
+=	How a round goes	一轮怎么玩	一輪怎麼玩
+=	Deal	发牌	發牌
+=	Arrange	摆牌	擺牌
+=	The host taps “Shuffle & Deal”.	房主点击“洗牌并发牌”。	房主點擊「洗牌並發牌」。
+=	Place all 7 cards in the rows.	把 7 张牌摆进各行。	把 7 張牌擺進各行。
+=	Tap “I’m Ready”. Your cards flip face down.	点击“我准备好了”，牌会盖上。	點擊「我準備好了」，牌會蓋上。
+=	The host opens rows 1 to 4, one by one.	房主依次翻开第 1 到 4 行。	房主依序翻開第 1 到 4 行。
+=	The loser of each row takes the penalty.	每行的输家承担惩罚。	每行的輸家承擔懲罰。
+=	Placing your cards	怎么摆牌	怎麼擺牌
+=	Tap a card to place it.	点击一张牌放入空位。	點擊一張牌放入空位。
+=	Tap a placed card to take it back.	点击已摆的牌可放回。	點擊已擺的牌可放回。
+=	Or hold and drag a card to any slot.	也可以按住牌拖到任意位置。	也可以按住牌拖到任意位置。
+=	tap	点击	點擊
+=	drag	拖动	拖動
+=	Row 1 — lowest card loses	第 1 行 — 最小的牌输	第 1 行 — 最小的牌輸
+=	Ace is the highest card and 2 is the lowest. The lowest card in the row loses. If several players share the lowest rank (any suit), they all lose.	A 最大，2 最小。这一行里最小的牌输。如果有几位玩家的牌点数相同且最小（花色不限），他们一起输。	A 最大，2 最小。這一行裡最小的牌輸。如果有幾位玩家的牌點數相同且最小（花色不限），他們一起輸。
+=	Penalty is ×1 — but every Ace anyone has in this row doubles up:	惩罚是 ×1——但这一行里每出现一张 A，惩罚就翻倍：	懲罰是 ×1——但這一行裡每出現一張 A，懲罰就翻倍：
+=	low	小	小
+=	high	大	大
+=	Row 2 — highest card loses	第 2 行 — 最大的牌输	第 2 行 — 最大的牌輸
+=	Here the smallest card wins, so the highest card loses (Ace is the highest). Players sharing the highest rank lose together.	这一行最小的牌赢，所以最大的牌输（A 最大）。点数相同且最大的玩家一起输。	這一行最小的牌贏，所以最大的牌輸（A 最大）。點數相同且最大的玩家一起輸。
+=	Penalty is ×1 — but every 2 anyone has in this row doubles up:	惩罚是 ×1——但这一行里每出现一张 2，惩罚就翻倍：	懲罰是 ×1——但這一行裡每出現一張 2，懲罰就翻倍：
+=	Row 3 — closest to 10.5	第 3 行 — 最接近 10.5	第 3 行 — 最接近 10.5
+=	Add your two cards. Over 10.5 is a bust and always loses. If nobody busts, the lowest total loses. Same lowest total? They lose together.	把两张牌的点数相加。超过 10.5 就是爆了，一定会输。如果没有人爆，总点数最小的输。总点数相同且最小，一起输。	把兩張牌的點數相加。超過 10.5 就是爆了，一定會輸。如果沒有人爆，總點數最小的輸。總點數相同且最小，一起輸。
+=	Ace = 1	A = 1	A = 1
+=	2 to 10 = face value	2 到 10 = 牌面点数	2 到 10 = 牌面點數
+=	Penalty is ×1 — but every exact 10.5 doubles up:	惩罚是 ×1——但每出现一个刚好 10.5，惩罚就翻倍：	懲罰是 ×1——但每出現一個剛好 10.5，懲罰就翻倍：
+~	no {0}	没有{0}	沒有{0}
+=	Row 4 — best pattern	第 4 行 — 牌型最强	第 4 行 — 牌型最強
+=	Three cards form a hand. Only the weakest hand loses (players sharing the weakest hand lose together). The stronger hands held by the other players make the penalty bigger.	三张牌组成一手牌。只有最弱的牌型会输（牌型同样最弱的玩家一起输）。其他玩家手里越强的牌型，惩罚越大。	三張牌組成一手牌。只有最弱的牌型會輸（牌型同樣最弱的玩家一起輸）。其他玩家手裡越強的牌型，懲罰越大。
+=	weakest	最弱	最弱
+=	strongest	最强	最強
+=	A-2-3 and Q-K-A both count as straights. Royal flush = 10-J-Q, J-Q-K or Q-K-A in one suit.	A-2-3 和 Q-K-A 都算顺子。皇家同花顺 = 同一花色的 10-J-Q、J-Q-K 或 Q-K-A。	A-2-3 和 Q-K-A 都算順子。皇家同花順 = 同一花色的 10-J-Q、J-Q-K 或 Q-K-A。
+=	Penalty = the bonuses of everyone else’s hands added up (×1 if none).	惩罚 = 其他人牌型的加成相加（没有则为 ×1）。	懲罰 = 其他人牌型的加成相加（沒有則為 ×1）。
+=	No Pattern	散牌	散牌
+=	Pair	对子	對子
+=	Straight	顺子	順子
+=	Three Of One Suit	同花	同花
+=	Three Of A Kind	三条	三條
+=	Straight Flush	同花顺	同花順
+=	Royal Flush	皇家同花顺	皇家同花順
+=	Good to know	小提示	小提示
+=	If every player would lose a row (everyone has the same), it’s a tie — no penalty for anyone.	如果这一行所有人都会输（所有人都一样），就是平局——没有人受惩罚。	如果這一行所有人都會輸（所有人都一樣），就是平局——沒有人受懲罰。
+=	Penalties start fresh on every row; they don’t add up across rows.	每一行的惩罚单独计算，不会跨行累加。	每一行的懲罰單獨計算，不會跨行累加。
+=	Joker (wild card)	鬼牌（万能牌）	鬼牌（萬能牌）
+=	Each deck has one joker. It turns into the best card for the row it is in, and morphs when the row is opened.	每副牌有一张鬼牌。它会变成所在行里最有利的牌，并在该行翻开时变形。	每副牌有一張鬼牌。它會變成所在行裡最有利的牌，並在該行翻開時變形。
+=	Row 1: Ace	第 1 行：变成 A	第 1 行：變成 A
+=	Row 2: 2 (lowest wins)	第 2 行：变成 2（最小者赢）	第 2 行：變成 2（最小者贏）
+=	Row 3: the value closest to 10.5	第 3 行：变成最接近 10.5 的点数	第 3 行：變成最接近 10.5 的點數
+=	Row 4: whatever makes the strongest hand	第 4 行：变成能组成最强牌型的牌	第 4 行：變成能組成最強牌型的牌
+=	After row 4 a final board shows all rows, coloured by who lost what.	第 4 行结束后会显示最终结果，用颜色标出每个人输了哪几行。	第 4 行結束後會顯示最終結果，用顏色標出每個人輸了哪幾行。
+=	Joined while a game is in progress? You watch until the next round, then you’re dealt in.	在游戏进行中加入的玩家先观战，下一轮会一起发牌。	在遊戲進行中加入的玩家先觀戰，下一輪會一起發牌。
+=	Pop-ups, torn cards and the “You lose!” screen are just for fun — the rules above decide who loses.	弹出提示、撕牌和“你输了！”画面只是为了好玩——谁输由上面的规则决定。	彈出提示、撕牌和「你輸了！」畫面只是為了好玩——誰輸由上面的規則決定。
+=	The last player to get ready (or anyone the timer has to arrange) gets 1 penalty point added to their round total.	最后一个准备好的玩家（或被计时自动摆牌的玩家）本回合总罚分加 1。	最後一個準備好的玩家（或被計時自動擺牌的玩家）本回合總罰分加 1。
+=	Sound Off	声音已关闭	聲音已關閉
+=	Sound Effects On	音效已开启	音效已開啟
+=	Effects + Music On	音效 + 音乐已开启	音效 + 音樂已開啟
+=	Players	玩家	玩家
+=	Players (1)	玩家（1）	玩家（1）
+~	Players ({0})	玩家（{0}）	玩家（{0}）
+=	Kick	移出	移出
+=	Tap again to kick	再点一次确认	再點一次確認
+=	Set Inactive	设为离线	設為離線
+=	Set Active	恢复	恢復
+~	Keep {0}'s seat, cards and points, and let them rejoin from another browser with the same name	保留 {0} 的座位、牌和分数，让他用同样的名字从其他浏览器重新加入	保留 {0} 的座位、牌和分數，讓他用同樣的名字從其他瀏覽器重新加入
+=	Only the player can use this seat again	只有该玩家本人可以继续使用这个座位	只有該玩家本人可以繼續使用這個座位
+~	Inactive · join with the name “{0}” to take this seat back	已设为离线 · 用名字「{0}」加入即可接回这个座位	已設為離線 · 用名字「{0}」加入即可接回這個座位
+=	Removing…	正在移出…	正在移出…
+=	Online	在线	在線
+=	Offline · 1s	离线 · 1 秒	離線 · 1 秒
+~	Offline · {0}s	离线 · {0} 秒	離線 · {0} 秒
+=	offline	离线	離線
+=	Players who lost their connection show as offline. Kicked players can rejoin with the room code.	断线的玩家会显示为离线。被移出的玩家可以用房间代码重新加入。	斷線的玩家會顯示為離線。被移出的玩家可以用房間代碼重新加入。
+=	Only the host can remove players.	只有房主可以移出玩家。	只有房主可以移出玩家。
+=	You joined another room in another tab, so you left this one.	你在另一个标签页加入了其他房间，因此已离开这个房间。	你在另一個分頁加入了其他房間，因此已離開這個房間。
+=	You were removed from the room by the host	你已被房主移出房间	你已被房主移出房間
+=	Player not found	找不到该玩家	找不到該玩家
+=	You can’t remove yourself — use Leave	不能移出自己——请点“离开”	不能移出自己——請點「離開」
+~	You’re invited to room {0}	你被邀请加入房间 {0}	你被邀請加入房間 {0}
+=	You left your previous room.	你已离开之前的房间。	你已離開之前的房間。
+~	Join room {0}	加入房间 {0}	加入房間 {0}
+=	Use a different code	使用其他代码	使用其他代碼
+=	or start your own room	或创建自己的房间	或建立自己的房間
+=	Not opened yet	尚未翻开	尚未翻開
+=	Tap a row to see everyone’s cards	点击某一行查看所有人的牌	點擊某一行查看所有人的牌
+=	One card. The LOWEST card loses (Ace is the highest). Every Ace anyone holds doubles the penalty.	1 张牌。最小的牌输（A 最大）。场上每出现一张 A，罚分翻倍。	1 張牌。最小的牌輸（A 最大）。場上每出現一張 A，罰分翻倍。
+=	One card. The HIGHEST card loses, so a low card is safe (2 is the lowest). Every 2 anyone holds doubles the penalty.	1 张牌。最大的牌输，所以小牌安全（2 最小）。场上每出现一张 2，罚分翻倍。	1 張牌。最大的牌輸，所以小牌安全（2 最小）。場上每出現一張 2，罰分翻倍。
+=	Two cards added up: A = 1, J/Q/K = 0.5, other cards = their number. Closest to 10.5 wins, going over loses. An exact 10.5 doubles the penalty.	两张牌点数相加：A = 1，J/Q/K = 0.5，其他按面值。越接近 10.5 越好，超过 10.5 就输。刚好 10.5 罚分翻倍。	兩張牌點數相加：A = 1，J/Q/K = 0.5，其他按面值。越接近 10.5 越好，超過 10.5 就輸。剛好 10.5 罰分翻倍。
+=	Three cards make a hand. The WEAKEST hand loses: Nothing < Pair < Straight < Flush < Three Of A Kind < Straight Flush < Royal Flush.	三张牌组成牌型。最弱的牌型输：散牌 < 对子 < 顺子 < 同花 < 三条 < 同花顺 < 皇家同花顺。	三張牌組成牌型。最弱的牌型輸：散牌 < 對子 < 順子 < 同花 < 三條 < 同花順 < 皇家同花順。
+=	Loses	输	輸
+=	Low → High	小 → 大	小 → 大
+=	Best	最佳	最佳
+=	Over	超过	超過
+=	Weakest → Strongest	最弱 → 最强	最弱 → 最強
+=	Ace sparkles: the best card here. It doubles the penalty.	A 会闪光：这一行最好的牌，罚分翻倍。	A 會閃光：這一行最好的牌，罰分翻倍。
+=	A 2 sparkles: the best card here. It doubles the penalty.	2 会闪光：这一行最好的牌，罚分翻倍。	2 會閃光：這一行最好的牌，罰分翻倍。
+=	An exact 10.5 sparkles. It doubles the penalty.	刚好 10.5 会闪光，罚分翻倍。	剛好 10.5 會閃光，罰分翻倍。
+=	Any pattern sparkles, and the stronger it is, the fancier the effect. A flush or better raises the penalty.	任何牌型都会闪光，越强效果越华丽。同花或更大的牌型会增加罚分。	任何牌型都會閃光，越強效果越華麗。同花或更大的牌型會增加罰分。
+=	★ A joker becomes the best card for the row it is in.	★ 鬼牌会变成所在行里最有利的牌。	★ 鬼牌會變成所在行裡最有利的牌。
+=	Got it	知道了	知道了
+=	Row Results	各行结果	各行結果
+=	Row 1	第 1 行	第 1 行
+~	Row {0}	第 {0} 行	第 {0} 行
+=	Closest To 10.5 (Over Loses)	最接近 10.5（超过即输）	最接近 10.5（超過即輸）
+=	Weakest Pattern Loses	牌型最弱者输	牌型最弱者輸
+=	Loser	输家	輸家
+=	Losers	输家	輸家
+=	Bust	爆了	爆了
+=	No penalty	无惩罚	無懲罰
+=	Flush (Same Suit)	同花	同花
+=	Triple	三条	三條
+=	Last to be ready	最后一位准备的是	最後一位準備的是
+=	 +1 more	 等另外 1 人	 等另外 1 人
+~	 +{0} more	 等另外 {0} 人	 等另外 {0} 人
+=	Flip up	翻开	翻開
+=	Face up for everyone	所有人可见	所有人可見
+=	Everyone is ready · last to be ready	全员已准备 · 最后一位准备的是	全員已準備 · 最後一位準備的是
+=	Round	回合	回合
+~	{0} joined the table	{0} 加入了牌桌	{0} 加入了牌桌
+~	{0} left the table	{0} 离开了牌桌	{0} 離開了牌桌
+=	Room no longer available	房间已不存在	房間已不存在
+=	Enter a name	请输入名字	請輸入名字
+=	Room is full	房间已满	房間已滿
+=	Name already taken	这个名字已被使用	這個名字已被使用
+=	Room not found	找不到该房间	找不到該房間
+=	You are not in this room	你不在这个房间里	你不在這個房間裡
+=	Only the host can do that	只有房主可以这样做	只有房主可以這樣做
+=	No cards dealt	还没有发牌	還沒有發牌
+=	Unready to move cards	请先取消准备再移动牌	請先取消準備再移動牌
+=	Card not in your hand	这张牌不在你的手牌中	這張牌不在你的手牌中
+=	Bad slot	位置无效	位置無效
+=	Nothing there	那里没有牌	那裡沒有牌
+=	Place all 7 cards in the rows first	请先把 7 张牌都摆好	請先把 7 張牌都擺好
+=	Wait until everyone is ready	请等待所有人准备好	請等待所有人準備好
+=	Busy, try again	服务器繁忙，请重试	伺服器忙碌，請重試
+=	Server error	服务器错误	伺服器錯誤
+=	Something went wrong	出错了	發生錯誤
+~	{0} (You)	{0}（你）	{0}（你）
+=	(You)	（你）	（你）
+=	HOST	房主	房主
+=	BOT	机器人	機器人
+=	JOINED	已加入	已加入
+=	Start game	开始游戏	開始遊戲
+=	Waiting •••	等待中 •••	等待中 •••
+~	{0}/12 Players	{0}/12 位玩家	{0}/12 位玩家
+=	Practice	练习	練習
+=	Practice table	练习桌	練習桌
+=	Play against bots. Nothing here changes your Crowns.	和机器人对战，不会影响你的王冠。	和機器人對戰，不會影響你的王冠。
+=	Sound	声音	聲音
+=	Sound on	声音开	聲音開
+=	Sound off	声音关	聲音關
+=	Voices on	语音反应开	語音反應開
+=	Voices off	语音反应关	語音反應關
+=	Calm mode on	平静模式开	平靜模式開
+=	Calm mode off	平静模式关	平靜模式關
+=	Vibration on	震动开	震動開
+=	Vibration off	震动关	震動關
+=	Card, attack and reaction sounds	出牌、攻击和表情的声音	出牌、攻擊和表情的聲音
+=	Hide screen	隐藏屏幕	隱藏畫面
+=	Cancel	取消	取消
+=	Done	完成	完成
+=	View player	查看玩家	查看玩家
+=	Set Inactive keeps their seat, cards and points.	设为离开会保留座位、手牌和分数。	設為離開會保留座位、手牌和分數。
+=	Your player	你的角色	你的角色
+=	Bot	机器人	機器人
+=	Change character	更换角色	更換角色
+=	Throw something	扔东西	丟東西
+=	Copied!	已复制！	已複製！
+=	End this practice?	结束练习？	結束練習？
+=	Your progress at this table will be lost.	本桌的进度会丢失。	本桌的進度會遺失。
+=	Replace the current deal for everyone?	要为所有人重新发牌吗？	要為所有人重新發牌嗎？
+~	Row {0} · Tie	第 {0} 行 · 平局	第 {0} 行 · 平手
+=	Voice on	语音已开	語音已開
+=	Online room	在线房间	線上房間
+=	Deal new hand	发新牌	發新牌
+=	Deal again	再来一局	再來一局
+=	Auto arrange	自动摆牌	自動擺牌
+=	Lock hand	锁定手牌	鎖定手牌
+=	I’m Ready	我准备好了	我準備好了
+=	✓  READY	✓  已准备	✓  已準備
+~	Cards Placed ({0}/7)	已放 {0}/7 张牌	已放 {0}/7 張牌
+~	Arranging {0}/7	摆牌中 {0}/7	擺牌中 {0}/7
+=	Tap a card to place it in the next free slot, or drag it to a slot.	点牌放到下一个空位，或拖到任意位置。	點牌放到下一個空位，或拖到任意位置。
+=	Everyone's calls	大家的选择	大家的選擇
+=	PRACTICE  ·  LOWEST PENALTY WINS	练习 · 罚分最低者胜	練習 · 罰分最低者勝
+~	ROUND {0}  ·  LOWEST PENALTY WINS	第 {0} 回合 · 罚分最低者胜	第 {0} 回合 · 罰分最低者勝
+~	OPEN ROW {0}	翻开第 {0} 行	翻開第 {0} 行
+=	SEE THE STANDINGS	查看排名	查看排名
+=	•  Waiting for the host	•  等待房主	•  等待房主
+=	•  Flip up or wait for host	•  翻开或等待房主	•  翻開或等待房主
+=	OPENED	已翻开	已翻開
+=	LOSER	输家	輸家
+=	LOSERS	输家	輸家
+=	Now	现在	現在
+=	Later	稍后	稍後
+=	Ready  ✓	已准备 ✓	已準備 ✓
+=	Pick any row. Select a player or skip again to clear.	任选一行。再点一次玩家或“不选”可取消。	任選一行。再點一次玩家或「不選」可取消。
+=	Reveal now	立即揭晓	立即揭曉
+~	Picked   {0} / 4	已选   {0} / 4	已選   {0} / 4
+~	Last ready   {0}	最后准备   {0}	最後準備   {0}
+~	CORRECT  {0}	猜对  {0}	猜對  {0}
+~	INCORRECT  {0}	猜错  {0}	猜錯  {0}
+=	SKIP  0	不选  0	不選  0
+~	{0} of {1} have called · {2}s	{0}/{1} 已选 · {2} 秒	{0}/{1} 已選 · {2} 秒
+=	1 Ace	1 张 A	1 張 A
+=	2 Aces	2 张 A	2 張 A
+=	3 Aces	3 张 A	3 張 A
+=	no Ace	没有 A	沒有 A
+=	no 2	没有 2	沒有 2
+=	no 10.5	没有 10.5	沒有 10.5
+=	Weakest ▼	最弱 ▼	最弱 ▼
+=	Strongest ▲	最强 ▲	最強 ▲
+=	‹ Back	‹ 返回	‹ 返回
+=	Next ›	下一页 ›	下一頁 ›
+=	Nothing here yet.	还没有东西。	還沒有東西。
+=	Pick something to throw	选一样来扔	選一樣來丟
+=	Switch	切换	切換
+=	game	游戏	遊戲
+=	ROOM CODE	房间号	房間號
+=	Add bot	加机器人	加機器人
+=	Joined	已加入	已加入
+=	Crowns	王冠	王冠
+=	2 cards	2 张牌	2 張牌
+=	3 cards	3 张牌	3 張牌
+=	(Over Loses)	（超过就输）	（超過就輸）
+=	EVERYONE'S CALLS	大家的选择	大家的選擇
+=	YOUR CALLS	你的选择	你的選擇
+=	HIDDEN	未翻开	未翻開
+=	NEXT UP	下一行	下一行
+=	EVERYONE IS READY	所有人都准备好了	所有人都準備好了
+=	LAST TO BE READY	最后准备	最後準備
+=	EVERYONE IS READY  ·  LAST TO BE READY	所有人都准备好了 · 最后准备	所有人都準備好了 · 最後準備
+=	TIME'S UP  ·  NOT READY	时间到 · 没准备好	時間到 · 沒準備好
+=	NOT READY	没准备好	沒準備好
+~	CORRECT  +{0} C	猜对  +{0} C	猜對  +{0} C
+~	INCORRECT  −{0} C	猜错  −{0} C	猜錯  −{0} C
+=	Hide	隐藏	隱藏
+=	CORRECT	猜对	猜對
+=	INCORRECT	猜错	猜錯
+=	SKIP	不选	不選
+=	PENALTY	惩罚	懲罰
+=	JOKER	鬼牌	鬼牌
+=	★ Joker (wild card)	★ 鬼牌（万能牌）	★ 鬼牌（萬能牌）
+=	★ Strongest!	★ 最强！	★ 最強！
+=	✓ SAFE	✓ 安全	✓ 安全
+=	✗ LOST	✗ 输了	✗ 輸了
+=	·  Deals When Everyone Is Ready	·  全员准备好就发牌	·  全員準備好就發牌
+~	×  {0} guessed wrong (−{1} C)	×  {0} 猜错了（−{1} C）	×  {0} 猜錯了（−{1} C）
+~	Available rooms · {0}	可加入的房间 · {0}	可加入的房間 · {0}
+=	Create room	创建房间	建立房間
+=	Join room	加入房间	加入房間
+=	Join with a room code	用房间号加入	用房間號加入
+=	Finding rooms…	正在查找房间…	正在尋找房間…
+=	Quick play	快速开始	快速開始
+=	Refresh	刷新	重新整理
+~	EVOLVED · ×{0} FUSION	进化 · ×{0} 融合	進化 · ×{0} 融合
+=	Hall of Fame →	名人堂 →	名人堂 →

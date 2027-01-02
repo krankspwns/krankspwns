@@ -17,7 +17,7 @@ public sealed partial class PartyTable {
         GUI.FocusControl(null);
     }
     bool Face(string key,Rect r,string fallback="",bool enabled=true){
-        var tex=Art("Controls/"+key);
+        var tex=language.index==0||key is "Chat" or "Fold" or "React" or "Guide" or "Settings" or "Sound"?Art("Controls/"+key):null;
         var e=Event.current;
         bool active=GUI.enabled&&enabled;
         bool over=active&&r.Contains(e.mousePosition);
@@ -38,13 +38,14 @@ public sealed partial class PartyTable {
                 GUI.DrawTexture(box,tex,ScaleMode.StretchToFill);
                 if(t>0)Fill(box,held?0:0xffffff,rad,t*(held?.2f:.10f));
                 if(!enabled)Fill(box,0x141927,rad,.57f);
-            }else{Tile(box);Words(box,fallback.Length>0?fallback:key);}
+            }else{Tile(box);Words(box,FaceName(key,fallback));}
         }
         if(!active)return false;
         bool clicked=GUI.Button(r,GUIContent.none,GUIStyle.none);
         if(clicked)Tap();
         return clicked;
     }
+    string FaceName(string key,string fallback)=>key switch{"EN"=>new[]{"EN","简","繁"}[language.index],"InviteBig"=>"Invite","PlayersBig"=>"Players","Round"=>"New Round",_=>fallback.Length>0?fallback:key};
     bool ActionFace(string key,Rect r,string action){
         int k=FindChoice(action);
         if(k<0||!Face(key,r,action,!waiting))return false;
@@ -72,37 +73,49 @@ public sealed partial class PartyTable {
         state.draft=GUI.TextField(new Rect(211,160,422,38),state.draft,state.draftLimit*2,style);
         state.draft=PartyText.Limit(state.draft,state.draftLimit,out _);
         Words(new Rect(202,202,435,32),create?"Your display name in this room":state.editorLabel,13,Soft,TextAnchor.MiddleLeft);
+        bool guarded=false;if(create||code)PasswordLine(new Rect(183,302,478,58),create,ref guarded);
         int k=state.submitPlusOne-1;
         if(k<0||k>=state.options.Length)return;
         bool valid=!string.IsNullOrWhiteSpace(state.draft)&&(!code||state.draft.Trim().Length==4);
-        if(WebButton(new Rect(197,237,450,44),state.options[k],valid?0xe3f0ff:0x8994a5,Navy,16)&&valid&&!waiting)Send(k);
+        if(WebButton(new Rect(197,237,450,44),state.options[k],valid&&!guarded?0xe3f0ff:0x8994a5,Navy,16)&&valid&&!guarded&&!waiting){
+            RoomLink.Password=roomPassword.Trim();roomPassword="";Send(k);
+        }
     }
     bool HeaderTools(){
         bool train=state.train;
         if(WebButton(new Rect(train?10:14,train?12:13,41,42),"←",0x1b2236,Cream,20,0x8a7244)){
             if(FindChoice("Practice")>=0)Send(FindChoice("Practice"));
             else if(state.localRoom)ShowSheet("Leave");
-            else if(FindChoice("Settings")>=0)Send(FindChoice("Settings"));
-            else openTools=LegacyKey;
+            else if(train&&FindChoice("Settings")>=0)Send(FindChoice("Settings"));
+            else if(train)openTools=LegacyKey;
+            else ShowSheet("Leave");
             return true;
         }
-        if(CanGuide){
+        if(CanGuide||!train){
             bool guideHit=train?WebButton(new Rect(58,12,42,40),""):WebButton(new Rect(64,15,125,36),"     How to play",0x222839,Ice,12);
             if(train)Badge(new Rect(65,18,28,28),1);else Badge(new Rect(71,22,22,22),1);
-            if(guideHit){OpenGuide();return true;}
+            if(guideHit){ShowSheet("How To Play");return true;}
         }
         bool config=train?WebButton(new Rect(106,12,42,40),""):Face("Settings",new Rect(197,15,36,36));
         if(train)Badge(new Rect(112,18,30,28),2);
         if(config){ShowSheet("Settings");return true;}
         var soundBox=new Rect(train?611:659,train?12:15,57,train?40:36);
-        if(muted?WebButton(soundBox,"Off"):Face("Sound",soundBox)){ShowSheet("Sound");return true;}
+        bool ownSound=false,soundHit=false;SoundFace(soundBox,ref ownSound,ref soundHit);
+        if(ownSound?soundHit:muted?WebButton(soundBox,"Off"):Face("Sound",soundBox)){ShowSheet("Sound");return true;}
         if(Face("EN",new Rect(train?676:724,train?12:15,58,train?40:36))){ShowSheet("Language");return true;}
+        bool shop=false,opened=false;HeaderShop(ref shop,ref opened);
+        if(shop)return opened;
         if(WebButton(new Rect(790,11,44,44),"",Navy,Cream,12,0x8c7747)){ShowSheet("Profile");return true;}
         Portrait(812,33,40,0);return false;
     }
     void ShowControls(){
         string current=sheet;
         var link=RoomWeb.Current;
+        bool drawn=false;
+        if(current==SwitchSheet){DrawSwitch();return;}
+        if(state.train)DrawTrainPage(current,ref drawn);
+        if(!drawn)DrawOwnSheet(current,ref drawn);
+        if(drawn)return;
         Fill(new Rect(0,0,844,390),0x030711,0,.78f);
         Tile(new Rect(155,36,534,318),0x171f32,0x55556a,20);
         Words(new Rect(180,49,382,38),current,22,Cream,TextAnchor.MiddleLeft,true);
@@ -125,19 +138,26 @@ public sealed partial class PartyTable {
             Portrait(422,172,110,viewedSeat);
             var names=state.names;
             Words(new Rect(178,237,488,34),names!=null&&viewedSeat<names.Length?names[viewedSeat]:"Player",21);
-            if(state.localRoom&&WebButton(new Rect(310,286,224,41),"Players"))ShowSheet("Players");
+            if(state.localRoom&&WebButton(new Rect(190,286,224,41),"Players"))ShowSheet("Players");
+            if(state.localRoom&&WebButton(new Rect(430,286,224,41),"Settings"))ShowSheet("Settings");
             if(!state.localRoom&&state.options!=null)foreach(var opt in state.options)if(opt.StartsWith("Name: ")&&Choice(new Rect(310,286,224,41),opt)){sheet=null;return;}
         }else if(current=="Invite"){
             Words(new Rect(176,124,492,37),"Share this code with players on the same room service",15,Soft);
             Words(new Rect(176,163,492,68),link?.seat?.code,47,Cream);
             if(WebButton(new Rect(303,260,238,48),Time.unscaledTime<copiedUntil?"Copied":"Copy room code",0x345582))InviteRoom();
         }else if(current=="Sound"){
-            if(Pick(0,muted?"Effects off":"Effects on",!muted)){muted=!muted;SaveOptions();}
-            if(Pick(1,reduce?"Motion off":"Motion on",!reduce)){reduce=!reduce;SaveOptions();}
+            if(state.train){
+                // The web's three choices.
+                int mode=muted?0:effectsOnly?1:2;
+                for(int i=0;i<3;i++)if(WebButton(new Rect(179+i*165,117,156,45),new[]{"Sound off","Effects","Effects + music"}[i],mode==i?0x345582:0x29344a,Ice,14)){
+                    muted=i==0;effectsOnly=i==1;SaveOptions();if(!muted)Tap();
+                }
+            }else if(Pick(0,muted?"Effects off":"Effects on",!muted)){muted=!muted;SaveOptions();}
+            if(Pick(state.train?2:1,reduce?"Motion off":"Motion on",!reduce)){reduce=!reduce;SaveOptions();}
 #if PARTY_VOICE
             if(VoiceControls){
                 var prev=GUI.matrix;
-                GUI.matrix=prev*Matrix4x4.Translate(new Vector3(280,196,0));
+                GUI.matrix=prev*Matrix4x4.Translate(new Vector3(280,state.train?222:196,0));
                 DrawVoice();GUI.matrix=prev;
             }
 #endif
@@ -160,8 +180,16 @@ public sealed partial class PartyTable {
             if(Pick(4,"All controls")){sheet=null;openTools=LegacyKey;return;}
             if(state.localRoom&&Pick(5,"Leave"))ShowSheet("Leave");
             if(FindChoice("Settings")>=0&&Pick(6,"Edit rules")){sheet=null;Send(FindChoice("Settings"));return;}
-        }else DrawGameSheet(current);
+            if(FindChoice("Deal again")>=0&&Pick(7,"Deal now")){sheet=null;Send(FindChoice("Deal again"));return;}
+        }else if(state.train)DrawTrainSheet(current);else DrawGameSheet(current);
     }
     partial void DrawGameSheet(string current);
+    partial void DrawTrainSheet(string current);
+    // A sheet with its own frame, and the web's shop button in place of the portrait.
+    partial void DrawOwnSheet(string current,ref bool drawn);
+    partial void DrawTrainPage(string current,ref bool drawn);
+    // A game with its own sound icons draws them here.
+    partial void SoundFace(Rect r,ref bool drawn,ref bool hit);
+    partial void HeaderShop(ref bool shown,ref bool opened);
 }
 #endif

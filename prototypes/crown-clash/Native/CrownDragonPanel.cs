@@ -10,7 +10,7 @@ public sealed partial class PartyTable {
         if(!dragonSheets[tier-1])dragonSheets[tier-1]=Resources.Load<Texture2D>("Crown/dragon-"+tier);
         var sheet=dragonSheets[tier-1];
         if(!sheet)return;
-        GUI.BeginGroup(new Rect(0,64,1280,646));
+        var board=GUI.matrix;GUI.matrix=board*Matrix4x4.Translate(new Vector3(0,64,0));
         var saved=GUI.matrix;
         var prior=GUI.color;
         float clock=dragon.Clock(elapsed);
@@ -33,10 +33,18 @@ public sealed partial class PartyTable {
             var p=new CrownDragon.Pose(dragon,f,clock);
             if(p.alpha>.01f){
                 int side=Mathf.Cos(p.angle)<0?-1:1;
+                CrownDragon.Pose At(float when)=>new CrownDragon.Pose(dragon,f,when);
+                var was=At(clock-.09f);var soon=At(clock-.03f);
+                float pace=Mathf.Sqrt((p.x-was.x)*(p.x-was.x)+(p.y-was.y)*(p.y-was.y))/90,size=p.scale*dragon.head/1.5f;
+                var live=new BeastState{bite=p.mouth,t=clock*1000,pleased=p.joy,rush=Mathf.Min(1,pace/.55f)*(1-p.charge),
+                    charge=p.charge,shot=p.shot,trail=Trail(when=>At(when).angle,clock,side)};
+                GUI.matrix=saved;
+                if(!Creature("dragon",tier,live,p.x,p.y,p.angle,size,size*side,p.alpha,(p.x-soon.x)/.03f,(p.y-soon.y)/.03f)){
                 float body=p.scale/.59f,head=p.scale*dragon.head;
                 int jaw=Mathf.Clamp(Mathf.RoundToInt((p.mouth-.1f)*7/.9f),0,7);
                 Stamp(p.x,p.y,0,body*side,body,p.frame%4*512,p.frame/4*416,512,416,370,208,Color.white,p.alpha);
                 Stamp(p.x,p.y,p.angle,head,head*side,jaw*256,1664,256,224,128,112,Color.white,p.alpha);
+                }
                 dragonSample.beasts++;
             }
             if(p.radius>0){
@@ -58,7 +66,7 @@ public sealed partial class PartyTable {
             }
         }
         GUI.matrix=saved;GUI.color=prior;
-        GUI.EndGroup();
+        GUI.matrix=board;
     }
 }
 #endif

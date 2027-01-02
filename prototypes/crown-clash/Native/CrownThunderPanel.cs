@@ -8,7 +8,7 @@ public sealed partial class PartyTable {
         if(elapsed<0||elapsed>storm.storms[storm.storms.Length-1].Release+1.45f)return;
         if(!thunderSheet)thunderSheet=Resources.Load<Texture2D>("Crown/thunder");
         if(!thunderSheet)return;
-        GUI.BeginGroup(new Rect(0,64,1280,646));
+        var board=GUI.matrix;GUI.matrix=board*Matrix4x4.Translate(new Vector3(0,64,0));
         var saved=GUI.matrix;
         var prior=GUI.color;
         int tier=storm.tier;
@@ -52,7 +52,7 @@ public sealed partial class PartyTable {
             if(age<0)continue;
             float release=clock-storm.Clock(s.Release);
             float alpha=Mathf.Clamp01(age*3/.76f)*Mathf.Clamp01(1-release/.7f);
-            float appear=s.Appearance(clock),size=Mathf.Lerp(.35f,.94f+tier*.12f,appear);
+            float appear=s.Appearance(clock),size=Mathf.Lerp(.35f,(.94f+tier*.12f)/(StrikeSpots.spots!=null?StrikeSpots.Loose:1),appear);
             float cx=Mathf.Lerp(640,s.cx,appear)+130*Mathf.Clamp01(release/.7f);
             float flare=.22f+.18f*Mathf.Sin(93*clock);
             for(int i=0;i<storm.Count;i++){
@@ -84,7 +84,7 @@ public sealed partial class PartyTable {
                 bool raining=born<s.clocks[0];
                 for(int i=1;i<storm.Count;i++)if(born<=s.clocks[i]&&born>s.clocks[i]-storm.Wind)raining=true;
                 if(!raining)continue;
-                float e=s.Appearance(born),scale=Mathf.Lerp(.35f,.94f+tier*.12f,e);
+                float e=s.Appearance(born),scale=Mathf.Lerp(.35f,(.94f+tier*.12f)/(StrikeSpots.spots!=null?StrikeSpots.Loose:1),e);
                 for(int j=0;j<2+tier;j++){
                     int seed=tick*5+j;
                     float k=t/(.35f+.001f*(seed*37%171));
@@ -133,7 +133,7 @@ public sealed partial class PartyTable {
             }
         }
         GUI.matrix=saved;GUI.color=prior;
-        GUI.EndGroup();
+        GUI.matrix=board;
     }
 }
 #endif

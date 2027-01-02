@@ -17,8 +17,10 @@ sealed class CrownDragon {
         public readonly int face;
         public Flight(CrownDragon d,int i,float x,float y){
             this.x=x;this.y=y;start=.45f*i;
-            hx=Math.Max(85,Math.Min(1195,x+(x>640?-285:285)));
-            hy=Math.Max(d.tier>=2?111:71,y-190);
+            hx=Math.Max(StrikeSpots.Across(85,85),Math.Min(StrikeSpots.Across(759,1195),x+(x>640?-285:285)));
+            hy=Math.Max(d.tier>=2?StrikeSpots.Down(175,111):StrikeSpots.Down(135,71),y-190);
+            // Too close for a side shot: breathe upwards from below the hand.
+            if(StrikeSpots.spots!=null&&Distance(hx-x,hy-y)<166*d.boost)hy=Math.Min(y+180*d.boost,StrikeSpots.Down(318,0));
             face=hx<x?1:-1;
             aim=Angle(x-hx,y-hy);
             float travel=Distance(hx-d.sourceX,hy-d.sourceY)*1.1f;
@@ -34,8 +36,8 @@ sealed class CrownDragon {
         boost=tier==3?1.24f:tier==2?1.13f:1;
         head=1.32f+.08f*tier;
         int columns=Math.Min(4,hands.Length);
-        float X(int seat)=>48+seat%columns*(1188f/columns)+29+22*(hands[seat].Length-1);
-        float Y(int seat)=>342+seat/columns*112;
+        float X(int seat)=>StrikeSpots.X(seat,48+seat%columns*(1188f/columns)+29+22*(hands[seat].Length-1));
+        float Y(int seat)=>StrikeSpots.Y(seat,342+seat/columns*112);
         sourceX=tier==1?X(leader):640;
         sourceY=tier==1?Y(leader):288;
         flights=new Flight[targets.Length];
@@ -47,7 +49,7 @@ sealed class CrownDragon {
         return elapsed;
     }
     public readonly struct Pose {
-        public readonly float x,y,angle,scale,alpha,mouth,ox,oy,radius,bearing,trail;
+        public readonly float x,y,angle,scale,alpha,mouth,ox,oy,radius,bearing,trail,charge,shot,joy;
         public readonly int frame;
         public Pose(CrownDragon d,Flight f,float clock){
             this=default;
@@ -68,6 +70,7 @@ sealed class CrownDragon {
             }
             float r=34*d.boost;
             if(b<1){
+                charge=Unit(b*1.6f);shot=Math.Max(0,(b-.72f)/.28f);
                 float pull=Sin((float)Math.PI*Unit(b/.92f));
                 pull*=pull*30*d.boost;
                 x=f.hx-pull*Cos(f.aim);y=f.hy-pull*Sin(f.aim);
@@ -78,17 +81,18 @@ sealed class CrownDragon {
                 radius=r*(.08f+.92f*grow)*(1+.05f*Sin(b*15));
                 return;
             }
-            float shot=Unit(1+(clock-f.hit)/f.duration),u=shot*(.36f+.64f*shot);
+            float fly=Unit(1+(clock-f.hit)/f.duration),u=fly*(.36f+.64f*fly);
+            joy=fly;charge=1-fly;shot=1-fly*fly;
             dx=f.x-f.lx;dy=f.y-f.ly;
             float bend=Math.Min(56,Math.Min(f.distance*.17f,Math.Max(0,Math.Min(f.ly,f.y)-r)));
             ox=f.lx+dx*u;oy=f.ly+dy*u-4*bend*u*(1-u);
             bearing=Angle(dx,dy-4*bend*(1-2*u));
             trail=Math.Min(1.55f,f.distance*u/(r*3.6f));
-            radius=clock<f.hit?r*(1+.18f*shot):0;
-            float recoil=Sin((float)Math.PI*shot)*(1-shot);
+            radius=clock<f.hit?r*(1+.18f*fly):0;
+            float recoil=Sin((float)Math.PI*fly)*(1-fly);
             x=f.hx-32*dx/f.distance*recoil+exit*exit*f.face*440;
             y=f.hy-20*dy/f.distance*recoil-exit*exit*400;
-            mouth=1-.7f*shot;
+            mouth=1-.7f*fly;
             angle=f.aim-f.face*1.32f*exit;
         }
     }

@@ -10,7 +10,7 @@ public sealed partial class PartyTable {
         if(!eagleSheets[tier-1])eagleSheets[tier-1]=Resources.Load<Texture2D>("Crown/eagle-"+tier);
         var sheet=eagleSheets[tier-1];
         if(!sheet)return;
-        GUI.BeginGroup(new Rect(0,64,1280,646));
+        var board=GUI.matrix;GUI.matrix=board*Matrix4x4.Translate(new Vector3(0,64,0));
         var saved=GUI.matrix;
         var prior=GUI.color;
         float clock=bird.Clock(elapsed);
@@ -75,7 +75,11 @@ public sealed partial class PartyTable {
                 }
                 int side=Mathf.Cos(p.angle)<0?-1:1;
                 float pitch=Mathf.Atan2(Mathf.Sin(p.angle),Mathf.Abs(Mathf.Cos(p.angle)))*.38f;
-                Stamp(p.x,p.y,pitch*side,p.scale*side/.93f,p.scale/.93f,p.frame%6*336,p.frame/6*352,336,352,196,232,Color.white,p.alpha);
+                var soon=new CrownEagle.Pose(bird,f,clock-.03f);
+                GUI.matrix=saved;
+                if(!Creature("eagle",tier,new BeastState{flap=p.flap,dive=p.dive,t=clock*1000,pleased=p.joy},p.x,p.y,pitch*side,
+                        p.scale*side,p.scale,p.alpha,(p.x-soon.x)/.03f,(p.y-soon.y)/.03f))
+                    Stamp(p.x,p.y,pitch*side,p.scale*side/.93f,p.scale/.93f,p.frame%6*336,p.frame/6*352,336,352,196,232,Color.white,p.alpha);
                 eagleSample.birds++;
             }
             for(int j=0;j<bird.Count;j++){
@@ -106,7 +110,7 @@ public sealed partial class PartyTable {
             Ring(f.tileX,f.tileY,after/.38f,165,Color.white);
         }
         GUI.matrix=saved;GUI.color=prior;
-        GUI.EndGroup();
+        GUI.matrix=board;
     }
 }
 #endif

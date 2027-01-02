@@ -91,7 +91,7 @@ partial class PartyTable {
         bool up=e.type==EventType.MouseUp&&e.button==0&&press.Held(id);
         bool clicked=label=="I’m Ready"?Face("Ready",rect,label):
             state.activity is CrownCalls&&rect.height<=58&&rect.y<350?
-            WebButton(rect,label,selected?0xf7d78c:label=="Skip"?0x282932:0x393b49,selected?Navy:Ice,12,selected?Cream:0x50515e):
+            WebButton(rect,label,selected?0x5d513c:label=="Skip"?0x282932:0x393b49,Ice,12,selected?Cream:0x50515e):
             Button(rect,label,selected);
         return up&&press.Release(id)&&clicked;
     }

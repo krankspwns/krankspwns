@@ -8,7 +8,7 @@ public sealed partial class PartyTable {
         if(elapsed<0||elapsed>(show.targets.Length-1)*CrownBlackHole.Interval+CrownBlackHole.Impact+1.5f)return;
         if(!holeSheet)holeSheet=Resources.Load<Texture2D>("Crown/blackhole");
         if(!holeSheet)return;
-        GUI.BeginGroup(new Rect(0,64,1280,646));
+        var board=GUI.matrix;GUI.matrix=board*Matrix4x4.Translate(new Vector3(0,64,0));
         var prior=GUI.color;
         int tier=show.tier;
         void Sprite(Vector2 center,float radius,int x,int y,int size,Color color,float alpha){
@@ -24,7 +24,7 @@ public sealed partial class PartyTable {
             var hole=new CrownBlackHole(elapsed,tier,n);
             if(hole.age<0||hole.after>=1.15f)continue;
             int seat=show.targets[n];
-            var target=new Vector2(48+seat%columns*pitch+(pitch-9)/2,356+seat/columns*112);
+            var target=new Vector2(StrikeSpots.X(seat,48+seat%columns*pitch+(pitch-9)/2),StrikeSpots.Y(seat,356+seat/columns*112));
             // Index particles by emission tick so re-paints never consume deal RNG.
             float t=hole.age-.65f;
             if(hole.Contact>=0)t=1.17f+hole.after;
@@ -66,7 +66,7 @@ public sealed partial class PartyTable {
             }
         }
         GUI.color=prior;
-        GUI.EndGroup();
+        GUI.matrix=board;
     }
 }
 #endif

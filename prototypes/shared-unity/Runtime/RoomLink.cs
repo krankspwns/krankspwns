@@ -73,7 +73,26 @@ public sealed partial class RoomLink {
         }
         Attempt(0);
     }
+    // For one entry only. A new room with a password is a private room.
+    public static string Password="";
+    public static string Base(RoomLink link)=>link.endpoint.Substring(0,link.endpoint.IndexOf("/api/",StringComparison.Ordinal));
+    public sealed class Waiting{public string code,host,avatar;public int count;public bool locked;}
+    // Rooms that are still waiting for players, as the web entrance lists them. Null when they cannot be read.
+    public void Rooms(Action<List<Waiting>> done){
+        transport.Send("GET",endpoint+"?rooms=1",null,null,(status,text)=>{
+            List<Waiting> list=null;
+            try{
+                if(status==200){
+                    list=new List<Waiting>();
+                    foreach(var r in (RoomJson.Parse(text) as Dictionary<string,object>).List("rooms")??new List<object>())
+                        list.Add(new Waiting{code=r.Text("code"),host=r.Map("host").Text("name"),avatar=r.Map("host").Text("av"),count=r.Int("count"),locked=r.Flag("locked")});
+                }
+            }catch(FormatException){list=null;}
+            replies.Enqueue(()=>done(list));
+        });
+    }
     public bool Enter(string action,string name,string code=null,string recovery=null,string avatar=null){
+        string password=Password;Password="";
         if(busy)return false;
         busy=true;error="";
         var payload=new Dictionary<string,object>{
@@ -81,6 +100,7 @@ public sealed partial class RoomLink {
         if(code!=null)payload["code"]=code.Trim().ToUpperInvariant();
         if(!string.IsNullOrEmpty(recovery))payload["recoveryCode"]=recovery.Trim();
         if(avatar!=null)payload["avatar"]=avatar;
+        if(!string.IsNullOrEmpty(password)){payload["password"]=password;if(action=="create")payload["privateRoom"]=true;}
         foreach(var kv in fixedFields)payload[kv.Key]=kv.Value;
         Post(payload,false,(status,text)=>replies.Enqueue(()=>{
             busy=false;
@@ -97,6 +117,8 @@ public sealed partial class RoomLink {
     }
     // Game actions carry the room's match, board and deal step, as the web
     // table does, so a stale press is refused instead of applied to a new deal.
+    // Ask the room for its latest state at once.
+    public void Refresh()=>nextPoll=0;
     public bool Act(string action,Dictionary<string,object> extra=null){
         if(busy||seat==null)return false;
         busy=true;error="";
@@ -112,15 +134,33 @@ public sealed partial class RoomLink {
             if(status==200){
                 interrupted=false;connected=true;
                 if(action=="leave"){Forget();return;}
-                Adopt(RoomJson.Parse(text) as Dictionary<string,object>);
+                var data=RoomJson.Parse(text) as Dictionary<string,object>;
+                if(!Followed(data,owner))Adopt(data);
                 return;
             }
             if(status==0){
                 interrupted=true;
                 error="The connection stopped. We are checking whether your choice was saved.";
-            }else{error=Message(status,text);errorUntil=clock()+3500;}
+            }else if(action!="roam"){ // a step sent as the page changed is nothing the player did
+                error=Message(status,text);errorUntil=clock()+3500;}
             nextPoll=0;
         }));
+        return true;
+    }
+    // The host moved the whole room to another game. The reply names the new
+    // room, and the seat keeps the same player id and secret there.
+    public sealed class Move{public string game;public Seat seat;}
+    public Move moved {get;private set;}
+    public Move TakeMove(){var move=moved;moved=null;return move;}
+    bool Followed(Dictionary<string,object> data,Seat owner){
+        var next=data.Map("roomSwitch");
+        if(next==null)return false;
+        string code=next.Text("code"),game=next.Text("game");
+        bool valid=code!=null&&code.Length==4&&!string.IsNullOrEmpty(game)&&next.Text("pid")==owner.pid;
+        foreach(char c in code??"")if(c<'A'||c>'Z')valid=false;
+        if(!valid){error="Could not verify your new room. Ask the host for its code.";nextPoll=clock()+3000;return true;}
+        moved=new Move{game=game,seat=new Seat{code=code,pid=owner.pid,tok=owner.tok}};
+        Forget();
         return true;
     }
     void Forget(){seat=null;state=null;connected=false;interrupted=false;wear=null;remember?.Invoke(null);}
@@ -151,7 +191,9 @@ public sealed partial class RoomLink {
                     polling=false;
                     if(seat!=owner)return;
                     if(status==200){
-                        Adopt(RoomJson.Parse(text) as Dictionary<string,object>);
+                        var data=RoomJson.Parse(text) as Dictionary<string,object>;
+                        if(Followed(data,owner))return;
+                        Adopt(data);
                         if(!connected)error="";
                         connected=true;
                         // Keep a failed move's message until the next action.

@@ -1,0 +1,157 @@
+{0} (You)	{0}（你）	{0}（你）
+(You)	（你）	（你）
+HOST	房主	房主
+BOT	机器人	機器人
+JOINED	已加入	已加入
+Start game	开始游戏	開始遊戲
+Game rules	游戏规则	遊戲規則
+Waiting •••	等待中 •••	等待中 •••
+{0}/12 Players	{0}/12 位玩家	{0}/12 位玩家
+Round {0}	第 {0} 回合	第 {0} 回合
+Practice	练习	練習
+Practice table	练习桌	練習桌
+Play against bots. Nothing here changes your Crowns.	和机器人对战，不会影响你的王冠。	和機器人對戰，不會影響你的王冠。
+Language	语言	語言
+Sound	声音	聲音
+Sound on	声音开	聲音開
+Sound off	声音关	聲音關
+Voices on	语音反应开	語音反應開
+Voices off	语音反应关	語音反應關
+Calm mode on	平静模式开	平靜模式開
+Calm mode off	平静模式关	平靜模式關
+Vibration on	震动开	震動開
+Vibration off	震动关	震動關
+Card, attack and reaction sounds	出牌、攻击和表情的声音	出牌、攻擊和表情的聲音
+Hide screen	隐藏屏幕	隱藏畫面
+Cancel	取消	取消
+Close	关闭	關閉
+Done	完成	完成
+View player	查看玩家	查看玩家
+Tap again to kick	再点一次踢出	再點一次踢出
+Set Inactive keeps their seat, cards and points.	设为离开会保留座位、手牌和分数。	設為離開會保留座位、手牌和分數。
+Only the player can use this seat again	只有本人可以再用这个座位	只有本人可以再用這個座位
+Your player	你的角色	你的角色
+Player	玩家	玩家
+You	你	你
+Bot	机器人	機器人
+Change character	更换角色	更換角色
+Throw something	扔东西	丟東西
+Room code	房间号	房間號
+Copied!	已复制！	已複製！
+Copy Code	复制房间号	複製房間號
+End this practice?	结束练习？	結束練習？
+Your progress at this table will be lost.	本桌的进度会丢失。	本桌的進度會遺失。
+New Round	新回合	新回合
+Replace the current deal for everyone?	要为所有人重新发牌吗？	要為所有人重新發牌嗎？
+Whole table	整桌	整桌
+Row {0} · Tie	第 {0} 行 · 平局	第 {0} 行 · 平手
+Skip	不选	不選
+Voice on	语音已开	語音已開
+Online room	在线房间	線上房間
+Deal new hand	发新牌	發新牌
+Deal again	再来一局	再來一局
+Auto arrange	自动摆牌	自動擺牌
+Lock hand	锁定手牌	鎖定手牌
+I’m Ready	我准备好了	我準備好了
+Unready (move cards)	取消准备（移动牌）	取消準備（移動牌）
+✓  READY	✓  已准备	✓  已準備
+You're ready	你已准备好	你已準備好
+Waiting for {0}	等待 {0}	等待 {0}
+Cards Placed ({0}/7)	已放 {0}/7 张牌	已放 {0}/7 張牌
+Arranging {0}/7	摆牌中 {0}/7	擺牌中 {0}/7
+All cards are placed	牌都摆好了	牌都擺好了
+Tap a card to place it in the next free slot, or drag it to a slot.	点牌放到下一个空位，或拖到任意位置。	點牌放到下一個空位，或拖到任意位置。
+My 4 rows	我的四行	我的四行
+Classic view	经典视图	經典視圖
+Scoreboard	积分榜	積分榜
+Everyone's calls	大家的选择	大家的選擇
+Another Round?	再来一局？	再來一局？
+Hall of Fame	名人堂	名人堂
+PRACTICE  ·  LOWEST PENALTY WINS	练习 · 罚分最低者胜	練習 · 罰分最低者勝
+ROUND {0}  ·  LOWEST PENALTY WINS	第 {0} 回合 · 罚分最低者胜	第 {0} 回合 · 罰分最低者勝
+OPEN ROW {0} FOR EVERYONE	为所有人翻开第 {0} 行	為所有人翻開第 {0} 行
+OPEN ROW {0}	翻开第 {0} 行	翻開第 {0} 行
+SEE THE STANDINGS	查看排名	查看排名
+•  Waiting for the host	•  等待房主	•  等待房主
+•  Flip up or wait for host	•  翻开或等待房主	•  翻開或等待房主
+Flip up	翻开	翻開
+OPENED	已翻开	已翻開
+LOSER	输家	輸家
+LOSERS	输家	輸家
+Now	现在	現在
+Later	稍后	稍後
+Next up	下一行	下一行
+All four rows done	四行全部结束	四行全部結束
+Final Board	最终结果	最終結果
+Ready  ✓	已准备 ✓	已準備 ✓
+Pick any row. Select a player or skip again to clear.	任选一行。再点一次玩家或“不选”可取消。	任選一行。再點一次玩家或「不選」可取消。
+Reveal now	立即揭晓	立即揭曉
+Picked   {0} / 4	已选   {0} / 4	已選   {0} / 4
+Last ready   {0}	最后准备   {0}	最後準備   {0}
+CORRECT  {0}	猜对  {0}	猜對  {0}
+INCORRECT  {0}	猜错  {0}	猜錯  {0}
+SKIP  0	不选  0	不選  0
+{0} of {1} have called · {2}s	{0}/{1} 已选 · {2} 秒	{0}/{1} 已選 · {2} 秒
+How to play	怎么玩	怎麼玩
+SAFE	安全	安全
+1 Ace	1 张 A	1 張 A
+2 Aces	2 张 A	2 張 A
+3 Aces	3 张 A	3 張 A
+no Ace	没有 A	沒有 A
+no 2	没有 2	沒有 2
+no 10.5	没有 10.5	沒有 10.5
+Weakest ▼	最弱 ▼	最弱 ▼
+Strongest ▲	最强 ▲	最強 ▲
+‹ Back	‹ 返回	‹ 返回
+Next ›	下一页 ›	下一頁 ›
+Nothing here yet.	还没有东西。	還沒有東西。
+Pick something to throw	选一样来扔	選一樣來丟
+Everyone	所有人	所有人
+Switch	切换	切換
+game	游戏	遊戲
+Players ({0})	玩家（{0}）	玩家（{0}）
+No Pattern	散牌	散牌
+ROOM CODE	房间号	房間號
+Room	房间	房間
+Add bot	加机器人	加機器人
+Joined	已加入	已加入
+Observing	旁观中	旁觀中
+Crowns	王冠	王冠
+2 cards	2 张牌	2 張牌
+3 cards	3 张牌	3 張牌
+(Over Loses)	（超过就输）	（超過就輸）
+Closest To 10.5 (Over Loses)	最接近 10.5（超过就输）	最接近 10.5（超過就輸）
+EVERYONE'S CALLS	大家的选择	大家的選擇
+YOUR CALLS	你的选择	你的選擇
+HIDDEN	未翻开	未翻開
+NEXT UP	下一行	下一行
+EVERYONE IS READY	所有人都准备好了	所有人都準備好了
+LAST TO BE READY	最后准备	最後準備
+EVERYONE IS READY  ·  LAST TO BE READY	所有人都准备好了 · 最后准备	所有人都準備好了 · 最後準備
+TIME'S UP  ·  NOT READY	时间到 · 没准备好	時間到 · 沒準備好
+T I M E ' S   U P	时间到	時間到
+NOT READY	没准备好	沒準備好
+CORRECT  +{0} C	猜对  +{0} C	猜對  +{0} C
+INCORRECT  −{0} C	猜错  −{0} C	猜錯  −{0} C
+Hide	隐藏	隱藏
+CORRECT	猜对	猜對
+INCORRECT	猜错	猜錯
+SKIP	不选	不選
+PENALTY	惩罚	懲罰
+JOKER	鬼牌	鬼牌
+★ Joker (wild card)	★ 鬼牌（万能牌）	★ 鬼牌（萬能牌）
+★ Strongest!	★ 最强！	★ 最強！
+✓ SAFE	✓ 安全	✓ 安全
+✗ LOST	✗ 输了	✗ 輸了
+·  Deals When Everyone Is Ready	·  全员准备好就发牌	·  全員準備好就發牌
+×  {0} guessed wrong (−{1} C)	×  {0} 猜错了（−{1} C）	×  {0} 猜錯了（−{1} C）
+Available rooms · {0}	可加入的房间 · {0}	可加入的房間 · {0}
+Create room	创建房间	建立房間
+Join room	加入房间	加入房間
+Join with a room code	用房间号加入	用房間號加入
+Finding rooms…	正在查找房间…	正在尋找房間…
+Quick play	快速开始	快速開始
+Refresh	刷新	重新整理
+EVOLVED · ×{0} FUSION	进化 · ×{0} 融合	進化 · ×{0} 融合
+R O O M   C O D E	房 间 号	房 間 號
+Hall of Fame →	名人堂 →	名人堂 →
