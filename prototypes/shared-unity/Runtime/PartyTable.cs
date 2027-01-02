@@ -23,6 +23,7 @@ public sealed partial class PartyTable : MonoBehaviour {
  bool reduce;
  int page;
  float lastPoll;
+ bool refreshSoon; // asked for while drawing, sent at the start of the next frame
  string stageKey;
  Camera cam;
 
@@ -317,6 +318,11 @@ public sealed partial class PartyTable : MonoBehaviour {
        if(!ownsArrows&&state.draft==null&&page>0&&Input.GetKeyDown(KeyCode.LeftArrow))page--;
        if(!ownsArrows&&state.draft==null&&(page+1)*10<state.options.Length&&Input.GetKeyDown(KeyCode.RightArrow))page++;
     }
+    // Refresh before reading the answer: a native table replies at once, so no button
+    // is ever drawn while "waiting" and a tap cannot fall into a refresh.
+    if(state!=null&&seats!=null&&!waiting&&pending==null&&(refreshSoon||state.poll&&(!privateOpen||state.refreshPrivate)&&
+       TableInput.CanPoll(state.game,state.roomActivity,Input.GetMouseButton(0),Input.GetMouseButtonUp(0))&&
+       Time.realtimeSinceStartup-lastPoll>(state.map!=null&&state.map.Length>0?.1f:.5f))){refreshSoon=false;Send(-2);}
     if(waiting&&seat!=null)ReadSeat(line=>JsonUtility.FromJson<View>(line),Time.realtimeSinceStartup-sent>9);
     if(pending==null&&inbox.TryDequeue(out var line))pending=JsonUtility.FromJson<View>(line);
     if(pending!=null){
@@ -345,9 +351,6 @@ public sealed partial class PartyTable : MonoBehaviour {
     if(waiting&&Time.realtimeSinceStartup-sent>10)error="Rules process timed out. Check the player log.";
     UpdateActivity(state?.activity,!leave.Open&&!guide.Open&&!privacy.Hidden&&!waiting&&!privateOpen);
     if(seats==null)return;
-    if(state.poll&&!waiting&&(!privateOpen||state.refreshPrivate)&&
-       TableInput.CanPoll(state.game,state.roomActivity,Input.GetMouseButton(0),Input.GetMouseButtonUp(0))&&
-       Time.realtimeSinceStartup-lastPoll>(state.map!=null&&state.map.Length>0?.1f:.5f))Send(-2);
     stage.Animate(reduce?0:Time.time);
     float elapsed=Time.time-changed;
     int[] targets=state.hits;
