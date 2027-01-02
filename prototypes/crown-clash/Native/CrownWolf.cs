@@ -38,7 +38,8 @@ sealed class CrownWolf {
         public readonly float x,y,apexX,apexY,pitch,snap,endX,endY,start,hit;
         public Strike(float x,float y,float boost,int index){
             this.x=x;this.y=y;
-            facing=x>=640?1:-1;
+            // The felt centers our hand on a half pixel. Resolve the midpoint as the web does.
+            facing=x>=StrikeSpots.Across(421.5f,640)?1:-1;
             apexX=640-facing*62;
             apexY=Math.Min(StrikeSpots.Down(214.5f,376),Math.Max(StrikeSpots.Down(152,88),y-120));
             float dx=x-apexX,dy=y-apexY;

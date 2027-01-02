@@ -34,6 +34,15 @@ See [paired captures and test scope](Reports/Visual8/README.md). Keep the shared
 
 [Matched captures and remaining gaps](Reports/Visual11/README.md) cover 11 room checkpoints. Keep the full controls fallback accessible. Visual approval is pending.
 
+## Phone test · Mac check
+
+Build without voice and without a room address, so the phone plays practice only and contacts nothing. From `prototypes/shared-unity`, one platform at a time:
+
+    bash build-client.sh crown-clash iOS       # then open Output/crown-clash-Xcode, choose your team, and Run
+    bash build-client.sh crown-clash Android   # then adb install -r Output/crown-clash.apk
+
+The phone now stays awake during a game, hides the status bar, and lets drags from the bottom edge reach the game before the iPhone home swipe. None of this has run on a phone. Check on the device: opens in landscape and turns both ways, nothing under the notch or home bar, smallest text readable and buttons easy to hit, a whole practice game, sound with the silent switch on and off, backgrounding for 20 seconds (the table is covered, then returns), and frame rate and heat after ten minutes. Also check dragging cards between rows, including from the bottom edge, and the seven creature attacks and six 3D attacks for pink, blank or slow frames. Report the phone model, system version, tested commit, app size and any errors.
+
 ## Web card table · Mac check
 
 Status OPEN. Results go to Reports/WebTable02. No benchmark requested.

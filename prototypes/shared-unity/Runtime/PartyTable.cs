@@ -56,6 +56,8 @@ public sealed partial class PartyTable : MonoBehaviour {
  partial void StartChecks();
  void Start(){
     Application.targetFrameRate=60;
+    // Waiting for other players must not lock the phone and cover the table.
+    if(Application.isMobilePlatform)Screen.sleepTimeout=SleepTimeout.NeverSleep;
     InitOptions();
     InitLanguage();
     try{

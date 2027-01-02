@@ -88,6 +88,55 @@ public sealed partial class PartyTable {
             from=Mathf.Max(from,hit);
         }
     }
+    // Web popT: one shock ring and one rising penalty per struck hand, on the reveal clock.
+    void CreatureHit(Vector2 at,float age,CrownShowdown fight){
+        int ink=fight.tier==3?0xd8c0ff:fight.tier==2?0xffbd60:
+            fight.style is "wolf" or "kitsune" or "eagle" or "shark" or "kraken"?0xbfeaff:Accent(fight);
+        // Stable angles keep the burst coherent through freezes and across repaints.
+        if(age<.40f){
+            float k=age/.40f,f=1-k;
+            int rays=12+3*fight.tier;
+            for(int i=0;i<rays;i++){
+                float length=(80+70*Scatter(i,7))*(i%3==0?1.6f:1)*(.25f+.85f*(1-f*f*f*f));
+                var v=Along(i*360f/rays);
+                Beam(at+v*(12+20*k),at+v*length,1+5*f,ink,f*f);
+            }
+        }
+        if(age<.58f){
+            float q=age/.58f,fade=1-q;
+            Glow(at,136,ink,.64f*fade);
+            Glow(at,86,0xffffff,Mathf.Clamp01(1-age/.27f));
+            Ring(at,18+155*q*(2-q),1+4*fade,ink,.85f*fade);
+            Ring(at,16+133*q*(2-q),2,0xffffff,.74f*fade);
+        }
+        float t=(age-.095f)/1.46f;
+        if(t<=0||t>=1)return;
+        bool critical=fight.penalty>=4||fight.tier>=2;
+        float scale=Mathf.Min(1.42f,1+.115f*Mathf.Min(4,Mathf.Log(Mathf.Max(1,fight.penalty),2))+(fight.tier>=2?.06f:0));
+        float peak=critical?1.24f:1.15f;
+        float pop=t<.11f?Mathf.Lerp(.22f,peak,t/.11f):t<.22f?Mathf.Lerp(peak,1,(t-.11f)/.11f):Mathf.Lerp(1,.88f,(t-.78f)/.22f);
+        float alpha=Mathf.Clamp01(Mathf.Min(t/.11f,(1-t)/.22f));
+        float rise=Mathf.Lerp(0,10,t/.78f)+Mathf.Lerp(0,16,(t-.78f)/.22f);
+        var center=new Vector2(Mathf.Clamp(at.x,65,779),Mathf.Clamp(at.y+(at.y<179?96:-74)-rise,76,344));
+        float size=39*scale*pop;
+        var matrix=GUI.matrix;var old=GUI.color;
+        try{
+            GUIUtility.RotateAroundPivot(Mathf.Lerp(12,-5,t/.11f),center);
+            Glow(center,1.4f*size,ink,.48f*alpha);
+            // Slanted dark backing keeps small penalties readable over the moon or water.
+            float w=size*(fight.penalty>=10?1.08f:.85f);
+            Fill(new Rect(center.x-w,center.y-size*.34f,2*w,size*.75f),0x21152b,4,.82f*alpha);
+            GUI.color=new Color(1,1,1,alpha);
+            var box=new Rect(center.x-1.25f*size,center.y-size,2.5f*size,2*size);
+            string label="×"+fight.penalty;
+            int font=Mathf.RoundToInt(size);
+            for(int i=0;i<4;i++){
+                var edge=box;edge.position+=new Vector2(i==0?-2:i==1?2:0,i==2?-2:i==3?3:0);
+                Words(edge,label,font,0x19101e,TextAnchor.MiddleCenter,true);
+            }
+            Words(box,label,font,critical?0xfff6c9:ink,TextAnchor.MiddleCenter,true);
+        }finally{GUI.matrix=matrix;GUI.color=old;}
+    }
     // A fighter on the darkened table: charging, striking, afraid or hurt.
     void Fighter(RevealPacket b,int seat,float t,float x,float foot,float size,int accent){
         bool leads=Array.IndexOf(rowShow.strike.leaders,seat)>=0;

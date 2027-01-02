@@ -11,6 +11,19 @@ public sealed partial class PartyTable {
     AvatarRig[] feltSeats;
     partial void CrownFrame(){
         if(state==null||!(state.activity is RevealPacket||TableRow()!=null&&Time.frameCount-tableFrame<=2)||seats==null||seats.Length==0||privacy.Hidden)return;
+        CollectStrikeSounds();
+        if(!reduce&&playingGuest!=null&&rowShow?.strike==playingGuest&&ShowTime<rowShow.fuse){
+            var fight=playingGuest.show;
+            if(rowShow.prepareFrame>=0&&Time.frameCount>=rowShow.prepareFrame){
+                rowShow.prepareFrame=-1;
+                (beasts??=new CrownBeast()).Warm(fight.style,fight.tier);
+                string key=":"+fight.style+":"+fight.tier;
+                PrepareStrikeSounds("cast"+key,"aftermath"+key);
+            }else if(rowShow.prepareFrame<0){
+                beasts?.Prepare();
+                if(fight.style=="shark")SeaShapes(fight.tier);
+            }
+        }
         if(!feltCamera){
             feltCamera=new GameObject("Podium players").AddComponent<Camera>();
             feltCamera.transform.SetParent(transform,false);feltCamera.enabled=false;
@@ -77,6 +90,8 @@ public sealed partial class PartyTable {
         DropSurface();
         if(sceneBuffer){sceneBuffer.Release();Destroy(sceneBuffer);sceneBuffer=null;scenePicture=null;sceneKey=null;}
         feltSeats=null;if(feltCamera)feltCamera.targetTexture=null;
+        if(seaSheet){Destroy(seaSheet);seaSheet=null;}
+        strikeSounds=null;
         DropStrip();beasts?.Close();beasts=null;
     }
     void DropStrip(){

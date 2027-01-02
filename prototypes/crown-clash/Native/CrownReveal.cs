@@ -32,6 +32,7 @@ public sealed partial class PartyTable {
         public System.Collections.Generic.List<(double t,string name)> sounds;
         public System.Collections.Generic.Dictionary<string,object> result;
         public int row,heard;
+        public int prepareFrame=-1;
         public float turned,fuse,fought,done;   // seconds: cards all up, strike over, verdict gone
         public bool Lost(int j)=>plan.res.Lost(j);
     }
@@ -137,8 +138,9 @@ public sealed partial class PartyTable {
         }else{show.sounds.Add((plan.end,"clash"));show.sounds.Add((show.fought*1000,"tie"));}
         show.sounds=show.sounds.OrderBy(cue=>cue.t).ToList();
         rowShow=show;
-        // Seven attacks are live creatures. Unpack this one while the cards are still turning.
-        if(!reduce&&Array.IndexOf(creatureStyles,show.strike.show.style)>=0)(beasts??=new CrownBeast()).Warm(show.strike.show.style);
+        // Let the initial board layout finish before preparing the attack.
+        if(!reduce&&Array.IndexOf(creatureStyles,fight.style)>=0)
+            show.prepareFrame=Time.frameCount+2;
         return true;
     }
     float ShowTime=>Time.unscaledTime-GuestShow.start+GuestShow.shift;
@@ -179,15 +181,30 @@ public sealed partial class PartyTable {
         float age=t-rowShow.fuse;
         if(t<rowShow.turned||t>=rowShow.fought+.3f)return;
         float shown=Mathf.Clamp01((t-rowShow.turned)/.3f)*Mathf.Clamp01((rowShow.fought+.3f-t)/.3f);
-        float landed=0;foreach(int seat in rowShow.strike.hits)landed=Mathf.Max(landed,fight.Contact(seat)-fight.cascade);
-        float picture=Mathf.Clamp01(age/.3f)*Mathf.Clamp01((rowShow.fought+.3f-t)/.3f)*(1-.8f*Mathf.Clamp01((age-landed-.35f)/.5f));
+        bool live=Array.IndexOf(creatureStyles,fight.style)>=0;
+        // Shark damage pops at the first bite. The rules still release the hand after the tug.
+        float Impact(int seat)=>fight.style=="shark"?CrownShark.First+Array.IndexOf(fight.targets,seat)*CrownShark.Interval:
+            fight.Contact(seat)-fight.cascade;
+        float landed=0,firstHit=float.PositiveInfinity;
+        foreach(int seat in rowShow.strike.hits){
+            float hit=fight.Contact(seat)-fight.cascade;
+            landed=Mathf.Max(landed,hit);
+        }
+        if(live)foreach(int seat in fight.targets)firstHit=Mathf.Min(firstHit,Impact(seat));
+        // Web BattleArt opens the table on the first impact, even in a staggered attack.
+        float reveal=live?Mathf.Clamp01((age-firstHit)/.42f):Mathf.Clamp01((age-landed-.35f)/.5f);
+        float picture=Mathf.Clamp01(age/.3f)*Mathf.Clamp01((rowShow.fought+.3f-t)/.3f)*(1-.8f*reveal);
         var old=GUI.color;
-        if(fight.tier>0)Fill(new Rect(0,0,844,390),0x04061a,0,.8f*shown);
+        if(fight.tier>0)Fill(new Rect(0,0,844,390),0x04061a,0,(live?.58f:.8f)*shown);
         if(fight.style!=null){
             string key=fight.style+"-"+fight.tier;
             if(sceneKey!=key||scenePicture is RenderTexture kept&&!kept.IsCreated()){sceneKey=key;scenePicture=ScenePaint(Resources.Load<Texture2D>("Crown/Scenes/"+key));}
-            // A twentieth of the lit table is left, which is the faint cards the web shows behind the scene.
-            if(scenePicture){Fill(new Rect(0,0,844,390),0x04061a,0,.6f*picture);GUI.color=new Color(.45f,.45f,.45f,.8f*picture);GUI.DrawTexture(new Rect(0,0,844,390),scenePicture,ScaleMode.StretchToFill);GUI.color=old;}
+            if(scenePicture){
+                var screen=new Rect(0,0,844,390);
+                if(!live)Fill(screen,0x04061a,0,.6f*picture);
+                GUI.color=live?new Color(.53f,.53f,.53f,.66f*picture):new Color(.45f,.45f,.45f,.8f*picture);
+                GUI.DrawTexture(screen,scenePicture,ScaleMode.StretchToFill);GUI.color=old;
+            }
         }
         // The two sides stand clear of the scene.
         int k=0,others=b.seats.Count(s=>s!=0);
@@ -209,6 +226,12 @@ public sealed partial class PartyTable {
                 GUI.matrix=matrix*Matrix4x4.TRS(new Vector3(422-640*Loose,195-387*Loose,0),Quaternion.identity,new Vector3(Loose,Loose,1));
                 if(age>=0)DrawEffects(fight,age,4,297,rowShow.strike.leaders.Length>0?rowShow.strike.leaders[0]:0,age);
             }finally{StrikeSpots.spots=null;GUI.matrix=matrix;GUI.color=old;}
+        }
+        if(live&&!reduce&&!privacy.Hidden&&Event.current.type==EventType.Repaint){
+            foreach(int seat in fight.targets){
+                float since=age-Impact(seat);
+                if(since>=0&&since<1.56f)CreatureHit(Hand(seat).Item1,since,fight);
+            }
         }
         if(t<rowShow.fuse){
             float since=t-rowShow.turned;
@@ -632,13 +655,35 @@ public sealed partial class PartyTable {
         if(!crownClips.ContainsKey(name))crownClips[name]=Resources.Load<AudioClip>("Crown/Voices/"+key);
         CrownPlay(spoken&&crownClips[name]?name:"emo_"+key);
     }
+    // These two long, deterministic effects used to be synthesized on the first
+    // attack and contact frames. Only generate managed samples off-thread.
+    System.Threading.Tasks.Task<(string name,float[] samples)[]> strikeSounds;
+    void PrepareStrikeSounds(string cast,string aftermath){
+        strikeSounds=null;
+        if(muted||checkingOptions||privacy.Hidden)return;
+        var missing=new[]{cast,aftermath}.Where(key=>!crownClips.ContainsKey(key)).ToArray();
+        if(missing.Length==0)return;
+        strikeSounds=System.Threading.Tasks.Task.Run(()=>Array.ConvertAll(missing,key=>(key,CrownSound.Render(key))));
+    }
+    void CollectStrikeSounds(){
+        if(strikeSounds==null||!strikeSounds.IsCompleted)return;
+        var done=strikeSounds;strikeSounds=null;
+        if(done.IsFaulted){Debug.LogException(done.Exception);return;}
+        foreach(var cue in done.Result)
+            if(!crownClips.ContainsKey(cue.name))CacheSound(cue.name,cue.samples);
+    }
+    AudioClip CacheSound(string name,float[] data){
+        AudioClip clip=null;
+        if(data!=null&&data.Length>0){
+            clip=AudioClip.Create(name,data.Length,1,CrownSynth.Rate,false);
+            clip.SetData(data,0);
+        }
+        crownClips[name]=clip;
+        return clip;
+    }
     void CrownPlay(string name){
         if(muted||privacy.Hidden||checkingOptions)return;
-        if(!crownClips.TryGetValue(name,out var clip)){
-            var data=CrownSound.Render(name);
-            if(data!=null&&data.Length>0){clip=AudioClip.Create(name,data.Length,1,(int)CrownSynth.Rate,false);clip.SetData(data,0);}
-            crownClips[name]=clip;
-        }
+        if(!crownClips.TryGetValue(name,out var clip))clip=CacheSound(name,CrownSound.Render(name));
         if(!clip)return;
         if(!crownVoice){crownVoice=gameObject.AddComponent<AudioSource>();crownVoice.playOnAwake=false;crownVoice.spatialBlend=0;}
         crownVoice.PlayOneShot(clip,.7f);
