@@ -501,7 +501,7 @@ public sealed partial class PartyTable {
                 var scene=state.activity as BombScene;
                 Expect(scene!=null&&bomb==scene&&bombCam&&bombCam.isActiveAndEnabled&&runners?.Length==scene.match.players.Length,"Missing Joker Bomb arena in "+key);
                 Expect((key=="bomb-stands")!=scene.Me.alive&&(key!="bomb-holding"||scene.Holding)&&(key!="bomb-jump"||scene.Me.Airborne(scene.Now)),"Wrong Joker Bomb moment in "+key);
-                Expect(Resources.Load<Shader>("BombGlow")?.isSupported==true,"Unsupported shader BombGlow");
+                foreach(string name in new[]{"BombGlow","BombCrowd","BombCurtain","BombConfetti"})Expect(Resources.Load<Shader>(name)?.isSupported==true,"Unsupported shader "+name);
             }
             if(IsHuntSample(key)){
                 var scene=state.activity as HuntScene;
@@ -512,7 +512,7 @@ public sealed partial class PartyTable {
                 Expect(huntBack>1.5f,"Camera pressed against a wall in "+key);
             }
             if(key=="hunt-result")Expect(hunt==null&&!huntRoot,"Museum left behind after the match");
-            if(key=="bomb-result")Expect(bomb==null&&!bombRoot,"Arena left behind after the match");
+            if(key=="bomb-result")Expect(bomb==null&&!bombRoot&&cam.enabled&&state.standings?.Length==4,"Arena left behind after the match");
             if(key.StartsWith("leave-")){
                 Expect(leave.Valid(state)&&key=="leave-"+state.game,"Missing leave confirmation");
                 var area=Display();

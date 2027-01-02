@@ -65,6 +65,10 @@ public sealed class BombRoom {
             view.detail=string.Join("\n",order.Where(s=>s<ids.Length&&s<players.Count).Select((s,i)=>(i+1)+"    "+link.NameOf(ids[s])+
                 "    Rounds won "+players[s].Int("wins")+"    Players outlasted "+players[s].Int("points")))+
                 "\nRoom "+S.Text("code")+"   •   Rejoin code "+S.Text("recoveryCode");
+            view.standings=order.Where(s=>s<ids.Length&&s<players.Count).Select(s=>new PartyTable.Standing{seat=Array.IndexOf(seatIds,ids[s]),name=link.NameOf(ids[s]),
+                wins=players[s].Int("wins"),points=players[s].Int("points"),me=ids[s]==link.seat.pid}).ToArray();
+            // The winner lights up; your own row is marked in the list.
+            if(view.standings.Length>0)view.active=view.standings[0].seat;
         }else{
             view.phase="Room "+S.Text("code")+"   /   "+present.Count+" of 10 seats   /   "+BombArena.Named(arena).name;
             view.detail=(host?"You are the host. Start when at least three players are seated.":"The host starts the game.")+

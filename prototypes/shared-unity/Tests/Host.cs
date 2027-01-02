@@ -13,7 +13,9 @@ public class PartyTable {
     public delegate View Step(int index);
     public static void Register(string key,Func<string,Step> factory){}
     public class MapItem {public float x,y,w,h; public int actionPlusOne; public string label;}
+    public sealed class Standing {public int seat,wins,points;public string name;public bool me;}
     public class View {
+        [NonSerialized] public Standing[] standings;
     [NonSerialized] public Func<float,bool,(float needle,float progress)> balance;
         public MapItem[] map;
         [NonSerialized] public object activity;

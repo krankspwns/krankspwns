@@ -154,6 +154,7 @@ public sealed class BombPractice {
                 view.phase="Joker Bomb   /   "+(order[0]==0?"You win the match!":m.players[order[0]].name+" wins the match");
                 view.detail=string.Join("\n",order.Select((s,i)=>(i+1)+"    "+m.players[s].name+"    Rounds won "+m.players[s].wins+"    Players outlasted "+m.players[s].points));
                 view.active=order[0];
+                view.standings=order.Select(s=>new PartyTable.Standing{seat=s,name=m.players[s].name,wins=m.players[s].wins,points=m.players[s].points,me=s==0}).ToArray();
                 view.goldPlusOne=Add(labels,"Play again",Start)+1;
                 Add(labels,"Change setup",()=>play=null);
                 if(exit!=null)Add(labels,"Card game",exit);

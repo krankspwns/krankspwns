@@ -12,7 +12,7 @@ Status: builds and plays on the Mac (Mac check 003, 2 January 2027). Fixes from 
 
 While you don't hold the Joker, an arrow at the edge of the screen points to a holder you can't see, and grows and reddens as they close in. The ticking comes from their side. There is no arrow for a holder who can't pass it back to you yet.
 
-Players who are out stand in the stands and throw pies (slow a runner for 1.5 s) and banana peels (a 0.9 s slide). The circus adds a spinning carousel, four trampolines that throw you across the ring (nobody can tag or be tagged in the air) and three curtains.
+Players who are out stand in the stands and throw pies (slow a runner for 1.5 s) and banana peels (a 0.9 s slide). The circus adds a spinning carousel, four trampolines that throw you across the ring (nobody can tag or be tagged in the air) and three curtains. Runners slip straight through a curtain, and it hides whoever is behind it. One that hangs between you and your camera turns see-through.
 
 Fuses run 8–13 s. In bot matches a round lasts about 20 s with three players and 50–80 s with ten.
 
@@ -42,7 +42,9 @@ The web room protocol polls over HTTP, and every report saves the room. That is 
 - [Native/BombRoom.cs](Native/BombRoom.cs): a web room seat, with local movement, touch claims and throws.
 - [Native/BombTable.cs](Native/BombTable.cs): the Unity arena, runners, Joker, stands, effects, camera, input and HUD. Unity only. Hooks in through `UpdateArena` and `DrawArena` in [PartyTable.cs](../shared-unity/Runtime/PartyTable.cs).
 - [Native/BombFx.cs](Native/BombFx.cs): the Joker's three faces, the blast and the flight into the stands, the danger arrow and the fuse lamps. Unity only.
-- [Native/Resources/BombGlow.shader](Native/Resources/BombGlow.shader): soft fire, flash, shock ring and scorch marks.
+- [Native/BombCrowd.cs](Native/BombCrowd.cs): the audience, string lights and cloth curtains. The crowd is one mesh that its shader bounces. Unity only.
+- [Native/BombResults.cs](Native/BombResults.cs): the results table, the winner's celebration and confetti. Unity only.
+- [Native/Resources/BombGlow.shader](Native/Resources/BombGlow.shader): soft fire, flash, shock ring and scorch marks. BombCrowd, BombCurtain and BombConfetti sit beside it.
 - [Native/BombLook.cs](Native/BombLook.cs): the fuse moods and where the danger is. No Unity calls, so the checks cover it.
 - [Native/BombTouch.cs](Native/BombTouch.cs): which finger runs, looks, taps or presses a button. No Unity calls, so the checks cover it.
 - [Native/BombSounds.cs](Native/BombSounds.cs): tick, laugh, blast, pass, pie, peel and trampoline sounds, made in code.
@@ -61,6 +63,7 @@ dotnet run --project prototypes/arcade/Tests/Arcade.csproj                # incl
 
 - Mac check 003 found the camera sinking into the ring wall, crowded name tags and swaps back and forth between runners standing together. Fixed in code; Mac check 004 in [HANDOFF.md](../arcade/HANDOFF.md) confirms.
 - The Joker, blast, flight, danger arrow, fuse lamps and reduced motion were checked in pictures from Unity 6000.7.1f1 on Windows, 2 January 2027. Not yet seen on the Mac's Unity 6000.0.62f1 or a phone, and nobody has listened to the ticking's side. The C# danger checks compile but have not run.
+- The crowd, curtains and results were checked the same way. With ten players in the circus, draw calls went from about 490 to 155 in the ring and 710 to 195 from the stands, because still scenery is merged and the table behind the arena is no longer drawn. Not measured on a phone.
 - No web client. Rooms are playable from the Unity player only.
 - Pie and peel aim is a tap or the middle of the view. No emotes, gifts or room translations yet. Only the guide and its hints are translated.
 - The functional check (`ARCADE_CHECK=1`) saves seven Joker Bomb screenshots (bomb-*.png), staged with [BombStage](Native/BombPractice.cs), but has not run on the Mac yet.

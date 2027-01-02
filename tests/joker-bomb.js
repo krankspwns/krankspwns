@@ -59,6 +59,17 @@ function rules() {
   assert.ok(!('explodeAt' in view.jokers[0]) && [0.2, 0.6, 0.9].includes(view.jokers[0].heat), 'fuse time stays hidden');
   const k = m.jokers[0], burned = (share) => R.publicView(m, Math.ceil(k.startAt + (k.explodeAt - k.startAt) * share)).jokers[0].heat;
   assert.deepEqual([0, 0.44, 0.45, 0.79, 0.8, 1].map(burned), [0.2, 0.2, 0.6, 0.6, 0.9, 0.9], 'only three moods ever leave the room');
+  // Curtains hide a runner but never stop one; the carousel's pole still does.
+  const tent = R.create({ names: ['A', 'B', 'C'], bots: [false, false, false], seed: 5, start: 0, arena: 'circus' });
+  R.advance(tent, R.C.READY);
+  const c = R.arenaNamed('circus').curtains[2], p = tent.players[0];
+  p.x = c.x; p.z = c.z - 1; p.movedAt = tent.simAt;
+  for (let i = 1, now = tent.simAt; i <= 10; i++) {
+    now += 100; R.report(tent, 0, { x: c.x, z: c.z - 1 + i * 0.2, vx: 0, vz: 2 }, now);
+    assert.ok(Math.abs(p.x - c.x) < 1e-9 && Math.abs(p.z - (c.z - 1 + i * 0.2)) < 1e-9, 'slips through a curtain');
+  }
+  p.x = 0; p.z = -1; R.report(tent, 0, { x: 0, z: -0.1, vx: 0, vz: 0 }, p.movedAt + 200);
+  assert.ok(p.z < -0.5, 'stopped by the pole');
 }
 
 async function room() {

@@ -375,9 +375,13 @@ public sealed partial class PartyTable : MonoBehaviour {
        a.Joint("Head").localRotation=Quaternion.Euler(3*Mathf.Sin(t*2+i)-14*lift,6*Mathf.Sin(t+i),0);
        a.Joint("Arm_R").localRotation=Quaternion.Euler(-100*lift,0,0);
     }
+    CheerStandings();
     AnimateTrain();
     UpdateMuseumView();
  }
+ // Joker Bomb's results: the winner celebrates and the places line up (last-laugh/Native/BombResults.cs).
+ partial void CheerStandings();
+ partial void DrawStandings(ref bool drawn);
  partial void AnimateTrain();
  // A game drawing its own scene behind the seats can hide the portrait name plates.
  partial void SeatPlates(ref bool show);
@@ -537,7 +541,7 @@ public sealed partial class PartyTable : MonoBehaviour {
     // A Bridge hand can empty before the last trick finishes animating.
     else if(state.cards!=null&&(state.cards.Length>0||state.game=="bridge"&&state.activity!=null))DrawHand();
     else {
-    bool briefingDrawn=false;DrawBriefing(ref briefingDrawn);if(!briefingDrawn){
+    bool briefingDrawn=false;DrawBriefing(ref briefingDrawn);if(!briefingDrawn)DrawStandings(ref briefingDrawn);if(!briefingDrawn){
     float inset=0;DrawIllustration(ref inset);DrawTrainBallot(ref inset);
     var layout=new GUIStyle(GUI.skin.label){fontSize=21,wordWrap=true,richText=false};
     string detail=HomeScreen&&offline!=null?offline.HomeCopy(language,state.detail,socketPath!=null):LocalCopy?.Detail(language.index,state.detail)??state.detail;

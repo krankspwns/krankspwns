@@ -3,6 +3,7 @@ using System;
 // Shared by the offline player, desktop bridge and integration checks.
 public sealed partial class PartyTable {
  [Serializable] public class MapItem {public int actionPlusOne;public float x,y,w,h;public string label;}
+ public sealed class Standing {public int seat,wins,points;public string name;public bool me;}
  [Serializable] public partial class View {
     [NonSerialized] public Func<float,bool,(float needle,float progress)> balance;
     [NonSerialized] public object activity;
@@ -29,6 +30,8 @@ public sealed partial class PartyTable {
     public int submitPlusOne,textLimit,leavePlusOne;
     // The option drawn in gold: 0 for the last one, -1 for none.
     public int goldPlusOne;
+    // Final places, best first. Seat is the place in names, or -1 for someone who left.
+    [NonSerialized] public Standing[] standings;
     public void RestoreEditor(View previous){
         if(string.IsNullOrEmpty(editor)||submitPlusOne<=0||submitPlusOne>options.Length||
            textLimit<=0||textLimit>500)return;

@@ -60,7 +60,9 @@ The two Bomb.csproj runs matter here: the finger checks, the danger arrow checks
 7. The Joker: it should read as a laughing jester from across the ring, with a different face for calm, angry and about to blow. While you hold it, three lamps and one line show its mood. Your own name tag should not cover it.
 8. The blast: get caught out on purpose. You should be thrown into the stands while the view follows you, then settles above the ring. Check that nothing jumps or goes blank, and that Reduced motion skips the flight and the shaking.
 9. Setup opens on Circus, and only Start or Play again is gold.
-10. Note anything else that looks wrong.
+10. Curtains and crowd: run through each circus curtain from both sides. It should push out, swing back, hide runners behind it and turn see-through when it hangs between you and the camera. The crowd should hop, and leap at a blast. Nothing should stutter with ten players.
+11. Results: finish a match with ten players and one with four. Every place should fit without scrolling, the winner should jump with raised paws under confetti that stops after about nine seconds, and the next match should start cleanly.
+12. Note anything else that looks wrong.
 
 Record the tested SHA, Unity version, pass or fail, issues and up to 12 screenshots under prototypes/arcade/Reports/004 on prototypes/unity6-arcade only. Keep BenchRuns, caches, players, full logs and credentials out of Git. Skip if a 004 report already exists.
 

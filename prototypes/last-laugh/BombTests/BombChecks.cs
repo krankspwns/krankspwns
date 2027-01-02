@@ -119,7 +119,14 @@ static class BombChecks {
         Need(BombLook.Threatens(m,j,o,t)&&!BombLook.Threatens(m,j,j.holder,t),"the holder is the danger");
         j.from=o;j.passedAt=t;j.apart=false;
         Need(!BombLook.Threatens(m,j,o,t),"no alarm from someone who cannot tag you back");
-        Console.WriteLine("Danger bearings, nearness, fuse moods and who threatens whom passed");
+        // Curtains hide runners but never stop them.
+        var tent=BombArena.Circus();var runner=new BombPlayer();var one=Bots(3,"circus",1);
+        foreach(var c in tent.curtains)for(double u=-1.5;u<=1.5;u+=.1){
+            runner.x=c.x-c.dz*u;runner.z=c.z+c.dx*u;double x=runner.x,z=runner.z;
+            if(x*x+z*z<12||x*x+z*z>140)continue;
+            one.Settle(runner,0);Need(runner.x==x&&runner.z==z,"slip through a curtain");
+        }
+        Console.WriteLine("Danger bearings, nearness, fuse moods, who threatens whom and open curtains passed");
     }
     // Fingers keep the job they started with.
     static void TouchChecks(){

@@ -50,7 +50,7 @@ public sealed class BombRng {
 }
 
 public sealed class BombArena {
-    public sealed class Post {public double x,z,r;public bool curtain;}
+    public sealed class Post {public double x,z,r;}
     public sealed class Pad {public double x,z,tx,tz;}
     public sealed class Curtain {public double x,z,dx,dz;}
     public string id,name;
@@ -64,7 +64,8 @@ public sealed class BombArena {
     public static BombArena Plain()=>new BombArena{id="ring",name="Test ring",posts=new[]{
         new Post{x=4.6,z=4.6,r=.9},new Post{x=-4.6,z=4.6,r=.9},new Post{x=-4.6,z=-4.6,r=.9},new Post{x=4.6,z=-4.6,r=.9}}};
     // The circus: a spinning carousel in the middle, four trampolines that
-    // throw you across the ring and three curtains to break a chase.
+    // throw you across the ring and three curtains you can slip through to
+    // break a chase. Curtains only hide you, so they are not posts.
     public static BombArena Circus(){
         var a=new BombArena{id="circus",name="Circus",carousel=true,
             pads=new[]{
@@ -74,10 +75,7 @@ public sealed class BombArena {
                 new Curtain{x=4.330127018922193,z=2.5,dx=-.5,dz=0.86602540378443865},
                 new Curtain{x=-4.330127018922193,z=2.5,dx=-.5,dz=-0.86602540378443865},
                 new Curtain{x=0,z=-5,dx=1,dz=0}}};
-        var posts=new List<Post>{new Post{x=0,z=0,r=.35}};
-        foreach(var c in a.curtains)for(int k=-1;k<=1;k++)
-            posts.Add(new Post{x=c.x+c.dx*.9*k,z=c.z+c.dz*.9*k,r=.55,curtain=true});
-        a.posts=posts.ToArray();
+        a.posts=new[]{new Post{x=0,z=0,r=.35}};
         return a;
     }
     public static BombArena Named(string id)=>id=="circus"?Circus():Plain();
