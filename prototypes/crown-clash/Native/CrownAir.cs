@@ -101,62 +101,52 @@ public sealed partial class PartyTable {
             from=Mathf.Max(from,hit);
         }
     }
-    // Web popT: one shock ring and one rising penalty per struck hand, on the reveal clock.
-    void CreatureHit(Vector2 at,float age,CrownShowdown fight){
-        bool shark=fight.style=="shark";
-        int ink=shark?(fight.tier==3?0x7cf7ff:fight.tier==2?0xff9d78:0x9fd8ff):fight.tier==3?0xd8c0ff:fight.tier==2?0xffbd60:
-            fight.style is "wolf" or "kitsune" or "eagle" or "shark" or "kraken"?0xbfeaff:Accent(fight);
-        // Stable angles keep the burst coherent through freezes and across repaints.
-        if(!shark&&age<.40f){
-            float k=age/.40f,f=1-k;
-            int rays=12+3*fight.tier;
-            for(int i=0;i<rays;i++){
-                float length=(80+70*Scatter(i,7))*(i%3==0?1.6f:1)*(.25f+.85f*(1-f*f*f*f));
-                var v=Along(i*360f/rays);
-                Beam(at+v*(12+20*k),at+v*length,1+5*f,ink,f*f);
-            }
-        }
-        if(!shark&&age<.58f){
-            float q=age/.58f,fade=1-q;
-            Glow(at,136,ink,.64f*fade);
-            Glow(at,86,0xffffff,Mathf.Clamp01(1-age/.27f));
-            Ring(at,18+155*q*(2-q),1+4*fade,ink,.85f*fade);
-            Ring(at,16+133*q*(2-q),2,0xffffff,.74f*fade);
-        }
-        // The web shark score waits for the scrap to pull clear.
-        float t=(age-(shark?.30f:.095f))/1.46f;
+    // The ink of each attack's score, as popT is given it.
+    static int PenaltyInk(CrownShowdown f){
+        int Pick(int a,int b,int c)=>f.tier==3?c:f.tier==2?b:a;
+        return f.style switch{
+            "eagle"=>Pick(0xcfe6ff,0xffb84d,0xffe078),"kitsune"=>Pick(0x9eeeff,0xffb84d,0xc8f8ff),"wolf"=>Pick(0xbfe8ff,0xff8b78,0x8cfaff),
+            "cards"=>Pick(0xffd86b,0xffd86b,0xffe88a),"kraken"=>Pick(0x7ef2dc,0xff9d82,0x8cfaff),"meteors"=>Pick(0xffb347,0xffb347,0xe4b8ff),
+            "shark"=>Pick(0x9fd8ff,0xff9d78,0x7cf7ff),"blackhole"=>Pick(0xe0b8ff,0xe0b8ff,0xb8f0ff),"fist"=>Pick(0xffd27a,0xffd27a,0xd8c4ff),
+            "cannon"=>Pick(0xffb02e,0xffb02e,0xd8b4ff),"ufo"=>Pick(0x9dffd0,0xffd27a,0xd4b8ff),"comet"=>Pick(0xffc247,0x9ae8ff,0xf0b8ff),
+            "ice"=>Pick(0x79faff,0x79faff,0xbf9bff),_=>Accent(f)};
+    }
+    // .atk-score: the penalty on its torn plate, slammed in beside the struck hand.
+    void PenaltyTag(Vector2 at,float age,CrownShowdown fight){
+        int ink=PenaltyInk(fight);
+        float wait=fight.style switch{"shark"=>.30f,"meteors"=>.35f,"comet" or "cannon"=>.3f,"blackhole"=>.25f,"ufo"=>.22f,"fist"=>.2f,"ice"=>.18f,_=>.095f};
+        float t=(age-wait)/1.46f;
         if(t<=0||t>=1)return;
         bool critical=fight.penalty>=4||fight.tier>=2;
         float scale=Mathf.Min(1.42f,1+.115f*Mathf.Min(4,Mathf.Log(Mathf.Max(1,fight.penalty),2))+(fight.tier>=2?.06f:0));
-        float peak=critical?1.24f:1.15f;
-        float pop=t<.11f?Mathf.Lerp(.22f,peak,t/.11f):t<.22f?Mathf.Lerp(peak,1,(t-.11f)/.11f):Mathf.Lerp(1,.88f,(t-.78f)/.22f);
-        float alpha=Mathf.Clamp01(Mathf.Min(t/.11f,(1-t)/.22f));
-        float rise=Mathf.Lerp(0,10,t/.78f)+Mathf.Lerp(0,16,(t-.78f)/.22f);
-        var center=new Vector2(Mathf.Clamp(at.x,65,779),Mathf.Clamp(at.y+(at.y<179?96:-74)-rise,76,344));
-        float size=39*scale*pop;
+        float peak=critical?1.24f:1.15f,pop,turn,rise=0,alpha=1;
+        if(t<.11f){float k=t/.11f;pop=Mathf.Lerp(.22f,peak,k);turn=Mathf.Lerp(12,-9,k);alpha=k;}
+        else if(t<.22f){float k=(t-.11f)/.11f;pop=Mathf.Lerp(peak,.97f,k);turn=Mathf.Lerp(-9,-4,k);}
+        else if(t<.34f){float k=(t-.22f)/.12f;pop=Mathf.Lerp(.97f,1.03f,k);turn=Mathf.Lerp(-4,-5,k);rise=6*k;}
+        else if(t<.78f){float k=(t-.34f)/.44f;pop=Mathf.Lerp(1.03f,1,k);turn=-5;rise=6+4*k;}
+        else{float k=(t-.78f)/.22f;pop=Mathf.Lerp(1,.88f,k);turn=-5*(1-k);rise=10+16*k;alpha=1-k;}
+        float em=34*scale;string label="×"+fight.penalty;
+        float wide=LeanWide(label,Mathf.RoundToInt(em))+.84f*em,high=1.08f*em;
+        var center=new Vector2(Mathf.Clamp(at.x,wide*.68f+8,836-wide*.68f),Mathf.Clamp(at.y+(at.y<179?96:-74),72,344)-rise);
         var matrix=GUI.matrix;var old=GUI.color;
         try{
-            GUIUtility.RotateAroundPivot(Mathf.Lerp(12,-5,t/.11f),center);
-            Glow(center,1.4f*size,ink,.48f*alpha);
-            // Slanted dark backing keeps small penalties readable over the moon or water.
-            float w=size*(fight.penalty>=10?1.08f:.85f);
-            Fill(new Rect(center.x-w,center.y-size*.34f,2*w,size*.75f),0x21152b,4,.82f*alpha);
+            GUI.matrix=matrix*Matrix4x4.TRS(center,Quaternion.Euler(0,0,turn),new Vector3(pop,pop,1));
+            if(critical)Halo(Vector2.zero,wide*.72f,ink,.3f*alpha);
+            var plate=new Rect(-wide*.56f,-high*.35f,wide*1.12f,high*.81f);string art=critical?"Strike/tag-crit":"Strike/tag";
+            GUI.color=new Color(1,1,1,alpha);GUI.DrawTexture(plate,CrownArt(art));
+            GUI.color=Paint(ink,alpha);GUI.DrawTexture(plate,CrownArt(art+"-ink"));
             GUI.color=new Color(1,1,1,alpha);
-            var box=new Rect(center.x-1.25f*size,center.y-size,2.5f*size,2*size);
-            string label="×"+fight.penalty;
-            int font=Mathf.RoundToInt(size);
-            for(int i=0;i<4;i++){
-                var edge=box;edge.position+=new Vector2(i==0?-2:i==1?2:0,i==2?-2:i==3?3:0);
-                Words(edge,label,font,0x19101e,TextAnchor.MiddleCenter,true);
-            }
-            Words(box,label,font,critical?0xfff6c9:ink,TextAnchor.MiddleCenter,true);
+            int font=Mathf.RoundToInt(em);var box=new Rect(-wide/2+.42f*em,-high/2,wide,high*.96f);
+            for(int i=0;i<8;i++){var edge=box;edge.position+=new Vector2(Mathf.Cos(i*.785f),Mathf.Sin(i*.785f))*em*.055f;Leaning(edge,label,font,0x19101e);}
+            var drop=box;drop.y+=em*.1f;Leaning(drop,label,font,0x130d19);
+            Leaning(box,label,font,critical?0xfff6c9:ink);
         }finally{GUI.matrix=matrix;GUI.color=old;}
     }
     // A fighter on the darkened table: charging, striking, afraid or hurt.
     void Fighter(RevealPacket b,int seat,float t,float x,float foot,float size,int accent){
         bool leads=Array.IndexOf(rowShow.strike.leaders,seat)>=0;
         float now=Time.unscaledTime,pulse=Mathf.Sin(now*8);
-        if(leads)Glow(new Vector2(x,foot-size*.5f),size*.68f,accent,.6f+.12f*pulse);
+        if(leads)Halo(new Vector2(x,foot-size*.5f),size*.68f,accent,.66f+.16f*pulse,.08f/.68f);
         float yaw=Mathf.Clamp((421-x)/300,-1,1)*.38f;
         if(reduce){FeltFigure(seat,x,foot,size,yaw);return;}
         AirShapes();
@@ -169,13 +159,15 @@ public sealed partial class PartyTable {
         else if(leads){lift=-.042f*Mathf.Exp(-age/.1f)*size;grow=1+.09f*Mathf.Sin(Mathf.Min(1,age/.32f)*Mathf.PI);}
         else if(!landed){lean=.033f*Mathf.Sin(age*29);grow=1+.028f*Mathf.Sin(age*16);}
         else{float kick=Mathf.Exp(-age/.17f),bounce=kick*Mathf.Cos(age*23);lift=-.13f*kick*Mathf.Abs(Mathf.Sin(age*17))*size;lean=.13f*bounce;grow=1+.1f*bounce;}
-        Turned(lean*Mathf.Rad2Deg,new Vector2(x,foot),()=>FeltFigure(seat,x,foot+lift,size*grow,yaw));
+        // The web lets go a quarter of a second before the blow lands.
+        string pose=leads?t>=hit-.25f?"cast":"charge":landed?"hurt":"fear";
+        Turned(lean*Mathf.Rad2Deg,new Vector2(x,foot),()=>FeltFigure(seat,x,foot+lift,size*grow,yaw,pose));
         if(leads&&!landed){
             for(int i=0;i<8;i++){
                 float k=Mathf.Repeat(now/.73f+i*.125f,1),a=i*2.4f+now*2,r=(.69f-.43f*k)*size,dot=Mathf.Max(.5f,.029f*size*Mathf.Sin(k*Mathf.PI));
                 Fill(new Rect(x+Mathf.Cos(a)*r-dot,foot-size*.52f+Mathf.Sin(a)*r-dot,dot*2,dot*2),i%2==1?accent:0xfff8cf,dot);
             }
-            foreach(int side in new[]{-1,1})Glow(new Vector2(x+side*.32f*size,foot-(.52f-.025f*pulse)*size),size*.15f,0xfff3c4,.9f);
+            foreach(int side in new[]{-1,1}){var paw=new Vector2(x+side*.32f*size,foot-(.52f-.025f*pulse)*size);Halo(paw,size*.15f,accent,1,.32f);Halo(paw,size*.048f,0xffffff,1);}
         }else if(!leads&&rowShow.strike.show.tier>0){
             void Drop(float dx,float dy,float s,float tilt,float alpha){
                 var at=new Vector2(x+dx*size,foot+dy*size);float w=s*size;

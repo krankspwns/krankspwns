@@ -6,7 +6,7 @@ public sealed partial class PartyTable {
     (int disks,int pulls,int rings,int bursts) holeSample;
     void DrawBlackHoles(CrownShowdown show,float elapsed,int columns,float pitch){
         if(elapsed<0||elapsed>(show.targets.Length-1)*CrownBlackHole.Interval+CrownBlackHole.Impact+1.5f)return;
-        if(!holeSheet)holeSheet=Resources.Load<Texture2D>("Crown/blackhole");
+        holeSheet=CrownSheets.Open("blackhole");
         if(!holeSheet)return;
         var board=GUI.matrix;GUI.matrix=board*Matrix4x4.Translate(new Vector3(0,64,0));
         var prior=GUI.color;

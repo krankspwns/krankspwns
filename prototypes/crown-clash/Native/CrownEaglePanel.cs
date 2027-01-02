@@ -7,7 +7,7 @@ public sealed partial class PartyTable {
     void DrawEagles(CrownEagle bird,float elapsed){
         if(elapsed<0||elapsed>bird.Release(bird.flights.Length-1)+1.15f)return;
         int tier=bird.tier;
-        if(!eagleSheets[tier-1])eagleSheets[tier-1]=Resources.Load<Texture2D>("Crown/eagle-"+tier);
+        eagleSheets[tier-1]=CrownSheets.Open("eagle-"+tier);
         var sheet=eagleSheets[tier-1];
         if(!sheet)return;
         var board=GUI.matrix;GUI.matrix=board*Matrix4x4.Translate(new Vector3(0,64,0));

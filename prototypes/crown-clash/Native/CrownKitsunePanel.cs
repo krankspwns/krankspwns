@@ -7,7 +7,7 @@ public sealed partial class PartyTable {
     void DrawKitsune(CrownKitsune cast,float elapsed){
         if(elapsed<0||elapsed>cast.Impact(cast.flights.Length-1)+.84f)return;
         int tier=cast.tier;
-        if(!foxSheets[tier-1])foxSheets[tier-1]=Resources.Load<Texture2D>("Crown/kitsune-"+tier);
+        foxSheets[tier-1]=CrownSheets.Open("kitsune-"+tier);
         var sheet=foxSheets[tier-1];
         if(!sheet)return;
         float clock=cast.Clock(elapsed);

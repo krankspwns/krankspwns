@@ -14,7 +14,7 @@ public sealed class CrownBeast {
     string wanted,broken;Task<Geometry> loading;
     string preparing;
     int level;
-    ResourceRequest atlas,backdrop;
+    ResourceRequest backdrop;
     string style;CrownBeastSkin skin;Mesh body;BeastRig rig;int dressed=-1;
     readonly Vector4[] bones=new Vector4[240],colours=new Vector4[40];
     readonly List<(RenderTexture light,RenderTexture picture)> easels=new List<(RenderTexture,RenderTexture)>();
@@ -27,14 +27,13 @@ public sealed class CrownBeast {
         if(next==broken)return;
         preparing=next;level=tier;
         string key=next+"-"+tier;
-        atlas=Resources.LoadAsync<Texture2D>("Crown/"+(next is "ninja" or "shark" or "kraken"?next:key));
-        backdrop=Resources.LoadAsync<Texture2D>("Crown/Scenes/"+key);
+        backdrop=Resources.LoadAsync<TextAsset>("Crown/Scenes/"+key+".jpg");
         Begin(next);
     }
     public bool TakeBackdrop(out Texture2D art){
         art=null;
         if(backdrop==null||!backdrop.isDone)return false;
-        art=backdrop.asset as Texture2D;
+        art=CrownScenes.Open(backdrop.asset as TextAsset);
         backdrop=null;
         return art!=null;
     }
@@ -209,6 +208,7 @@ public sealed class CrownBeast {
 public sealed partial class PartyTable {
     CrownBeast beasts;
     int beastsDrawn;
+    bool rushing;Matrix4x4 rushFrom;Vector2 rushAt;int rushFrame;
     // `x`,`y`,`turn`,`sx`,`sy` place the creature in attack space. (vx,vy) is its speed there, which stretches it slightly.
     bool Creature(string style,int tier,BeastState s,float x,float y,float turn,float sx,float sy,float alpha,float vx=0,float vy=0){
         if(alpha<=.01f||Mathf.Abs(sx*sy)<1e-6f)return true;
@@ -224,6 +224,12 @@ public sealed partial class PartyTable {
         bool drawn;
         try{drawn=beasts.Draw(style,tier,s,new Vector2(saved.m00,saved.m10).magnitude*Mathf.Abs(sy),alpha);}
         finally{GUI.matrix=saved;}
+        if(drawn&&rushing&&style is "dragon" or "eagle" or "wolf"&&Event.current.type==EventType.Repaint){
+            // The web's speed lines, behind a creature covering ground.
+            Vector2 here=(rushFrom.inverse*saved).MultiplyPoint3x4(new Vector3(x,y,0));
+            if(rushFrame==Time.frameCount-1){var d=here-rushAt;float far=d.magnitude;if(far>6&&far<260)Sparks.Rush(here.x,here.y,d.x,d.y,style=="wolf"?4+tier*2:style=="eagle"?2+tier:4);}
+            if(rushFrame!=Time.frameCount){rushFrame=Time.frameCount;rushAt=here;}
+        }
         if(drawn)beastsDrawn++;
         return drawn;
     }

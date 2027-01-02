@@ -81,8 +81,9 @@ public sealed partial class PartyTable {
         float size=r.width;
         var ring=string.IsNullOrEmpty(border)?null:Art("Shop/bd-"+border);
         if(ring)GUI.DrawTexture(new Rect(r.x-size/6,r.y-size/6,size*4/3,size*4/3),ring);
-        else Tile(r,0x232d46,mine?0xe2bd6c:0x48516a,size/2);
-        float inset=ring?size*.076f:2;
+        // .av: the face fills its circle, with a faint two-pixel rim outside it.
+        else Fill(new Rect(r.x-2,r.y-2,size+4,size+4),0xffffff,size/2+2,.14f);
+        float inset=ring?Mathf.Clamp(size*.075f,1.5f,10):0;
         var face=new Rect(r.x+inset,r.y+inset,size-2*inset,size-2*inset);
         // Sculpted gear belongs to the picture. Drawn gear is laid over it.
         var image=string.IsNullOrEmpty(worn)?null:Art("Shop/worn-"+who+"-"+worn);

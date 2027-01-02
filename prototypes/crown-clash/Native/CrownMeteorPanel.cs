@@ -6,8 +6,8 @@ public sealed partial class PartyTable {
     (int small,int giants,int impacts,int rings) meteorSample;
     void DrawMeteors(CrownShowdown show,float elapsed,int columns,float pitch){
         if(elapsed<0||elapsed>=CrownMeteors.Impact(show.tier)+1.3f+(show.targets.Length-1)*CrownMeteors.Interval)return;
-        if(!meteorSheet)meteorSheet=Resources.Load<Texture2D>("Crown/meteors");
-        if(!meteorTrails)meteorTrails=Resources.Load<Texture2D>("Crown/meteor-trails");
+        meteorSheet=CrownSheets.Open("meteors");
+        meteorTrails=CrownSheets.Open("meteor-trails");
         if(!meteorSheet||!meteorTrails)return;
         // Keep the header controls and next-row button outside the shower.
         var board=GUI.matrix;GUI.matrix=board*Matrix4x4.Translate(new Vector3(0,64,0));

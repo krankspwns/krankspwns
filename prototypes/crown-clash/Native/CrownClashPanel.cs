@@ -14,7 +14,7 @@ public sealed partial class PartyTable {
     }
     void DrawClash(CrownClash clash,float t){
         if(t<0||t>=CrownClash.End)return;
-        if(!clashSheet)clashSheet=Resources.Load<Texture2D>("Crown/clash");
+        clashSheet=CrownSheets.Open("clash");
         if(!clashSheet)return;
         var saved=GUI.matrix;
         var prior=GUI.color;

@@ -146,7 +146,8 @@ public sealed class CrownWebRoom {
         var self=players.FirstOrDefault(p=>p.Text("id")==me);
         var present=players.Where(p=>!p.Flag("departed")).ToList();
         var looks=Looks(present);
-        var visible=new[]{self}.Concat(present.Where(p=>p!=self)).Where(p=>p!=null).Take(12).ToList();
+        var visible=// Clockwise from your left, as on the web.
+            new[]{self}.Concat(present.Skip(present.IndexOf(self)+1)).Concat(present.Take(Math.Max(0,present.IndexOf(self)))).Where(p=>p!=null).Take(12).ToList();
         string Name(string id)=>players.FirstOrDefault(p=>p.Text("id")==id)?.Text("name")??"Skip";
         v.localRoom=true;v.title="Crown Clash    /    "+S.Text("code");v.phase=S.Text("phase");
         v.actors=visible.Select(p=>looks.TryGetValue(p.Text("id"),out var a)?a:"fox").ToArray();

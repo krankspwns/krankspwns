@@ -7,20 +7,23 @@ using UnityEngine;
 sealed class LegacyTextures : AssetPostprocessor {
     bool IsInterface => assetPath.Contains("/Resources/Legacy/")||assetPath.Contains("/Resources/TrainArt/");
     // Raise this when the conversion changes, so cached projects import the art again.
-    public override uint GetVersion()=>5;
+    public override uint GetVersion()=>8;
     // The browser canvas does not encode them again (Runtime/GuiTone.cs).
     bool Plain=>context.selectedBuildTarget==BuildTarget.WebGL;
     // The attack sheets are drawn by the same panel. The painted scenes beside them are
     // too dark for an 8-bit step and go through CrownSurface instead.
     bool IsAttack => assetPath.Contains("/Resources/Crown/")&&!assetPath.Contains("/Crown/Scenes/");
     void OnPreprocessTexture(){
-        if(!IsInterface)return;
+        // Left alone, Unity squeezes these to a power of two and compresses them, which blurred every attack.
+        if(!IsInterface&&!assetPath.Contains("/Resources/Crown/"))return;
+        // Faces are drawn at many sizes; they shrink cleanly through smaller copies.
+        bool face=assetPath.Contains("/Legacy/People/")||assetPath.Contains("/Legacy/Shop/worn-")||assetPath.Contains("/Crown/Seals/");
         var importer=(TextureImporter)assetImporter;
-        importer.mipmapEnabled=false;
+        importer.mipmapEnabled=face;if(face){importer.filterMode=FilterMode.Trilinear;importer.mipMapBias=-.4f;}
         importer.npotScale=TextureImporterNPOTScale.None;
         importer.wrapMode=TextureWrapMode.Clamp;
         importer.textureCompression=TextureImporterCompression.Uncompressed;
-        importer.maxTextureSize=2048;
+        importer.maxTextureSize=4096;
     }
     void OnPostprocessTexture(Texture2D texture){
         if(!IsInterface&&!IsAttack)return;
@@ -51,6 +54,6 @@ sealed class LegacyTextures : AssetPostprocessor {
             }
             if(!plain)pixels[i]=new Color32(lut[p.r],lut[p.g],lut[p.b],p.a);
         }
-        texture.SetPixels32(pixels);texture.Apply(IsAttack);
+        texture.SetPixels32(pixels);texture.Apply(texture.mipmapCount>1);
     }
 }

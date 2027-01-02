@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 #if UNITY_5_3_OR_NEWER
 using System.Linq;
 using UnityEngine;
@@ -39,7 +40,9 @@ public sealed partial class PartyTable {
     RowShow rowShow;
     float nextCard=-10;
     int nextRow;
-    const float Verdict=3.2f,NextCard=1.9f,Loose=StrikeSpots.Loose,Merging=1.5f,Fusing=1.98f;
+    const float Verdict=3.2f,NextCard=1.9f,Loose=StrikeSpots.Loose,Charging=.76f,Merging=Charging+1.34f;
+    // The web's clock: the winning hands charge, joined hands merge and are named, then the attack sets off.
+    static float Fusing(int tier)=>Merging+(tier==3?.56f:.48f)+.1f;
     Texture scenePicture;
     RenderTexture sceneBuffer;
     Texture2D tornMark,tornGlow;
@@ -56,9 +59,11 @@ public sealed partial class PartyTable {
     string sceneKey,tornKey;
 
     // ---- seats ----
-    static float OwnFigure(int row){
+    float ownStand=316;
+    // You stand at the end of your name bar; it is shorter once your single card is open.
+    static float OwnFigure(int row,bool open=true){
         int n=CrownArena.Rows[row];float w=CrownArena.HandWidth(row,838,384,true,true);
-        return 421.5f-((n-1)*.5f*(w+(n==2?3:4))+w*.5f)-76;
+        return 421.5f-((n-1)*.5f*(w+(n==2?3:4))+w*.5f)-(open&&n==1?46:n==3?55:80);
     }
     struct FeltSeat {public float x,y,panel,tall,card,cy,turn;public Vector2 center;public bool tight;}
     static FeltSeat SeatOnFelt(int k,int others,int row){
@@ -127,8 +132,8 @@ public sealed partial class PartyTable {
         for(int j=0;j<count;j++)show.danger[j]=CrownArena.DangerSpans(plan,j);
         var fight=guestStrike.show;
         float length=CrownClash.End;
-        if(guestStrike.hits.Length>0){length=0;foreach(int seat in guestStrike.hits)length=Mathf.Max(length,fight.Contact(seat)-fight.cascade);length+=1.5f;}
-        show.fuse=show.turned+(guestStrike.leaders.Length>1&&guestStrike.hits.Length>0?Fusing:0);show.fought=show.fuse+length;show.done=show.fought+Verdict;
+        if(guestStrike.hits.Length>0){length=0;foreach(int seat in guestStrike.hits)length=Mathf.Max(length,fight.Contact(seat)-fight.cascade);length+=2.3f;}
+        show.fuse=show.turned+(fight.tier==0?0:guestStrike.leaders.Length>1&&guestStrike.hits.Length>0?Fusing(fight.tier):Charging);show.fought=show.fuse+length;show.done=show.fought+Verdict;
         guestStrike.end=show.done;
         string key=":"+fight.style+":"+fight.tier;
         if(fight.tier>0){
@@ -180,7 +185,7 @@ public sealed partial class PartyTable {
         var fight=rowShow.strike.show;
         float age=t-rowShow.fuse;
         if(t<rowShow.turned||t>=rowShow.fought+.3f)return;
-        float shown=Mathf.Clamp01((t-rowShow.turned)/.3f)*Mathf.Clamp01((rowShow.fought+.3f-t)/.3f);
+        float shown=Mathf.Clamp01((t-rowShow.turned)/.3f)*(fight.tier==0?Mathf.Clamp01((rowShow.fought+.3f-t)/.3f):1-Mathf.SmoothStep(0,1,(t-rowShow.fought+1.2f)/1.1f));
         bool live=Array.IndexOf(creatureStyles,fight.style)>=0;
         // Shark damage pops at the first bite. The rules still release the hand after the tug.
         float Impact(int seat)=>fight.style=="shark"?CrownShark.TableBite(Array.IndexOf(fight.targets,seat)):
@@ -192,18 +197,21 @@ public sealed partial class PartyTable {
         }
         if(live)foreach(int seat in fight.targets)firstHit=Mathf.Min(firstHit,Impact(seat));
         // Web BattleArt opens the table on the first impact, even in a staggered attack.
-        float reveal=fight.style=="shark"?.62f*Mathf.Clamp01((age-firstHit)/.42f):
-            live?Mathf.Clamp01((age-firstHit)/.42f):Mathf.Clamp01((age-landed-.35f)/.5f);
-        float picture=Mathf.Clamp01(age/.3f)*Mathf.Clamp01((rowShow.fought+.3f-t)/.3f)*(1-.8f*reveal);
+        // BattleArt.stage: .62 while the attack builds (brighter for the two drawn weapons), .14 once it lands.
+        foreach(int seat in fight.targets)firstHit=Mathf.Min(firstHit,Impact(seat));
+        static float Turn(float k){k=Mathf.Clamp01(k);return k*k*(3-2*k);}
+        float strength=fight.style=="ice"?Mathf.Lerp(.96f,.24f,Turn((age-CrownIce.Formation(0)-CrownIce.Draw)/.28f)):
+            fight.style=="katana"?Mathf.Lerp(.97f,.35f,Turn((age-1.15f)/.28f)):.62f;
+        strength=Mathf.Lerp(strength,.14f,Turn((age-firstHit)/.28f))*Turn(age/.28f)*(1-Turn((t-rowShow.fought+1.2f)/.28f));
+        float dim=fight.style switch{"thunder" or "shark" or "ufo"=>.9f,"meteors" or "ninja"=>.84f,"blackhole"=>.92f,"fist"=>.8f,"cannon"=>.74f,_=>fight.tier==3?.72f:.55f};
         var old=GUI.color;
-        if(fight.tier>0)Fill(new Rect(0,0,844,390),0x04061a,0,(live?.58f:.8f)*shown);
+        if(fight.tier>0)Dim(Mathf.Lerp(.6f,dim,Mathf.Clamp01(age/.3f))*shown);else Fill(new Rect(0,0,844,390),0x04061a,0,.8f*shown);
         if(fight.style!=null){
             string key=fight.style+"-"+fight.tier;
-            if(sceneKey!=key||scenePicture is RenderTexture kept&&!kept.IsCreated()){sceneKey=key;scenePicture=ScenePaint(Resources.Load<Texture2D>("Crown/Scenes/"+key));}
+            if(sceneKey!=key||scenePicture is RenderTexture kept&&!kept.IsCreated()){sceneKey=key;scenePicture=ScenePaint(CrownScenes.Open(key));}
             if(scenePicture){
                 var screen=new Rect(0,0,844,390);
-                if(!live)Fill(screen,0x04061a,0,.6f*picture);
-                GUI.color=live?new Color(.53f,.53f,.53f,.66f*picture):new Color(.45f,.45f,.45f,.8f*picture);
+                GUI.color=new Color(1,1,1,strength);
                 GUI.DrawTexture(screen,scenePicture,ScaleMode.StretchToFill);GUI.color=old;
             }
         }
@@ -211,13 +219,13 @@ public sealed partial class PartyTable {
         int k=0,others=b.seats.Count(s=>s!=0);
         foreach(int seat in b.seats){
             bool fights=Array.IndexOf(rowShow.strike.hits,seat)>=0||Array.IndexOf(rowShow.strike.leaders,seat)>=0;
-            if(seat==0){if(fights&&shown>.5f)Fighter(b,0,t,OwnFigure(rowShow.row),374,96,Accent(fight));continue;}
+            if(seat==0){if(fights&&shown>.5f&&t>=rowShow.fuse)Fighter(b,0,t,ownStand,370,102,Accent(fight));continue;}
             var s=SeatOnFelt(k++,others,rowShow.row);
-            if(fights&&shown>.5f)Fighter(b,seat,t,s.x,s.y+64,s.panel<70?64:74,Accent(fight));
+            if(fights&&shown>.5f&&t>=rowShow.fuse)Fighter(b,seat,t,s.x,s.y+64,s.panel<70?64:74,Accent(fight));
         }
-        Vector2 Head(int seat){if(seat==0)return new Vector2(OwnFigure(rowShow.row),326);int place=0;foreach(int q in b.seats){if(q==0)continue;if(q==seat)break;place++;}var s=SeatOnFelt(place,others,rowShow.row);return new Vector2(s.x,s.y+30);}
+        Vector2 Head(int seat){if(seat==0)return new Vector2(ownStand,326);int place=0;foreach(int q in b.seats){if(q==0)continue;if(q==seat)break;place++;}var s=SeatOnFelt(place,others,rowShow.row);return new Vector2(s.x,s.y+30);}
         (Vector2,float) Hand(int seat){if(seat==0)return (new Vector2(421.5f,285),62);int place=0;foreach(int q in b.seats){if(q==0)continue;if(q==seat)break;place++;}var s=SeatOnFelt(place,others,rowShow.row);return (s.center,Mathf.Clamp(Mathf.Min(s.panel,s.tall)*.46f,32,74));}
-        StrikeAir(fight,.62f*shown);
+        StrikeAir(fight,strength);
         Sights(b,t,Head,Hand,Accent(fight));
         if(Event.current.type==EventType.Repaint&&!privacy.Hidden){
             PaintedStrike(fight,age,Hand);
@@ -225,71 +233,98 @@ public sealed partial class PartyTable {
             StrikeSpots.spots=rowShow.strike.spots;
             try{
                 GUI.matrix=matrix*Matrix4x4.TRS(new Vector3(422-640*Loose,195-387*Loose,0),Quaternion.identity,new Vector3(Loose,Loose,1));
+                rushing=true;rushFrom=matrix;
                 if(age>=0)DrawEffects(fight,age,4,297,rowShow.strike.leaders.Length>0?rowShow.strike.leaders[0]:0,age);
-            }finally{StrikeSpots.spots=null;GUI.matrix=matrix;GUI.color=old;}
+            }finally{rushing=false;StrikeSpots.spots=null;GUI.matrix=matrix;GUI.color=old;}
         }
-        if(live&&!reduce&&!privacy.Hidden&&Event.current.type==EventType.Repaint){
+        if(!reduce&&!privacy.Hidden&&Event.current.type==EventType.Repaint){
+            Sparks.Fight=rowShow.strike;
             foreach(int seat in fight.targets){
                 float since=age-Impact(seat);
-                if(since>=0&&since<1.78f)CreatureHit(Hand(seat).Item1,since,fight);
+                if(fight.tier>0&&sparks.Once("blow"+seat,since))sparks.Blow(fight.style,fight.tier,Hand(seat).Item1,CrownSparks.C(PenaltyInk(fight)));
+            }
+            if(fight.tier>0){
+                // The winning hands draw the element in; joined hands burst open together.
+                foreach(int seat in rowShow.strike.leaders){
+                    var aura=Hand(seat);float before=t-rowShow.turned;
+                    if(before<.44f&&UnityEngine.Random.value<.5f)sparks.Gather(aura.Item1.x,aura.Item1.y,fight.style,fight.tier,1,aura.Item2*.88f,aura.Item2*2);
+                    if(sparks.Once("drawn"+seat,before-.44f))sparks.Gather(aura.Item1.x,aura.Item1.y,fight.style,fight.tier,18,68,138);
+                }
+                if(rowShow.fuse-rowShow.turned>Charging+.01f&&sparks.Once("fused",t-rowShow.turned-Merging)){
+                    bool three=fight.tier==3;var tint=three?CrownSparks.C(115,225,255):CrownSparks.C(255,65,35);
+                    sparks.Freeze(three?115:85);sparks.Flash(CrownSparks.C(three?0xead4ff:0xffe3a8),three?.56f:.42f,340);sparks.Shake(three?18:12,460);sparks.Punch(422,168,three?1.09f:1.06f,360);
+                    sparks.Burst(422,168,three?64:44,140,560,420,920,7,18,CrownSparks.C(255,252,230),tint,40);var glow=three?CrownSparks.C(210,145,255):CrownSparks.C(255,195,70);sparks.Ring(422,168,three?340:250,glow,560,three?11:8);sparks.Ring(422,168,three?210:155,Color.white,400,5);
+                    if(three){sparks.Ring(422,168,420,CrownSparks.C(130,225,255),680,7);for(int i=0;i<5;i++){float ray=i*1.2566f+sparks.Any(-.2f,.2f);sparks.Lightning(422,168,422+Mathf.Cos(ray)*230,168+Mathf.Sin(ray)*190,5,300,2,CrownSparks.C(215,175,255));}}
+                }
+            }
+            // A ring is sized by the cards themselves.
+            float cardTall=b.seats.Any(q=>q!=0)?SeatOnFelt(0,others,rowShow.row).card*1.43f:62;
+            Seals(fight,t-rowShow.turned,age,seat=>(Hand(seat).Item1,seat==0?50:Mathf.Clamp(cardTall*.56f,30,72)));
+            float joining=(t-rowShow.turned-Charging)/(Merging-Charging);
+            if(rowShow.fuse-rowShow.turned>Charging+.01f&&joining>=0&&joining<1)Fusion(b,joining);
+            SparksCanvas(shown);
+            if(fight.tier>0)foreach(int seat in fight.targets){
+                float since=age-Impact(seat);
+                if(since>=0&&since<1.78f)PenaltyTag(Hand(seat).Item1,since,fight);
             }
         }
-        if(t<rowShow.fuse){
+        if(rowShow.fuse-rowShow.turned>Charging+.01f){
             float since=t-rowShow.turned;
-            if(since<Merging)Fusion(b,since/Merging);
-            FusedName(fight,(since-Merging+.35f)/(Fusing-Merging+.35f));
+            if(since>=Charging&&since<Merging)FusionPlates(b,(since-Charging)/(Merging-Charging));
+            FusedName(fight,(since-Merging-.085f)/1.38f);
         }
         // Title: rank, attack, and who strikes whom.
         string Names(int[] who)=>string.Join(" & ",who.Select(i=>state.names[i]));
         string title=fight.tier==0?"DEAD HEAT!":CrownShowdown.AttackName(fight.style,fight.tier,language.index).ToUpperInvariant();
         string rank=fight.tier==0?"":new[]{"I","II","III"}[fight.tier-1];
-        string from=Names(rowShow.strike.leaders),to=Names(rowShow.strike.hits);
+        string from=Names(rowShow.strike.leaders),to=string.Join(" + ",rowShow.strike.hits.Select(i=>state.names[i]));
         float a=LeanWide(title,15)+10,f=fight.tier==0?0:Wide(from,14)+8,g=fight.tier==0?0:Mathf.Min(430,Wide(to,14)+8);
         float w=a+(fight.tier==0?34:f+g+98),x=422-w/2;
-        Fill(new Rect(x,17,w,29),0x0a0c20,0,.9f*shown);
         int gold=Accent(fight);
-        Fill(new Rect(x,16,w,1.6f),gold,0,shown);Fill(new Rect(x,45,w,1.6f),gold,0,shown);
+        if(Event.current.type==EventType.Repaint){
+            // .battle-title: a dark ribbon with notched ends.
+            var ends=CrownArt("Strike/ribbon-end");GUI.color=new Color(1,1,1,shown);
+            GUI.DrawTexture(new Rect(x+10,16,w-20,31),CrownArt("Strike/ribbon"));
+            GUI.DrawTexture(new Rect(x,16,10,31),ends);GUI.DrawTextureWithTexCoords(new Rect(x+w-10,16,10,31),ends,new Rect(1,0,-1,1));
+            GUI.color=old;
+        }
+        Fill(new Rect(x+.6f,16,w-1.2f,2),gold,0,shown);Fill(new Rect(x+.6f,45,w-1.2f,2),gold,0,shown);
         if(shown<.4f)return;
         float at=x+12;
-        if(fight.tier>0){Pic("Crest",new Rect(at,23,14,15));Words(new Rect(at+15,17,22,29),rank,12,gold);at+=37;}
+        if(fight.tier>0){Tinted("Strike/crown",new Rect(at-1,23.5f,16,16),gold);Words(new Rect(at+15,17,22,29),rank,12,gold);at+=37;}
         Leaning(new Rect(at,17,a,29),title,15,gold);at+=a;
         if(fight.tier>0){
             Fill(new Rect(at,23,1,17),0xffffff,0,.3f);at+=6;
             Words(new Rect(at,17,f+4,29),from,14,0xffffff);at+=f+4;
-            Words(new Rect(at,17,20,29),"→",15,0xff9b94);at+=20;
+            Tinted("Strike/arrow",new Rect(at-1,21.5f,20,20),0xff9a94);at+=20;
             Words(new Rect(at,17,g+4,29),to,14,0xff9b94);
         }
     }
     // The name the joined winners strike under.
     void FusedName(CrownShowdown fight,float k){
         if(k<=0||k>=1)return;
+        // The web's cubic-bezier(.2,.85,.3,1) over the whole stay: quick in, then a long soft leaving.
+        float lo=0,hi=1;for(int i=0;i<14;i++){float u=(lo+hi)/2,x=3*(1-u)*(1-u)*u*.2f+3*(1-u)*u*u*.3f+u*u*u;if(x<k)lo=u;else hi=u;}
+        k=3*(1-lo)*(1-lo)*lo*.85f+3*(1-lo)*lo*lo+lo*lo*lo;
         var leaders=rowShow.strike.leaders;bool three=leaders.Length>2;
-        float pop=Mathf.Clamp01(k/.16f)*Mathf.Clamp01((1-k)/.16f),size=.8f+.2f*Mathf.Clamp01(k/.16f);
-        int light=three?0xc9a6ff:0xffcf7a;
+        static float Out(float v)=>Mathf.Clamp01(v);
+        float size=k<.15f?Mathf.Lerp(.35f,1.12f,Out(k/.15f)):k<.76f?Mathf.Lerp(1.12f,1,Out((k-.15f)/.61f)):Mathf.Lerp(1,.96f,Out((k-.76f)/.24f));
+        float pop=k<.15f?Out(k/.15f):k<.76f?1:1-Out((k-.76f)/.24f),lift=k<.76f?0:14.6f*Out((k-.76f)/.24f);
         string name=CrownShowdown.AttackName(fight.style,fight.tier,language.index),kind=three?"APEX · ×3+ FUSION":"EVOLVED · ×2 FUSION",who=string.Join(" & ",leaders.Take(3).Select(i=>state.names[i]));
-        float w=Mathf.Max(190,Mathf.Max(Wide(name,25),Wide(who,13))+48);
-        var mid=new Vector2(422,172);int tint=FuseInk(fight.style,three);
-        Glow(mid,170,tint,.34f*pop);
-        float wide=Mathf.Pow(k,.5f);
-        Ring(mid,(three?170:125)*wide,three?6:4.5f,light,.9f*(1-k));Ring(mid,(three?105:78)*wide,2.5f,0xffffff,.8f*(1-k));
-        if(three)Ring(mid,210*wide,3.5f,0x82e1ff,.8f*(1-k));
-        // Lightning leaves the merge and dies before the name does.
-        if(!reduce&&k<.5f)for(int i=0;i<(three?5:3);i++){
-            float a=i*Mathf.PI*2/(three?5:3)+.35f;
-            Jag(mid,mid+new Vector2(Mathf.Cos(a)*230,Mathf.Sin(a)*150),i*7+(int)(k*16),three?0xd7afff:tint,Mathf.Clamp01((.5f-k)*4));
-        }
-        var saved=GUI.matrix;
-        GUI.matrix=saved*Matrix4x4.TRS(new Vector3(422,172,0),Quaternion.identity,new Vector3(size,size,1))*Matrix4x4.Translate(new Vector3(-422,-172,0));
-        var box=new Rect(422-w/2,112,w,120);
-        Fill(new Rect(box.x-1.5f,box.y-1.5f,w+3,123),light,15,pop);Fill(box,three?0x4b2a86:0xa8452c,14,.94f*pop);Fill(new Rect(box.x,box.y,w,52),0xffffff,14,.07f*pop);
-        if(pop>.5f){
+        float w=Mathf.Max(190,Mathf.Max(Wide(name,23),Wide(who,12))+44);
+        var saved=GUI.matrix;var tone=GUI.color;
+        GUI.matrix=saved*Matrix4x4.TRS(new Vector3(422,168-lift,0),Quaternion.identity,new Vector3(size,size,1))*Matrix4x4.Translate(new Vector3(-422,-168,0));
+        var box=new Rect(422-w/2,107,w,122);
+        Framed("fuse-"+(three?3:2),box,240,122,30,pop);
+        GUI.color=new Color(1,1,1,pop);
+        if(pop>.02f){
             int n=Mathf.Min(3,leaders.Length);
-            for(int i=0;i<n;i++){float x=422+(i-(n-1)*.5f)*42;Portrait(x,136,28,leaders[i]);if(i<n-1)Words(new Rect(x+13,126,16,20),"+",13,0xffffff);}
-            Words(new Rect(box.x,154,w,18),who,13,0xffffff);
-            Words(new Rect(box.x,171,w,16),kind,10,0xffe3a0);
-            Words(new Rect(box.x,186,w,38),name,25,0xffffff);
+            if(pop>.35f)for(int i=0;i<n;i++){float x=422+(i-(n-1)*.5f)*50;Fill(new Rect(x-16,119,32,32),0xffffff,16,.75f);Portrait(x,135,28,leaders[i]);if(i<n-1)Words(new Rect(x+15,125,20,20),"+",13,0xfff5c0);}
+            Words(new Rect(box.x,156,w,16),who,12,0xffffff);
+            Words(new Rect(box.x,173,w,14),kind,10,0xffffff);
+            Words(new Rect(box.x,188,w,30),name,23,0xffffff);
         }
-        GUI.matrix=saved;
+        GUI.matrix=saved;GUI.color=tone;
     }
     float LeanWide(string text,int size){
         if(!inter)inter=Resources.Load<Font>("Legacy/Inter");
@@ -351,6 +386,46 @@ public sealed partial class PartyTable {
         return !double.IsNaN(at)&&lag<at+CrownArena.Flip+80||real==null||k>=real.Length||real[k]=="JK"?code:"*"+real[k];
     }
     Texture2D softLight;
+    // The page's dimming layer: clear behind the cards, dark at the corners.
+    Texture2D dimmer;
+    void Dim(float a){
+        if(Event.current.type!=EventType.Repaint||a<=0)return;
+        if(!dimmer){
+            dimmer=new Texture2D(211,98,TextureFormat.RGBA32,false,!GuiTone.Plain){wrapMode=TextureWrapMode.Clamp,hideFlags=HideFlags.HideAndDontSave};
+            var dots=new Color[211*98];
+            for(int y=0;y<98;y++)for(int x=0;x<211;x++){
+                float u=(x+.5f)/211-.5f,v=1-(y+.5f)/98-.48f,r=Mathf.Sqrt(u*u/.5f+v*v/(.52f*.52f*2)),k=Mathf.Clamp01((r-.15f)/.73f),al=Mathf.Lerp(.32f,.93f,k);
+                Vector3 c=Vector3.Lerp(new Vector3(12,14,35)*.32f,new Vector3(4,6,22)*.93f,k)/al/255;
+                if(!GuiTone.Plain)c=new Vector3(Mathf.GammaToLinearSpace(c.x),Mathf.GammaToLinearSpace(c.y),Mathf.GammaToLinearSpace(c.z));
+                dots[y*211+x]=new Color(c.x,c.y,c.z,al);
+            }
+            dimmer.SetPixels(dots);dimmer.Apply(false,true);
+        }
+        var old=GUI.color;GUI.color=new Color(1,1,1,a);GUI.DrawTexture(new Rect(0,0,844,390),dimmer);GUI.color=old;
+    }
+    void Tinted(string key,Rect r,int ink){
+        var t=CrownArt(key);if(!t||Event.current.type!=EventType.Repaint)return;
+        var old=GUI.color;GUI.color=Paint(ink);GUI.DrawTexture(r,t,ScaleMode.ScaleToFit);GUI.color=old;
+    }
+    // BattleArt.halo: an even fall from the middle to the rim. `hollow` is a canvas gradient to 'transparent',
+    // which also darkens on its way out; it starts at `hollow` of the radius.
+    Texture2D evenLight;readonly Dictionary<int,Texture2D> dimLight=new();
+    void Halo(Vector2 c,float radius,int color,float alpha,float hollow=-1){
+        if(Event.current.type!=EventType.Repaint||alpha<=0||radius<=0)return;
+        int key=Mathf.RoundToInt(hollow*100);Texture2D t=hollow<0?evenLight:dimLight.TryGetValue(key,out var kept)?kept:null;
+        if(!t){
+            t=new Texture2D(128,128,TextureFormat.RGBA32,false,!GuiTone.Plain){wrapMode=TextureWrapMode.Clamp,hideFlags=HideFlags.HideAndDontSave};
+            var dots=new Color32[16384];
+            for(int i=0;i<16384;i++){
+                float x=(i%128-63.5f)/63.5f,y=(i/128-63.5f)/63.5f,r=Mathf.Sqrt(x*x+y*y),v=Mathf.Clamp01(hollow<0?1-r:(1-r)/(1-hollow));
+                byte tone=(byte)(hollow<0?255:255*(GuiTone.Plain?v:Mathf.GammaToLinearSpace(v)));dots[i]=new Color32(tone,tone,tone,(byte)(255*v));
+            }
+            t.SetPixels32(dots);t.Apply(false,true);
+            if(hollow<0)evenLight=t;else dimLight[key]=t;
+        }
+        var old=GUI.color;GUI.color=Paint(color,alpha);
+        GUI.DrawTexture(new Rect(c.x-radius,c.y-radius,radius*2,radius*2),t);GUI.color=old;
+    }
     void Glow(Vector2 c,float radius,int color,float alpha){
         if(Event.current.type!=EventType.Repaint)return;
         if(!softLight){
@@ -377,44 +452,38 @@ public sealed partial class PartyTable {
         "kraken"=>three?0x9b4bff:0xe1375f,"shark"=>three?0x5f78ff:0xd7374b,"blackhole" or "ninja"=>three?0x73ebff:0xb441ff,
         "ufo"=>three?0xaf73ff:0xf5642d,"thunder"=>three?0xaf78ff:0x875aff,_=>three?0x73ebff:0xf5411e};
     // The heart of a merge: a white core in the attack's own colour, inside two broken rings that turn against each other.
-    void Core(Vector2 c,float core,float k,bool three){
-        if(core<=.02f)return;
-        int tint=FuseInk(rowShow.strike.show.style,three);float r=(34+86*core)*(three?1.24f:1.04f),turn=reduce?0:k*(60+k*260);
-        Glow(c,r*1.5f,tint,.75f*core);Glow(c,r*1.05f,three?0x73e1ff:0xff4123,.5f*core);Glow(c,r*.8f,three?0xd291ff:0xffc346,.8f*core);Glow(c,r*.5f,0xfffff5,.95f*core);
-        Ring(c,r*.72f,1.5f,0xffffff,.8f*core);
-        for(int q=0;q<2;q++)for(int i=0;i<4;i++)Turned(turn*.55f+q*45+i*90,c,()=>Fill(new Rect(c.x-r*.66f,c.y-r*.66f,r*1.32f,1.6f),0xffffff,0,.55f*core));
-        void Dashes(float radius,float angle,float width,int ink,int count){for(int i=0;i<count;i++)Turned(angle+i*360f/count,c,()=>Fill(new Rect(c.x-radius*1.9f/count,c.y-radius,radius*3.8f/count,width),ink,width/2,.85f*core));}
-        Dashes(r*.96f,turn,three?3.5f:2.6f,three?0xe2c8ff:0xffd27a,24);
-        if(three)Dashes(r*1.28f,-turn*1.2f,2.4f,0x8cebff,34);
+    // Where each joined winner's plate stands and how it is turned, k through the merge: it leaves the hand, holds, then spirals in.
+    (int seat,Vector2 home,float angle,float radius)[] FusionSlots(RevealPacket b){
+        int others=b.seats.Count(s=>s!=0),j=0;var middle=new Vector2(422,168);
+        var homes=new System.Collections.Generic.Dictionary<int,Vector2>{[0]=new Vector2(421,285)};
+        foreach(int seat in b.seats)if(seat!=0)homes[seat]=SeatOnFelt(j++,others,rowShow.row).center;
+        var who=rowShow.strike.leaders.Take(3).ToArray();
+        const float rx=156,ry=66;
+        var spots=who.Length==2?new[]{new Vector2(-rx,0),new Vector2(rx,0)}:who.Count(q=>homes[q].y>middle.y+12)==1?
+            new[]{new Vector2(-rx,-ry*.72f),new Vector2(rx,-ry*.72f),new Vector2(0,ry*.96f)}:new[]{new Vector2(0,-ry*.96f),new Vector2(-rx,ry*.72f),new Vector2(rx,ry*.72f)};
+        // The arrangement with the shortest paths, so no two cross.
+        var orders=who.Length==2?new[]{new[]{0,1},new[]{1,0}}:new[]{new[]{0,1,2},new[]{0,2,1},new[]{1,0,2},new[]{1,2,0},new[]{2,0,1},new[]{2,1,0}};
+        var best=orders.OrderBy(o=>who.Select((q,i)=>(homes[q]-middle-spots[o[i]]).sqrMagnitude).Sum()).First();
+        return who.Select((q,i)=>{var at=spots[best[i]];return (q,homes[q],Mathf.Atan2(at.y,at.x),at.magnitude);}).ToArray();
     }
-    // A jagged bolt from a to b: a soft coloured path with a white wire in it.
-    void Jag(Vector2 a,Vector2 b,int seed,int ink,float alpha){
-        var from=a;var along=(b-a);var side=new Vector2(-along.y,along.x).normalized;
-        for(int i=1;i<=7;i++){
-            float off=i==7?0:Mathf.Repeat(Mathf.Sin(seed*12.9898f+i*78.233f)*43758.5453f,1)*34-17;
-            var to=a+along*i/7f+side*off;var d=to-from;var at=from;
-            Turned(Mathf.Atan2(d.y,d.x)*Mathf.Rad2Deg,at,()=>{Fill(new Rect(at.x,at.y-3.5f,d.magnitude+1,7),ink,3.5f,.4f*alpha);Fill(new Rect(at.x,at.y-1.2f,d.magnitude+1,2.4f),0xffffff,1.2f,alpha);});
-            from=to;
-        }
+    static (Vector2 at,float size,float turn,float alpha) FusionStep((int seat,Vector2 home,float angle,float radius) s,float k,bool three){
+        var middle=new Vector2(422,168);var hold=middle+new Vector2(Mathf.Cos(s.angle),Mathf.Sin(s.angle))*s.radius;
+        if(k<.24f){float e=Mathf.SmoothStep(0,1,k/.24f);return (Vector2.Lerp(s.home,hold,e),.36f+.64f*e,0,Mathf.Min(1,k/.24f*2.4f));}
+        if(k<.48f){float p=Mathf.Sin((k-.24f)/.24f*Mathf.PI);return (Vector2.Lerp(hold,middle,.04f*p),1+.055f*p,0,1);}
+        float m=(k-.48f)/.52f,a=s.angle+Mathf.Pow(m,1.72f)*(three?6.6f:5.4f),far=s.radius*Mathf.Pow(1-m,1.38f);
+        return (middle+new Vector2(Mathf.Cos(a)*far,Mathf.Sin(a)*far*.86f),(1-.14f*m)*(m>.78f?Mathf.Max(.12f,1-(m-.78f)/.22f):1),m*(three?28:20)*(s.angle<0?-1:1),m>.84f?Mathf.Max(0,1-(m-.84f)/.16f):1);
     }
     void Fusion(RevealPacket b,float k){
-        var leaders=rowShow.strike.leaders;
-        int count=Mathf.Min(3,leaders.Length),row=rowShow.row,n=CrownArena.Rows[row],first=CrownArena.Start(row);
-        bool three=count>2;
-        int edge=three?0xb07bff:0xffb04a,light=three?0xc9a6ff:0xffcf7a;
-        var middle=new Vector2(422,168);
-        float merge=Mathf.Clamp01((k-.48f)/.52f),rise=1-Mathf.Pow(1-Mathf.Clamp01(k/.16f),3),burst=Mathf.Clamp01((k-.72f)/.28f);
-        Core(middle,Mathf.Min(1,Mathf.Pow(k,1.15f)*1.12f),k,three);
-        int others=b.seats.Count(s=>s!=0),j=0,slot=0;
-        var homes=new System.Collections.Generic.Dictionary<int,Vector2>{[0]=new Vector2(421,285)};
-        foreach(int seat in b.seats)if(seat!=0)homes[seat]=SeatOnFelt(j++,others,row).center;
+        var leaders=rowShow.strike.leaders;bool three=leaders.Length>2;var middle=new Vector2(422,168);
+        var slots=FusionSlots(b);var homes=slots.ToDictionary(s=>s.seat,s=>s.home);
+        FusionLight(k,slots.Select(s=>s.home).ToArray(),slots.Select(s=>FusionStep(s,k,three).at).ToArray(),rowShow.strike.show.style,rowShow.strike.show.tier);
         // Each joined player's own small creature spirals in with them, behind the plates.
         string kind=rowShow.strike.show.style;
         float spirit=(.64f+.34f*Mathf.Sin(k*Mathf.PI*.85f))*(1-Mathf.Max(0,k-.84f)/.16f);
         if(spirit>.05f&&!reduce&&Event.current.type==EventType.Repaint&&kind is "dragon" or "kitsune" or "wolf" or "eagle" or "kraken" or "shark" or "ninja"){
             float clock=Time.realtimeSinceStartup*1000%600000,size=spirit*(kind is "dragon" or "kraken"?.31f:.39f);int place=0;
-            foreach(int seat in leaders.Take(3).OrderBy(seat=>homes[seat].x)){
-                float start=(three?new[]{205f,-25f,90f}[place]:place==0?180:0)*Mathf.Deg2Rad;place++;
+            foreach(int seat in slots.Select(s=>s.seat)){
+                float start=slots[place++].angle;
                 Vector2 Orbit(float q){
                     float a=start+.55f+Mathf.Pow(q,1.65f)*(three?9.8f:7.8f),far=(three?121:101)*Mathf.Pow(1-q,1.12f),e=Mathf.Min(1,q*2.3f);
                     return Vector2.Lerp(homes[seat],middle+new Vector2(Mathf.Cos(a)*far,Mathf.Sin(a)*far*.78f),e*e*(3-2*e));
@@ -424,41 +493,43 @@ public sealed partial class PartyTable {
                     here.x,here.y,heading,size,Mathf.Cos(heading)<0?-size:size,1);
             }
         }
-        foreach(int seat in leaders.Take(3).OrderBy(seat=>homes[seat].x)){
-            float angle=(three?new[]{205f,-25f,90f}[slot]:slot==0?180:0)*Mathf.Deg2Rad;slot++;
-            float spin=angle+Mathf.Pow(merge,1.72f)*(three?6.6f:5.4f),far=(three?150:138)*Mathf.Pow(1-merge,1.38f);
-            var goal=middle+new Vector2(Mathf.Cos(spin)*far,Mathf.Sin(spin)*far*(three?.55f:.86f));
-            var p=Vector2.Lerp(homes[seat],goal,rise);
-            float size=merge>.78f?Mathf.Max(.12f,1-(merge-.78f)/.22f):1,turn=merge*(three?28:20)*(slot==1?-1:1);
-            if(merge>.97f)continue;
-            Glow(p,70,light,.3f*rise);
+    }
+    void FusionPlates(RevealPacket b,float k){
+        var leaders=rowShow.strike.leaders;bool three=leaders.Length>2;var middle=new Vector2(422,168);
+        int row=rowShow.row,n=CrownArena.Rows[row],first=CrownArena.Start(row);string tier=three?"3":"2";
+        foreach(var slot in FusionSlots(b)){
+            int seat=slot.seat;var (p,size,turn,alpha)=FusionStep(slot,k,three);if(alpha<=.01f)continue;
             var saved=GUI.matrix;
-            GUI.matrix=saved*Matrix4x4.TRS(p,Quaternion.Euler(0,0,turn),new Vector3(size*(.35f+.65f*rise),size*(.35f+.65f*rise),1))*Matrix4x4.Translate(-p);
+            GUI.matrix=saved*Matrix4x4.TRS(p,Quaternion.Euler(0,0,turn),new Vector3(size,size,1))*Matrix4x4.Translate(-p);
             int mine=Array.IndexOf(b.seats,seat);
-            float wide=54+Mathf.Max(Wide(state.names[seat],12),n*25)+10;
-            var plate=new Rect(p.x-wide/2,p.y-25,wide,50);
-            Fill(plate,edge,12);Fill(new Rect(plate.x+1.5f,plate.y+1.5f,wide-3,47),0x17102a,11);
-            Portrait(plate.x+27,p.y,36,seat);
-            Words(new Rect(plate.x+49,plate.y+4,wide-53,18),state.names[seat],12,0xffffff,TextAnchor.MiddleLeft);
-            for(int c=0;c<n;c++){
-                string code=Played(mine,c,b.faces[7*mine+first+c],1e9);
-                bool wild=code[0]=='*';if(wild)code=code.Substring(1);
-                var (rank,suit)=CardArt.Decode(code,false);
-                var chip=new Rect(plate.x+49+c*25,plate.y+25,23,17);
-                Fill(chip,0xf7f8f6,4);
-                int ink=wild?0x7b3fd0:SuitInk(suit,0xc43347,0x161a27);
-                Words(new Rect(chip.x-1,chip.y,16,17),rank,10,ink);
-                var pip=Mark(suit);if(pip){var old=GUI.color;GUI.color=Paint(ink);GUI.DrawTexture(new Rect(chip.x+13,chip.y+5,7,7),pip);GUI.color=old;}
+            float wide=Mathf.Min(172,65+Mathf.Max(Wide(state.names[seat],12),n*29-3));
+            var plate=new Rect(p.x-wide/2,p.y-26,wide,52);
+            Framed("plate-"+tier,plate,132,52,22,alpha);
+            if(alpha>.5f){
+                Fill(new Rect(plate.x+7,p.y-20,40,40),three?0x9bf0ff:0xffcd5f,20,.9f);Portrait(plate.x+27,p.y,36,seat);
+                Words(new Rect(plate.x+55,plate.y+5,wide-57,16),state.names[seat],12,0xffffff,TextAnchor.MiddleLeft);
+                for(int c=0;c<n;c++){
+                    string code=Played(mine,c,b.faces[7*mine+first+c],1e9);
+                    bool wild=code[0]=='*';if(wild)code=code.Substring(1);
+                    var (rank,suit)=CardArt.Decode(code,false);
+                    var chip=new Rect(plate.x+55+c*29,plate.y+24,26,22);
+                    Fill(chip,wild?0xf3e4e8:0xf7f4ee,5);
+                    int ink=wild?0x5b21b6:SuitInk(suit,0xd62839,0x161824);
+                    Words(new Rect(chip.x,chip.y,16,22),rank,11,ink);
+                    var pip=Mark(suit);if(pip){var old=GUI.color;GUI.color=Paint(ink);GUI.DrawTexture(new Rect(chip.x+14.5f,chip.y+7,8,8),pip);GUI.color=old;}
+                }
             }
             GUI.matrix=saved;
         }
-        float badge=merge>.8f?Mathf.Max(0,1-(merge-.8f)/.2f):rise;
-        if(badge>.1f){
-            float r=19*badge*(1+.25f*merge);
-            Ring(middle,r+2,3,0xffffff,.9f);Fill(new Rect(middle.x-r,middle.y-r,r*2,r*2),three?0x6d3bd1:0xe98a22,r);
-            if(badge>.5f)Words(new Rect(middle.x-24,middle.y-14,48,28),"×"+leaders.Length,16,0xffffff);
+        float badge=k<.24f?.2f+.85f*Mathf.SmoothStep(0,1,k/.24f):k<.58f?1.05f+.12f*Mathf.Sin((k-.24f)*28):Mathf.Max(0,1.12f*(1-Mathf.Pow((k-.58f)/.42f,1.5f)));
+        float seen=Mathf.Min(1,k*6)*(k>.88f?Mathf.Max(0,1-(k-.88f)/.12f):1);
+        if(badge>.05f&&seen>.02f){
+            var saved=GUI.matrix;
+            GUI.matrix=saved*Matrix4x4.TRS(middle,Quaternion.Euler(0,0,k<.5f?Mathf.Sin(k*12)*5:(k-.5f)*360),new Vector3(badge,badge,1))*Matrix4x4.Translate(-middle);
+            Framed("badge-"+tier,new Rect(middle.x-21,middle.y-21,42,42),42,42,20,seen);
+            if(seen>.5f)Words(new Rect(middle.x-24,middle.y-14,48,28),"×"+leaders.Length,13,three?0x1a0738:0x360c04);
+            GUI.matrix=saved;
         }
-        if(burst>0){Glow(middle,40+burst*60,0xffffff,.8f*Mathf.Sin(burst*Mathf.PI*.75f));Ring(middle,40+burst*150,4*(1-burst)+1,light,1-burst);}
     }
 
     // One ray of light: a soft-edged wedge, narrow at the bottom, fading towards its far end.

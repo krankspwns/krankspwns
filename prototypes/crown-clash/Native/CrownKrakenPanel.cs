@@ -6,7 +6,7 @@ public sealed partial class PartyTable {
     (int bodies,int arms,int waves,int rings) krakenSample;
     void DrawKraken(CrownKraken boss,float elapsed){
         if(elapsed<0||elapsed>boss.Impact(boss.strikes.Length-1)+1.2f)return;
-        if(!krakenSheet)krakenSheet=Resources.Load<Texture2D>("Crown/kraken");
+        krakenSheet=CrownSheets.Open("kraken");
         if(!krakenSheet)return;
         var board=GUI.matrix;GUI.matrix=board*Matrix4x4.Translate(new Vector3(0,64,0));
         var prior=GUI.color;

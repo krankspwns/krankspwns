@@ -7,7 +7,7 @@ public sealed partial class PartyTable {
     void DrawWolves(CrownWolf pack,float elapsed){
         if(elapsed<0||elapsed>pack.Impact(pack.strikes.Length-1)+.95f)return;
         int tier=pack.tier;
-        if(!wolfSheets[tier-1])wolfSheets[tier-1]=Resources.Load<Texture2D>("Crown/wolf-"+tier);
+        wolfSheets[tier-1]=CrownSheets.Open("wolf-"+tier);
         var sheet=wolfSheets[tier-1];
         if(!sheet)return;
         float clock=pack.Clock(elapsed);

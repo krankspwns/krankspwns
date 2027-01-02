@@ -6,7 +6,7 @@ public sealed partial class PartyTable {
     (int cards,int seals,int heroes,int cuts) tarotSample;
     void DrawTarot(CrownTarot deck,float elapsed){
         if(elapsed<0||elapsed>deck.Impact(deck.hands.Length-1)+.75f)return;
-        if(!tarotSheet)tarotSheet=Resources.Load<Texture2D>("Crown/tarot");
+        tarotSheet=CrownSheets.Open("tarot");
         if(!tarotSheet)return;
         float clock=deck.Clock(elapsed);
         int tier=deck.tier,row=tier-1;

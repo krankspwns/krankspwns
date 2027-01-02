@@ -33,7 +33,7 @@ public sealed partial class PartyTable {
     void DrawKatana(CrownShowdown show,float elapsed,int columns,float pitch,int champion){
         int tier=show.tier;
         if(elapsed<0||elapsed>CrownKatana.Impact(tier,show.targets.Length-1)+1.05f)return;
-        if(!katanaSheets[tier-1])katanaSheets[tier-1]=Resources.Load<Texture2D>("Crown/katana-"+tier);
+        katanaSheets[tier-1]=CrownSheets.Open("katana-"+tier);
         var sheet=katanaSheets[tier-1];
         if(!sheet)return;
         var board=GUI.matrix;GUI.matrix=board*Matrix4x4.Translate(new Vector3(0,64,0));

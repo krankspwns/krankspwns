@@ -184,12 +184,7 @@ public sealed partial class PartyTable {
         handled=true;
         if(show.sheet!=null&&!waiting&&Button(new Rect(1000,76,235,49),CallsButton)){OpenCalls(show.sheet);return;}
         if(playingGuest==null&&Button(new Rect(1000,16,235,49),CallText("Row details","本行详情","本行詳情"))&&!waiting){privateScroll=Vector2.zero;privateOpen=true;return;}
-        if(crownMark!=show.mark){
-            crownMark=show.mark;
-            bool layers=crownMark!=null&&crownMark!="bitten";
-            crownDamage=layers?Resources.Load<Texture2D>("Crown/"+crownMark+"-ov"):null;
-            crownGlow=layers?Resources.Load<Texture2D>("Crown/"+crownMark+"-gl"):null;
-        }
+        LoadMark(show);
         float age=playingGuest==null?Time.time-changed:Time.unscaledTime-playingGuest.start;
         SampleCrownTime(ref age);
         age=CrownShowdown.BoardAge(age,reduce);

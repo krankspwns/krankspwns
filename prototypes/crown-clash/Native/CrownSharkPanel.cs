@@ -72,7 +72,7 @@ public sealed partial class PartyTable {
     }
     void DrawSharks(CrownShowdown show,float elapsed,int columns,float pitch){
         if(elapsed<0)return;
-        if(!sharkAtlas)sharkAtlas=Resources.Load<Texture2D>("Crown/shark");
+        sharkAtlas=CrownSheets.Open("shark");
         if(!sharkAtlas)return;
         var original=GUI.color;
         var board=GUI.matrix;GUI.matrix=board*Matrix4x4.Translate(new Vector3(0,64,0));

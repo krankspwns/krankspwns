@@ -7,7 +7,7 @@ public sealed partial class PartyTable {
     void DrawDragons(CrownDragon dragon,float elapsed){
         if(elapsed<0||elapsed>dragon.Impact(dragon.flights.Length-1)+1.15f)return;
         int tier=dragon.tier;
-        if(!dragonSheets[tier-1])dragonSheets[tier-1]=Resources.Load<Texture2D>("Crown/dragon-"+tier);
+        dragonSheets[tier-1]=CrownSheets.Open("dragon-"+tier);
         var sheet=dragonSheets[tier-1];
         if(!sheet)return;
         var board=GUI.matrix;GUI.matrix=board*Matrix4x4.Translate(new Vector3(0,64,0));

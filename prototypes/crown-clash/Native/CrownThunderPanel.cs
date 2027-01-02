@@ -6,7 +6,7 @@ public sealed partial class PartyTable {
     (int wheels,int bolts,int pillars,int arcs) thunderSample;
     void DrawThunder(CrownThunder storm,float elapsed){
         if(elapsed<0||elapsed>storm.storms[storm.storms.Length-1].Release+1.45f)return;
-        if(!thunderSheet)thunderSheet=Resources.Load<Texture2D>("Crown/thunder");
+        thunderSheet=CrownSheets.Open("thunder");
         if(!thunderSheet)return;
         var board=GUI.matrix;GUI.matrix=board*Matrix4x4.Translate(new Vector3(0,64,0));
         var saved=GUI.matrix;

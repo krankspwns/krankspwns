@@ -33,6 +33,16 @@ if [[ "$target" == WebGL ]]; then
   mkdir -p "$p/Assets/StreamingAssets"
   mv "$p/Assets/Runtime/Resources/Roster" "$p/Assets/StreamingAssets/"
   cp Web/PartyCJK.ttf "$p/Assets/Runtime/Resources/"
+  # Large attack sheets travel beside the game as exact copies and are opened when an attack needs them (CrownSheets.cs).
+  art="$p/Assets/crown-clash/Resources/Crown"
+  if [[ -d "$art" ]] && command -v cwebp >/dev/null; then
+    (cd "$art"; find . -name '*.png' -size +150k | sed 's|^\./||' | while read -r f; do
+      size=$(sips -g pixelWidth -g pixelHeight "$f" | awk '/pixel/{print $2}' | xargs)
+      [[ $((${size% *}*${size#* })) -ge 400000 ]] && echo "${f%.png} $size"
+    done >sheets.txt || true
+    cut -d' ' -f1 sheets.txt | STREAM="$p/Assets/StreamingAssets/Roster" xargs -P 6 -I{} sh -c \
+      'cwebp -quiet -lossless -exact "$1.png" -o "$STREAM/crown-$(echo "$1" | tr / -).bytes" && rm "$1.png"' _ {})
+  fi
   # Only the WebGL canvas needs the single display conversion.
   if [[ -f "$p/Assets/last-train/Resources/TrainDisplay.shader" ]]; then
     sed -i '' '/^ CGINCLUDE$/a\

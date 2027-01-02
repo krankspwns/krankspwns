@@ -6,7 +6,7 @@ public sealed partial class PartyTable {
     (int heroes,int stars,int giants,int slashes) ninjaSample;
     void DrawNinjas(CrownShowdown show,float elapsed,int columns,float pitch,int champion){
         if(elapsed<0||elapsed>3.81f+(show.targets.Length-1)*CrownNinja.Interval)return;
-        if(!ninjaSheet)ninjaSheet=Resources.Load<Texture2D>("Crown/ninja");
+        ninjaSheet=CrownSheets.Open("ninja");
         if(!ninjaSheet)return;
         var board=GUI.matrix;GUI.matrix=board*Matrix4x4.Translate(new Vector3(0,64,0));
         var prior=GUI.color;

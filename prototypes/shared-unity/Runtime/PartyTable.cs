@@ -277,7 +277,10 @@ public sealed partial class PartyTable : MonoBehaviour {
     stage=new PartyStage(game);
     seats=new AvatarRig[state.actors.Length];
     for(int i=0;i<seats.Length;i++){
-       var actor=seats[i]=new AvatarRig(state.actors[i]);
+       // The card table seats its players in the web's studio light (AvatarStudio.cs).
+       var studio=state.game=="crown-clash"&&state.fitting==0&&AvatarStudio.For(state.actors[i])!=null?AvatarStudio.Surface():null;
+       var actor=seats[i]=studio?new AvatarRig(state.actors[i],studio):new AvatarRig(state.actors[i]);
+       if(studio)actor.Seated(state.actors[i]);
        actor.root.position=new Vector3((i-(seats.Length-1)*.5f)*1.95f*SeatScale,.42f,0);
        if(state.fitting>0)actor.PreparePreview(state.actors[i]);
        stage.Base(actor.root.position,state.fitting>0?actor.root.localScale.x:SeatScale);
@@ -372,6 +375,7 @@ public sealed partial class PartyTable : MonoBehaviour {
        bool hit=!reduce&&targets!=null&&Array.IndexOf(targets,i)>=0;
        float recoil=hit?Mathf.Sin(Mathf.Clamp01((phaseTime-.45f)*2)*Mathf.PI):0;
        var a=seats[i];
+       if(a.studio!=null)continue;
        a.Joint("Torso").localRotation=Quaternion.Euler(-18*recoil,0,10*recoil);
        a.Joint("Arm_L").localRotation=Quaternion.Euler(-74*recoil,0,0);
        a.root.localScale=Vector3.one*SeatScale*(1+.09f*lift);

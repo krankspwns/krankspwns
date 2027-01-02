@@ -37,6 +37,7 @@ public sealed partial class PartyTable {
         // Render the strip once while arranging, before its first visible frame.
         if(!showing&&(feltSeats==seats||seats.Length<2||!(state.activity is CrownArrange||state.activity is CrownCalls||state.phase=="dealt")))return;
         CollectStrikeSounds();
+        if(showing&&!reduce&&playingGuest!=null&&rowShow?.strike==playingGuest&&playingGuest.show!=null&&ShowTime<rowShow.fuse&&Time.frameCount%8==0)CrownSheets.Want(playingGuest.show.style,playingGuest.show.tier);
         if(showing&&!reduce&&playingGuest!=null&&rowShow?.strike==playingGuest&&ShowTime<rowShow.fuse&&System.Array.IndexOf(creatureStyles,playingGuest.show.style)>=0){
             var fight=playingGuest.show;
             if(rowShow.prepareFrame>=0&&Time.frameCount>=rowShow.prepareFrame){
@@ -67,26 +68,37 @@ public sealed partial class PartyTable {
             DropStrip();
             // As sharp as the screen shows them: a phone has three pixels to a point.
             float dense=Mathf.Min(Screen.width/844f,Screen.height/390f);
-            int width=Mathf.Clamp(Mathf.CeilToInt((seats.Length<=6?80:60)*dense/8)*8,seats.Length<=6?232:152,Mathf.Min(360,4096/seats.Length));
-            // Half floats, because eight bits band badly once the picture is darkened for IMGUI.
-            var deep=SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.ARGBHalf)?RenderTextureFormat.ARGBHalf:RenderTextureFormat.ARGB32;
-            int tall=Mathf.RoundToInt(width*2.26f/1.95f);
-            travellerLight=new RenderTexture(width*seats.Length,tall,24,deep,RenderTextureReadWrite.Linear);
-            travellerLight.antiAliasing=SystemInfo.GetRenderTextureSupportedMSAASampleCount(new RenderTextureDescriptor(width*seats.Length,tall,deep,24){msaaSamples=4})>=4?4:1;
-            feltStrip=new RenderTexture(width*seats.Length,tall,0,deep,RenderTextureReadWrite.Linear);
+            int cell=Mathf.Clamp(Mathf.CeilToInt((seats.Length<=6?108:84)*dense/8)*8,160,Mathf.Min(400,4096/seats.Length));
+            // The shader already writes screen tones, so eight bits are enough until they are darkened for IMGUI.
+            travellerLight=new RenderTexture(cell*seats.Length,cell,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+            travellerLight.antiAliasing=SystemInfo.GetRenderTextureSupportedMSAASampleCount(new RenderTextureDescriptor(cell*seats.Length,cell,RenderTextureFormat.ARGB32,24){msaaSamples=4})>=4?4:1;
+            var deep=!GuiTone.Plain&&SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.ARGBHalf)?RenderTextureFormat.ARGBHalf:RenderTextureFormat.ARGB32;
+            // IMGUI encodes every picture it draws, so this one must read back as light, not as screen tones.
+            feltStrip=new RenderTexture(cell*seats.Length,cell,0,deep,GuiTone.Plain?RenderTextureReadWrite.sRGB:RenderTextureReadWrite.Linear);
             if(!travellerInk)travellerInk=new Material(Resources.Load<Shader>("CrownInk"));
             feltCamera.targetTexture=travellerLight;
-            feltCamera.orthographicSize=1.13f*SeatScale;
-            feltCamera.transform.position=new Vector3(0,.42f+SeatScale,-6);
+            feltCamera.orthographicSize=FeltCell/2;
+            feltCamera.transform.position=new Vector3(0,.8f+AvatarStudio.Tilt*8,-8);
+            feltCamera.transform.rotation=Quaternion.LookRotation(new Vector3(0,-AvatarStudio.Tilt,1));
+            feltPoses=new FeltPose[seats.Length];
+            for(int i=0;i<seats.Length;i++)feltPoses[i]=new FeltPose();
         }
-        if(reduce&&feltStrip.IsCreated())return;
         for(int i=0;i<feltNodes.Count;i++)if(feltNodes[i])feltNodes[i].gameObject.layer=29;
-        if(feltTurns==null||feltTurns.Length!=seats.Length)feltTurns=new float[seats.Length];
-        for(int i=0;i<seats.Length;i++)seats[i].root.Rotate(0,feltTurns[i],0,Space.World);
+        AvatarStudio.Shine();
+        float now=Time.unscaledTime;
+        for(int i=0;i<seats.Length;i++){
+            var pose=feltPoses[i];var who=seats[i];
+            float left=(i-(seats.Length-1)*.5f)*FeltCell;
+            if(who.studio!=null)who.Sit(state.actors[i],pose.mood,now-pose.since,now+(i+1)*1.7f,pose.yaw,reduce,new Vector3(left-who.studio.middle,0,0));
+        }
         try{feltCamera.Render();}
-        finally{for(int i=0;i<seats.Length;i++)seats[i].root.Rotate(0,-feltTurns[i],0,Space.World);for(int i=0;i<feltNodes.Count;i++)if(feltNodes[i])feltNodes[i].gameObject.layer=feltLayers[i];}
+        finally{for(int i=0;i<feltNodes.Count;i++)if(feltNodes[i])feltNodes[i].gameObject.layer=feltLayers[i];}
         Graphics.Blit(travellerLight,feltStrip,travellerInk);
     }
+    // One square of the strip, in the avatars' own units, and how each of them stands in it.
+    const float FeltCell=1.792f*AvatarStudio.Room;
+    sealed class FeltPose {public string mood="idle";public float since,yaw;}
+    FeltPose[] feltPoses;
     // Only one opaque backdrop is visible at once. Reuse its buffer and
     // convert once per change, without touching card or avatar colours.
     Material surfaceInk;
@@ -128,7 +140,7 @@ public sealed partial class PartyTable {
         if(dropShape)Destroy(dropShape);
         if(petalShape)Destroy(petalShape);
         if(sightShape)Destroy(sightShape);
-        DropStrip();beasts?.Close();beasts=null;
+        DropStrip();beasts?.Close();beasts=null;sparks?.Close();sparks=null;
     }
     void DropStrip(){
         if(feltStrip){feltStrip.Release();Destroy(feltStrip);feltStrip=null;}
@@ -136,12 +148,14 @@ public sealed partial class PartyTable {
     }
     Texture2D footShade;
     // A soft shadow under the feet.
-    // How far each traveller turns towards the middle, in the web's arFigure angles.
-    float[] feltTurns;
-    void FeltFigure(int i,float x,float foot,float size,float yaw=0){
+    // yaw and mood are the web's (arFigure, battle.js).
+    void FeltFigure(int i,float x,float foot,float size,float yaw=0,string mood="idle"){
         if(!feltStrip||feltSeats!=seats)return;
-        if(feltTurns!=null&&i<feltTurns.Length)feltTurns[i]=-yaw*Mathf.Rad2Deg;
-        float n=seats.Length;
+        if(Event.current.type==EventType.Repaint&&feltPoses!=null&&i<feltPoses.Length){
+            var pose=feltPoses[i];pose.yaw=yaw;
+            if(pose.mood!=mood){pose.mood=mood;pose.since=Time.unscaledTime;}
+        }
+        float n=seats.Length,wide=size*.793f*AvatarStudio.Room;
         SeatAt(i,new Vector2(x,foot-size*.45f),size);
         if(!footShade){
             footShade=new Texture2D(64,64,TextureFormat.RGBA32,false,true){wrapMode=TextureWrapMode.Clamp,hideFlags=HideFlags.HideAndDontSave};
@@ -149,7 +163,7 @@ public sealed partial class PartyTable {
             footShade.Apply();
         }
         Stamped(footShade,new Rect(x-size*.42f,foot-size*.1f,size*.84f,size*.17f),0x05040c,.62f);
-        GUI.DrawTextureWithTexCoords(new Rect(x-size*.43f,foot-.94f*size,size*.86f,size),feltStrip,new Rect(i/n,0,1/n,1));
+        GUI.DrawTextureWithTexCoords(new Rect(x-wide/2,foot-.354f*size-wide/2,wide,wide),feltStrip,new Rect(i/n,0,1/n,1));
     }
     // Never look up another player's private board. Opponent faces come exclusively
     // from the validated reveal packet, including partially opened rows.

@@ -272,6 +272,7 @@ public sealed partial class PartyTable {
     }
     readonly Dictionary<string,Texture2D> crownArt=new();
     Texture2D CrownArt(string key){
+        if(CrownSheets.Has(key))return CrownSheets.Open(key);
         if(!crownArt.TryGetValue(key,out var t))crownArt[key]=t=Resources.Load<Texture2D>("Crown/"+key);
         return t;
     }
