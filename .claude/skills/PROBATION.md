@@ -12,5 +12,6 @@ Keep a skill only if it catches or prevents something real. Add one line each ti
 | unity-port | Mac result for the live creatures (WebTable04, 05) | Poses and paint match. Two misses: a shader line Metal rejects, and art brightened once too often, which is one of our own listed traps. The script now catches the first. |
 | unity-port | Check script on the Mac's own newest code | Caught Last Train not compiling without voice chat. It also gave false alarms on Vault Rush until its stand-ins were updated. |
 | game-art | Same job | Kept the chosen paint, the old dragon texture and the baby kraken without asking again. No new art was judged, so taste is still untested. |
+| unity-port | Preparing phone test builds | The check script was clean but cannot check the build scripts themselves. The skill said nothing about which server a phone build contacts; reading the code found Vault Rush using the live one. Waiting for the Mac. |
 
 The known traps in `unity-port` were written from those same Mac reports, so fixing those reports does not prove the traps help. The next report will.
