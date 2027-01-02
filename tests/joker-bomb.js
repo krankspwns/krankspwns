@@ -181,25 +181,36 @@ function surprises() {
     const m = R.create({ names: Array(n).fill('P'), bots: Array(n).fill(false), seed: 9, start: 0 }), t = R.C.READY + R.C.STEP;
     m.twist = twist; R.advance(m, t); m.players.forEach((p) => { p.movedAt = t; p.x = p.z = 0; p.trail = []; }); return { m, t };
   };
-  for (const [n, plain, extra] of [[3, 1, 2], [5, 1, 2], [6, 2, 3]]) { assert.equal(live('', n).m.jokers.length, plain); assert.equal(live('extra', n).m.jokers.length, extra); }
+  assert.ok(!R.TWISTS.includes('extra'));
   for (const j of live('quick').m.jokers) assert.ok(j.explodeAt - j.startAt >= 6000 && j.explodeAt - j.startAt <= 9000, 'a quick fuse');
-  for (const [twist, far] of [['', 7.4], ['turbo', 9.05]]) {
-    const { m, t } = live(twist); R.report(m, 1, { x: 0, z: -12, vx: 0, vz: -9 }, t + 1000);
-    assert.ok(Math.abs(Math.hypot(m.players[1].x, m.players[1].z) - far) < 1e-9, 'how far a phone may report in a second: ' + m.players[1].z);
-    assert.ok(Math.abs(m.players[1].vz + (twist ? 6.875 : 5.5)) < 1e-9);
+  for (const [twist, far, ms] of [['', 7.4, 1000], ['turbo', 9.05, 1000], ['tracks', 7.1, 500]]) {
+    const { m, t } = live(twist); R.report(m, 1, { x: 0, z: -12, vx: 0, vz: -9 }, t + ms);
+    assert.ok(Math.abs(Math.hypot(m.players[1].x, m.players[1].z) - far) < 1e-9, 'how far a phone may report: ' + m.players[1].z);
+    assert.ok(Math.abs(m.players[1].vz + (twist === 'turbo' ? 6.875 : 5.5)) < 1e-9);
   }
   {
     const { m, t } = live('ice'), p = m.players[1]; p.remote = false; p.z = -6; p.ix = 1;
     R.advance(m, t + 50); assert.ok(p.vx > 0 && p.vx < 1, 'slow to start');
-    R.advance(m, t + 1000); const x = p.x; p.ix = 0; R.advance(m, t + 2500); assert.ok(p.x - x > 0.8 && p.x - x < 2, 'and slides on: ' + (p.x - x));
-    p.x = 12; p.z = 0; p.ix = 1; R.advance(m, t + 4500); assert.ok(p.vx <= 1e-6, 'but not into the wall');
+    R.advance(m, t + 1000); const x = p.x; p.ix = 0; R.advance(m, t + 2500); assert.ok(p.x - x > 2.3 && p.x - x < 4.5, 'and slides on: ' + (p.x - x));
+    p.x = 12.4; p.z = 0; p.vx = 5; p.vz = 0; R.advance(m, t + 2550); assert.ok(p.vx < -2 && p.x <= 12.56, 'and bounces off the wall: ' + p.vx);
   }
   {
     const { m, t } = live('rain'), p = m.players[1]; p.remote = false; p.z = -6; p.hitBy = 4; p.hitAt = t;
-    R.advance(m, t + 2000); assert.ok(m.pies.length >= 2 && m.pies.every((q) => q.by === -1 && Math.hypot(q.x, q.z) <= 12.56), 'pies from the roof');
-    m.pies = [{ x: p.x, z: p.z, at: t, land: t + 2050, by: -1 }]; R.advance(m, t + 2050);
-    assert.ok(p.piedUntil > t && p.hitBy === 4, 'they slow a runner and take nobody\'s point');
-    assert.equal(R.publicView(m, t + 2050).twist, 'rain');
+    R.advance(m, t + 2000); assert.ok(m.pies.length >= 8 && m.pies.every((q) => q.by === -1 && Math.hypot(q.x, q.z) <= 12.56), 'pies from the roof');
+    const drop = (at) => { m.rainAt = at + 9999; m.pies = [{ x: p.x, z: p.z, at: t, land: at, by: -1 }]; R.advance(m, at); };
+    p.missUntil = p.piedUntil = 0; p.safeUntil = t + 2100; drop(t + 2050); assert.ok(!p.missUntil && !p.piedUntil, 'a dodge rolls clear of a pie');
+    p.safeUntil = 0; drop(t + 2100); assert.ok(p.piedUntil > t && p.missUntil === t + 2800 && p.hitBy === 4, 'a pie trips a runner and takes nobody\'s point');
+    drop(t + 2900); assert.equal(p.missUntil, t + 2800, 'nobody is tripped again at once'); drop(t + 3800); assert.equal(p.missUntil, t + 4500);
+    assert.equal(R.publicView(m, t + 3800).twist, 'rain');
+    m.events = [{ seq: 1, t, kind: 'pass', a: 0, b: 1, x: 0, z: 0 }]; for (let k = 0; k < 30; k++) m.events.push({ seq: k + 2, t: t + k * 100, kind: 'splat', a: -1, b: -1, x: 0, z: 0 });
+    assert.equal(R.publicView(m, t + 3000).events[0].kind, 'pass', 'splats never push out a pass');
+  }
+  {
+    const { m, t } = live('tracks'), p = m.players[1], from = m.deadline; p.remote = false; p.x = -5; p.z = 6.5;
+    R.advance(m, t + 1000); assert.ok(Math.abs(p.x - 1) < 0.01 && p.z === 6.5, 'a track carries whoever stands on it 6 m a second: ' + p.x);
+    assert.deepEqual(R.carried(m, 0, 0, t), [0, 0], 'only there');
+    assert.deepEqual([0, 1, 2, 3].map((k) => R.trackWay(m, k, from)), [1, 1, 1, 1]);
+    assert.deepEqual([0, 1, 2, 3].map((k) => R.trackWay(m, k, from + 4100)), [1, 1, -1, -1], 'they turn round one after another');
   }
 }
 

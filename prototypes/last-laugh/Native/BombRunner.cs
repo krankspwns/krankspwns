@@ -33,6 +33,9 @@ sealed class BombRunner {
     public bool Waiting=>toss>=0&&!sure;
     // Stands ready with something in hand, instead of cheering.
     public bool Armed;
+    // On ice: they glide with slow strides, sway, and turn late.
+    public bool Skate;
+    readonly float beat=Random.value*6;
     // What they face from the stands, if not the middle of the ring.
     public Vector3? Look;
     // Where the throwing hand is, and where it let go last time.
@@ -75,7 +78,7 @@ sealed class BombRunner {
         float turn=0;
         if(moved&&pace>.4f&&step.sqrMagnitude>1e-8f){
             float was=face;
-            face=Mathf.LerpAngle(face,Mathf.Atan2(step.x,step.z)*Mathf.Rad2Deg,1-Mathf.Exp(-dt*(roll>=0?45:14)));
+            face=Mathf.LerpAngle(face,Mathf.Atan2(step.x,step.z)*Mathf.Rad2Deg,1-Mathf.Exp(-dt*(roll>=0?45:Skate?6:14)));
             if(dt>0)turn=Mathf.DeltaAngle(was,face)/dt;
         }
         ground=Mathf.Lerp(ground,floor,1-Mathf.Exp(-dt*20));
@@ -83,8 +86,9 @@ sealed class BombRunner {
         trip=Mathf.MoveTowards(trip,stumble?1:0,dt*7);
         // Lean into the corner.
         bank=Mathf.Lerp(bank,calm||air||slip?0:Mathf.Clamp(-turn*.03f,-11,11),1-Mathf.Exp(-dt*9));
+        float sway=Skate&&!calm&&!air?Mathf.Clamp01(pace/4)*Mathf.Sin(Time.time*3.4f+beat):0;
         root.localPosition=at+Vector3.up*ground;
-        root.localRotation=Quaternion.Euler(0,face,0)*Quaternion.Euler(-24*slide+30*trip,0,bank+(calm?0:9*trip*Mathf.Sin(Time.time*21)));
+        root.localRotation=Quaternion.Euler(0,face+14*sway,0)*Quaternion.Euler(-24*slide+30*trip-9*Mathf.Abs(sway),0,bank+13*sway+(calm?0:9*trip*Mathf.Sin(Time.time*21)));
         root.localScale=Vector3.one*(pied&&!calm?.92f:1);
         Shade(at,floor);
         if(roll>=0){
@@ -105,7 +109,7 @@ sealed class BombRunner {
             float run=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.25f,1.5f,pace))*(1-slide);
             // Longer strides at speed, and steps timed so the foot on the ground stays put.
             float reach=Mathf.Lerp(24,54,Mathf.InverseLerp(.8f,4.6f,pace));
-            stride+=dt*Mathf.Clamp(pace/(leg*reach*Mathf.Deg2Rad),0,22);
+            stride+=dt*Mathf.Clamp(pace/(leg*reach*Mathf.Deg2Rad),0,22)*(Skate?.3f:1);
             rig.ArenaRun(clock,stride,run,reach,calm?4:Mathf.Lerp(3,13,Mathf.InverseLerp(1,5,pace)),calm?0:1);
         }
     }

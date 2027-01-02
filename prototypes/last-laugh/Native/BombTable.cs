@@ -251,7 +251,18 @@ public sealed partial class PartyTable {
                 case "boom":BombBlast(e.a);Cheer(1.1f);break;
                 case "pass":Cheer(.35f);BombSound(bombPass,e.a==bomb.me||e.b==bomb.me?1:.5f);break;
                 case "pie":case "peel":{float age=(now-e.t)/1000f;if(age<BombRunner.Toss&&!m.players[e.a].alive)runners[e.a].Throw(ArenaPoint(e.x,e.z),Mathf.Max(0,age),true);break;}
-                case "splat":BombSound(bombSplat,.8f);BombBurst(ArenaPoint(e.x,e.z,.2f),10,new[]{Color.white,new Color(.95f,.8f,.55f)});break;
+                case "splat":
+                    // In a downpour each pie is smaller news, and quieter the further off it lands.
+                    if(e.a<0){
+                        float far=(ArenaPoint(e.x,e.z)-runners[bomb.me].Position).magnitude;
+                        BombSound(bombSplat,Mathf.Lerp(.6f,.08f,far/12));
+                        if(far<14)BombBurst(ArenaPoint(e.x,e.z,.2f),4,BombCream);
+                        // A puddle of cream that soaks away.
+                        var cream=new Color(1,.97f,.9f,.95f);
+                        BombGrow(BombGlow("Cream",BombDisc,ArenaPoint(e.x,e.z,BombFloor(e.x,e.z)+.03f),cream),cream,1.9f,.7f,1.35f);
+                    }else{BombSound(bombSplat,.8f);BombBurst(ArenaPoint(e.x,e.z,.2f),10,BombCream);}
+                    break;
+                case "pied":if(e.b<0&&e.a==bomb.me){BombSound(bombThump,.8f);BombSay("Splat!",TwistTint("rain"),true);}break;
                 case "dodge":if(e.a!=bomb.me&&now-e.t<500)BombRoll(e.a);break;
                 case "miss":BombMissed(e);break;
                 case "assist":BombAssist(e);break;
@@ -267,6 +278,7 @@ public sealed partial class PartyTable {
             if(p.alive){
                 var (x,z)=bomb.Place(i);
                 float h=(float)bomb.Lift(i);
+                r.Skate=m.twist=="ice";
                 // Trampolines aim across the middle: swing round the carousel's pole.
                 var around=p.hop==null?Vector3.zero:new Vector3((float)(p.hop.tz-p.hop.fz),0,(float)(p.hop.fx-p.hop.tx)).normalized*(h*.5f);
                 r.Run(new Vector3((float)x,h,(float)z)+around,BombFloor(x,z),dt,h>.01f,m.phase=="roundEnd"&&m.winner==i,reduce,now<p.piedUntil,now<p.slipUntil,now<p.missUntil);

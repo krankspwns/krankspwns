@@ -24,12 +24,12 @@ In bot matches rounds last as long as before. Passes drop by about a quarter wit
 
 | Surprise | What changes |
 | --- | --- |
-| Lights out | You see about 6.5 m around you. Beyond that the Joker is invisible too, with no name tag or danger arrow for its holder. You can still hear it tick from its side. Bots see less far too. The stands see the whole ring, dimly |
+| Lights out | You see about 4.2 m around you, and the rest is as good as black. Out there the Joker is invisible too, with no name tag or danger arrow for its holder. You can still hear it tick from its side. Bots see less far too. The stands see the whole ring, dimly |
 | Quick fuse | Fuses run 6–9 s |
-| Extra Joker | One more Joker than usual, as long as someone is left to catch it |
 | Turbo | Everyone runs 25% faster, with a wider view |
-| Ice rink | Runners speed up, turn and stop slowly, sliding about 1.4 m |
-| Pie rain | A pie falls from the roof every 0.45 s. Half are aimed near someone. Each shows a growing shadow for 1.2 s, and nobody scores for them |
+| Ice rink | Runners speed up, turn and stop slowly, sliding about 3 m from a run, and bounce off the wall |
+| Pie rain | A pie falls from the roof every 0.1 s, or 0.2 s in the small ring. Half are aimed near someone. Each shows a growing shadow for 1.2 s. A hit covers you in cream and makes you stumble for 0.7 s, though not again for a second after that, and a dodge rolls clear. Nobody scores for them |
+| Speed tracks | Four tracks in a square round the middle carry anyone on them 6 m a second along their arrows, on top of their own running. Every 8 s each one turns round, 2 s after the last, and glows yellow for the second before |
 
 **Vibration.** Phones buzz for what happens to you: hardest when you catch the Joker, blow up or win, medium for a stumble, a pie, a peel, someone else's blast or the last two, and lightly for a pass, a dodge, a trampoline, a throw or an assist. While you hold the Joker you feel it tick, harder when it is about to blow. **Vibration on / off** is next to the sound setting, on phones only. iPads and some Android tablets have no motor. [PartyBuzz](../shared-unity/Runtime/PartyBuzz.cs) sends them, with a small [iPhone plug-in](../shared-unity/Runtime/Plugins/iOS/PartyBuzz.mm). Nobody has felt them on a real phone yet.
 

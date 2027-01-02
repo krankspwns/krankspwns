@@ -203,7 +203,8 @@ sealed class BombNet : BombScene {
             if(i==me)continue;
             var o=m.players[i];
             double age=Math.Min(.25,(wall-o.movedAt)/1000.0);
-            double gx=o.x+o.vx*age,gz=o.z+o.vz*age;
+            var (cx,cz)=m.Carried(o.x,o.z,t);
+            double gx=o.x+(o.vx+cx)*age,gz=o.z+(o.vz+cz)*age;
             double ex=gx-rx[i],ez=gz-rz[i];
             if(ex*ex+ez*ez>16){rx[i]=gx;rz[i]=gz;}
             else{double k=Math.Min(1,dt*12);rx[i]+=ex*k;rz[i]+=ez*k;}
@@ -220,6 +221,7 @@ sealed class BombNet : BombScene {
             int slices=Math.Max(1,(int)Math.Ceiling(dt/.05));
             for(int s=0;s<slices;s++){
                 p.x+=p.vx*dt/slices;p.z+=p.vz*dt/slices;
+                var (bx,bz)=m.Carried(p.x,p.z,t);p.x+=bx*dt/slices;p.z+=bz*dt/slices;
                 // The carousel turns .6 rad/s; this slice carries us its share.
                 if(m.arena.carousel&&p.x*p.x+p.z*p.z<m.arena.carouselRadius*m.arena.carouselRadius){
                     double a=.6*dt/slices,c=1-a*a/2,sn=a;

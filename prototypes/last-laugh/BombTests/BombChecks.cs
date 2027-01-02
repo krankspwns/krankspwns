@@ -147,6 +147,19 @@ static class BombChecks {
             return x;
         }
         Need(Math.Abs(Slide(50)-Slide(10))<.2,"ice is as slippery on a fast phone: "+Slide(50)+" "+Slide(10));
+        // The four tracks carry a runner, and only while the round is on.
+        {
+            var m=new BombMatch(BombArena.Named("circus",5),new string[5],new string[5],new bool[5],1,0){twist="tracks"};var p=m.players[0];
+            Need(m.Carried(0,6.5,0)==(0,0),"tracks wait for the round");
+            m.Advance(BombRules.Ready);p.x=-5;p.z=6.5;m.Advance(BombRules.Ready+1000);
+            Need(Math.Abs(p.x-1)<.01&&p.z==6.5,"a track carries you 6 m a second: "+p.x+", "+p.z);
+            Need(m.TrackWay(3,m.deadline+1900)==1&&m.TrackWay(3,m.deadline+2000)==-1&&m.TrackWay(2,m.deadline+2000)==1&&m.TrackWay(0,m.deadline+8000)==-1,"they turn round one after another");
+            foreach(string id in new[]{"ring","circus"})foreach(int n in new[]{4,5}){
+                var a=new BombMatch(BombArena.Named(id,n),new string[n],new string[n],new bool[n],1,0){twist="tracks"};a.Advance(BombRules.Ready);
+                foreach(var pad in a.arena.pads)Need(a.Carried(pad.x,pad.z,a.simAt)==(0,0),"no track under a trampoline");
+                foreach(var o in a.arena.posts)Need(a.Carried(o.x,o.z,a.simAt)==(0,0),"no track through a pillar");
+            }
+        }
         int B(string kind,int a,int b=-1)=>BombLook.Buzz(new BombEvent{kind=kind,a=a,b=b},0);
         Need(B("pass",2,0)==3&&B("pass",0,2)==1&&B("pass",1,2)==0,"catching the Joker shakes hardest, others' passes not at all");
         Need(B("boom",0)==3&&B("boom",1)==2&&B("slip",0)==2&&B("slip",1)==0&&B("miss",0)==2&&B("joker",1)==0,"only what happens to you");

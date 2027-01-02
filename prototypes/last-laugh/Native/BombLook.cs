@@ -19,10 +19,10 @@ public static class BombLook {
     public static (string name,string line) Twist(string id)=>id switch{
         "dark"=>("Lights out","You only see what is near you. Listen for the Joker."),
         "quick"=>("Quick fuse","Every Joker blows much sooner."),
-        "extra"=>("Extra Joker","There is one more Joker than usual."),
         "turbo"=>("Turbo","Everyone runs faster."),
-        "ice"=>("Ice rink","The floor is slippery. Turn early."),
-        "rain"=>("Pie rain","Pies fall from the roof. Watch for their shadows."),
+        "ice"=>("Ice rink","You can hardly stop. Turn early and mind the wall."),
+        "rain"=>("Pie rain","It is pouring pies! Keep off the shadows or you stumble."),
+        "tracks"=>("Speed tracks","Ride the arrows across the ring. Watch them flip!"),
         _=>(null,null)};
     // How hard the phone shakes for an event, 0 to 3. Only for what happens to you.
     public static int Buzz(BombEvent e,int me){

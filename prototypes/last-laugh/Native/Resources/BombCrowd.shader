@@ -27,7 +27,7 @@ Shader "Party/BombCrowd" {
     light=i.act.y<0?(.85+.35*sin(own*.6)).xxx:light;
     o.color=i.color.rgb*light;
  #ifdef PARTY_NIGHT
-    o.color*=i.act.y<0?lerp(.3,1,_NightFloor):_NightFloor;
+    o.color*=i.act.y<0?lerp(.04,1,_NightFloor):_NightFloor;
  #endif
     return o;
  }
