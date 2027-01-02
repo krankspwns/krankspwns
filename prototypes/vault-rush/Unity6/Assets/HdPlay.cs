@@ -57,13 +57,14 @@ public partial class Encounter
                 yield return null;
             }
         }
-        var staged=new HdMap(presentationOnly:true);
+        var staged=new HdMap(staged:true);
         foreach(int step in staged.PrepareAreas()){
             progress="Building HD "+step+"/11";
             yield return null;
         }
         // Keep the current camera, room connection, controllers and colliders alive.
         foreach(var part in classicMap.root.GetComponentsInChildren<Renderer>(true))part.enabled=false;
+        classicLooks?.DropSky();staged.TakeOver(); // its materials stay: the treasure uses them
         hd=staged;prepared=true;hdChoice=true;downloading=false;
         PlayerPrefs.SetString("vr-map","hd");PlayerPrefs.Save();
         RenderSettings.skybox=hd.Sky;
@@ -100,7 +101,7 @@ public partial class Encounter
             return false;
         }
 #endif
-        if(!Press("glass",(HdOn?"Map · HD":"Map · Classic")+(fixedMap?"":"  ↔"),x,y,w,h,size,fixedMap))return false;
+        if(!Swap(HdOn?"Map · HD":"Map · Classic",x,y,w,h,size,fixedMap))return false;
         SwitchMap(!HdOn);return true;
     }
     public static bool DressedPlayers=>HdOn||(!LabMode&&Refined&&(Arg("-room")||automation!=""||Application.isMobilePlatform));
@@ -122,7 +123,7 @@ public partial class Encounter
     // The HD light is baked for one sun, so characters and their shadows must use it too.
     void HdDaylight(Light sun)
     {
-        if(!HdOn)return;
+        if(!HdOn){sun.transform.rotation=Quaternion.LookRotation(new Vector3(-ClassicSky.SunWeb.x,-ClassicSky.SunWeb.y,ClassicSky.SunWeb.z));return;}
         sun.transform.rotation=Quaternion.LookRotation(new Vector3(-HdMap.SunWeb.x,-HdMap.SunWeb.y,HdMap.SunWeb.z));
         var lens=view.GetUniversalAdditionalCameraData();
         lens.requiresColorTexture=true; // water and mist blend against it
@@ -138,11 +139,14 @@ public partial class Encounter
         if(Online&&lobby!=null&&(string)lobby["phase"]=="run"&&lobby["tricks"] is JArray deal&&deal.Count==4&&deal!=dealtSolids){dealtSolids=deal;DealIslands(deal.Select(x=>(int)x).ToArray());}
         if(Presentation==null||DrawStage())return;
         if(hd==null){
-            classicLooks.SetMood(0,0);
+            // The same afternoon, gold and dusk as the web, by the time left.
+            long rest=lobby!=null&&(string)lobby["phase"]=="run"?(lobby.Value<long?>("end")??long.MaxValue)-(link?.Clock??0):long.MaxValue;
+            classicLooks.SetMood(rest>150000?0:rest>60000?1:2,rest==long.MaxValue?0:Time.deltaTime);
             Shader.SetGlobalFloat("_HdTime",Shader.GetGlobalFloat("_RushTime"));
             // The web draws the same treasure, chests, gear, guardians and effects on both maps.
             if(snapshot!=null&&lobby!=null&&(string)lobby["phase"]=="run"&&localRunner!=null)DrawRoomItems();
-            else if(lobby!=null&&(string)lobby["phase"]=="lobby")WarmRoom();
+            else if(link==null&&inRoom)EntryGems();
+            else{if(lobby!=null&&(string)lobby["phase"]=="lobby")WarmRoom();if(Online||inRoom)LobbyLights();}
             return;
         }
         crowd.Clear();
@@ -157,6 +161,7 @@ public partial class Encounter
         // Fixed lenses look at nothing in particular, so nothing opens up for them.
         var aim=Online&&Hands?view.transform.position:Online&&localRunner!=null&&actors.TryGetValue(link?.id??"",out var me)?me.root.position+Vector3.up:chased==Time.frameCount?cameraFocus:view.transform.position;
         if(Online&&snapshot!=null&&lobby!=null&&(string)lobby["phase"]=="run"&&localRunner!=null)DrawRoomItems();
+        else if(link==null&&inRoom)EntryGems();
         else if(Online&&lobby!=null&&(string)lobby["phase"]=="lobby")WarmRoom(); // HdRoom.cs: build the match's shaders during the lobby
         hd.Draw(view,aim,Shader.GetGlobalFloat("_RushTime"),Time.deltaTime,crowd);
     }

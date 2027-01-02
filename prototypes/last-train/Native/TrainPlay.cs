@@ -58,7 +58,7 @@ public sealed partial class PartyTable {
     void FloorRing(Vector2 at,float half){
         if(Event.current.type!=EventType.Repaint)return;
         if(!ringArt){
-            ringArt=new Texture2D(128,128,TextureFormat.RGBA32,true){wrapMode=TextureWrapMode.Clamp};
+            ringArt=new Texture2D(128,128,TextureFormat.RGBA32,true,GuiTone.Plain){wrapMode=TextureWrapMode.Clamp};
             for(int y=0;y<128;y++)for(int x=0;x<128;x++){
                 float d=new Vector2(x-63.5f,y-63.5f).magnitude/63.5f;
                 ringArt.SetPixel(x,y,new Color(1,.83f,.5f,Mathf.Clamp01(1-Mathf.Abs(d-.9f)/.08f)));
@@ -120,7 +120,7 @@ public sealed partial class PartyTable {
         bubble??=new GUIStyle{wordWrap=true,clipping=TextClipping.Clip,alignment=TextAnchor.UpperCenter,fontSize=12};
         text=Say(text);
         bubble.font=inter;foreach(char c in text)if(c>0x2fff){bubble.font=tableFont;break;}
-        bubble.normal.textColor=Paint(0x21192b);
+        bubble.normal.textColor=TextInk(0x21192b);
         text=Short(text,letters);
         float w=Mathf.Min(wide,BoldWidth(text,12)+24),h=Mathf.Min(high,bubble.CalcHeight(new GUIContent(text),w-18)+12);
         var r=new Rect(Mathf.Clamp(head.x-w/2,trainArea.x+4,trainArea.xMax-w-4),Mathf.Max(trainArea.y+top,head.y-h),w,h);

@@ -138,6 +138,7 @@ public sealed partial class PartyTable {
         PinStage(s,s.Flag("pinsOpen")&&s.Map("me").Flag("alive"));
         var last=s.List("history")?.LastOrDefault();var lost=last.List("outs")?.Select(q=>s.List("players")?.Find(t=>t.Text("id")==q.Text("id")).Text("name")).Where(a=>a!=null).ToArray();
         string news=lost?.Length>0?string.Join(" · ",lost.Select(a=>Say(a+" is out"))):"Everyone is still aboard.";
+        Edge(1);
         Fill(new Rect(152,344,540,40),0x0d1727,14,.9f);
         Bold(new Rect(162,345,520,20),news,13,0xffe3a0);
         Words(new Rect(162,363,520,18),first==s.Text("meId")?"Take a moment to think. You speak first.":"Take a moment to think. "+NameOf(first)+" speaks first.",12,0xffffff);

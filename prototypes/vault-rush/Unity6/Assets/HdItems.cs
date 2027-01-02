@@ -171,10 +171,26 @@ public sealed class HdItems : IDisposable
     // Cut stones: aqua, gold, ruby and amethyst.
     static readonly float[] Weight={.92f,1.12f,1.35f,1.53f};
     public static int Tier(int value)=>value>=75?3:value>=50?2:value>=25?1:0;
+    // The Classic map keeps the web's simpler cut, in four colours (Tools/gem.cjs).
+    public bool Classic; Mesh brilliant; readonly Material[] glass=new Material[4];
+    void Brilliant(Vector3 web,int tier,float k,Matrix4x4 stood)
+    {
+        if(!brilliant){
+            var raw=Resources.Load<TextAsset>("gem").bytes;int n=raw.Length/28;var at=new Vector3[n];var cut=new Vector4[n];var ids=new int[n];
+            float F(int i,int j)=>System.BitConverter.ToSingle(raw,(i*7+j)*4);
+            for(int i=0;i<n;i++){at[i]=new(F(i,0),F(i,1),-F(i,2));cut[i]=new(F(i,3),F(i,4),F(i,5),F(i,6));ids[i]=i;}
+            brilliant=new Mesh{name="Brilliant",vertices=at};brilliant.SetUVs(0,cut);brilliant.triangles=ids;brilliant.RecalculateBounds();
+            int[] hues={0x35f0d8,0xffc23d,0xff4b92,0xbd6aff};
+            for(int i=0;i<4;i++){glass[i]=new Material(Resources.Load<Shader>("ClassicGem"));glass[i].SetVector("_Tint",HdMap.Linear(hues[i]));}
+        }
+        var at4=HdMap.Flip(stood);var center=at4.MultiplyPoint3x4(Vector3.zero);if(!Seen(center,k*.5f+4))return;
+        Graphics.RenderMesh(new RenderParams(glass[tier]){camera=eye,receiveShadows=false,shadowCastingMode=ShadowCastingMode.On,worldBounds=new Bounds(center,Vector3.one*k)},brilliant,0,at4);Calls++;
+    }
     public void Gem(Vector3 web,int tier,float turn,float time,float scale=1,float glow=1)
     {
         float k=Weight[tier]*scale;if(k<=.01f)return;
-        Put(cutShape[tier],cuts[tier],Join(web,new(.12f,turn,.08f),new(.25f*k,.34f*k,.25f*k)),true);
+        var stood=Join(web,new(.12f,turn,.08f),new(.25f*k,.34f*k,.25f*k));
+        if(Classic)Brilliant(web,tier,k,stood);else Put(cutShape[tier],cuts[tier],stood,true);
         Glow(web,.95f,(Color)cuts[tier].GetVector("_Tint"),.5f*Min(1,glow));
         float a=turn+.41f,h=Pow(Max(0,Cos(time*3.8f+web.x*2.3f+web.z)),5);
         Glow(web+new Vector3(.26f*k*Sin(a),.085f*k,.26f*k*Cos(a)),.3f,Color.white,.64f*h);
@@ -183,11 +199,12 @@ public sealed class HdItems : IDisposable
     // Every soft light shares one mesh.
     const int MaxGlows=512; readonly Mesh glowMesh=new(); Material spark; int glows; bool wired;
     readonly Vector3[] gAt=new Vector3[MaxGlows*4]; readonly Vector2[] gSize=new Vector2[MaxGlows*4]; readonly Color[] gTint=new Color[MaxGlows*4];
-    public void Glow(Vector3 web,float size,Color tint,float strength)
+    public void Glow(Vector3 web,float size,Color tint,float strength)=>Glow(web,size,size,tint,strength);
+    public void Glow(Vector3 web,float size,float high,Color tint,float strength)
     {
         if(glows>=MaxGlows||strength<=.003f||size<=0)return;
         var at=new Vector3(web.x,web.y,-web.z);if(!Seen(at,size))return;
-        tint.a=strength;for(int k=glows*4;k<glows*4+4;k++){gAt[k]=at;gSize[k]=new(size,size);gTint[k]=tint;}glows++;
+        tint.a=strength;for(int k=glows*4;k<glows*4+4;k++){gAt[k]=at;gSize[k]=new(size,high);gTint[k]=tint;}glows++;
     }
     public void End()
     {
@@ -203,5 +220,5 @@ public sealed class HdItems : IDisposable
         Graphics.RenderMesh(new RenderParams(spark){camera=eye,shadowCastingMode=ShadowCastingMode.Off,worldBounds=glowMesh.bounds},glowMesh,0,Matrix4x4.identity);Calls++;
     }
     int last;
-    public void Dispose(){foreach(var o in owned)if(o)UnityEngine.Object.Destroy(o);owned.Clear();}
+    public void Dispose(){if(brilliant)UnityEngine.Object.Destroy(brilliant);foreach(var g in glass)if(g)UnityEngine.Object.Destroy(g);foreach(var o in owned)if(o)UnityEngine.Object.Destroy(o);owned.Clear();}
 }

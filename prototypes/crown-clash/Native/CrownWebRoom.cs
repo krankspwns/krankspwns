@@ -98,7 +98,7 @@ public sealed class CrownWebRoom {
         string Name(string id)=>players.FirstOrDefault(p=>p.Text("id")==id)?.Text("name")??"Skip";
         v.localRoom=true;v.title="Crown Clash    /    "+S.Text("code");v.phase=S.Text("phase");
         v.actors=visible.Select(p=>looks.TryGetValue(p.Text("id"),out var a)?a:"fox").ToArray();
-        v.names=visible.Select(p=>p.Text("name")).ToArray();
+        v.names=visible.Select(p=>p.Text("name")).ToArray();PartyTable.crownHost=visible.FindIndex(p=>p.Text("id")==S.Text("hostId"));
         v.detail=string.Join("   ",present.Select(p=>p.Text("name")+(p.Text("id")==S.Text("hostId")?" (host)":"")));
         bool handled=self!=null&&DrawCrown(v,self,visible,host,Name);
         Attach(v);

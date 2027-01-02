@@ -90,7 +90,7 @@ public sealed partial class PartyTable {
         var art=Web(key);
         if(!art){Backdrop();return;}
         var area=new Rect(0,0,844,390);
-        if(QualitySettings.activeColorSpace!=ColorSpace.Linear){
+        if(GuiTone.Plain||QualitySettings.activeColorSpace!=ColorSpace.Linear){
             GUI.DrawTexture(area,art,ScaleMode.StretchToFill);return;
         }
         if(surfaceSource!=art||!surfaceBuffer||!surfaceBuffer.IsCreated()){

@@ -110,8 +110,10 @@ sealed class TrainSet {
         int dash=material.IndexOf('-');
         string atlas=dash<0?material:material.Substring(0,dash),kind=dash<0?"matte":material.Substring(dash+1);
         m=new Material(baked){name=material,mainTexture=Picture(set+"-"+atlas)};
-        m.SetFloat("_Sheen",kind=="brass"?.4f:kind=="gloss"?.05f:0);
-        m.SetFloat("_Edge",kind=="gloss"?.26f:0);
+        // Only the station, the corridor and the ending pick up the room around them (polish() in last-train-sets.js).
+        bool polished=set is "station" or "ending" or "hall" or "inner";
+        m.SetFloat("_Sheen",!polished?0:kind=="brass"?.4f:kind=="gloss"?.05f:0);
+        m.SetFloat("_Edge",polished&&kind=="gloss"?.26f:0);
         m.SetFloat("_Glow",kind=="glow"?2.5f:1);
         byKey[material]=m;materials.Add(m);
         return m;

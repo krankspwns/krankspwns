@@ -34,7 +34,12 @@ public partial class Encounter
         }
         livePipeline.shadowDistance=quality?48:32;
         livePipeline.shadowCascadeCount=quality?2:1;
+        // A phone's browser goes without, as the web does on sharp screens: it can then copy the depth it drew.
+#if UNITY_WEBGL && !UNITY_EDITOR
+        livePipeline.msaaSampleCount=Application.isMobilePlatform?1:quality?4:2;
+#else
         livePipeline.msaaSampleCount=quality?4:2;
+#endif
         livePipeline.useSRPBatcher=true;
         view.nearClipPlane=.19f;
         if(Refined)Daylight(key);
@@ -43,7 +48,7 @@ public partial class Encounter
     UniversalRenderPipelineAsset livePipeline;
     RenderPipelineAsset savedPipeline;
     void OnDestroy(){
-        stage?.Dispose();paint3?.Dispose();items?.Dispose();classicLooks?.Dispose();hd?.Dispose();paint?.Dispose();sound?.Dispose();
+        finish?.Dispose();stage?.Dispose();paint3?.Dispose();items?.Dispose();classicLooks?.Dispose();hd?.Dispose();paint?.Dispose();sound?.Dispose();
         if(silhouette)Destroy(silhouette);
         if(Online)ExitRoom();
         if(livePipeline!=null){QualitySettings.renderPipeline=savedPipeline;Destroy(livePipeline);}

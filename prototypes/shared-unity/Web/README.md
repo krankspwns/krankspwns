@@ -50,3 +50,7 @@ tailscale serve status
 ```
 
 Open the printed HTTPS link while connected to the same tailnet. Use test names and enter room codes within the launcher. The backend runs on the Mac even if the Vault test label shows loopback. The adapter listens only on loopback. The Node services need to be running for the link to work. After a reboot, Serve configuration may persist while these temporary services do not. To end this test, verify the handler is still yours, run `tailscale serve --https=9443 off` and stop only the adapter process. Leave other Serve and Funnel routes alone.
+
+## Colour
+
+The Mac app draws IMGUI pictures in linear light and brightens each one it samples. `Editor/LegacyTextures.cs` and the `*Ink` shaders darken the art first to cancel that. A grey ramp drawn on both showed that the WebGL canvas draws the same pictures unchanged, so `GuiTone.Plain` turns the darkening off in browser builds and `_GuiPlain` tells the shaders. Text keeps its web colour on both. Repeat the grey ramp before trusting this on a new platform. Android has not been measured.

@@ -84,13 +84,14 @@ public sealed class HdStage : IDisposable
     // area is where the stage goes on screen, in parts of the whole screen, counted from the bottom left.
     public void Draw(Camera eye,Rect area,float t,float dt)
     {
+        Shader.SetGlobalFloat("_HdStudio",1);
         float aspect=eye.pixelWidth/(float)eye.pixelHeight,half=Tall/area.height/2;
         var look=new Vector3(0,-1.12f,8).normalized;var up=Vector3.Cross(look,Vector3.right);
         var at=Home+new Vector3(0,2.95f,0)+Vector3.right*((.5f-area.center.x)*2*half*aspect)+up*((.5f-area.center.y)*2*half);
         eye.orthographic=true;eye.orthographicSize=half;eye.transform.position=at-look*8.08f;eye.transform.rotation=Quaternion.LookRotation(look,up);
         Shader.SetGlobalFloat("_HdTime",t);Shader.SetGlobalVector("_HdSun",Sun);Shader.SetGlobalVector("_HdSunColor",HdMap.Linear(0xffe6ce)*2.75f);
         Shader.SetGlobalVector("_HdUp",HdMap.Linear(0xfff4ff));Shader.SetGlobalVector("_HdDown",HdMap.Linear(0xffd1e5)*.8f);Shader.SetGlobalVector("_HdTone",Vector4.one);
-        void Put(Mesh mesh,Material m,Matrix4x4 where,bool cast)=>Graphics.RenderMesh(new RenderParams(m){camera=eye,receiveShadows=cast,shadowCastingMode=cast?ShadowCastingMode.On:ShadowCastingMode.Off,worldBounds=new(Home,Vector3.one*60)},mesh,0,where);
+        void Put(Mesh mesh,Material m,Matrix4x4 where,bool cast)=>Graphics.RenderMesh(new RenderParams(m){camera=eye,receiveShadows=false,shadowCastingMode=ShadowCastingMode.Off,worldBounds=new(Home,Vector3.one*60)},mesh,0,where);
         var far=Matrix4x4.TRS(at+look*7,eye.transform.rotation,Vector3.one);
         back.SetVector("_Area",new(area.x,area.y,area.width,area.height));back.SetFloat("_Aspect",aspect);
         Put(wall,back,far*Matrix4x4.Scale(new(2*half*aspect,2*half,1)),false);
@@ -109,5 +110,5 @@ public sealed class HdStage : IDisposable
         }
         settled=true;
     }
-    public void Dispose(){foreach(var s in seats)if(s.actor?.root)s.actor.Drop();foreach(var o in owned)UnityEngine.Object.Destroy(o);}
+    public void Dispose(){Shader.SetGlobalFloat("_HdStudio",0);foreach(var s in seats)if(s.actor?.root)s.actor.Drop();foreach(var o in owned)UnityEngine.Object.Destroy(o);}
 }

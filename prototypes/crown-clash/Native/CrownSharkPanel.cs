@@ -34,7 +34,7 @@ public sealed partial class PartyTable {
         seaTier=tier;
         // Match CrownSurface: the Metal IMGUI pass applies an extra transfer.
         // Sample the baked linear paint through sRGB, keeping alpha linear.
-        seaSheet=new Texture2D(256,256,TextureFormat.RGBA32,false,false){
+        seaSheet=new Texture2D(256,256,TextureFormat.RGBA32,false,GuiTone.Plain){
             wrapModeU=TextureWrapMode.Repeat,wrapModeV=TextureWrapMode.Clamp,hideFlags=HideFlags.HideAndDontSave};
         seaSheet.SetPixels32(dots);seaSheet.Apply(false,true);
     }

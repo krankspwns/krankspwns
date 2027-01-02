@@ -29,6 +29,20 @@ Shader "Vault/HD Runner"
    float4 Frag(Spot i,bool front:SV_IsFrontFace):SV_Target {float4 c=Shade(i,front);return float4(c.rgb,1.);}
    ENDHLSL
   }
+  // The finishing step needs depth on its own, moved exactly as above (VaultFinish.cs).
+  Pass {
+   Name "DepthOnly" ColorMask R
+   Tags { "LightMode"="DepthOnly" }
+   Cull [_Cull]
+   HLSLPROGRAM
+   #pragma target 3.5
+   #pragma vertex Vert
+   #pragma fragment DepthFrag
+   #include "HdRunnerSkin.hlsl"
+   float4 Frag(Spot i,bool front:SV_IsFrontFace):SV_Target {float4 c=Shade(i,front);return float4(c.rgb,1.);}
+   half4 DepthFrag():SV_Target{return 0;}
+   ENDHLSL
+  }
   Pass {
    Name "ShadowCaster"
    Tags { "LightMode"="ShadowCaster" }

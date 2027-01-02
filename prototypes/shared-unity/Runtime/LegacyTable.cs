@@ -41,7 +41,7 @@ public sealed partial class PartyTable {
         if(!inter)inter=Resources.Load<Font>("Legacy/Inter");
         if(!displayFace)displayFace=Resources.Load<Font>("Legacy/Lilita");
         webText??=new GUIStyle{richText=false,wordWrap=false,clipping=TextClipping.Clip};
-        webText.font=title?displayFace:inter;
+        webText.font=title?displayFace:BodyFont(text);
         for(int j=0;j<text.Length;j++)if(text[j]>0x2fff){webText.font=tableFont;break;}
         webText.alignment=align;webText.fontSize=size;
         webText.normal.textColor=TextInk(ink);
@@ -116,6 +116,7 @@ public sealed partial class PartyTable {
     void Backdrop(string asset=null){
         var t=asset==null?null:Art(asset);
         if(t)GUI.DrawTexture(new Rect(0,0,844,390),t,ScaleMode.ScaleAndCrop);
+        else if(!state.train&&!Club&&PagePart(new Rect(0,0,844,390)))FloatingSuits(Window());
         else{
             Fill(new Rect(0,0,844,390),0x070d1b);
             for(int i=0;i<26;i++)Fill(new Rect(0,i*15,844,15),0x2b2e3d,0,.82f*(1-i/26f));
@@ -124,28 +125,6 @@ public sealed partial class PartyTable {
     string openTools;
     string LegacyKey=>state.game+"/"+state.phase;
     bool Toolbar()=>HeaderTools();
-    void Logo(){
-        if(Club){Title(new Rect(26,71,330,38),ClubTitle,ClubTitle.Length>15?23:28);return;}
-        string a=state.train?"LAST":"CROWN",b=state.train?"TRAIN":"CLASH";
-        float w=state.train?59:91;
-        Words(new Rect(26,71,w,38),a,28,Ice,TextAnchor.MiddleLeft,true);
-        Words(new Rect(27+w,71,93,38),b,28,0xffc758,TextAnchor.MiddleLeft,true);
-    }
-    void RoomPicker(){
-        Backdrop(state.train?"platform":null);
-        if(state.train)Fill(new Rect(0,0,844,390),0x081122,0,.7f);
-        if(Toolbar())return;
-        Tile(new Rect(12,65,820,310),0x122745,0x28627d,18);
-        Logo();
-        Words(new Rect(25,103,240,21),"Join with a room code",13,Mint,TextAnchor.MiddleLeft);
-        float top=state.train?80:76;
-        if(WebButton(new Rect(374,top,46,46),"")){ShowSheet("Profile");return;}
-        Portrait(397,top+23,46,0);
-        if(ActionFace("Join",new Rect(430,top,125,44),"Join room"))return;
-        if(ActionFace("Create",new Rect(562,top,125,44),"Create room"))return;
-        Choice(new Rect(695,top,125,44),"Practice","Practice",0x2357b8);
-        RoomDirectory(new Rect(25,137,794,221));
-    }
     // Keep the existing interaction handlers on secondary tables. The
     // central view stays transparent whenever a moving 3D set is active.
     void FrameTable(){
@@ -182,6 +161,12 @@ public sealed partial class PartyTable {
         if(!WebButton(r,high>=42?"←  "+language.Pick("Games","游戏","遊戲"):language.Pick("Games","游戏","遊戲"),0x1b2236,Cream,14,0x8a7244)||waiting)return;
         if(FindChoice("Create room")>=0)LeaveNow(-3);else ShowSheet("Leave");
     }
+    // On a window taller than the 844 by 390 screen, a page may use the spare height: Edge(-1) pins what follows
+    // to the top of the window, Edge(1) to the bottom and Edge(0) keeps it in the middle.
+    Matrix4x4 canvas=Matrix4x4.identity;
+    float Spill=>state.arcade?0:Mathf.Max(0,-Window().y);
+    Rect FullView=>new Rect(0,-Spill,844,390+2*Spill);
+    void Edge(int side)=>GUI.matrix=side==0?canvas:canvas*Matrix4x4.Translate(new Vector3(0,side*Spill,0));
     bool LegacyScreen(){
         bool ours=WebScreens;
         if(ours&&Screen.height>Screen.width){RotatePage();return true;}
@@ -196,9 +181,9 @@ public sealed partial class PartyTable {
         var old=GUI.matrix;
         float scale=Mathf.Min(area.width/844,area.height/390);
         GUI.matrix=Matrix4x4.identity;
-        bool used=false;
+        bool used=false;wholePage=false;
         try{
-            GUI.matrix=Matrix4x4.TRS(new Vector3(area.center.x-422*scale,Screen.height-area.center.y-195*scale,0),Quaternion.identity,Vector3.one*scale);
+            GUI.matrix=Matrix4x4.TRS(new Vector3(area.center.x-422*scale,Screen.height-area.center.y-195*scale,0),Quaternion.identity,Vector3.one*scale);canvas=GUI.matrix;
             if(state.draft!=null&&!(state.train&&(state.localRoom?state.phase=="discussion":state.editor==null))){
                 bool entry=state.editor!=null&&(state.editor.StartsWith("crown-")||state.editor.StartsWith("train-")||Club);
                 if(!entry&&!state.train)return false;
@@ -210,13 +195,24 @@ public sealed partial class PartyTable {
             else if(Club)DrawClub(ref used);
             else if(state.game=="crown-clash")DrawCrownLegacy(ref used);
             else if(state.game=="last-train")DrawTrainLegacy(ref used);
-            GUI.enabled=enabled;
+            GUI.enabled=enabled;GUI.matrix=canvas;
             if(modal){ShowControls();used=true;}
             if(used){
                 webFrame=Time.frameCount;
                 float w=Screen.width/scale,h=Screen.height/scale;
-                if(w>844&&!(Club&&clubStage)){Fill(new Rect(-w,-h,w,2*h),0x080c17);Fill(new Rect(844,-h,w,2*h),0x080c17);}
-                if(h>390){if(!(Club&&clubStage))Fill(new Rect(-w,-h,2*w,h),0x080c17);Fill(new Rect(-w,390,2*w,h),0x080c17);}
+                if(wholePage){ // this page already fills the window; a sheet over it dims the rest
+                    if(modal){if(w>844){Fill(new Rect(-w,-h,w,3*h),0x030711,0,.78f);Fill(new Rect(844,-h,w,3*h),0x030711,0,.78f);}if(h>390){Fill(new Rect(0,-h,844,h),0x030711,0,.78f);Fill(new Rect(0,390,844,h),0x030711,0,.78f);}}
+                }else{
+                // Past the 844 by 390 screen the web's own page carries on, without a seam.
+                var all=Window();
+                void Side(Rect r,bool bare){
+                    if(r.width<.5f||r.height<.5f)return;
+                    if(Club||!PagePart(r)){if(!bare)Fill(r,0x080c17);}
+                    if(modal)Fill(r,0x030711,0,.78f);
+                }
+                Side(Rect.MinMaxRect(all.x,all.y,0,all.yMax),Club&&clubStage);Side(Rect.MinMaxRect(844,all.y,all.xMax,all.yMax),Club&&clubStage);
+                Side(Rect.MinMaxRect(0,all.y,844,0),Club&&clubStage);Side(Rect.MinMaxRect(0,390,844,all.yMax),false);
+                }
                 if(state.arcade&&!Club&&!modal&&sheet==null)GamesButton(scale);
             }
             return used;

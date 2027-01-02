@@ -199,6 +199,10 @@ public partial class VaultModel
             if (classic)
             {
                 mat.SetFloat("_Style",part.style);
+                // Which of the web's materials this was: the export kept its metalness, picture and shadow.
+                var (rough,kind)=part.glow>.5f?(1f,6):part.style==3?(1f,5):part.style==1?(.9f,4):part.texture==0?(part.shadow?.82f:.78f,part.shadow?0:1):part.texture==1?(1f,0):part.texture==2?(.46f,0):
+                    part.texture==3?(.92f,3):Mathf.Abs(part.metal-.27f)<.005f?(.31f,2):part.metal>.95f?(.27f,0):part.metal>.8f?(.42f,0):part.metal>.5f?(.27f,0):part.metal>.35f?(.33f,0):part.metal>.3f?(.32f,0):part.metal>.2f?(.06f,0):part.metal>.1f?(.19f,0):(.83f,0);
+                mat.SetFloat("_Rough",rough);mat.SetFloat("_Kind",kind);
                 mat.SetFloat("_Cull",part.twoSided?0:2);
                 if (!part.shadow) renderer.shadowCastingMode=ShadowCastingMode.Off;
                 mesh.UploadMeshData(true);

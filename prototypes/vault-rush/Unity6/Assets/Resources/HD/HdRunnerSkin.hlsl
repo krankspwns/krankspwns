@@ -58,6 +58,7 @@ float4 Shade(Spot i,bool front){
       }
    }
    float3 b1=max(abs(ddx(N)),abs(ddy(N)));rough=min(max(rough,.0525)+max(b1.x,max(b1.y,b1.z)),1.);
+   if(_HdStudio>.5)return float4(saturate(Studio(c,n,rough,_Metal)+emit),base.a);
    Light key=GetMainLight(TransformWorldToShadowCoord(Web(i.w)));
    float3 H=normalize(_HdSun.xyz+V),sun=_HdSunColor.rgb/.86*key.shadowAttenuation;float nl=max(dot(n,_HdSun.xyz),0.),nv=max(dot(n,V),.001),nh=max(dot(n,H),0.),vh=max(dot(V,H),0.);
    float3 f0=lerp(.04,c,_Metal),matte=c*(1.-_Metal);float a2=rough*rough;a2*=a2;float den=nh*nh*(a2-1.)+1.,D=a2/(3.14159*den*den),G=.5/max(nl*sqrt(nv*nv*(1.-a2)+a2)+nv*sqrt(nl*nl*(1.-a2)+a2),1e-4);

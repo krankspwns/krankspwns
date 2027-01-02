@@ -99,7 +99,7 @@ public sealed partial class PartyTable {
                 Bold(new Rect(777,6,54,33),"SECONDS",8,Ice);
             }
             Tile(new Rect(11,46,305,333),0x0a0b17,0x8d7149,16);
-            for(int i=9;i>0;i--)Fill(new Rect(164-i*16,162-i*13,i*32,i*26),0x4d3b52,i*13,.13f);
+            Stamp(new Rect(12,47,303,331),"role-glow");
             if(travellerStrip&&cachedSeats==seats&&seats!=null&&seats.Length>0)Traveller(0,164,259,233);
             else Portrait(164,162,148,0);
             var before=GUI.matrix;

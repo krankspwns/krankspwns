@@ -1,4 +1,6 @@
 mergeInto(LibraryManager.library,{
+  // The list of games, as the website's own link does.
+  VaultLeavePage: function() { location.href="/?games=1"; },
   VaultOpen: function(url) {
     var sockets=Module.vaultSockets || (Module.vaultSockets={});
     var id=Module.vaultNext=(Module.vaultNext||0)+1;

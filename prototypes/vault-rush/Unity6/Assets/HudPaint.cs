@@ -9,14 +9,16 @@ public sealed class HudPaint
 {
     public struct Piece { public Rect uv; public Vector2 size; public Rect at; }
     struct Look { public string text; public Rect uv; public Vector2 pos,size; public float spin; public Color tint; public int font; public bool on; }
-    sealed class Slot { public RectTransform box; public RawImage art; public Text text; public Image ring; public Shadow shade; public Look look; }
+    sealed class Slot { public float soft=-1; public RectTransform box; public RawImage art; public Text text; public Image ring; public Shadow shade; public TextRamp ramp; public Look look; }
     sealed class Layer { public Transform arts,texts,rings; public readonly List<Slot> art=new(),text=new(),ring=new(); public int a,t,r; }
     readonly Dictionary<string,Piece> pieces=new();
     readonly Layer[] layers=new Layer[4];
     readonly Canvas canvas; readonly RectTransform root; readonly Texture2D sheet; readonly Font bold,black,title; readonly Sprite discSprite;
     readonly Dictionary<(string,int,int),float> widths=new();
     Layer to;
+    public float Soft=.75f; // how dark the lettering's drop shadow is: the web's match HUD has one, its menus hardly do
     public float W=844,H=390,Scale=1;
+    public float Pixel=1; // screen pixels in one web pixel
     public float Css=1;   // one web pixel in these units, for sheets the web sizes in pixels
     public bool Desk;     // a large desktop window, where the web shrinks or grows some controls
     // Draws what follows larger or smaller about a point. Zoom() goes back to normal.
@@ -54,10 +56,17 @@ public sealed class HudPaint
         var safe=Screen.safeArea;
         Scale=Mathf.Max(.1f,Mathf.Min(safe.height/390,safe.width/730));
         // A large desktop window gets smaller controls, as the web's key-hints layout does (arcade.css, 960 by 580 and up).
+#if UNITY_WEBGL && !UNITY_EDITOR
+        float css=Mathf.Max(.5f,Screen.dpi/96); // the browser reports 96 for each device pixel in a web pixel
+#else
         float css=Screen.dpi>0?Mathf.Max(1,Mathf.Round(Screen.dpi/110)):1;
+#endif
         Desk=!Application.isMobilePlatform&&safe.width/css>=960&&safe.height/css>=580;
         if(Desk)Scale*=.8f;
+#if !UNITY_WEBGL || UNITY_EDITOR
         if(Application.isMobilePlatform&&Screen.dpi>0)css=Mathf.Max(1,Mathf.Round(Screen.dpi/160));
+#endif
+        Pixel=css;
         Css=Mathf.Clamp(css/Scale,.6f,1.1f);Zoom();
         W=safe.width/Scale;H=safe.height/Scale;
         if(canvas.scaleFactor!=Scale)canvas.scaleFactor=Scale;
@@ -197,7 +206,7 @@ public sealed class HudPaint
     {
         if(string.IsNullOrEmpty(value)||tint.a<=0)return;
         x=zx+(x-zx)*zk;y=zy+(y-zy)*zk;size*=zk;
-        var s=Take(to.text,ref to.t,to.texts,1);int whole=Mathf.CeilToInt(size),kind=whole*32+align*8+weight;
+        var s=Take(to.text,ref to.t,to.texts,1);if(s.ramp&&!ramping)s.ramp.Use(null,0);int whole=Mathf.CeilToInt(size),kind=whole*32+align*8+weight;
         if(s.look.font!=kind){
             s.look.font=kind;s.text.font=weight==0?bold:weight==2?title:black;s.text.fontSize=whole;s.text.fontStyle=weight==3?FontStyle.Italic:FontStyle.Normal;
             s.text.alignment=align==0?TextAnchor.MiddleLeft:align==1?TextAnchor.MiddleCenter:TextAnchor.MiddleRight;
@@ -205,8 +214,26 @@ public sealed class HudPaint
         }
         float k=size/whole;if(s.box.localScale.x!=k)s.box.localScale=new Vector3(k,k,1);
         if(s.look.text!=value){s.look.text=value;s.text.text=value;}
-        if(s.look.tint!=tint){s.text.color=tint;s.shade.effectColor=new Color(.02f,.05f,.12f,tint.r+tint.g+tint.b<1.2f?0:.75f*tint.a);}
+        if(s.look.tint!=tint||s.soft!=Soft){s.soft=Soft;s.text.color=tint;s.shade.effectColor=new Color(.02f,.05f,.12f,tint.r+tint.g+tint.b<1.2f?0:Soft*tint.a);}
         Place(s,new Vector2(x,-y),new Vector2(4,size*1.3f),spin,tint);
+    }
+    bool ramping;
+    // Big lettering whose colour runs down through the stops (at, colour), as the web's titles do. Returns where it ends.
+    public float Ramp(string value,float x,float y,float size,float gap,int weight,(float at,Color tint)[] stops)
+    {
+        float soft=Soft;Soft=0;ramping=true;
+        foreach(char c in value){
+            var one=c.ToString();int mine=to.t;Text(one,x,y,size,Color.white,0,weight);
+            if(to.t>mine){var s=to.text[mine];s.ramp=s.ramp?s.ramp:s.box.gameObject.AddComponent<TextRamp>();s.ramp.Use(stops,Mathf.CeilToInt(size*zk));}
+            x+=Width(one,size,weight)+gap;
+        }
+        Soft=soft;ramping=false;return x;
+    }
+    // Letter-spaced, as the web's small headings are. Returns where the line ends.
+    public float Spaced(string value,float x,float y,float size,float gap,Color tint,int weight=1)
+    {
+        foreach(char c in value){var one=c.ToString();Text(one,x,y,size,tint,0,weight);x+=Width(one,size,weight)+gap;}
+        return x;
     }
     public float Width(string value,float size,int weight=1)
     {
@@ -230,5 +257,34 @@ public sealed class HudPaint
     {
         var box=(RectTransform)field.transform;var pos=new Vector2(x,-y);var size=new Vector2(w,h);
         if(box.anchoredPosition!=pos)box.anchoredPosition=pos;if(box.sizeDelta!=size)box.sizeDelta=size;
+    }
+}
+// Recolours a line of text from top to bottom, cutting each letter at the stops so the colours meet where they should.
+sealed class TextRamp:BaseMeshEffect
+{
+    (float at,Color tint)[] stops; float size;
+    static readonly List<UIVertex> from=new(),to=new();
+    public void Use((float,Color)[] next,float tall){if(ReferenceEquals(stops,next)&&size==tall)return;stops=next;size=tall;if(graphic)graphic.SetVerticesDirty();}
+    public override void ModifyMesh(VertexHelper mesh)
+    {
+        if(!IsActive()||stops==null)return;
+        from.Clear();to.Clear();mesh.GetUIVertexStream(from);
+        for(int i=0;i+5<from.Count;i+=6){
+            UIVertex a=from[i],b=from[i+1],c=from[i+2],d=from[i+4]; // top left, top right, bottom right, bottom left
+            float up=.5f-a.position.y/size,low=.5f-d.position.y/size;if(low<=up)continue;
+            float t=up;UIVertex l=Mix(a,d,0,up),r=Mix(b,c,0,up);
+            for(int k=0;k<=stops.Length;k++){
+                float next=k<stops.Length?Mathf.Clamp(stops[k].at,up,low):low;if(next<=t)continue;
+                var m=Mix(a,d,(next-up)/(low-up),next);var n=Mix(b,c,(next-up)/(low-up),next);
+                to.Add(l);to.Add(r);to.Add(n);to.Add(n);to.Add(m);to.Add(l);l=m;r=n;t=next;
+            }
+        }
+        mesh.Clear();mesh.AddUIVertexTriangleStream(to);
+    }
+    UIVertex Mix(UIVertex a,UIVertex b,float k,float at)
+    {
+        var v=a;v.position=Vector3.Lerp(a.position,b.position,k);v.uv0=Vector4.Lerp(a.uv0,b.uv0,k);
+        Color c=stops[0].tint;for(int i=1;i<stops.Length;i++)if(at>stops[i-1].at)c=Color.Lerp(stops[i-1].tint,stops[i].tint,(at-stops[i-1].at)/(stops[i].at-stops[i-1].at));
+        v.color=c;return v;
     }
 }

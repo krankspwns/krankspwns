@@ -114,7 +114,8 @@ public sealed partial class PartyTable {
         const int w=135,h=240;storyNight=new Texture2D(w,h,TextureFormat.RGBAHalf,false,true){wrapMode=TextureWrapMode.Clamp,hideFlags=HideFlags.HideAndDontSave};
         for(int y=0;y<h;y++)for(int x=0;x<w;x++){
             var c=Color.Lerp(TextInk(0x18213f),TextInk(0x0a0f22),y/(h-1f));float d=new Vector2(x*8-540,y*8-260).magnitude/760;
-            storyNight.SetPixel(x,h-1-y,Color.Lerp(c,TextInk(0xffcf40),.3f*Mathf.Clamp01(1-d)).linear.linear);
+            var ink=Color.Lerp(c,TextInk(0xffcf40),.3f*Mathf.Clamp01(1-d)).linear;
+            storyNight.SetPixel(x,h-1-y,GuiTone.Plain?ink:ink.linear);
         }
         storyNight.Apply();return storyNight;
     }

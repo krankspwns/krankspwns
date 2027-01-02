@@ -15,7 +15,7 @@ public partial class Encounter {
     static readonly string automation=Flag("-pilot");
     bool Online=>inRoom;
     bool inRoom;
-    string guest="Pilot",joinCode="";
+    string guest="",joinCode="";
     readonly Dictionary<string,VaultModel> actors=new();
     readonly Dictionary<string,Rig> poses=new();
     readonly Dictionary<string,long> strikes=new();

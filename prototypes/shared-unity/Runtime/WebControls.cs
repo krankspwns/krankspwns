@@ -56,7 +56,69 @@ public sealed partial class PartyTable {
         if(string.IsNullOrEmpty(code))return;
         GUIUtility.systemCopyBuffer=code;copiedUntil=Time.unscaledTime+1.6f;
     }
+    // The web's own forms: a name card over the faded room list, and the room code inside its panel.
+    void LobbyForm(){
+        bool create=state.editor.EndsWith("-create"),code=state.editor.EndsWith("-code");
+        var on=GUI.enabled;
+        // Drawn on every event, switched off: skipping it on some would renumber the controls and the line would lose its typing.
+        GUI.enabled=false;RoomPicker();GUI.enabled=on;
+        int listed=foundRooms?.Count??-1;if(formRooms!=listed){formRooms=listed;formFocus=null;}
+        bool shutIn=create&&privateRoom;float deep=shutIn?256:create?202:code?174:120,y0=shutIn?67:create?94:code?100:136;
+        Fill(new Rect(-3000,-3000,6844,6390),0x0c1638,0,.78f);
+        var card=new Rect(182,y0,480,deep);
+        Fill(card,0x5b7fc4,21);
+        var wash=Art("Lobby/panel");if(wash&&Event.current.type==EventType.Repaint)GUI.DrawTexture(new Rect(card.x+1,card.y+1,card.width-2,card.height-2),wash,ScaleMode.StretchToFill,true,0,Color.white,0,20);
+        string title=create?"Create room":code?"Join by code":"Your name";
+        Words(new Rect(195,y0+12,390,42),title,20,0xffdf85,TextAnchor.MiddleLeft);
+        var shut=new Rect(607,y0+13,42,42);
+        if(Pill(shut,"×",0x304970,Color24)){quickAsk=false;roomPassword="";Send(FindChoice("Cancel"));return;}
+        GUIStyle Line(int size,TextAnchor at){
+            var s=new GUIStyle{fontSize=size,alignment=at,richText=false,clipping=TextClipping.Clip};
+            if(!plainFace)plainFace=Resources.Load<Font>("Legacy/InterBody");s.font=code?inter:plainFace;foreach(char c in state.draft)if(c>0x2fff)s.font=tableFont;
+            s.normal.textColor=s.focused.textColor=s.hover.textColor=Color.white;return s;
+        }
+        void Box(Rect r,bool live){Fill(new Rect(r.x-1,r.y-1,r.width+2,r.height+2),live?0xffdf85:0x40588a,12);Fill(new Rect(r.x+1,r.y+1,r.width-2,r.height-2),0x0a1326,10);}
+        float y=y0+62;bool named=!create&&!code,missing=false;
+        if(create){
+            var key=new Rect(195,y,44,44);
+            Fill(key,privateRoom?0x57edd0:0x304970,privateRoom?22:12);Stamp(new Rect(key.x+12,key.y+12,20,20),privateRoom?"lock-1":"lock-0");
+            if(GUI.Button(key,GUIContent.none,GUIStyle.none)){Tap();privateRoom=!privateRoom;roomPassword="";}
+        }
+        var field=named?new Rect(195,y0+60,282,44):code?new Rect(195,y,340,44):new Rect(249,y,400,44);
+        Box(field,true);
+        string before=state.draft;
+        GUI.SetNextControlName("lobby-line");
+        state.draft=GUI.TextField(new Rect(field.x+12,field.y+2,field.width-24,field.height-4),state.draft,state.draftLimit*2,Line(code?18:16,code?TextAnchor.MiddleCenter:TextAnchor.MiddleLeft));
+        state.draft=PartyText.Limit(state.draft,state.draftLimit,out _);if(code)state.draft=state.draft.ToUpperInvariant();
+        if(state.draft.Length==0)Words(new Rect(field.x+12,field.y,field.width-24,field.height),code?"A B C D":"Your name",16,0xaeb9dc,code?TextAnchor.MiddleCenter:TextAnchor.MiddleLeft);
+        if(formFocus!=state.editor&&Event.current.type==EventType.Repaint){formFocus=state.editor;GUI.FocusControl("lobby-line");}
+        if(create){
+            if(privateRoom){Words(new Rect(195,y+50,454,26),"Private room · Password required to join.",14,0xdde6fb,TextAnchor.MiddleLeft);var box=new Rect(195,y+82,454,44);roomPassword=SecretField(new Rect(box.x+4,box.y+2,box.width-8,40),roomPassword,10);missing=roomPassword.Trim().Length<4;
+                if(roomPassword.Length==0)Words(new Rect(box.x+12,box.y,400,44),"Password (4–10 characters)",14,0xaeb9dc,TextAnchor.MiddleLeft);}
+            else Words(new Rect(195,y+52,454,26),"Public room · Tap the lock to make it private.",14,0xdde6fb,TextAnchor.MiddleLeft);
+        }
+        if(code){
+            Words(new Rect(195,y+56,170,40),"Password if private",14,0xdde6fb,TextAnchor.MiddleLeft);
+            var box=new Rect(365,y+56,284,38);roomPassword=SecretField(new Rect(box.x+4,box.y-1,box.width-8,40),roomPassword,64);
+        }
+        int k=state.submitPlusOne-1;if(k<0||k>=state.options.Length)return;
+        bool good=!string.IsNullOrWhiteSpace(state.draft)&&(!code||state.draft.Trim().Length==4)&&!missing;
+        var go=named?new Rect(489,y0+61,160,43):code?new Rect(547,y,102,44):new Rect(195,y0+deep-56,454,43);
+        string say=named?"Continue":code?"Join":"Create Room";
+        bool enter=Event.current.type==EventType.KeyDown&&(Event.current.keyCode==KeyCode.Return||Event.current.keyCode==KeyCode.KeypadEnter||Event.current.character=='\n');
+        bool hit=create?Pill(go,say,good?0xf5faff:0x9ea8ba,0x09253f):Pill(go,say,good?0x087a69:0x2c5153,good?Color24:0x9bafb0);
+        if((hit||enter)&&good&&!waiting){
+            RoomLink.Password=roomPassword.Trim();roomPassword="";formFocus=null;Send(k);
+            if(quickAsk){quickAsk=false;quickEntry=true;foundAt=-99;}
+        }
+    }
+    string formFocus,entryFocus;
+    int formRooms=-2;
+    int formFrame=-9;
     void EntryForm(){
+        if(Time.frameCount-formFrame>2)formFocus=entryFocus=null; // opened afresh
+        formFrame=Time.frameCount;
+        if(!Club&&(state.editor.EndsWith("-create")||state.editor.EndsWith("-code")||state.editor.EndsWith("-name"))){LobbyForm();return;}
         Backdrop(state.train?"platform":null);
         Fill(new Rect(-900,-500,2644,1390),0x040b1b,0,.78f);
         Tile(new Rect(183,93,478,204),0x11203c,0x3d5e85,19);
@@ -64,14 +126,16 @@ public sealed partial class PartyTable {
         bool code=state.editor.EndsWith("-code");
         string title=create?"Create room":code?"Join by code":state.editorLabel;
         Words(new Rect(196,104,368,45),title,22,Cream,TextAnchor.MiddleLeft,true);
-        if(Choice(new Rect(605,105,42,42),"Cancel","×",0x304666,Ice,21))return;
+        if(Choice(new Rect(605,105,42,42),"Cancel","×",0x304666,Ice,21)){quickAsk=false;return;}
         var field=new Rect(201,157,442,44);
         Tile(field,0x070f22,0xe7ce92,11);
         var style=new GUIStyle(GUI.skin.textField){fontSize=18,alignment=TextAnchor.MiddleLeft,richText=false};
         style.normal.background=style.focused.background=style.hover.background=null;
         style.normal.textColor=style.focused.textColor=style.hover.textColor=Color.white;
+        GUI.SetNextControlName("entry-line");
         state.draft=GUI.TextField(new Rect(211,160,422,38),state.draft,state.draftLimit*2,style);
         state.draft=PartyText.Limit(state.draft,state.draftLimit,out _);
+        if(entryFocus!=state.editor&&Event.current.type==EventType.Repaint){entryFocus=state.editor;GUI.FocusControl("entry-line");}
         Words(new Rect(202,202,435,32),create?"Your display name in this room":state.editorLabel,13,Soft,TextAnchor.MiddleLeft);
         bool guarded=false;if((create||code)&&!Club)PasswordLine(new Rect(183,302,478,58),create,ref guarded);
         int k=state.submitPlusOne-1;
@@ -79,12 +143,13 @@ public sealed partial class PartyTable {
         bool valid=!string.IsNullOrWhiteSpace(state.draft)&&(!code||state.draft.Trim().Length==4);
         if(WebButton(new Rect(197,237,450,44),state.options[k],valid&&!guarded?0xe3f0ff:0x8994a5,Navy,16)&&valid&&!guarded&&!waiting){
             RoomLink.Password=roomPassword.Trim();roomPassword="";Send(k);
+            if(quickAsk){quickAsk=false;quickEntry=true;foundAt=-99;}
         }
     }
     bool HeaderTools(){
         if(Club)return ClubBar();
         bool train=state.train;
-        if(WebButton(new Rect(train?10:14,train?12:13,41,42),"←",0x1b2236,Cream,20,0x8a7244)){
+        if(train?StampButton(new Rect(10,12,42,40),"t-back"):WebButton(new Rect(14,13,41,42),"←",0x1b2236,Cream,20,0x8a7244)){
             if(FindChoice("Practice")>=0)Send(FindChoice("Practice"));
             else if(state.localRoom)ShowSheet("Leave");
             else if(train&&FindChoice("Settings")>=0)Send(FindChoice("Settings"));
@@ -93,12 +158,10 @@ public sealed partial class PartyTable {
             return true;
         }
         if(CanGuide||!train){
-            bool guideHit=train?WebButton(new Rect(58,12,42,40),""):WebButton(new Rect(64,15,125,36),"     How to play",0x222839,Ice,12);
-            if(train)Badge(new Rect(65,18,28,28),1);else Badge(new Rect(71,22,22,22),1);
+            bool guideHit=train?StampButton(new Rect(58,12,42,40),"t-guide"):language.index==0?StampButton(new Rect(64,15,125.3f,36),"guide"):WebButton(new Rect(64,15,125,36),"How to play",0x222839,Ice,12);
             if(guideHit){ShowSheet("How To Play");return true;}
         }
-        bool config=train?WebButton(new Rect(106,12,42,40),""):Face("Settings",new Rect(197,15,36,36));
-        if(train)Badge(new Rect(112,18,30,28),2);
+        bool config=train?StampButton(new Rect(106,12,42,40),"t-gear"):Face("Settings",new Rect(197,15,36,36));
         if(config){ShowSheet("Settings");return true;}
         var soundBox=new Rect(train?611:659,train?12:15,57,train?40:36);
         bool ownSound=false,soundHit=false;SoundFace(soundBox,ref ownSound,ref soundHit);
@@ -106,8 +169,8 @@ public sealed partial class PartyTable {
         if(Face("EN",new Rect(train?676:724,train?12:15,58,train?40:36))){ShowSheet("Language");return true;}
         bool shop=false,opened=false;HeaderShop(ref shop,ref opened);
         if(shop)return opened;
-        if(WebButton(new Rect(790,11,44,44),"",Navy,Cream,12,0x8c7747)){ShowSheet("Profile");return true;}
-        Portrait(812,33,40,0);return false;
+        if(RoundFace(new Rect(790,train?10:10,train?44:46,train?44:46))){ShowSheet("Profile");return true;}
+        return false;
     }
     void ShowControls(){
         string current=sheet;

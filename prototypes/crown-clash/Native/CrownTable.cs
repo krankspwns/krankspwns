@@ -249,6 +249,18 @@ public sealed partial class PartyTable {
         if(crownGlow){var was=GUI.color;GUI.color=new Color(1,1,1,.55f+.25f*Mathf.Sin(Time.unscaledTime*6));GUI.DrawTexture(r,crownGlow);GUI.color=was;}
         if(crownMark=="bitten"){Fill(new Rect(r.xMax-r.width*.34f,r.y+r.height*.1f,r.width*.5f,r.width*.5f),0x0f3529,r.width*.25f);Fill(new Rect(r.x-r.width*.14f,r.y+r.height*.55f,r.width*.42f,r.width*.42f),0x0f3529,r.width*.21f);}
     }
+    // A seat in play is clear at the top and darkens towards the cards, as on the web.
+    Texture2D seatShade;
+    public static int crownHost=-1;
+    void SeatShade(Rect r){
+        if(Event.current.type!=EventType.Repaint)return;
+        if(!seatShade){
+            seatShade=new Texture2D(1,64,TextureFormat.RGBA32,false,true){wrapMode=TextureWrapMode.Clamp,hideFlags=HideFlags.HideAndDontSave};
+            for(int i=0;i<64;i++){float down=1-i/63f;seatShade.SetPixel(0,i,new Color(1,1,1,down<.55f?.149f*down/.55f:Mathf.Lerp(.149f,.533f,(down-.55f)/.45f)));}
+            seatShade.Apply();
+        }
+        GUI.DrawTexture(r,seatShade,ScaleMode.StretchToFill,true,0,Paint(0x031e17),0,14);
+    }
     void WebFelt(RevealPacket b){
         CrownSurface(TableStyle());
         var show=playingGuest!=null&&rowShow?.strike==playingGuest?rowShow:null;
@@ -276,8 +288,10 @@ public sealed partial class PartyTable {
             int cuff=placed%6;
             var who=Callers(seat,row);
             Turned(f.turn,new Vector2(x,y+tall/2),()=>{
-                Fill(new Rect(x-panel/2,y,panel,tall),mood.lost?0xa33a3a:mood.danger?0xb04a3e:mood.safe?0x3f7d5f:0x1d4a3a,16,.6f);
-                Fill(new Rect(x-panel/2+1,y+1,panel-2,tall-2),mood.lost?0x4a1a1c:mood.danger?0x1a3328:0x113a2d,15,.86f);
+                if(mood.lost||mood.danger||mood.safe){
+                    Fill(new Rect(x-panel/2,y,panel,tall),mood.lost?0xa33a3a:mood.danger?0xb04a3e:mood.safe?0x3f7d5f:0x1d4a3a,16,.6f);
+                    Fill(new Rect(x-panel/2+1,y+1,panel-2,tall-2),mood.lost?0x4a1a1c:mood.danger?0x1a3328:0x113a2d,15,.86f);
+                }else SeatShade(new Rect(x-panel/2,y,panel,tall));
                 FeltFigure(seat,x,y+64,panel<70?64:72);
                 if(points>0){
                     var chip=new Rect(x+panel/2-26,y+5,23,14);
@@ -288,7 +302,7 @@ public sealed partial class PartyTable {
                 float cy=f.cy,step=f.tight?.54f:n==2?.94f:.86f;
                 bool holding=up<n||Flip(n-1)<.55f;
                 float half=(n-1)*.5f*card*step+card*.5f;
-                if(mood.best)Glow(new Vector2(x,cy),half+52,0xffe08a,.95f);
+                if(mood.best)Glow(new Vector2(x,cy),half+32,0xffc845,.36f);
                 if(holding)Hands(x,cy+card*.12f,half-(n==1?1:-1),card,false,"opp-back-"+cuff);
                 deckStyle=DeckOf(seat);Fan(x,cy,card,n,false,Shown,Flip,f.tight?.54f:0,mood.lost?Scar:null);deckStyle=null;
                 if(holding)Hands(x,cy+card*.12f,half-(n==1?1:-1),card,false,"opp-front");
@@ -359,7 +373,7 @@ public sealed partial class PartyTable {
             var box=new Rect(x-half-24,y-h/2-9,half*2+48,h+18);
             Fill(box,0xff5f55,16,.8f);Fill(new Rect(box.x+2,box.y+2,box.width-4,box.height-4),0x3a2722,14);
         }
-        if(mood.best)Glow(new Vector2(x,y),half+62,0xffe08a,.95f);
+        if(mood.best)Glow(new Vector2(x,y),half+38,0xffc845,.36f);
         if(holding)Hands(x,317,half,w,true,"hand-back");
         deckStyle=DeckOf(0);Fan(x,y,w,n,true,Mine,flip,0,mood.lost?Scar:null);deckStyle=null;
         if(holding)Hands(x,317,half,w,true,"hand-front");

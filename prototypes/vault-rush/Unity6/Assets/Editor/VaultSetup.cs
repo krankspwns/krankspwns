@@ -29,6 +29,14 @@ static class VaultSetup
             PlayerSettings.WebGL.dataCaching=false;
         }
         PlayerSettings.WebGL.compressionFormat=WebGLCompressionFormat.Gzip;
+        // The same look as the Mac player: soft shadows, and two close cascades.
+        // This project is a throwaway copy (build-web.sh), so nothing needs putting back.
+        var look=(UniversalRenderPipelineAsset)GraphicsSettings.defaultRenderPipeline;
+        var soft=new SerializedObject(look);
+        soft.FindProperty("m_SoftShadowsSupported").boolValue=true;
+        soft.ApplyModifiedPropertiesWithoutUndo();
+        look.shadowDistance=42;look.shadowCascadeCount=2;
+        AssetDatabase.SaveAssets();
         var report=BuildPipeline.BuildPlayer(new[]{Scene},System.Environment.GetEnvironmentVariable("VAULT_BUILD"),BuildTarget.WebGL,BuildOptions.None);
         if(report.summary.result!=UnityEditor.Build.Reporting.BuildResult.Succeeded)
             throw new System.Exception("Vault WebGL build failed");

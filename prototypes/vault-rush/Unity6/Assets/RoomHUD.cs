@@ -118,6 +118,12 @@ public partial class Encounter {
     static int Secs(long ms)=>(int)((ms+999)/1000);
     Vector2[] springSpots,dropSpots,gateSpots,launchSpots,gardenSpots,crateSpots;
     bool Touches=>Input.touchSupported||Application.isMobilePlatform;
+    // Keycaps beside the controls. A browser always says it can take touches, so there the device decides, as on the web.
+#if UNITY_WEBGL && !UNITY_EDITOR
+    bool KeyHints=>!Application.isMobilePlatform;
+#else
+    bool KeyHints=>!Touches;
+#endif
     bool rescueNear;
 
     void LoadScreen(){
@@ -169,9 +175,9 @@ public partial class Encounter {
             else{paint.Put("badge",x+d-17*k,y-k,18*k,18*k,seen);paint.Text(count,x+d-8*k,y+8*k,10*k,Night);}
         }
         // Keycaps on a computer (style.css:130-135): with the mouse in play, the mouse buttons.
-        if(!Touches){
+        if(KeyHints){
             string cap=k<1&&op=="punch"?"Click":k<1&&op=="grab"?"Right click":op switch{"replace"=>"R","behind"=>"Q","slide"=>"Shift","grab"=>"E","punch"=>"F","jump"=>"Space",_=>""};
-            if(cap!=""){float cw=paint.Width(cap,10*k,0)+14*k,ch=15*k;Capsule(cx,y+3.5f*k,cw,ch,new Color(1,1,1,.3f*seen));Capsule(cx,y+3.5f*k,cw-2*k,ch-2*k,Hex(0x0f1628,seen));paint.Text(cap,cx,y+3.5f*k,10*k,new Color(1,1,1,seen),1,0);}
+            if(cap!=""){float cw=paint.Width(cap.ToUpperInvariant(),10*k,0)+14*k,ch=15*k;Capsule(cx,y+3.5f*k,cw,ch,new Color(1,1,1,.3f*seen));Capsule(cx,y+3.5f*k,cw-2*k,ch-2*k,Hex(0x0f1628,seen));paint.Text(cap.ToUpperInvariant(),cx,y+3.5f*k,10*k,new Color(1,1,1,seen),1,0);}
         }
         keys.Add(new Key{op=op,x=cx,y=cy,r=d/2,off=off});
     }
@@ -183,7 +189,7 @@ public partial class Encounter {
     void RoomHUD(){
         if(!roomStarted)return;
         if(paint==null)LoadScreen();
-        paint.Begin();keys.Clear();Struck(false);
+        paint.Begin();paint.Soft=.75f;keys.Clear();Struck(false);
         inert=MenuCovers; // under the game menu's sheets nothing else takes presses (RoomMenu.cs)
         string phaseNow=lobby==null?"":Name(lobby,"phase");
         if(phaseNow!=heardPhase){if(phaseNow=="results")sound.Play("horn");heardPhase=phaseNow;} // the results horn (play.js:201)
@@ -245,13 +251,15 @@ public partial class Encounter {
         // Health and gold
         float limit=Yes(p,"hull")||robot?300:FullHP(p),hp=flat?0:p["hull"]!=null&&p["hull"].Type!=JTokenType.Null?Num(p,"hull"):Num(p,"hp",limit);
         float full=Clamp01(hp/limit);const float L=.135f,HR=.823f,SR=.675f;
-        if(paint.Desk)paint.Zoom(422.3f+M,(Haul(p)>0?390:345)+D,.8f);
+        if(paint.Desk)paint.Zoom(422.3f+M,390+D,.8f);
+        // With no gold the health meter takes the lower row, as the web's stack does.
+        float dry=Haul(p)>0?D:D+31.8f;
         if(!gone&&!assembling){
             // Healing, then low, then the robot hull colour the cells (arcade.css:146-149).
             bool hull=p["hull"]!=null&&p["hull"].Type!=JTokenType.Null,mending=Yes(p,"healing");
-            paint.Art("hp_empty",M,D);
-            if(mending||hull&&full>.3f)Cells(Lerp(L,HR,full),M,D,mending?HealPaint:HullPaint);else paint.Part(full<=.3f?"hp_low":"hp_full",L,Lerp(L,HR,full),M,D,White);
-            paint.Text(flat?"Up in "+Count(Secs(Lying-(at-Ms(p,"ko")))):Count(CeilToInt(hp))+(limit!=100?"/"+Count((int)limit):""),422.3f+M,333.2f+D,limit!=100&&!flat?11.5f:14.8f,White,2);
+            paint.Art("hp_empty",M,dry);
+            if(mending||hull&&full>.3f)Cells(Lerp(L,HR,full),M,dry,mending?HealPaint:HullPaint);else paint.Part(full<=.3f?"hp_low":"hp_full",L,Lerp(L,HR,full),M,dry,White);
+            paint.Text(flat?"Up in "+Count(Secs(Lying-(at-Ms(p,"ko")))):Count(CeilToInt(hp))+(limit!=100?"/"+Count((int)limit):""),422.3f+M,333.2f+dry,limit!=100&&!flat?11.5f:14.8f,White,2);
             int sack=Haul(p);
             if(sack>0){
                 paint.Art("sack_empty",M,D);paint.Part("sack_0",L,Lerp(L,SR,Min(1,sack/260f)),M,D,sack>=200?new Color(1,.62f,.5f):White);
@@ -270,7 +278,7 @@ public partial class Encounter {
                 paint.Art("slotb",M,D,stuck?.55f:1);paint.Put(Portrait(spare),502.8f+9.4f+M,322.2f+5.4f+D,35,35,stuck?.55f:1);
                 paint.Art("badge_swap",M,D);paint.Text("SWAP",529.7f+M,363.1f+D,8.6f,White);
                 keys.Add(new Key{op="swap",x=529.7f+M,y=349+D,r=27,off=stuck});
-                if(!Touches){Capsule(549.2f+M,369.5f+D,19,18,Hex(0x83f8ff));Capsule(549.2f+M,369.5f+D,17,16,Hex(0x10243e));paint.Text("X",549.2f+M,369.5f+D,12,White);} // arcade.css:504
+                if(KeyHints){Capsule(549.2f+M,369.5f+D,19,18,Hex(0x83f8ff));Capsule(549.2f+M,369.5f+D,17,16,Hex(0x10243e));paint.Text("X",549.2f+M,369.5f+D,12,White);} // arcade.css:504
             }
         }
         if(!assembling)Actions(p,w,at,R,D,item,spare,air,robot,flat);else rescueNear=false;
@@ -599,14 +607,25 @@ public partial class Encounter {
     int hot=-1,drawn; // buttons are pressed on release over the same one
     bool Press(string art,string word,float x,float y,float w,float h=41,float size=14,bool off=false,Color tint=default){
         int me=drawn++;var shade=tint==default?Color.white:tint;shade.a=off?.5f:1;
-        if(art=="glass"){float line=Max(1,paint.Css*1.5f);Color low=Hex(0x0c2242),high=Hex(0x24507c),edge=Hex(0x7fb9dc);low.a=high.a=edge.a=shade.a;paint.Shade(x,y,w,h,h/2,edge);paint.Shade(x+line,y+line,w-2*line,h-2*line,h/2,high,low);}
+        if(art=="glass"){float line=Max(1,paint.Css*1.5f);Color low=Hex(0x0e203d),high=Hex(0x24446a),edge=Hex(0x8ad0e2),rim=Hex(0x3f86a0);low.a=high.a=edge.a=rim.a=shade.a;paint.Shade(x,y,w,h,h/2,edge,rim,edge);paint.Shade(x+line,y+line,w-2*line,h-2*line,h/2,high,low);}
         else if(art=="slate"){paint.Shade(x,y,w,h,9,Hex(0x6f8fc0));paint.Shade(x+1,y+1,w-2,h-2,8,Hex(0x3c5a8c),Hex(0x22386a));}
-        else paint.Pill(art,x-3,y-3,w+6,h+6,shade,.5f,art=="lob_roomCode");paint.Text(word,x+w/2,y+h/2,size,new Color(1,.96f,.84f,off?.5f:1),1,art=="lob_start"&&tint==default?2:1); // Lilita has no arrows
+        else{float over0=art=="lob_roomCode"?0:3;paint.Pill(art,x-over0,y-over0,w+2*over0,h+2*over0,shade,.5f,art=="lob_roomCode");}paint.Text(word,x+w/2,y+h/2,size,new Color(1,.96f,.84f,off?.5f:1),1,art=="lob_start"&&tint==default?2:1); // Lilita has no arrows
         // Under an open sheet the panel still shows, but only the sheet takes presses.
         bool over=!off&&!inert&&!(accountOpen&&me<500)&&new Rect(x,y,w,h).Contains(ScreenUI(Input.mousePosition));
         if(over&&Input.GetMouseButtonDown(0))hot=me;
         if(!Input.GetMouseButtonUp(0)||!over||hot!=me)return false;
         hot=-1;sound.Play("click");return true;
+    }
+    // A button that flips a choice: its words, then the web's two thin arrows (Inter has no such letter).
+    bool Swap(string word,float x,float y,float w,float h,float size,bool off=false){
+        bool hit=Press("glass",off?word:"",x,y,w,h,size,off);if(off)return hit;
+        float wide=paint.Width(word,size)+size*1.45f,l=x+w/2-wide/2,a=l+wide-size*1.1f,m=y+h/2,line=Max(1,size*.085f);var ink=new Color(1,.976f,.906f);
+        paint.Text(word,l,m,size,ink,0);
+        for(int k=-1;k<2;k+=2){
+            float row=m+k*size*.2f,tip=k<0?a+size*1.05f:a;paint.Put("white",a,row-line/2,size*1.05f,line,ink);
+            for(int s=-1;s<2;s+=2)paint.Mid("white",tip+k*size*.11f,row+s*size*.1f,size*.31f,line,ink,k*s*42);
+        }
+        return hit;
     }
     // giveUp: the menu's Leave room, asked first (RoomMenu.cs QuitAsk), gives the seat back in a run too, with the web's
     // leave (play.js:896). Other ways out of a run (a friend's invite, a failed link) still keep it, as before.
@@ -618,6 +637,7 @@ public partial class Encounter {
         ExitRoom();UnityEngine.SceneManagement.SceneManager.LoadScene(0);
     }
     InputField nameBox,codeBox;
+    bool Named(){if(guest.Trim()!="")return true;Toast("Enter your name.");if(nameBox)nameBox.Select();return false;}
     void ShowEntry(bool on){
         if(on&&nameBox==null){
             if(!FindAnyObjectByType<UnityEngine.EventSystems.EventSystem>())new GameObject("Events",typeof(UnityEngine.EventSystems.EventSystem),typeof(UnityEngine.EventSystems.StandaloneInputModule));
@@ -628,37 +648,61 @@ public partial class Encounter {
         if(on){guest=nameBox.text;joinCode=codeBox.text.ToUpperInvariant();}
     }
     Texture2D titleArt,guestArt,crownArt;
+#if UNITY_WEBGL && !UNITY_EDITOR
+    [System.Runtime.InteropServices.DllImport("__Internal")] static extern void VaultLeavePage(); // back to the list of games
+    const float GamesWide=92;
+#else
+    const float GamesWide=0;
+#endif
     void Waiting(float mid){
         if(rim){bool dusk=link!=null&&lobby!=null&&(string)lobby["phase"]=="lobby";rim.intensity.Override(dusk?.2f:.095f);rim.smoothness.Override(dusk?.5f:.38f);} // the web lobby darkens towards its corners
-        drawn=0;sound.Mood(-1,0,Time.unscaledDeltaTime);
+        paint.Soft=.25f;drawn=0;sound.Mood(-1,0,Time.unscaledDeltaTime);
         // The web's own lettering, with its gradient and shadow.
         titleArt=titleArt?titleArt:Resources.Load<Texture2D>("HUD/title");float css=paint.Css,big=Clamp(Min(.045f*paint.W,.085f*paint.H)/css,24,44)/44*css;
-        if(titleArt)paint.Picture(titleArt,new Rect(0,0,1,1),.03f*paint.W,33*css-31*big,243.3f*big,62.2f*big);
+        if(titleArt)paint.Picture(titleArt,new Rect(0,0,1,1),.03f*paint.W+(link==null?GamesWide:0)*css,HeaderMid-31*big,243.3f*big,62.2f*big);
+        // A room that never opened (wrong code, full, no server) leaves you on the form with the reason, as on the web.
+        if(link!=null&&link.failed&&lobby==null&&automation==""){string why=link.status;ForgetSeat();ExitRoom();Toast(why);return;}
         if(link==null){
             // The web's entry card: what the game is, your name, and create or join.
-            paint.Sheet("panel",22,92,302,298,24);
-            paint.Text("SKY VAULTS · 1–12 PLAYERS",38,114,12.5f,Hex(0xffdf8c),0);
-            paint.Text("Five minutes. Bank treasure. Earn 150 gold per KO.",38,134,11,Hex(0xc8def6),0,0);
-            void Field(float fx,float fy,float fw,InputField box,string hint){
-                paint.Shade(fx,fy,fw,42,21,Hex(0x6d9fbd));paint.Shade(fx+1,fy+1,fw-2,40,20,Hex(0x0a1b31));
-                if(box==null||box.text==""&&!box.isFocused)paint.Text(hint,fx+16,fy+21,14,Hex(0x9fb0cc),0,0);paint.Move(box,fx+14,fy+1,fw-24,40);
+            // Laid out in web pixels (arcade.css 436-457).
+            float c=css,tallPage=paint.H/c,wide=paint.W/c;bool brief=tallPage<=391,tight=tallPage<=401;
+            float pad=((brief?9:Clamp(.026f*tallPage,10,20))+1)*c,gap=(tight?5:Clamp(.02f*tallPage,6,12))*c,line=(tight?36:40)*c,go=(tight?36:44)*c,foot=(tight?36:34)*c,says=(brief?12:13)*c;
+            float x=.03f*paint.W,w=Min(.37f*paint.W,432*c),left=x+pad,inner=w-2*pad,tall=2*pad+14*c+1.46f*says+2*line+go+foot+5*gap;
+            float y=Max(59*c,paint.H*.5f+27*c-tall/2),at=y+pad;
+            PartyCard(x,y,w,tall,c);
+            paint.Spaced("SKY VAULTS · 1–12 PLAYERS",left,at+7*c,11*c,1.98f*c,Hex(0xffdc89),0);at+=14*c+gap;
+            paint.Text("Five minutes. Bank treasure. Earn 150 gold per KO.",left,at+.73f*says,says,Hex(0xe5defb),0,0);at+=1.46f*says+gap;
+            void Field(float fx,float fy,float fw,InputField box,string hint,float space){
+                paint.Shade(fx,fy,fw,line,line/2,Hex(0x4b7897));paint.Shade(fx+c,fy+c,fw-2*c,line-2*c,line/2-c,Hex(0x0a1b31));
+                if(box==null||box.text==""&&!box.isFocused)paint.Spaced(hint,fx+15*c,fy+line/2,16*c,space,Hex(0xb3aed0),0);
+                if(box){box.textComponent.fontSize=Mathf.RoundToInt(16*c);paint.Move(box,fx+15*c,fy+1,fw-26*c,line-2);}
             }
-            Field(35,152,275,nameBox,"Your name");
+            Field(left,at,inner,nameBox,"Your name",0);at+=line+gap;
             if(nameBox!=null){nameBox.interactable=codeBox.interactable=!MenuCovers;}
-            if(Press("lob_start","",38,206,269,40,18)){joinCode="";if(codeBox)codeBox.text="";ConnectRoom();}
-            crownArt=crownArt?crownArt:Resources.Load<Texture2D>("HUD/crown");float says=paint.Width("Create room",18,2);
-            paint.Text("Create room",186,226,18,new Color(1,.96f,.84f),1,2);if(crownArt)paint.Picture(crownArt,new Rect(0,0,1,1),186-says/2-33,213,26,26);
-            Field(35,258,132,codeBox,"CODE");
-            if(Press("lob_invite","Join",178,260,129,38,15,joinCode.Trim().Length!=4))ConnectRoom();
-            if(MapButton(38,312,269,36))return;
-            paint.Text(ServerLabel,173,367,9.5f,Hex(0x8fa6c4),1,0); // which servers rooms use: RoomServers.cs
+            if(Press("lob_start","",left,at,inner,go,18)){if(Named()){joinCode="";if(codeBox)codeBox.text="";ConnectRoom();}}
+            crownArt=crownArt?crownArt:Resources.Load<Texture2D>("HUD/crown");float title=Clamp(.025f*wide,18,24)*c,half=paint.Width("Create room",title,2)/2,mark=27*c,cx=left+inner/2+(mark+8*c)/2;
+            paint.Text("Create room",cx,at+go/2,title,Hex(0xfff0b2),1,2);if(crownArt)paint.Picture(crownArt,new Rect(0,0,1,1),cx-half-8*c-mark,at+(go-mark)/2,mark,mark);at+=go+gap;
+            float code=(inner-6*c)*.5175f;
+            Field(left,at,code,codeBox,"CODE",2.08f*c);
+            if(Press("lob_invite","Join",left+code+6*c,at,inner-code-6*c,line,13*c)){if(!Named())return;if(joinCode.Trim().Length==4)ConnectRoom();else if(codeBox)codeBox.Select();}
+            at+=line+gap;
+            if(MapButton(left,at,inner,foot,13*c))return;
+            if(ServerLabel.StartsWith("Test"))paint.Text(ServerLabel,x+w/2,y+tall+10*c,9.5f*c,Hex(0xdbe6f6),1,0); // which servers rooms use: RoomServers.cs
+#if UNITY_WEBGL && !UNITY_EDITOR
+            if(WebButton("‹ Games",.03f*paint.W,HeaderMid-20*c,83.5f*c,40*c,new[]{Hex(0x224065),Hex(0x0d1e3a)},Hex(0x38849a),13*c,Hex(0xfff9e7),30))VaultLeavePage();
+#endif
             if(!accountOpen)HeaderMenu(); // the web's header: account, then the menu button
             AccountChip(HeaderLeft);AccountSheet();
+            if(Time.unscaledTime-toastAt<2.3f&&!string.IsNullOrEmpty(toast)){
+                float tw=paint.Width(toast,13*c)+33*c,ty=102*c;paint.Over();
+                paint.Shade(mid-tw/2,ty-16.5f*c,tw,33*c,16*c,Hex(0xffffff,.18f));paint.Shade(mid-tw/2+c,ty-15.5f*c,tw-2*c,31*c,15*c,Hex(0x131b2e,.95f),Hex(0x1c2740,.9f));
+                paint.Text(toast,mid,ty,13*c,Hex(0xffe9b5));
+            }
             return;
         }
         Lobby(mid);
         inert=MenuCovers; // Lobby hands presses back on; the header stays under the menu's sheets
-        if(link!=null&&!link.failed&&lobby!=null&&(string)lobby["phase"]=="lobby"){paint.Base();AccountChip(VoiceControls(HeaderLeft,12*paint.Css,42*paint.Css,true,false)-9*paint.Css);AccountSheet();} // account, voice, then the menu button, as the web's header
+        if(link!=null&&!link.failed&&lobby!=null&&(string)lobby["phase"]=="lobby"){paint.Base();AccountChip(VoiceControls(HeaderLeft,HeaderMid-21*paint.Css,42*paint.Css,true,false)-9*paint.Css);AccountSheet();} // account, voice, then the menu button, as the web's header
     }
     // The pause menu is the web's game menu (RoomMenu.cs), hidden while a sheet it opened is up.
     void Paused(float mid){

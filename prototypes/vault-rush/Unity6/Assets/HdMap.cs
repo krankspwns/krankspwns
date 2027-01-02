@@ -55,12 +55,13 @@ public sealed class HdMap : IDisposable
     internal static Vector4 Linear(int hex)=>(Vector4)((Color)new Color32((byte)(hex>>16),(byte)(hex>>8),(byte)hex,255)).linear;
     static int Glow(string area)=>area switch{"court"=>0xff9d45,"vault"=>0xffa548,"verdant"=>0x7dffac,"astral"=>0xff8fd6,"glacier"=>0x86dcff,_=>0xff6a26};
 
-    public HdMap(bool presentationOnly=false)
+    // staged: the browser builds HD in steps beside the running Classic map, which keeps its own sky until the switch.
+    public HdMap(bool presentationOnly=false,bool staged=false)
     {
+        if(staged)return;
         // Classic keeps its scenery. Only load textures needed by the shared actors and podium.
         if(presentationOnly){
-            moods=ClassicMoods;
-            Shader.SetGlobalTexture("_HdSky",Picture("sky"));
+            moods=ClassicMoods;sun=ClassicSky.SunWeb;if(Encounter.Refined)classicSky=new ClassicSky();else Shader.SetGlobalTexture("_HdSky",Picture("sky"));
             SetMood(0,0);
             return;
         }
@@ -81,6 +82,11 @@ public sealed class HdMap : IDisposable
         }
         Water();Mist();Dust();Lights();Motes();
         Deal(null);Relight();SetMood(0,0);
+    }
+    // Everything drawn from now on is lit by this map, whichever one was showing before.
+    internal void DropSky(){classicSky?.Dispose();classicSky=null;}
+    internal void TakeOver(){
+        Shader.SetGlobalTexture("_HdSky",Picture("sky"));Shader.SetGlobalFloat("_HdSkySmall",0);Relight();SetMood(0,0);
     }
 
     void Area(string name,int garden,bool mark)
@@ -495,6 +501,7 @@ public sealed class HdMap : IDisposable
     static readonly (int mid,int low,int sun,float power,int up,int down,int lit)[] ClassicMoods={
         (0x80caff,0xfff2f6,0xfff1d1,3.3f,0xbfdcff,0xb99a72,0xfffaf0),(0xc48fa6,0xffc68a,0xffc583,3.2f,0xc9c4ee,0xb5805c,0xffe8cb),(0xa04a63,0xff8a52,0xff9c62,3.0f,0xaa9ada,0x9a5240,0xffc199)};
     (int mid,int low,int sun,float power,int up,int down,int lit)[] moods=Moods;
+    Vector3 sun=SunWeb; ClassicSky classicSky;
     public void Relight()=>mood=-9; // somebody else borrowed the light
     public void SetMood(float goal,float dt)
     {
@@ -502,11 +509,12 @@ public sealed class HdMap : IDisposable
         if(Abs(target-mood)<=.004f)return;
         mood=target;int i=Min(1,(int)mood);var a=moods[i];var b=moods[i+1];float f=mood-i;
         Vector4 Mix(int x,int y)=>Vector4.Lerp(Linear(x),Linear(y),f);
-        var sun=Mix(a.sun,b.sun);SunColor=(Color)sun;
-        Shader.SetGlobalVector("_HdSun",SunWeb);Shader.SetGlobalVector("_HdSunColor",sun*(Lerp(a.power,b.power,f)*.86f));
+        var warm=Mix(a.sun,b.sun);SunColor=(Color)warm;
+        Shader.SetGlobalVector("_HdSun",sun);Shader.SetGlobalVector("_HdSunColor",warm*(Lerp(a.power,b.power,f)*.86f));
         Shader.SetGlobalVector("_HdUp",Mix(a.up,b.up)*1.02f);Shader.SetGlobalVector("_HdDown",Mix(a.down,b.down)*.66f);
         Shader.SetGlobalVector("_HdAir",Vector4.Lerp(Mix(a.low,b.low),Mix(a.mid,b.mid),.45f));Shader.SetGlobalVector("_HdTone",Mix(a.lit,b.lit));
         Shader.SetGlobalFloat("_HdLamp",.35f+.95f*Min(mood,1.6f));
+        classicSky?.Mood(i,f);
     }
 
     Matrix4x4 Place(int garden,string layer,Matrix4x4 rest,float t,float kick)
@@ -601,15 +609,16 @@ public sealed class HdMap : IDisposable
     {
         void Put(int i,float x,float y,float z,int color,float strength){
             var c=(Color)Linear(color);c.a=strength;for(int k=i*4;k<i*4+4;k++){flareAt[k]=new(x,2.15f+y,34.5f-z);flareTint[k]=c;}}
-        // Leave headroom for the diamond pickup flash over the pale stone.
-        Put(0,0,1.04f,7.04f,0xffac25,Min(1,.29f+.055f*Cos(t*2)+kick));
-        Put(1,0,3.15f+.25f*Sin(t*1.76f)+kick*1.48f,7.5f,0xedeeff,Min(1,.48f+.08f*Sin(t*3)+kick*.65f));
-        Put(2,-4.6f,1.2f,5.1f,0xff9726,.65f);Put(3,4.6f,1.2f,5.1f,0xff9726,.65f);
+        // The steady glow is HdRoom.VaultLights, as on Classic; this is the diamond pickup flash over it.
+        Put(0,0,1.04f,7.04f,0xffac25,Min(1,kick));
+        Put(1,0,3.15f+.25f*Sin(t*1.76f)+kick*1.48f,7.5f,0xedeeff,Min(1,kick*.65f));
+        Put(2,-4.6f,1.2f,5.1f,0xff9726,0);Put(3,4.6f,1.2f,5.1f,0xff9726,0);
         sparks.SetVertices(flareAt);sparks.SetColors(flareTint);sparks.bounds=Everywhere;
     }
 
     public void Dispose()
     {
+        classicSky?.Dispose();
         foreach(var f in fields)f.buffer?.Dispose();
         foreach(var o in owned)if(o)UnityEngine.Object.Destroy(o);
         fields.Clear();bodies.Clear();extras.Clear();owned.Clear();

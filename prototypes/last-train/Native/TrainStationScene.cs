@@ -136,12 +136,12 @@ sealed class TrainStation : TrainScene {
         float extra=n>=5&&n<12?.75f:0,slide=0;
         if(lobby){
             // The group fills the space between the departure board, the controls and the settings.
-            float free=(LobbyRight-LobbyLeft)/844f;
+            float free=(LobbyRight-LobbyLeft)/844f,high=844/aspect; // a taller window keeps the same margins
             float across=(rows>1?(perRow+extra)*1.32f+.5f:(spots+extra)*1.22f+.4f)/(aspect*free);
-            tall=Mathf.Max(across,(rows>1?2.2f:1.9f)/((LobbyBottom-LobbyTop)/390f));
-            middle=tall*(LobbyBottom/390f-.5f)-.05f;
+            tall=Mathf.Max(across,(rows>1?2.2f:1.9f)/((high-160)/high));
+            middle=tall*((high-390+LobbyBottom)/high-.5f)-.05f;
             lift=.55f;focus=2.4f;
-            slide=(422-(LobbyLeft+LobbyRight)*.5f)*tall/390;
+            slide=(422-(LobbyLeft+LobbyRight)*.5f)*tall/high;
         }
         Remember(v,lobby);
         float sway=calm||lobby?0:Mathf.Sin(time*.35f)*.12f;

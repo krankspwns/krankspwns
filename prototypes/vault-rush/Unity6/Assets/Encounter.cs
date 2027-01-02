@@ -41,7 +41,7 @@ public partial class Encounter : MonoBehaviour
         if(Polished){
             VaultModel.enhanced=true;
             Garden.Prepare();
-            Configure(!Application.isMobilePlatform && (!Refined||preset!="balanced") && !System.Array.Exists(System.Environment.GetCommandLineArgs(),a=>a=="-balanced"));
+            Configure(FullLook && (!Refined||preset!="balanced") && !System.Array.Exists(System.Environment.GetCommandLineArgs(),a=>a=="-balanced"));
             fx=new Feedback();
         }
         if (Classic) LoadClassic();
@@ -247,4 +247,11 @@ public partial class Encounter : MonoBehaviour
         GUI.Box(new Rect(888,18,190,30),clock>1.7f?"TITAN SMASH   •   Jump!":"1 Fox    2 Panda    3 Rabbit");
         if (!Playing) GUI.Box(new Rect(410,170,280,42),(armor==0?"Vault secured":"Knocked out")+"   •   R to replay");
     }
+
+    // A phone's browser gets the web's full look, as the website gives it; the phone apps start with the Balanced one.
+#if UNITY_WEBGL && !UNITY_EDITOR
+    const bool FullLook=true;
+#else
+    static bool FullLook=>!Application.isMobilePlatform;
+#endif
 }

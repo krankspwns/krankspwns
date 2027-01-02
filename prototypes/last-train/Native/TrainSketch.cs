@@ -139,7 +139,7 @@ public sealed partial class PartyTable {
             Time.realtimeSinceStartup-lastPoll>.5f)refreshSoon=true;
         if(sketch.Drawing&&!Input.GetMouseButton(0)){sketch.Finish();GUIUtility.hotControl=0;}
         if(!bookPaper){
-            bookPaper=new Texture2D(TrainSketch.Width,TrainSketch.Height,TextureFormat.RGBA32,false);
+            bookPaper=new Texture2D(TrainSketch.Width,TrainSketch.Height,TextureFormat.RGBA32,false,GuiTone.Plain);
             paperVersion=-1;
         }
         if(paperVersion!=sketch.Version){

@@ -27,7 +27,10 @@ public partial class Encounter
             else if(partyOpen){if(profileId!=null)profileId=null;else partyOpen=false;}else menuOpen=false;
         }
         if(run)PerfPill();
-        if(Finished&&!MenuCovers){paint.Base();MenuIcon(link.id==(string)lobby["hostId"]&&!link.failed?80:10,8,29,29);}
+        if(Finished&&!MenuCovers){ // the web's results header: voice on the left, the menu where the podium ends
+            paint.Base();float d=(paint.H<=440*paint.Css?34:42)*paint.Css;if(!link.failed)VoiceControls(14,8*paint.Css,d,false,false);
+            MenuIcon(paint.W*.53f-d,8*paint.Css,d,d,false,11);
+        }
         if(!run&&menuOpen)MenuDrawer(false);
         if(optionsOpen&&SettingsSheet())return;
         if(partyOpen)PartySheet();
@@ -39,11 +42,17 @@ public partial class Encounter
 
     // The web's menu button (vault.html header #menu): three bars, the middle one gold.
     // The header's round button, 42 web pixels across, and where the next thing to its left ends.
-    void HeaderMenu(){float d=42*paint.Css;MenuIcon(paint.W*.97f-d,12*paint.Css,d,d);}
-    float HeaderLeft=>paint.W*.97f-51*paint.Css;
-    void MenuIcon(float x,float y,float w,float h){
-        if(WebButton("",x,y,w,h,new[]{Hex(0x303c56),Hex(0x101c35)},Hex(0xd9b063),0,White,60))menuOpen=true;
-        float k=h/42,cx=x+w/2,cy=y+h/2,left=cx-10*k,bar=2.8f*k;
+    void HeaderMenu(){float d=46*paint.Css;MenuIcon(paint.W*.97f-d,HeaderMid-d/2,d,d,true);}
+    // The middle of the web's header: a little higher on a phone.
+    float HeaderMid=>(paint.H/paint.Css<=500?30:33)*paint.Css;
+    float HeaderLeft=>paint.W*.97f-55*paint.Css;
+    void MenuIcon(float x,float y,float w,float h,bool ring=false,float round=60){
+        if(WebButton("",x,y,w,h,new[]{Hex(0x303c56),Hex(0x101c35)},Hex(ring?0x1b2a47:round<60?0x6f8bb5:0xd9b063),0,White,round))menuOpen=true;
+        if(ring)for(int i=0;i<100;i++){ // the web's broken gold rim (arcade.css conic-gradient)
+            if(!(i<27||i is 30 or 31||i>=50&&i<77||i is 80 or 81))continue;
+            float a=(26+(i+.5f)*3.6f)*Deg2Rad,r=h*.465f;paint.Mid("disc",x+w/2+r*Sin(a),y+h/2-r*Cos(a),h*.045f,h*.045f,Hex(0xffd873));
+        }
+        float k=h/(ring?46:42),cx=x+w/2,cy=y+h/2,left=cx-10*k,bar=2.8f*k;
         paint.Put("white",left,cy-7*k-bar/2,20*k,bar,Pale);
         paint.Put("white",left,cy-bar/2,17*k,bar,Hex(0xffcf60));
         paint.Put("white",left,cy+7*k-bar/2,13*k,bar,Pale);

@@ -11,6 +11,7 @@ Shader "Vault/Rapids" {
    #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareOpaqueTexture.hlsl"
    #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
    float _Pool;
+   float4 _WebFog;
    struct OutVR {float4 pos:SV_POSITION; float3 p:TEXCOORD0;float2 uv:TEXCOORD1;float3 tint:COLOR;};
    OutVR Vert(float3 pos:POSITION,float2 uv:TEXCOORD0,float4 tint:COLOR) {
       OutVR o;
@@ -88,6 +89,10 @@ Shader "Vault/Rapids" {
               alpha=lerp(alpha,smoothstep(.0,.39,alpha),.72+.26*ice);
            }
         }
+      }
+      if(_Refine>.5){
+        float far=length(p-_WorldSpaceCameraPos)*.0105;float3 seen=saturate(rgb);seen=seen<=.0031308?seen*12.92:1.055*pow(max(seen,1e-6),1./2.4)-.055;
+        seen=lerp(seen,_WebFog.rgb,1.-exp(-far*far));return half4(seen<=.04045?seen/12.92:pow(max((seen+.055)/1.055,1e-6),2.4),alpha);
       }
       return half4(lerp(rgb,float3(.64,.78,1),distanceVeil(p)),alpha);
    }

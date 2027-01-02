@@ -62,10 +62,11 @@ public sealed partial class PartyTable {
         }
     }
     void StationView(string name){
-        Fill(new Rect(0,0,844,390),0x08101d);
-        var live=TrainLive(new Rect(0,0,844,390));
+        wholePage=Spill>0;
+        Fill(FullView,0x08101d);
+        var live=TrainLive(FullView);
         liveStation=live!=null;
-        GUI.DrawTexture(new Rect(0,0,844,390),live?live:Art(name),ScaleMode.ScaleAndCrop);
+        GUI.DrawTexture(FullView,live?live:Art(name),ScaleMode.ScaleAndCrop);
         if(!live)TrainSnow();
     }
     bool liveStation;
@@ -140,13 +141,14 @@ public sealed partial class PartyTable {
         }
     }
     void StationLobby(){
-        var live=TrainLive(new Rect(0,0,844,390));
+        var live=TrainLive(FullView);
         liveStation=live!=null;
-        if(live)GUI.DrawTexture(new Rect(0,0,844,390),live,ScaleMode.ScaleAndCrop);
+        if(live){wholePage=Spill>0;GUI.DrawTexture(FullView,live,ScaleMode.ScaleAndCrop);}
         else Backdrop(state.names.Length>=5?"Six":"Lobby");
         if(!live)TrainSnow();
         var link=RoomWeb.Current;int n=state.names.Length;
         string code=link?.seat?.code??"";
+        Edge(-1);
         Tile(new Rect(151,10,284,64),0x0c1629,0xdaa74d,9);
         if(RailMenu(new Rect(158,18,48,48))){ShowSheet(MenuSheet);return;}
         Bold(new Rect(214,17,218,20),"PLATFORM 07 · LAST DEPARTURE",11,Cream,TextAnchor.MiddleLeft);
@@ -159,6 +161,7 @@ public sealed partial class PartyTable {
         Portrait(467,35,44,0);
         CrownChip(new Rect(443,59,48,16),Purse);if(Press(new Rect(438,58,58,22))){OpenTrainShop("frame");return;}
         if(PlayersButton(520,31)){ShowSheet("Players");return;}
+        Edge(0);
         // The names follow the travellers: the front row's below their feet, the back row's over their heads.
         int perRow=(n+1)/2;float last=0;
         for(int i=0;i<n;i++){
@@ -175,13 +178,14 @@ public sealed partial class PartyTable {
             bool back=n>7&&i%2==1&&tall>0,mine=i==0,online=!state.names[i].EndsWith(" OUT");
             string id=state.trainIds!=null&&i<state.trainIds.Length?state.trainIds[i]:null;
             bool crown=id!=null&&id==link?.state.Text("hostId");
-            float w=Mathf.Min(122,BoldWidth(state.names[i],13)+28),y=back?feet.y-tall*1.12f-30:311;
+            float w=Mathf.Min(122,BoldWidth(state.names[i],13)+28),y=back?feet.y-tall*1.12f-30:311+Spill;
             var r=new Rect(feet.x-w/2,y,w,24);
             Fill(new Rect(r.x-1,r.y-1,r.width+2,r.height+2),mine?0xf4c976:0x3a4a60,13,mine?1:.6f);Fill(r,0x0a1322,12,.94f);
-            if(crown)Icon(new Rect(r.x+6,r.y+3,18,18),38);
+            if(crown)Icon(new Rect(r.x+4,r.y+4,15,15),38);
             else if(online)Fill(new Rect(r.x+10,r.y+9,6,6),0x5df0b4,3);
             Bold(new Rect(r.x+21,r.y,r.width-28,r.height),state.names[i],13);
         }
+        Edge(1);
         float tool=Mathf.Min(646,last+(n>=5?120:0));
         if(n<5){
             for(int i=n;i<5;i++){
@@ -193,8 +197,9 @@ public sealed partial class PartyTable {
         }else if(n<12)InvitePlace(tool,273);
         if(FindChoice("Add bot")>=0&&RobotButton(tool,n<5?170:207,"Add a bot",0xe9b04a,"+")&&!waiting){Send(FindChoice("Add bot"));return;}
         if(n>=5&&FindChoice("Remove bot")>=0&&RobotButton(tool,140,"Remove",0xcd4464,"−")&&!waiting){Send(FindChoice("Remove bot"));return;}
-        if(!consoleHidden){
-            Tile(new Rect(693,10,140,371),0x101929,0x495267,15,.96f);
+        bool console=link.IsHost?!consoleHidden:consoleHidden; // a guest starts without the host's panel
+        if(console){
+            Edge(0);Tile(new Rect(693,10-Spill,140,371+2*Spill),0x101929,0x495267,15,.96f);Edge(-1);
             int quick=System.Array.FindIndex(state.options,s=>s.StartsWith("Quick play "));
             bool fast=quick>=0&&state.options[quick].EndsWith(" on");
             if(WebButton(new Rect(700,18,126,57),"",0x172338,Cream,14,0x947047)&&quick>=0)ShowSheet("Journey");
@@ -202,6 +207,7 @@ public sealed partial class PartyTable {
             Bold(new Rect(747,25,58,21),fast?"Quick":"Full",13,0xfff3d6,TextAnchor.MiddleLeft);
             Bold(new Rect(747,41,58,21),fast?"Trip":"Journey",13,0xfff3d6,TextAnchor.MiddleLeft);
             Chevron(new Vector2(815,46),false);
+            Edge(0);
             string[] controls={"Events ","Observers ","Footsteps ","Auto shuffle "};
             string[] labels={"Carriage","Allow","Footsteps","Auto"};
             string[] second={"Events","Observers","& Map","Shuffle"};
@@ -221,10 +227,12 @@ public sealed partial class PartyTable {
                 if(GUI.Button(r,GUIContent.none,GUIStyle.none)&&!waiting){Tap();Send(k);return;}
             }
             if(link.IsHost){
+                Edge(1);
                 if(RoleTile(new Rect(702,293,61,80),2,"Choose")&&n>=5)OpenRoles();
                 if(RoleTile(new Rect(766,293,61,80),27,"Shuffle")&&n>=5&&!waiting&&FindChoice("Shuffle roles")>=0){Send(FindChoice("Shuffle roles"));return;}
             }
         }
+        Edge(1);
         if(WebButton(new Rect(10,338,311,40),"",0x101c31,Ice,14,0x36465b)&&n>=5&&link.IsHost)OpenRoles();
         if(n<5)Words(new Rect(10,338,311,40),(5-n)+" more needed to start.",14,Cream);
         else{
@@ -241,8 +249,13 @@ public sealed partial class PartyTable {
             }
             Chevron(new Vector2(295,358),true);
         }
-        if(Face("Start",new Rect(327,338,311,40),"Start Journey",n>=5&&FindChoice("Start")>=0&&!waiting)){Send(FindChoice("Start"));return;}
-        Icon(new Rect(400,342,32,32),18);
+        if(!link.IsHost){
+            Fill(new Rect(327,338,311,40),0x36465b,11);Fill(new Rect(328,339,309,38),0x101c31,10);
+            Words(new Rect(327,338,311,40),"The host will start your journey.",14,0xffe7ad);
+        }else{
+            if(Face("Start",new Rect(327,338,311,40),"Start Journey",n>=5&&FindChoice("Start")>=0&&!waiting)){Send(FindChoice("Start"));return;}
+            Icon(new Rect(400,342,32,32),18);
+        }
         if(WebButton(new Rect(643,336,40,44),"",0x3a2c1c,Cream,12,0xc79a55))consoleHidden=!consoleHidden;
         for(int i=0;i<3;i++){Fill(new Rect(653,349+i*8,20,2),0xffd98f,1);Fill(new Rect(i==1?665:656,346.5f+i*8,7,7),0xffd98f,3.5f);}
     }
@@ -313,7 +326,7 @@ public sealed partial class PartyTable {
         GUI.DrawTextureWithTexCoords(r,k<12?mainRoles:extraRoles,new Rect((k%4)*.25f,1-(k%12/4+1f)/rows,.25f,1f/rows));
     }
     void StationBrief(){
-        StationView("Station");
+        StationView("Station");Edge(-1);
         Fill(new Rect(0,0,844,258),0x050d20,0,.89f);
         if(RailMenu(new Rect(12,17,46,46))){ShowSheet("Settings");return;}
         Portrait(113,33,44,0);

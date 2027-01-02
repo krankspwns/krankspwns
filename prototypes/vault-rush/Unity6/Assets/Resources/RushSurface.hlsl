@@ -1,3 +1,4 @@
+#define RUSH_SURFACE
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 TEXTURE2D(_RushNoise);
 SAMPLER(sampler_RushNoise);

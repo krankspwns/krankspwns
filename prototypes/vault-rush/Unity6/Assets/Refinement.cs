@@ -21,7 +21,7 @@ public partial class Encounter
     }
     public static bool Refined=>Polished && (LabMode?Requested:!OldLight);
     static readonly bool OldLight=Arg("-polished");
-    Volume exposure;Vignette rim;
+    Volume exposure;Vignette rim;VaultFinish finish;
     ReflectionProbe courtProbe;
     void ProbeCourt(){
         if(courtProbe||!ultra||Arg("-noProbe"))return;
@@ -50,7 +50,10 @@ public partial class Encounter
             livePipeline.shadowDistance=60;
             livePipeline.shadowCascadeCount=4;
         }else livePipeline.mainLightShadowmapResolution=2048;
-        if(!exposure){
+        // The web's own finishing step takes the place of URP's (VaultFinish.cs).
+        finish??=new VaultFinish(view);finish.On=high&&!Arg("-noBloom");
+        bool old=Arg("-oldFinish");if(old)finish.On=false;
+        if(!exposure&&old){
             exposure=gameObject.AddComponent<Volume>();
             exposure.isGlobal=true;
             var bloom=exposure.profile.Add<Bloom>();
@@ -68,7 +71,7 @@ public partial class Encounter
             edge.smoothness.Override(.38f);
         }
         bool post=high&&!Arg("-noBloom");
-        exposure.enabled=post;
+        post&=old;if(exposure)exposure.enabled=post;
         view.allowHDR=true;
         var cameraData=view.GetUniversalAdditionalCameraData();
         cameraData.renderPostProcessing=post;

@@ -45,7 +45,7 @@ public sealed partial class PartyTable {
     Texture2D tornMark,tornGlow;
     // The painting in the tones it was made in (see CrownSurface).
     Texture ScenePaint(Texture2D art){
-        if(!art||QualitySettings.activeColorSpace!=ColorSpace.Linear)return art;
+        if(!art||GuiTone.Plain||QualitySettings.activeColorSpace!=ColorSpace.Linear)return art;
         if(!surfaceInk)surfaceInk=new Material(Resources.Load<Shader>("CrownSurface"));
         if(sceneBuffer&&(sceneBuffer.width!=art.width||sceneBuffer.height!=art.height)){sceneBuffer.Release();Destroy(sceneBuffer);sceneBuffer=null;}
         if(!sceneBuffer)sceneBuffer=new RenderTexture(art.width,art.height,0,SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.ARGBHalf)?RenderTextureFormat.ARGBHalf:RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);

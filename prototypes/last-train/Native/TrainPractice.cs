@@ -31,16 +31,17 @@ public sealed partial class PartyTable {
         trainLegacyFrame=Time.frameCount;
         bool menu=p is "size" or "role",end=p=="end";
         Fill(new Rect(-800,-400,2444,1190),0x0b1420);
-        var live=TrainLive(new Rect(0,0,844,390));
+        wholePage=Spill>0;
+        var live=TrainLive(FullView);
         liveStation=live!=null;
-        if(live)GUI.DrawTexture(new Rect(0,0,844,390),live,ScaleMode.StretchToFill);
+        if(live)GUI.DrawTexture(FullView,live,ScaleMode.StretchToFill);
         else for(int i=0;i<10;i++)Fill(new Rect(0,i*39,844,39),0x1c2f4c,0,.5f-i*.045f);
-        for(int i=0;i<12;i++)Fill(new Rect(0,0,844,70-i*5),0x060c1d,0,.07f);
-        if(menu||state.activity is TrainAwards||state.activity is TrainJourney.QuestBoard||p=="history")Fill(new Rect(0,0,844,390),0x050d20,0,.66f);
+        for(int i=0;i<12;i++)Fill(new Rect(0,-Spill,844,70-i*5),0x060c1d,0,.07f);
+        if(menu||state.activity is TrainAwards||state.activity is TrainJourney.QuestBoard||p=="history")Fill(FullView,0x050d20,0,.66f);
         string key=LegacyKey+state.phase+state.options.Length;
         if(dockKey!=key){dockKey=key;dockScroll=Vector2.zero;}
         if(live&&p=="result"&&state.activity is TrainBallot done&&(reduce||done.departure==null||done.departure.Age>=9)){PracticeStage();return true;}
-        if(PracticeTop())return true;
+        Edge(-1);if(PracticeTop())return true;Edge(0);
         if(p=="role"){PracticeRoles();return true;}
         if(end&&state.activity==null){PracticeEnd();return true;}
         if(state.activity is TrainJourney.QuestBoard quests){PracticeQuests(quests);return true;}
@@ -57,7 +58,7 @@ public sealed partial class PartyTable {
                 NameTag(new Vector2(feet.x,feet.y+2),PersonName(i),12,i==0,i==state.active&&i>0&&state.phase.EndsWith("is speaking"),1,96);
             }
         }
-        PracticeDock();
+        Edge(1);PracticeDock();
         return true;
     }
     // Menu, letters and reactions on the left; the title; notebook, role and clock on the right.

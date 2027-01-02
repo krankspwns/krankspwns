@@ -59,11 +59,28 @@ public partial class Encounter
         }
     }
 
+    // The four gems around the avatar on the join page (world.js 1467).
+    static readonly (float x,float z,int value)[] JoinGems={(-1.45f,1.3f,21),(1.42f,1.5f,65),(-1.04f,1.65f,11),(1.17f,.8f,25)};
+    // Soft light at the foot of the Classic map's vault and round its diamond (kingdom-models.js).
+    void VaultLights(){
+        float t=VaultOptions.Gentle?1:Time.time;Color Tint(int hex)=>(Color)HdMap.Linear(hex);
+        items.Glow(new(0,3.19f,-27.46f),16,5,Tint(0xffac25),.83f+.12f*Cos(t*2));
+        items.Glow(new(0,5.3f+.25f*Sin(t*1.76f),-27),6,Tint(0xedeeff),.48f+.08f*Sin(t*3));
+        foreach(int side in new[]{-1,1})items.Glow(new(side*4.6f,3.35f,-29.4f),9,5,Tint(0xff9726),1);
+    }
+    void LobbyLights(){if(items==null)LoadItems();items.Classic=!HdOn;items.Begin(view);VaultLights();items.End();}
+    void EntryGems(){
+        if(items==null)LoadItems();
+        items.Classic=!HdOn;items.Begin(view);VaultLights();paint3.Begin(view);float t=Time.time;bool strong=!VaultOptions.Gentle;
+        for(int i=0;i<JoinGems.Length;i++){var g=JoinGems[i];items.Gem(new(g.x,.62f+(strong?.1f*Sin(t*3+i):0),g.z),HdItems.Tier(g.value),strong?t*1.8f+i:i,t);}
+        items.End();paint3.End();
+    }
+
     // Called once per frame, after the camera has settled.
     void DrawRoomItems()
     {
         if(items==null)LoadItems();
-        taken.Clear();signs.Clear();items.Begin(view);paint3.Begin(view);scarred=0;
+        taken.Clear();signs.Clear();items.Classic=!HdOn;items.Begin(view);VaultLights();paint3.Begin(view);scarred=0;
         long now=link.Clock;float t=sceneTime,step=Min(.1f,Time.deltaTime);beatWas=beatNow;beatNow=t;var world=snapshot["world"];string me=link.id;
         Vector3 focus=actors.TryGetValue(me??"",out var self)&&self!=null?Web(self.root.position):Web(view.transform.position);
         Treasure(now,t,focus);Chests(now,t,focus);Crates(world,now,t,focus);
@@ -293,7 +310,7 @@ public partial class Encounter
             warmStage=3;return;
         }
         var lens=view.transform;var spot=Web(lens.position+lens.forward*(view.nearClipPlane+2.4f));var tiny=HdItems.Join(spot,Vector3.zero,Vector3.one*.0015f);
-        items.Begin(view);paint3.Begin(view);int parts=0;
+        items.Classic=!HdOn;items.Begin(view);VaultLights();paint3.Begin(view);int parts=0;
         if(warmStage==3){
             // The loose pieces first: nets, shells, the magnet, scorch marks, the Guardians' lanes and strikes, the painter's layers.
             WarmEffects(tiny);Place(bubbleMesh,bubbleLook,tiny,1);Place(bubbleMesh,bubbleWorn,tiny,1);foreach(var m in shells)Place(globe,m,tiny,1);

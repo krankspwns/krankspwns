@@ -22,7 +22,7 @@ public sealed partial class PartyTable {
             case EventType.Repaint:
                 if(stickHeld&&!Input.GetMouseButton(0)){if(GUIUtility.hotControl==id)GUIUtility.hotControl=0;stickHeld=false;stickMouse=Vector2.zero;}
                 if(!stickArt){
-                    const int n=220;stickArt=new Texture2D(n,n,TextureFormat.RGBA32,false){wrapMode=TextureWrapMode.Clamp,hideFlags=HideFlags.HideAndDontSave};
+                    const int n=220;stickArt=new Texture2D(n,n,TextureFormat.RGBA32,false,GuiTone.Plain){wrapMode=TextureWrapMode.Clamp,hideFlags=HideFlags.HideAndDontSave};
                     var px=new Color[n*n];
                     for(int i=0;i<px.Length;i++){
                         float d=Vector2.Distance(new Vector2(i%n+.5f,i/n+.5f),new Vector2(n/2f,n/2f)),ring=Mathf.Clamp01(2.6f-Mathf.Abs(d-107)),disc=Mathf.Clamp01(108-d)*.34f;

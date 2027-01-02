@@ -27,7 +27,7 @@ public sealed partial class PartyTable {
     void FrameRing(string key,Rect face){
         int k=Array.IndexOf(FrameKeys,key);if(k<0||Event.current.type!=EventType.Repaint)return;
         if(!frameArt.TryGetValue(key,out var art)||!art){
-            const int n=128;art=new Texture2D(n,n,TextureFormat.RGBA32,true){wrapMode=TextureWrapMode.Clamp,hideFlags=HideFlags.HideAndDontSave};
+            const int n=128;art=new Texture2D(n,n,TextureFormat.RGBA32,true,GuiTone.Plain){wrapMode=TextureWrapMode.Clamp,hideFlags=HideFlags.HideAndDontSave};
             var inks=FrameInks[k];
             for(int y=0;y<n;y++)for(int x=0;x<n;x++){
                 float dx=x-63.5f,dy=63.5f-y,d=Mathf.Sqrt(dx*dx+dy*dy);

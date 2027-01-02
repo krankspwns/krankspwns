@@ -3,6 +3,15 @@ using UnityEngine;
 
 // Lettering, writing fields and scrolling that both web tables share.
 public sealed partial class PartyTable {
+    // The web sets sentences in the regular weight, and labels, names and buttons in the heavy one.
+    Font plainFace;
+    Font BodyFont(string text){
+        char end=text[text.Length-1];
+        bool sentence=text.Length>11&&(end=='.'||end=='…')&&text.IndexOf(' ')>0;
+        if(!sentence)return inter;
+        if(!plainFace)plainFace=Resources.Load<Font>("Legacy/InterBody");
+        return plainFace?plainFace:inter;
+    }
     GUIStyle bold;
     GUIStyle BoldStyle(string text){
         if(!inter)inter=Resources.Load<Font>("Legacy/Inter");
@@ -20,7 +29,7 @@ public sealed partial class PartyTable {
         s.fontSize=w>r.width?Mathf.Max(8,Mathf.FloorToInt(size*r.width/w)):size;
         s.alignment=align;
         if(shade){s.normal.textColor=new Color(0,0,0,.8f);GUI.Label(new Rect(r.x,r.y+1.5f,r.width,r.height),text,s);}
-        s.normal.textColor=Paint(ink);
+        s.normal.textColor=TextInk(ink);
         GUI.Label(r,text,s);
     }
     GUIStyle passage;
@@ -29,7 +38,7 @@ public sealed partial class PartyTable {
         if(!inter)inter=Resources.Load<Font>("Legacy/Inter");
         passage??=new GUIStyle{wordWrap=true,alignment=TextAnchor.UpperLeft,clipping=TextClipping.Overflow};
         TextTweak(ref text,ref size);
-        passage.font=inter;foreach(char c in text)if(c>0x2fff){passage.font=tableFont;break;}
+        passage.font=string.IsNullOrEmpty(text)?inter:BodyFont(text);foreach(char c in text)if(c>0x2fff){passage.font=tableFont;break;}
         passage.fontSize=size;passage.normal.textColor=TextInk(ink);
         GUI.Label(r,text,passage);
     }
@@ -37,7 +46,7 @@ public sealed partial class PartyTable {
         if(!inter)inter=Resources.Load<Font>("Legacy/Inter");
         passage??=new GUIStyle{wordWrap=true,alignment=TextAnchor.UpperLeft,clipping=TextClipping.Overflow};
         TextTweak(ref text,ref size);
-        passage.font=inter;foreach(char c in text)if(c>0x2fff){passage.font=tableFont;break;}
+        passage.font=string.IsNullOrEmpty(text)?inter:BodyFont(text);foreach(char c in text)if(c>0x2fff){passage.font=tableFont;break;}
         passage.fontSize=size;return passage.CalcHeight(new GUIContent(text),width);
     }
     GUIStyle fieldStyle;

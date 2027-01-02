@@ -7,7 +7,7 @@ Shader "Hidden/CrownBeastInk" {
  #pragma vertex vert_img
  #pragma fragment frag
  #include "UnityCG.cginc"
- sampler2D _MainTex;float4 _MainTex_TexelSize;
+ sampler2D _MainTex;float4 _MainTex_TexelSize;float _GuiPlain;
  float4 frag(v2f_img i):SV_Target {
     float4 c=tex2D(_MainTex,i.uv);float a=c.a;
     if(a<.004){
@@ -18,7 +18,7 @@ Shader "Hidden/CrownBeastInk" {
     #ifndef UNITY_COLORSPACE_GAMMA
     // Once from display colour to light, and once more for the brightening described in CrownInk.
     c.rgb=c.rgb<=.04045?c.rgb/12.92:pow((c.rgb+.055)/1.055,2.4);
-    c.rgb=c.rgb<=.04045?c.rgb/12.92:pow((c.rgb+.055)/1.055,2.4);
+    if(_GuiPlain<.5)c.rgb=c.rgb<=.04045?c.rgb/12.92:pow((c.rgb+.055)/1.055,2.4);
     #endif
     return float4(c.rgb,a);
  }

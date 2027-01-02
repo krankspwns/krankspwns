@@ -12,12 +12,22 @@ public sealed partial class PartyTable {
     float foundAt=-99,foundScroll;
     bool finding,findFailed,quickEntry,privateRoom;
     string roomPassword="",lockedRoom;
-    void RoomDirectory(Rect box){
+    Texture2D fadeRight;
+    // A wash that is strongest at the left and gone by the right edge.
+    void FadeRight(Rect r,int rgb,float round){
+        if(Event.current.type!=EventType.Repaint)return;
+        if(!fadeRight){
+            fadeRight=new Texture2D(64,1,TextureFormat.RGBA32,false,true){wrapMode=TextureWrapMode.Clamp,hideFlags=HideFlags.HideAndDontSave};
+            for(int i=0;i<64;i++)fadeRight.SetPixel(i,0,new Color(1,1,1,.6f*(1-i/63f)));
+            fadeRight.Apply();
+        }
+        GUI.DrawTexture(r,fadeRight,ScaleMode.StretchToFill,true,0,Paint(rgb),0,round);
+    }
+    void RoomDirectory(Rect box,float unit){
         var link=RoomWeb.Current;
-        Tile(box,0x101e36,0x294268,14);
         if(link==null)return;
         if(foundBy!=link){foundBy=link;foundRooms=null;foundAt=-99;finding=quickEntry=false;lockedRoom=null;}
-        if(Event.current.type==EventType.Repaint&&!finding&&!link.busy&&Time.unscaledTime-foundAt>12){
+        if(GUI.enabled&&Event.current.type==EventType.Repaint&&!finding&&!link.busy&&Time.unscaledTime-foundAt>12){
             finding=true;foundAt=Time.unscaledTime;
             link.Rooms(list=>{finding=false;findFailed=list==null;if(list!=null)foundRooms=list;});
         }
@@ -30,10 +40,6 @@ public sealed partial class PartyTable {
             if(open!=null)Join(open.code,null);else if(!findFailed)link.Enter("create",name,null,null,look);
         }
         int n=foundRooms?.Count??0;
-        Words(new Rect(box.x+16,box.y+6,300,30),"Available rooms · "+n,15,Cream,TextAnchor.MiddleLeft);
-        foreach(var option in state.options)if(option.StartsWith("Name: ")&&Choice(new Rect(box.xMax-414,box.y+8,186,34),option,null,0x29354c,Ice,13))return;
-        if(WebButton(new Rect(box.xMax-220,box.y+8,108,34),"Quick play",0x8a6420,Ice,13)&&!link.busy){quickEntry=true;foundAt=-99;return;}
-        if(WebButton(new Rect(box.xMax-104,box.y+8,92,34),"Refresh",0x29354c,Ice,13))foundAt=-99;
         if(!string.IsNullOrEmpty(link.error))Words(new Rect(box.x+16,box.yMax-26,box.width-32,22),link.error,13,0xffb3a8);
         if(lockedRoom!=null){
             Words(new Rect(box.x+60,box.y+58,box.width-120,26),"Private room · "+lockedRoom,16,Cream);
@@ -43,28 +49,34 @@ public sealed partial class PartyTable {
             return;
         }
         if(n==0){
+            Dashed(box,13);
             string head=findFailed?"Could not load rooms. Tap refresh to retry.":foundRooms==null?"Finding rooms…":"No rooms waiting";
-            Words(new Rect(box.x+30,box.y+88,box.width-60,30),head,16);
-            if(!findFailed&&foundRooms!=null)Words(new Rect(box.x+30,box.y+116,box.width-60,24),"Create a room and invite your friends.",14,Soft);
+            float mid=box.center.y;bool train=state.train;
+            Words(new Rect(box.x+30,mid-(train?28:24),box.width-60,26),head,18,0xeef5ff);
+            if(!findFailed&&foundRooms!=null)Words(new Rect(box.x+30,mid+(train?6:2),box.width-60,22),"Create a room and invite your friends.",14,0xe4ecf8);
             return;
         }
-        var view=new Rect(box.x+10,box.y+50,box.width-20,box.height-(string.IsNullOrEmpty(link.error)?60:80));
-        float most=Mathf.Max(0,n*52-view.height);var e=Event.current;
+        // Two to a line, as on the web.
+        var view=new Rect(box.x,box.y,box.width,box.height-(string.IsNullOrEmpty(link.error)?0:24));
+        float most=Mathf.Max(0,(n+1)/2*76-8-view.height),each=(view.width-10)/2;var e=Event.current;
         if(e.type==EventType.ScrollWheel&&view.Contains(e.mousePosition)){foundScroll+=e.delta.y*14;e.Use();}
-        if(Input.touchCount==1&&e.type==EventType.Repaint)foundScroll+=Input.GetTouch(0).deltaPosition.y*390/Screen.height;
+        if(Input.touchCount==1&&e.type==EventType.Repaint)foundScroll+=Input.GetTouch(0).deltaPosition.y/unit;
         foundScroll=Mathf.Clamp(foundScroll,0,most);
         GUI.BeginGroup(view);
         for(int i=0;i<n;i++){
-            var room=foundRooms[i];var r=new Rect(0,i*52-foundScroll,view.width,47);
+            var room=foundRooms[i];var r=new Rect(i%2*(each+10),i/2*76-foundScroll,each,68);
             if(r.yMax<0||r.y>view.height)continue;
-            bool hit=WebButton(r,"",0x1a2c4a,Ice,13,0x35517c);
-            Likeness(new Rect(r.x+10,r.y+5,37,37),Art("People/"+room.avatar)?room.avatar:"cat",null,null);
-            Words(new Rect(r.x+58,r.y+4,260,22),room.host,15,Ice,TextAnchor.MiddleLeft);
-            Words(new Rect(r.x+58,r.y+24,260,18),"Host · "+room.code,12,Soft,TextAnchor.MiddleLeft);
-            Words(new Rect(r.xMax-300,r.y,90,47),room.locked?"Private":"Public",13,room.locked?0xffc27a:Mint);
-            Words(new Rect(r.xMax-205,r.y,90,47),room.count+" / 12",15);
-            Words(new Rect(r.xMax-100,r.y,84,47),"Join",15,Cream);
-            if(hit&&!link.busy){if(room.locked){lockedRoom=room.code;roomPassword="";}else Join(room.code,null);}
+            bool over=r.Contains(e.mousePosition);
+            Fill(r,over?0xeac277:0x4a6283,16);Fill(new Rect(r.x+1,r.y+1,r.width-2,r.height-2),0x26374f,15);
+            FadeRight(new Rect(r.x+1,r.y+1,r.width-2,r.height-2),0x36496a,15);
+            var face=new Rect(r.x+10,r.y+9,50,50);Fill(new Rect(face.x-3,face.y+22,56,30),0x538dd7,15,.18f);
+            var art=Art("People/"+room.avatar)??Art("People/cat");if(art&&e.type==EventType.Repaint)GUI.DrawTexture(face,art,ScaleMode.ScaleToFit,true,0,Color.white,0,25);
+            Words(new Rect(r.x+73,r.y+13,r.width-235,23),room.host,17,0xf8faff,TextAnchor.MiddleLeft);
+            Words(new Rect(r.x+73,r.y+37,r.width-235,18),"Host · "+room.code,12,0xbfd3ef,TextAnchor.MiddleLeft);
+            Words(new Rect(r.xMax-152,r.y+13,64,20),room.locked?"Private":"Public",12,room.locked?0xf3d192:0x83eed2);
+            Words(new Rect(r.xMax-152,r.y+34,64,20),room.count+" / 12",14,0xf8faff);
+            var go=new Rect(r.xMax-76,r.y+17,63,34);Fill(go,0x5f7fa9,10);Fill(new Rect(go.x+1,go.y+1,61,32),0x354b6e,9);Words(go,"Join",14,0xecf4ff);
+            if(GUI.Button(r,GUIContent.none,GUIStyle.none)){Tap();if(!link.busy){if(room.locked){lockedRoom=room.code;roomPassword="";}else Join(room.code,null);}}
         }
         GUI.EndGroup();
     }
