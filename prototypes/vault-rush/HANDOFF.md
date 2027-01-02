@@ -289,3 +289,7 @@ See the [slow-load regression and Classic/HD captures](Reports/Phase7B/README.md
 ### Menus, HUD and Classic gold following ClassicFix17
 
 [What was fixed, side-by-side pictures and what still differs](Reports/MenuMatch18/README.md).
+
+### Classic stone, logo and first screen following MenuMatch18
+
+[What was done, side-by-side pictures and what was not tested](Reports/MenuMatch19/README.md).
