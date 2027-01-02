@@ -564,9 +564,10 @@ public sealed class HdMap : IDisposable
     {
         void Put(int i,float x,float y,float z,int color,float strength){
             var c=(Color)Linear(color);c.a=strength;for(int k=i*4;k<i*4+4;k++){flareAt[k]=new(x,2.15f+y,34.5f-z);flareTint[k]=c;}}
-        Put(0,0,1.04f,7.04f,0xffac25,Min(1,.83f+.12f*Cos(t*2)+kick));
+        // Leave headroom for the diamond pickup flash over the pale stone.
+        Put(0,0,1.04f,7.04f,0xffac25,Min(1,.29f+.055f*Cos(t*2)+kick));
         Put(1,0,3.15f+.25f*Sin(t*1.76f)+kick*1.48f,7.5f,0xedeeff,Min(1,.48f+.08f*Sin(t*3)+kick*.65f));
-        Put(2,-4.6f,1.2f,5.1f,0xff9726,1);Put(3,4.6f,1.2f,5.1f,0xff9726,1);
+        Put(2,-4.6f,1.2f,5.1f,0xff9726,.65f);Put(3,4.6f,1.2f,5.1f,0xff9726,.65f);
         sparks.SetVertices(flareAt);sparks.SetColors(flareTint);sparks.bounds=Everywhere;
     }
 

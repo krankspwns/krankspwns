@@ -37,6 +37,9 @@ Shader "Vault/HD Lava"
       float heat=clamp((1.-crust)*(.45+.75*e)+vein*.8,0.,1.);
       float3 c=lerp(float3(.050,.018,.016)*(.6+.9*d),float3(.62,.035,.004),smoothstep(.02,.40,heat));
       c=lerp(c,float3(1.35,.30,.012),smoothstep(.34,.78,heat));c=lerp(c,float3(1.9,.85,.12),smoothstep(.80,1.,heat));
+      // Preserve warm fissure detail in the crust through the HD film curve.
+      float3 cooled=lerp(float3(.065,.036,.029),float3(.16,.071,.042),d);
+      c=max(c,cooled*(1.-heat));
       return float4(Finish(Air(c,i.w)),1.);
    }
    ENDHLSL

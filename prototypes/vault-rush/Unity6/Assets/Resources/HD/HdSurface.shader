@@ -153,6 +153,8 @@ Shader "Vault/HD Surface"
          o+=uSunColor*lit*pow(nh,22.)*gloss*(1.-green);
          if(wet>.01){float3 R=reflect(-V,n);R.y=abs(R.y);float f=.04+.96*pow(1.-nv,4.);o+=wet*(f*SkyAt(R,2.5)*(.35+.65*seen)*1.2+uSunColor*lit*pow(nh,420.)*5.);}
       #endif
+      // Warm reflected light in the Inferno recesses, fading out on lit faces.
+      o+=_Ash*float3(.057,.034,.026)*(1.-smoothstep(.0,.32,max(o.r,max(o.g,o.b))));
       return float4(Finish(Air(o,vW)),1.);
    }
    ENDHLSL
