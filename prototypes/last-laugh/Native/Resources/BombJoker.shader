@@ -3,7 +3,7 @@
 Shader "Party/BombJoker" {
  Properties {
     _Beat("Pulse",Range(0,1))=0 _Heat("Red hot",Range(0,1))=0
-    _Rim("Rim light",Color)=(0,0,0,1) _Core("Core",Color)=(1,.27,.07,1) _Ember("Ember",Color)=(.8,.02,.03,1)
+    _Core("Core",Color)=(1,.27,.07,1) _Ember("Ember",Color)=(.8,.02,.03,1)
  }
  SubShader { Pass {
  CGPROGRAM
@@ -21,7 +21,7 @@ Shader "Party/BombJoker" {
  }
  #endif
  float _Beat,_Heat;
- float4 _Core,_Ember,_Rim;
+ float4 _Core,_Ember;
  struct Clay { float4 vertex:POSITION; float3 normal:NORMAL; float4 color:COLOR; float2 uv:TEXCOORD0; };
  struct Surface { float4 pos:SV_POSITION; float3 n:TEXCOORD0; float3 v:TEXCOORD1; float4 color:TEXCOORD2; float2 glow:TEXCOORD3; };
  Surface vert(Clay i) {
@@ -40,8 +40,6 @@ Shader "Party/BombJoker" {
     float band=smoothstep(.7,.76,r.y)-smoothstep(.76,.86,r.y);
     float3 shine=i.color.a*(pow(saturate(dot(n,normalize(key+v))),32)+band*.42+pow(1-facing,4)*.2)*float3(1,.86,.59);
     float3 color=i.color.rgb*(.44+.69*saturate(dot(key,n))+.18*n.y);
-    // A rim in the colour of its mood lifts the black shell off a dark background.
-    color+=i.glow.y*_Rim.rgb*pow(1-facing,2.2);
     // The bomb lights its own hat from below.
     color+=_Heat*_Ember.rgb*(.15+.55*_Beat)*saturate(.25-n.y);
     // The shell: dark embers at the rim, white heat swelling out of the middle.

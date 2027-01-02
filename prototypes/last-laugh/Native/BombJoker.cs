@@ -4,8 +4,8 @@ using System.Collections.Generic;
 using Curve=System.Func<float,float>;
 
 // The Jester Bomb: a round black bomb in a jester's hat, with a face cut into it
-// and lit from inside. Green when calm, yellow when angry. About to blow, the
-// whole shell burns red and throbs with the ticking.
+// that is green when calm and yellow when angry. The shell stays black until it is
+// about to blow. Then it cracks, burns red and throbs with the ticking.
 public sealed partial class PartyTable {
     sealed class JokerHead {
         public Transform root,spark;
@@ -73,7 +73,7 @@ public sealed partial class PartyTable {
         var fire=mood==0?new Color(.25f,1,.62f):mood==1?new Color(1,.76f,.12f):new Color(1,.93f,.5f);
         var rim=mood==2?ink:Brass;
         var g=new BombClay{polish=.95f,shell=1};
-        g.Ball(Vector3.zero,Vector3.one*R,new Color(.11f,.085f,.18f),40,26);
+        g.Ball(Vector3.zero,Vector3.one*R,new Color(.035f,.033f,.042f),40,26);
         g.shell=0;
         // Two eyes, cut lower by the brow as the temper rises, each in a rim.
         float rx=mood==2?.1f:.088f,ry=mood==0?.12f:.125f,cut=mood==0?1:mood==1?.045f:.06f,slope=mood==0?0:.75f,low=mood==0?-.055f:-.2f;
@@ -97,13 +97,13 @@ public sealed partial class PartyTable {
         g.light=0;
         for(int i=-4;i<=4;i++){float x=i*.056f;g.Strip(.02f,x-.007f,x+.007f,low2,top,ink,1,3);}
         g.Strip(.021f,-wide+.01f,wide-.01f,x=>(top(x)+low2(x))/2-.006f+.012f*Mathf.Sin(x*110),x=>(top(x)+low2(x))/2+.006f+.012f*Mathf.Sin(x*110),ink,72,1);
-        // It starts to crack.
-        if(mood>0){
+        // Only about to blow does it crack.
+        if(mood==2){
             g.light=1;
             float[][] cracks={new[]{.3f,.2f,.33f,.1f,.27f,.06f},new[]{-.33f,.12f,-.28f,.04f,-.34f,-.02f},new[]{.25f,-.22f,.33f,-.2f,.35f,-.12f},new[]{-.18f,-.33f,-.27f,-.27f,-.3f,-.2f}};
-            foreach(var k in cracks)for(int i=0;i<mood;i++){
+            foreach(var k in cracks)for(int i=0;i<2;i++){
                 Vector2 a=new(k[i*2],k[i*2+1]),b=new(k[i*2+2],k[i*2+3]);
-                g.Tube(t=>Front(Vector2.Lerp(a,b,t),.005f),_=>mood==2?.012f:.009f,fire,Vector3.up,4,6);
+                g.Tube(t=>Front(Vector2.Lerp(a,b,t),.005f),_=>.012f,fire,Vector3.up,4,6);
             }
             g.light=0;
         }
@@ -156,7 +156,6 @@ public sealed partial class PartyTable {
             if(!jokerMesh[mood])jokerMesh[mood]=JokerMesh(mood);
             if(!jokerPaint[mood]){
                 jokerPaint[mood]=new Material(Resources.Load<Shader>("BombJoker"));jokerPaint[mood].SetFloat("_Heat",mood==2?1:0);
-                jokerPaint[mood].SetColor("_Rim",mood==0?new Color(.12f,.62f,.42f):mood==1?new Color(.85f,.5f,.08f):Color.black);
             }
             j.faces[mood]=BombPart(j.root,"Face "+BombLook.Moods[mood],jokerMesh[mood],jokerPaint[mood]);
             j.faces[mood].gameObject.SetActive(mood==0);
