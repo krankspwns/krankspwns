@@ -194,7 +194,7 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
   const column=make.beam(core,0x7df3ff,1.35,6.2,.22);column.rotation.x=Math.PI;
   // A ring closes in while your gold is being counted.
   const counter=band(0,.05,0,1.95,glow(0x8dfff0),.12);counter.visible=false;
-  const jewels=make.gems(), practiceBank=window.vaultPractice?.bank(scene,make);
+  const jewels=make.gems();
   const crown=make.crown(),royal=make.crown(true),shaft=make.beam(scene,0xffc95c,.55,16,.5);scene.add(crown,royal);
   const spare=[];
   const pods=crates.map(c=>{const o=make.crate();o.position.set(c.x,floor(c),c.z);scene.add(o);return o});
@@ -1419,8 +1419,6 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
     else if(benchmark){eye.set(player.x,8.5,22.5);aim.set(0,1,2);camera.fov=56}
     camera.position.copy(eye);camera.lookAt(aim);if(roll)camera.rotateZ(roll);
     camera.updateProjectionMatrix();camera.updateMatrixWorld();
-    // A practice client may draw the unarmed model in its own renderer.
-    if(view.unarmed?.(camera,hands,right,left0,player,maker))hands.visible=false;
     if(first&&player.hook&&hands.visible){
       const rope=mine.rope,h=player.hook;
       rope.visible=true;
@@ -1540,7 +1538,6 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
       jewels.put(g.x,gy,g.z,tier,strong?t*1.8+i:i);
     }
     effects.end();
-    practiceBank?.(player,jewels,t);
     jewels.end();
     for(let i=0;i<4;i++){
       const c=r?.chests?.[i],m=chests[i] ||= (()=>{const o=make.chest();scene.add(o);return o})();

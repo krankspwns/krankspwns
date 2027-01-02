@@ -11,7 +11,7 @@ const grandHeist = require('../api/grand-heist');
 const platform = require('../api/platform');
 const apis = { '/api/vault': require('../api/vault'), '/api/google-mobile': require('../api/google-mobile'), '/api/grand-heist': grandHeist, '/api/game': handler, '/api/grand-con': grandCon, '/api/last-train': lastTrain, '/api/bridge': bridge, '/api/hot-joker': hotJoker, '/api/platform': platform };
 const root = path.resolve(__dirname, '../public');
-const types = { '.wasm': 'application/wasm', '.woff2': 'font/woff2', '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.mp4': 'video/mp4', '.webmanifest': 'application/manifest+json' };
+const types = { '.woff2': 'font/woff2', '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.mp4': 'video/mp4', '.webmanifest': 'application/manifest+json' };
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   if (url.pathname === '/' && url.searchParams.get('appLogin') === 'auto' && /^[a-f0-9]{64}$/.test(url.searchParams.get('challenge'))) {
@@ -32,7 +32,7 @@ const server = http.createServer(async (req, res) => {
   }
   if (url.pathname === '/_vercel/insights/script.js') { res.writeHead(204); res.end(); return; }
   const file = path.resolve(root, '.' + decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname));
-  if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { res.writeHead(404); res.end(); return; }
+  if (!file.startsWith(root + '/') || !fs.existsSync(file) || !fs.statSync(file).isFile()) { res.writeHead(404); res.end(); return; }
   res.setHeader('Content-Type', types[path.extname(file)] || 'application/octet-stream');
   const boardingMedia = /^\/last-train\/boarding\.[a-f0-9]{12}\.mp4$/.test(url.pathname);
   res.setHeader('Cache-Control', boardingMedia ? 'public, max-age=31536000, immutable' : 'no-store');

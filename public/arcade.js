@@ -7,7 +7,7 @@
   function renderCards() {
     for (const card of cards) {
       const game = card.pathname.slice(1,-5);
-      const allowed = ['reckoning','last-train','vault','vault-prototype'].includes(game) || Platform.account()?.gameMaster === true;
+      const allowed = ['reckoning','last-train','vault'].includes(game) || Platform.account()?.gameMaster === true;
       if (!allowed) { card.remove(); continue; }
       if (!card.isConnected) document.querySelector('.game-grid').append(card);
       card.hidden = filter !== 'all' && filter !== card.dataset.kind;
