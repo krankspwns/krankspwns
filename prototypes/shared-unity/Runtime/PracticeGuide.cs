@@ -8,14 +8,6 @@ internal sealed class PracticeGuide {
         }
     }
     static readonly System.Collections.Generic.Dictionary<string,Page> pages=new(){
-        ["grand-con"]=new Page("The Grand Con","Staff win by finishing jobs or catching every thief. Thieves win at equal numbers.",
-            ("Check your role","Read your private card. Staff should compare routes and watch who was nearby when someone disappeared."),
-            ("Explore the museum","Tap the map or move with WASD or arrows. Inspect shows footprints. E uses the displayed action, including attacks or reports. R reports a nearby body."),
-            ("Call a vote","Share what you saw during the meeting. Compare accounts before voting. If you become a staff ghost, keep finishing your jobs.")),
-        ["gallery"]=new Page("Grand Con Gallery","The House wants correct verdicts. The Ring wants wrong ones. First to three wins.",
-            ("Inspect the lot","One document changes each lot. Read your private card for your team and clue. If you are the rotating forger, choose whose clue to alter."),
-            ("Check a claim","Audit a player to see their original clue on your private card. Compare it with their claim. To post, type a claim, pick an opinion and press Share claim."),
-            ("Decide","Press Start vote when ready. Choose REAL or FAKE, then confirm. A tie rejects the lot. Check the case file to see what changed.")),
         ["crown-clash"]=new Page("Crown Clash","Keep your penalty score low. The lowest total after four rows wins.",
             ("Arrange seven cards","Tap to place or return a card. Drag to move or swap. The first slot plays high and the second plays low."),
             ("Build the last two rows","Place the pair closest to 10.5 in slots 3 and 4. Save your strongest three-card pattern for slots 5 through 7. Lock your hand when ready."),
@@ -29,13 +21,9 @@ internal sealed class PracticeGuide {
             ("Pass the Joker","When the Joker is over your head, touch another runner to pass it on. You can't pass it straight back to whoever gave it to you."),
             ("Throw from the stands","Once you're out, tap the arena to throw a pie that slows runners, or press 2 for a banana peel that makes them slide. Best of five rounds.")),
         ["museum-hide"]=new Page("Museum Hide and Seek","Steal treasure while disguised as part of the museum. Teams swap, and the most treasure wins.",
-            ("Hide as an exhibit","Thieves press the gold button or Space near a statue, vase or painting to become one. You can creep while hidden. Stand by a gold plinth for two seconds, out of disguise, to take its treasure."),
+            ("Hide as an exhibit","Press the gold button or Space near an exhibit to become one. You can creep while hidden. Stand by a gold plinth for two seconds, out of disguise, to take its treasure."),
             ("Search with a torch","Guards run into a thief to catch them, or check an exhibit that looks wrong. A real one rings the alarm and freezes you, longer each time."),
             ("Swap sides","A caught thief joins the guards, so nobody sits out. After three minutes the teams swap. Most treasure stolen wins, then fewest thieves caught.")),
-        ["last-laugh"]=new Page("Last Laugh","Get rid of all your cards. The last player holding the Joker loses.",
-            ("Draw blind","On your turn, choose a numbered card back from your neighbour. Its face is hidden until the draw."),
-            ("Shed pairs","Two cards of the same rank leave your hand automatically. Suits do not matter. The Joker has no match."),
-            ("Keep them guessing","When available, tap two of your own cards to move them or shuffle your hand. Once your hand is empty, watch the remaining players.")),
         ["last-train"]=new Page("Last Train","Find the Saboteurs before they wipe out either the Crew or the Passengers.",
             ("Read your role","Check your private card for your ability and objective. In Shared Night, choose a move before everyone responds."),
             ("Investigate","Compare night reports with what travellers say in the lounge. A visit alone does not prove an attack. Keep private evidence in mind."),
@@ -46,31 +34,6 @@ internal sealed class PracticeGuide {
         bool Has(string label)=>controls!=null&&System.Array.IndexOf(controls,label)>=0;
         bool Starts(string prefix)=>phase!=null&&phase.StartsWith(prefix,System.StringComparison.Ordinal);
         switch(game){
-            case "grand-con":
-                if(Has("Enter museum"))return "Check your private card before entering.";
-                if(Has("Practice tasks"))return "Try a task or start a museum match.";
-                if(Starts("Meeting ")){
-                    if(Has("Skip"))return "Select a suspect or skip. Seal your vote.";
-                    if(writing)return "Describe what you saw. Send your message.";
-                    return "Follow the discussion and ballot updates.";
-                }
-                if(phase=="Move Statue Together")return "Keep pulling while your helper is ready.";
-                if(phase=="Wires")return "Connect each wire to its matching end.";
-                if(phase=="Memory")return "Watch the order, then repeat it.";
-                if(phase=="Scan")return "Drag the scanner over the target.";
-                if(phase=="Circuit")return "Rotate tiles to connect the circuit.";
-                if(map)return "Tap a destination. Use E for the shown action.";
-                if(Has("Wires"))return "Choose a task to practise its controls.";
-                break;
-            case "gallery":
-                if(phase=="Choose a table")return "Set the pace, then choose a table size.";
-                if(Has("Confirm REAL")||Has("Confirm FAKE"))return "Confirm your verdict or change your pick.";
-                if(Has("Vote REAL"))return "Pick REAL or FAKE, then confirm.";
-                if(writing)return "Write a claim, pick a stance and share.";
-                if(Has("Start vote"))return "Compare claims before starting the vote.";
-                if(Has("Next lot"))return "Check the changed clue before the next lot.";
-                if(Starts("Lot ")&&!Has("Back"))return "Check your private card for this lot.";
-                break;
             case "crown-clash":
                 if(Has("Lock hand"))return "Place all seven cards or auto arrange, then lock.";
                 if(Has("Skip call"))return "Predict the loser of this row or skip.";
@@ -100,13 +63,6 @@ internal sealed class PracticeGuide {
                 if(phase!=null&&(phase.Contains(" left ")||phase.Contains("False alarm")))return "Run into thieves and check odd exhibits.";
                 if(Has("End match")||Has("Leave room"))return "Steal from the gold plinths, then hide.";
                 break;
-            case "last-laugh":
-                if(Has("Deal"))return "Arrange seats, then deal the cards.";
-                if(Has("Cancel"))return "Pick the other seat or cancel the swap.";
-                if(Starts("Pass the Joker"))return "Choose a player count to set the seats.";
-                if(Starts("Turn "))return Has("Card 1")?"Pick a card back. Pairs leave automatically.":"Watch the draw order around the table.";
-                if(Has("Draw history"))return "Review the draws or deal again.";
-                break;
             case "last-train":
                 if(phase=="Choose your role"||phase=="Choose a role")return "Choose a role to try its night ability.";
                 if(phase=="Shared night practice")return "Choose how many travellers to board.";
@@ -133,28 +89,6 @@ internal sealed class PracticeGuide {
         }
     }
     static readonly System.Collections.Generic.Dictionary<string,Example[]> examples=new(){
-        ["grand-con"]=new Example[]{
-            new("You are on staff. A guest drops beside you and the report action appears. What calls a meeting?",
-                "Open the map","Press R","Turn with Q",1,
-                "Press R to report the body. Remember who was nearby and which way they went."),
-            new("You saw a guest near the painting before the lights went out. What can you tell the meeting?",
-                "Where you saw them","They caused the blackout","Their secret role",0,
-                "Give the room and time. Other guests can check your account against their routes."),
-            new("You become a staff ghost with two unfinished jobs. How can you still help?",
-                "Start a vote","Report a body","Finish the jobs",2,
-                "Staff ghosts can keep working toward the team's job target.")
-        },
-        ["gallery"]=new Example[]{
-            new("A guest says the seal is blue. You suspect someone altered their clue. Which action shows the original?",
-                "Share claim","Start vote","Audit the guest",2,
-                "An audit shows the original clue privately. A mismatch can come from the forger's edit."),
-            new("You are with the House. The evidence points to a forgery. Which verdict should you confirm?",
-                "FAKE","REAL","Either verdict",0,
-                "The House scores for a correct verdict. Reject a forged lot by voting FAKE."),
-            new("Three guests vote REAL and three vote FAKE. What happens?",
-                "The lot passes","The lot is rejected","The lot is replayed",1,
-                "A tie rejects the lot. If it was genuine, the Ring scores.")
-        },
         ["crown-clash"]=new Example[]{
             new("Your hand includes a king and a two. Which placement suits the first two contests?",
                 "Two then king","King then two","Put both in the last row",1,
@@ -179,13 +113,13 @@ internal sealed class PracticeGuide {
         },
         ["joker-bomb"]=new Example[]{
             new("The Joker is over your head and ticking faster. What should you do?",
-                "Stand still","Touch another runner","Stay behind a pillar",1,
+                "Stand still","Stay behind a pillar","Touch another runner",2,
                 "Touching someone passes the Joker. Whoever holds it when it explodes is out."),
             new("Mei just passed you the Joker. Can you tag Mei straight back?",
                 "Yes, at once","No, find someone else","Only from a trampoline",1,
                 "You can't pass it straight back. Chase another runner instead."),
             new("You're out this round. How can you still change it?",
-                "Throw pies and peels from the stands","Wait for the next round","Vote for the winner",0,
+                "Throw pies and peels","Wait for the next round","Vote for the winner",0,
                 "Pies slow runners down and peels make them slide, so the stands can decide who gets caught.")
         },
         ["museum-hide"]=new Example[]{
@@ -198,17 +132,6 @@ internal sealed class PracticeGuide {
             new("A guard catches you in the first half. What happens next?",
                 "You sit out","You start again as a thief","You join the guards",2,
                 "Caught thieves help the guards until the teams swap, so nobody sits out.")
-        },
-        ["last-laugh"]=new Example[]{
-            new("It is your turn to draw. What can you choose?",
-                "A face-up king","Any guest's hand","A numbered card back",2,
-                "Pick a face-down card from the next hand in the draw order. You learn its face after the draw."),
-            new("You hold the seven of clubs and draw the seven of hearts. What stays in your hand?",
-                "Both sevens","Neither seven","Only the club",1,
-                "The two sevens leave automatically. Pairs match by rank regardless of suit."),
-            new("You have the Joker and draw a jack. What happens to the Joker?",
-                "It stays in your hand","It pairs with the jack","It passes to the next guest",0,
-                "The Joker cannot pair. You need someone else to draw it before play ends.")
         },
         ["last-train"]=new Example[]{
             new("You board the train and need to check your ability before night. Where do you look?",

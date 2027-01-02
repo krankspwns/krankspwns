@@ -2,7 +2,7 @@ using System;
 using System.Linq;
 
 public sealed partial class PartyTable {
-    // Joker Bomb opens from the Last Laugh practice menu and returns to the card game.
+    // Joker Bomb opens from the games menu and returns to it.
     static void CheckJokerBomb(){
         var table=new PartyTable();
         table.OpenOffline(portrait:"panda");
@@ -13,8 +13,7 @@ public sealed partial class PartyTable {
             Expect(i>=0,"Missing "+label+" in "+string.Join(" | ",table.pending.options));
             return Act(i);
         }
-        Act(Array.IndexOf(home.routes,"last-laugh"));
-        var bomb=Press("Joker Bomb (new)");
+        var bomb=Act(Array.IndexOf(home.routes,"joker-bomb"));
         Expect(bomb.game=="joker-bomb"&&bomb.actors[0]=="panda"&&bomb.names.Length==6,"Joker Bomb lobby");
         Expect(PracticeGuide.Find("joker-bomb")!=null&&PracticeGuide.Hint("joker-bomb",bomb.phase,bomb.options,false,false,false)!=null,"Joker Bomb guide");
         Expect(bomb.phase.EndsWith("Circus",StringComparison.Ordinal)&&bomb.options[bomb.goldPlusOne-1]=="Start","Circus first, Start in gold");
@@ -30,9 +29,7 @@ public sealed partial class PartyTable {
         Expect(table.leave.Confirm(live,out end)&&end==live.leavePlusOne-1,"End match confirmed");
         Act(end);
         Expect(table.pending.game=="joker-bomb"&&table.pending.activity==null,"Back to setup");
-        var cards=Press("Card game");
-        Expect(cards.game=="last-laugh"&&cards.options.Contains("Joker Bomb (new)"),"Back to the card game");
-        Expect(table.Dispatch(cards,-3)&&table.pending==home,"Games menu");
-        Console.WriteLine("Joker Bomb opens from Last Laugh with its guide, both arenas and up to ten seats, and returns to the card game");
+        Expect(table.Dispatch(table.pending,-3)&&table.pending==home,"Games menu");
+        Console.WriteLine("Joker Bomb opens from the games menu with its guide, both arenas and up to ten seats");
     }
 }

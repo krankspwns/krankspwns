@@ -1,5 +1,7 @@
 # Six-game migration progress
 
+**2 January 2027:** the owner retired the Last Laugh card game, The Grand Con and Grand Con Gallery from the Unity arcade. Joker Bomb and Museum Hide and Seek replace them and open straight from the games menu. Notes below about the three old games are history; their code is in Git before this change.
+
 Active migration covers Last Laugh, Hidden Alliance, Crown Clash and Last Train. Work on Gallery and The Grand Con is paused by owner request. No game has native player sign-off yet. Offline checks cover rules and menu routing. Keep the web client available and the Mac performance queue closed.
 
 | Area | Implemented and checked in source | Remaining work |
@@ -58,22 +60,22 @@ The Mac 001 builds (tested `3a6537e`) created seat bases with `GameObject.Create
 
 ## Joker Bomb, the new Last Laugh
 
-The owner picked Joker Bomb on 2 January 2027 to replace the Old Maid rules. It opens from the Last Laugh practice menu as Joker Bomb (new); the card game is unchanged. Rules, bots, both arenas (a plain test ring and the circus), practice, a web room ([api/joker-bomb.js](../../api/joker-bomb.js)) and the Unity arena are in place. The room and Unity rules agree event for event on bot matches. Not yet compiled or run in Unity: Mac verification 003 in [HANDOFF.md](HANDOFF.md). Details, fair tagging and checks: [JOKER-BOMB.md](../last-laugh/JOKER-BOMB.md).
+The owner picked Joker Bomb on 2 January 2027 to replace the Old Maid rules. It opens from the Last Laugh practice menu as Joker Bomb (new); the card game is unchanged. Rules, bots, both arenas (a plain test ring and the circus), practice, a web room ([api/joker-bomb.js](../../api/joker-bomb.js)) and the Unity arena are in place. The room and Unity rules agree event for event on bot matches. Not yet compiled or run in Unity: Mac verification 003 in [HANDOFF.md](HANDOFF.md). Details, fair tagging and checks: JOKER-BOMB.md.
 
 ## Museum Hide and Seek, the new Grand Con
 
-The owner picked Museum Hide and Seek on 2 January 2027. It opens from the Grand Con briefing as Museum Hide and Seek (new); the existing game is unchanged. Rules, bots, both museums (plain test rooms and the museum at night), practice, a web room ([api/museum-hide.js](../../api/museum-hide.js)) and the Unity museum are in place. The room and Unity rules agree on bot matches. Not yet compiled or run in Unity 6: Mac verification 005 in [HANDOFF.md](HANDOFF.md). Details: [MUSEUM-HIDE-AND-SEEK.md](../grand-con/MUSEUM-HIDE-AND-SEEK.md).
+The owner picked Museum Hide and Seek on 2 January 2027. It opens from the Grand Con briefing as Museum Hide and Seek (new); the existing game is unchanged. Rules, bots, both museums (plain test rooms and the museum at night), practice, a web room ([api/museum-hide.js](../../api/museum-hide.js)) and the Unity museum are in place. The room and Unity rules agree on bot matches. Not yet compiled or run in Unity 6: Mac verification 005 in [HANDOFF.md](HANDOFF.md). Details: MUSEUM-HIDE-AND-SEEK.md.
 
 ## Web rooms for Last Laugh and Hidden Alliance
 
 [RoomLink](../shared-unity/Runtime/RoomLink.cs) speaks the same HTTP protocol as public/table-kit.js: create, join, rejoin code, state polls at the legacy cadence, host settings and game actions carrying match, board and deal step. A lost action reply is retried once with the same request ID, which the room receipts make idempotent. A second loss flags the interrupted move and the next poll shows what was saved. [RoomWeb](../shared-unity/Runtime/RoomWeb.cs) sends it with UnityWebRequest, so rooms need no Node helper and can run on mobile. It contacts nothing unless `PARTY_ROOMS_URL` or a saved address is set, and accepts only https or loopback http. Joining wears the player's chosen character through the legacy equip action.
 
-[Last Laugh](../last-laugh/Native/JokerRoom.cs) and [Hidden Alliance](../bridge/Native/BridgeRoom.cs) turn the room view into the practice tables, standings and deal review. Hidden hands are placeholders. Only the local hand, a safe player's watch view and a partner's own role reach the table. Both practice lobbies show Online room only when a service address exists.
+Last Laugh and [Hidden Alliance](../bridge/Native/BridgeRoom.cs) turn the room view into the practice tables, standings and deal review. Hidden hands are placeholders. Only the local hand, a safe player's watch view and a partner's own role reach the table. Both practice lobbies show Online room only when a service address exists.
 
 [web-rooms.cjs](../shared-unity/web-rooms.cjs) hosts the unchanged api/ handlers on loopback with in-memory storage and refuses to start with storage, voice or account settings in the environment. The two private titles stay closed unless `--owner-fixture` is given for local tests.
 
 - [Protocol checks](../shared-unity/web-rooms-test.cjs) confirmed both private titles stay closed by default, then finished a three-seat Last Laugh game with a replayed take and a rejoin, and two Hidden Alliance deals.
-- [Last Laugh room checks](../last-laugh/RoomTests/RoomChecks.cs) passed 10 of 10 repeated runs. Two C# seats and a bot covered the code editor, host-only controls, turn time, own-seat swaps, the chosen character, picks, hand moves, a replayed lost reply, an interrupted pick, rejoin by code with the old token refused, standings, history, a second deal and leaving.
+- Last Laugh room checks passed 10 of 10 repeated runs. Two C# seats and a bot covered the code editor, host-only controls, turn time, own-seat swaps, the chosen character, picks, hand moves, a replayed lost reply, an interrupted pick, rejoin by code with the old token refused, standings, history, a second deal and leaving.
 - [Hidden Alliance room checks](../bridge/RoomTests/RoomChecks.cs) passed 5 of 5 repeated runs. Two seats and two bots covered host settings, bidding, the partner call, plays with replayed and interrupted replies, the hidden partner, results buttons in renderer order, review of all original hands, a host-only rematch and leaving.
 - Practice parity still passed for both games, plus Crown Clash and Last Train builds, the shared collection, the six-game .NET scenario (24 runs, 3,611 actions; 3,610 on the latest tree), local rooms, letters, native socket rooms and test_rules.js.
 
@@ -81,15 +83,15 @@ RoomWeb.cs is Unity-only and was not compiled here, because no Unity reference a
 
 ## Last Laugh setup and draw history
 
-[Setup and history](../last-laugh/Native/LastLaugh.cs) now use the selected English, Simplified Chinese or Traditional Chinese display language. The newest 60 entries preserve the names from the finished deal even after editing the next lineup. Draw entries contain only turn, players and any publicly discarded pair rank. Opening history clears the separate last-draw banner.
+Setup and history now use the selected English, Simplified Chinese or Traditional Chinese display language. The newest 60 entries preserve the names from the finished deal even after editing the next lineup. Draw entries contain only turn, players and any publicly discarded pair rank. Opening history clears the separate last-draw banner.
 
-[Practice checks](../last-laugh/Tests/Parity.cs) exercised both Chinese scripts across 3–10 seats, three clock settings, history limits and reopening after rematch edits. Legacy comparisons passed 240 games and 16,117 draws. The integrated suite passed 24 scenarios with 3,617 actions, shared asset validation and both isolated C# room clients. Unity reference compilation produced 16 warnings and zero errors. Native scrolling, glyphs, touch and owner-authorized rooms remain unverified.
+Practice checks exercised both Chinese scripts across 3–10 seats, three clock settings, history limits and reopening after rematch edits. Legacy comparisons passed 240 games and 16,117 draws. The integrated suite passed 24 scenarios with 3,617 actions, shared asset validation and both isolated C# room clients. Unity reference compilation produced 16 warnings and zero errors. Native scrolling, glyphs, touch and owner-authorized rooms remain unverified.
 
 ## Last Laugh practice table languages
 
-[Turn prompts](../last-laugh/Native/LastLaugh.cs) now use the same countdown, seat order, timeout and public pair data in English and both Chinese scripts. The [table](../last-laugh/Native/JokerTable.cs) translates the draw circle, hand controls, private draw notices, safe spectator instructions and pair pages. Names stay intact. Public notices omit the identity of the hidden card.
+Turn prompts now use the same countdown, seat order, timeout and public pair data in English and both Chinese scripts. The table translates the draw circle, hand controls, private draw notices, safe spectator instructions and pair pages. Names stay intact. Public notices omit the identity of the hidden card.
 
-[Parity checks](../last-laugh/Tests/Parity.cs) compared English hints and checked both Chinese scripts for countdowns, timeouts, locked hands and public pair ranks. Legacy comparisons passed 240 games and 16,117 draws. The integration suite passed 24 scenarios with 3,618 actions, shared asset validation and both isolated room clients. Unity reference compilation had 16 warnings and zero errors. Native layout, glyphs, touch and owner-authorized room play remain unverified.
+Parity checks compared English hints and checked both Chinese scripts for countdowns, timeouts, locked hands and public pair ranks. Legacy comparisons passed 240 games and 16,117 draws. The integration suite passed 24 scenarios with 3,618 actions, shared asset validation and both isolated room clients. Unity reference compilation had 16 warnings and zero errors. Native layout, glyphs, touch and owner-authorized room play remain unverified.
 
 ## Last Train team votes
 
@@ -167,9 +169,9 @@ The [prediction grid](../crown-clash/Native/CrownCallPanel.cs) and [arrangement 
 
 ## Last Laugh face-down draws
 
-The [table](../last-laugh/Native/JokerTable.cs) now accepts a pointer draw only when the press and release belong to the same contact and card in the current view. Moving eight table units cancels the choice even if the pointer returns. A cancelled touch, second finger or release outside the card leaves the choice open until the normal deadline.
+The table now accepts a pointer draw only when the press and release belong to the same contact and card in the current view. Moving eight table units cancels the choice even if the pointer returns. A cancelled touch, second finger or release outside the card leaves the choice open until the normal deadline.
 
-[Offline checks](../last-laugh/Tests/Parity.cs) covered mouse and touch identities, interrupted and repeated releases, small movements, drags and replacement contacts. Last Laugh passed 240 games with 16,117 draws. The integrated suite passed 24 scenarios with 3,631 actions, room and rules checks. Unity reference compilation produced 16 warnings and zero errors. Real touch events, native layouts and the movement threshold still need device checks.
+Offline checks covered mouse and touch identities, interrupted and repeated releases, small movements, drags and replacement contacts. Last Laugh passed 240 games with 16,117 draws. The integrated suite passed 24 scenarios with 3,631 actions, room and rules checks. Unity reference compilation produced 16 warnings and zero errors. Real touch events, native layouts and the movement threshold still need device checks.
 
 ## Interrupted move feedback
 

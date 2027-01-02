@@ -5,16 +5,6 @@ using System.Collections.Concurrent;
 
 // Native practice tables register before the scene loads. Other tables use the legacy bridge.
 public sealed partial class PartyTable : MonoBehaviour {
- // Game modules may supply localized display text. Action keys stay in the original view.
- internal interface IPracticeLabels {
-    string Phase(int language,string original);
-    string Option(int language,string action);
- }
- internal interface IPracticeCopy {
-    string Title(int language,string original);
-    string Detail(int language,string original);
- }
- IPracticeCopy LocalCopy=>local!=null&&language.index!=0?state.activity as IPracticeCopy:null;
  readonly ConcurrentQueue<string> inbox=new();
  Process engine;
  View state;
@@ -101,7 +91,6 @@ public sealed partial class PartyTable : MonoBehaviour {
     if(waiting)return;
     if(leave.Open&&index!=-2)return;
     if(leave.Begin(state,index)){
-       ClearFloorKeys();
        releaseInput=true;
        return;
     }
@@ -172,13 +161,11 @@ public sealed partial class PartyTable : MonoBehaviour {
  bool turnHints;
  string turnHint;
  float checkTableUntil;
- string HeaderTitle=>turnHints&&CanGuide&&turnHint!=null?language.Guide(turnHint):LocalCopy?.Title(language.index,state.title)??state.title;
+ string HeaderTitle=>turnHints&&CanGuide&&turnHint!=null?language.Guide(turnHint):state.title;
  bool CanGuide=>local!=null&&!privateOpen&&PracticeGuide.Find(state?.game)!=null;
- partial void ClearFloorKeys();
  void OpenGuide(){
     if(!CanGuide)return;
     guide.Show(state.game);
-    ClearFloorKeys();
     releaseInput=true;
  }
  void ReadGuideKeys(){
@@ -241,7 +228,6 @@ public sealed partial class PartyTable : MonoBehaviour {
     leave.Cancel();
     privacy.Cover();
     ApplySound();
-    ClearFloorKeys();
     releaseInput=true;
  }
  void OnApplicationFocus(bool focus){
@@ -295,8 +281,6 @@ public sealed partial class PartyTable : MonoBehaviour {
  }
  partial void ReadBridgeKeys(ref bool handled);
  partial void ReadTrainKeys(ref bool handled);
- partial void ReadTaskKeys(ref bool handled);
- partial void ReadFloorKeys(ref bool ownsArrows);
  void Update(){
     FollowRoom();TickSpeech();PollVoice();
     if(error!=null)return;
@@ -312,8 +296,7 @@ public sealed partial class PartyTable : MonoBehaviour {
     if(sheet==null&&!escape&&!help&&!fittingDrag.Active&&!leave.Open&&!guide.Open&&!privacy.Hidden&&!waiting&&!privateOpen&&state!=null){
        bool taskInput=false;ReadTrainKeys(ref taskInput);
        if(!taskInput)ReadBridgeKeys(ref taskInput);
-       if(!taskInput)ReadTaskKeys(ref taskInput);
-       bool ownsArrows=taskInput||state.fitting>0;ReadFloorKeys(ref ownsArrows);
+       bool ownsArrows=taskInput||state.fitting>0;
        if(state.fitting>0)taskInput|=FittingKeys();
        if(!taskInput&&state.draft==null)for(int k=0;k<10;k++){
           int slot=page*10+k;
@@ -389,15 +372,13 @@ public sealed partial class PartyTable : MonoBehaviour {
     }
     CheerStandings();
     AnimateTrain();
-    UpdateMuseumView();
  }
- // Joker Bomb's results: the winner celebrates and the places line up (last-laugh/Native/BombResults.cs).
+ // Joker Bomb's results: the winner celebrates and the places line up (joker-bomb/Native/BombResults.cs).
  partial void CheerStandings();
  partial void DrawStandings(ref bool drawn);
  partial void AnimateTrain();
  // A game drawing its own scene behind the seats can hide the portrait name plates.
  partial void SeatPlates(ref bool show);
- partial void UpdateMuseumView();
  static void Box(Rect r, Color c){GUI.color=c;GUI.DrawTexture(r,Texture2D.whiteTexture);GUI.color=Color.white;}
  static void Label(Rect rect,string text,int size,Color c){
     var s=new GUIStyle(GUI.skin.label){fontSize=size,alignment=TextAnchor.MiddleCenter,wordWrap=true,richText=false};
@@ -437,9 +418,8 @@ public sealed partial class PartyTable : MonoBehaviour {
     Label(new Rect(40,510,1200,46),state.detail,18,Color.white);
  }
  partial void DrawTrainCorridor(ref bool drawn);
- partial void DrawFloorPlan(ref bool drawn);
  void DrawMap(){
-    bool drawn=false;DrawTrainCorridor(ref drawn);if(drawn)return;DrawFloorPlan(ref drawn);if(drawn)return;
+    bool drawn=false;DrawTrainCorridor(ref drawn);if(drawn)return;
     foreach(var q in state.map){
        float x=66+q.x*.245f,y=365+q.y*.176f;
        if(q.w>0){
@@ -458,13 +438,12 @@ public sealed partial class PartyTable : MonoBehaviour {
  }
  partial void UpdateActivity(object activity,bool interactive);
  partial void DrawActivity(ref bool playing);
- // Joker Bomb's 3D arena (last-laugh/Native/BombTable.cs).
+ // Joker Bomb's 3D arena (joker-bomb/Native/BombTable.cs).
  partial void UpdateArena(object activity,bool interactive);
  partial void DrawArena(ref bool playing);
- // Museum Hide and Seek's 3D museum (grand-con/Native/HuntTable.cs).
+ // Museum Hide and Seek's 3D museum (museum-hide/Native/HuntTable.cs).
  partial void UpdateHunt(object activity,bool interactive);
  partial void DrawHunt(ref bool playing);
- partial void DrawIllustration(ref float inset);
  partial void DrawBriefing(ref bool drawn);
  partial void DrawTrainBallot(ref float inset);
  partial void DrawTrainChoices(ref bool handled);
@@ -472,9 +451,6 @@ public sealed partial class PartyTable : MonoBehaviour {
  partial void DrawBridgeHand(ref bool drawn);
  partial void PrepareShowdown(ref int[] targets,ref float elapsed,ref bool customStrike);
  partial void DrawCrownPanel(ref bool handled);
- partial void DrawGalleryPanel(ref bool handled);
- partial void DrawMuseumTask(ref bool handled);
- partial void DrawCardTable(ref bool handled);
  partial void DrawBridgeReview(ref bool handled);
  void OnGUI(){
     var display=Display();
@@ -521,8 +497,7 @@ public sealed partial class PartyTable : MonoBehaviour {
        Label(new Rect(x-105*SeatScale,259,210*SeatScale,40),state.names[i],seats.Length>8?16:20,i==state.active?Gold:Color.white);
     }
     Tile(new Rect(18,305,1244,483),0x101b31,0x4a607e,20);
-    var labels=local!=null&&language.index!=0?state.activity as IPracticeLabels:null;
-    string phaseCaption=HomeScreen?Caption(state.phase):labels?.Phase(language.index,state.phase)??state.phase;
+    string phaseCaption=HomeScreen?Caption(state.phase):state.phase;
     if(!state.localRoom&&(state.game=="crown-clash"||state.game=="last-train")&&
        (state.phase=="Practice settings"||state.phase=="Choose your role"||state.phase=="Arrange seven cards")){
         phaseCaption+=RoomWeb.Current==null?language.Pick("  ·  Offline practice","  ·  离线练习","  ·  離線練習"):
@@ -532,11 +507,7 @@ public sealed partial class PartyTable : MonoBehaviour {
     if(state.arcade&&!privateOpen&&Button(new Rect(284,10,106,42),Caption(menu!=null&&menu.game!="arcade"?"Back":"Games"))&&!waiting){Send(-3);return;}
     bool handled=false;
     DrawCrownPanel(ref handled);if(handled)return;
-    DrawGalleryPanel(ref handled);if(handled)return;
-    DrawMuseumTask(ref handled);if(handled)return;
     DrawBridgeReview(ref handled);if(handled)return;
-    DrawCardTable(ref handled);
-    if(handled)return;
     if(state.balance!=null&&!privateOpen){
        bool held=GUI.RepeatButton(new Rect(465,480,350,65),"Hold to lean in")||Input.GetKey(KeyCode.Space);
        if(Event.current.type==EventType.Repaint){
@@ -554,9 +525,9 @@ public sealed partial class PartyTable : MonoBehaviour {
     else if(state.cards!=null&&(state.cards.Length>0||state.game=="bridge"&&state.activity!=null))DrawHand();
     else {
     bool briefingDrawn=false;DrawBriefing(ref briefingDrawn);if(!briefingDrawn)DrawStandings(ref briefingDrawn);if(!briefingDrawn){
-    float inset=0;DrawIllustration(ref inset);DrawTrainBallot(ref inset);
+    float inset=0;DrawTrainBallot(ref inset);
     var layout=new GUIStyle(GUI.skin.label){fontSize=21,wordWrap=true,richText=false};
-    string detail=HomeScreen&&offline!=null?offline.HomeCopy(language,state.detail,socketPath!=null):LocalCopy?.Detail(language.index,state.detail)??state.detail;
+    string detail=HomeScreen&&offline!=null?offline.HomeCopy(language,state.detail,socketPath!=null):state.detail;
     if(tableFont)layout.font=tableFont;
     float height=Mathf.Max(180,layout.CalcHeight(new GUIContent(detail),1120-inset)+16);
     scroll=GUI.BeginScrollView(new Rect(55+inset,370,1170-inset,state.draft==null?184:125),scroll,new Rect(0,0,1130-inset,height));
@@ -595,7 +566,7 @@ public sealed partial class PartyTable : MonoBehaviour {
        int index=i+page*size;
        float w=1160f/cols;
        string key=state.options[index];
-       string option=HomeScreen?Caption(key):labels?.Option(language.index,key)??key;
+       string option=HomeScreen?Caption(key):key;
        if(Button(new Rect(60+i%cols*w,566+i/cols*82,w-10,72),option,index==gold)&&!waiting)Send(index);
     }
     if(total>size){

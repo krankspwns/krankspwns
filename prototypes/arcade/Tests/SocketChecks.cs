@@ -100,11 +100,11 @@ public sealed partial class PartyTable {
             }else Expect(other.names.Length==6&&start.names.Length==6,"Train count");
             Move(guest,-3);
             var home=Move(host,-3);
-            Expect(host.seat==null&&guest.seat==null&&home.actors[0]==actor&&home.routes.Length==6,"Exit or equipment");
+            Expect(host.seat==null&&guest.seat==null&&home.actors[0]==actor&&home.routes.Length==5,"Exit or equipment");
         }
         host.OpenOffline(absent);
         var fallback=Pick(host,"Local rooms");
-        Expect(host.seat==null&&fallback.routes?.Length==6&&fallback.detail.Contains("unavailable"),"Closed socket fallback");
+        Expect(host.seat==null&&fallback.routes?.Length==5&&fallback.detail.Contains("unavailable"),"Closed socket fallback");
         Console.WriteLine("C# seats passed both room starts, hand and call privacy, chat, equipment, exit and dropped connection recovery");
     }
 }

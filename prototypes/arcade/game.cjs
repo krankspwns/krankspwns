@@ -1,10 +1,11 @@
 // All data stays in this practice process. No purchases or account grants.
 const catalog=require('../../lib/catalog');
 const roster=require('../../public/models/avatars/manifest.json').avatars;
+// Joker Bomb and Museum Hide and Seek run in real time inside Unity, so only the
+// native menu (Runtime/OfflineRoom.cs) offers them.
 const games=[
  ['Crown Clash','crown-clash'],['Last Train','last-train'],
- ['Hidden Alliance','bridge'],['Last Laugh','last-laugh'],
- ['The Grand Con','grand-con'],['Grand Con: Gallery','gallery']
+ ['Hidden Alliance','bridge']
 ];
 function arcade(saved){
  const wallet=catalog.emptyWallet();
@@ -26,7 +27,7 @@ function arcade(saved){
      detail:'Local practice    /    Select a table to begin\nChoose Games to return here. Arrows change pages. Keys 1–9 and 0 select actions.',
      options:[...games.map(g=>g[0]),'Characters','Shop','Royal Shop',...(process.env.PARTY_SOCKET?['Local rooms']:[])]};
    ui=i=>{
-     if(i===9){
+     if(i===games.length+3){
        room=require('./local.cjs').connect(process.env.PARTY_SOCKET);
        return inRoom({index:-1,avatar:wallet.eq.av||"fox"});
      }

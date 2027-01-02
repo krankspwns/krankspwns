@@ -93,9 +93,9 @@ process.env.PARTY_SOCKET=path;
  await require('./social-test.cjs')();
  for(const game of [0,1]){
    const a=require('./game.cjs')(),b=require('./game.cjs')();
-   a();b();a(6);a(0);assert.equal(a(2).actors[0],'unicorn');
+   a();b();a(3);a(0);assert.equal(a(2).actors[0],'unicorn');
    const opened=once(server,'connection');
-   assert.equal((await a(9)).actors[0],'unicorn');let v=await a(game);
+   assert.equal((await a(6)).actors[0],'unicorn');let v=await a(game);
    let [hostSocket]=await opened;
    async function loseReply(run){
      // Cut the return path after the service processes a move. Only the
@@ -125,7 +125,7 @@ process.env.PARTY_SOCKET=path;
      assert(!/~[a-f0-9]{64}/.test(JSON.stringify(v)));
      assert.equal(v.actors[0],'unicorn');
    }
-   const menu=await b(9);
+   const menu=await b(6);
    const join=menu.options.findIndex(t=>t.endsWith(v.title.slice(-4)));
    assert(join>=0,v.detail);
    let peer=await b(join);assert(!peer.options.includes('Start'));

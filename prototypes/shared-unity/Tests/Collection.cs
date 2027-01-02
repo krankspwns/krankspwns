@@ -31,7 +31,7 @@ class CollectionCheck {
             Check(!guest.SetAccessory(slot)&&guest.Accessory==-1);
             var owned=new OfflineRoom(new[]{item.id});
             Check(owned.SetAccessory(slot)&&owned.AccessoryFor("fox")==slot);
-            var pool=owned.Step(6);
+            var pool=owned.Step(5);
             owned.Step(Array.IndexOf(pool.options,"Cat"));owned.Step(2);
             Check(owned.AccessoryFor("fox")==-1&&owned.AccessoryFor("cat")==slot);
             Check(owned.RoomHello=="{\"index\":-1,\"avatar\":\"cat\"}");
@@ -51,9 +51,9 @@ class CollectionCheck {
         }
         var all=new HashSet<string>();
         string equipped=home.actors[0];
-        Check(home.routes.Length==6&&home.routes.Distinct().Count()==6);
+        Check(home.routes.Length==5&&home.routes.Distinct().Count()==5);
         for(int group=0;group<3;group++){
-            var view=room.Step(6+group);
+            var view=room.Step(5+group);
             int offset=group==0?4:3;
             Check(view.fitting==offset&&view.options.Length-offset==(group==1?6:20));
             string first=view.actors[0];
@@ -85,7 +85,7 @@ class CollectionCheck {
                 Check(restored.SelectedAvatar==(group==0?id:"fox")&&restored.Accessory==-1);
                 var reopened=restored.Step(-1);
                 Check(reopened.actors.Distinct().Count()==reopened.actors.Length);
-                Check(restored.Step(6).actors[0]==restored.SelectedAvatar);
+                Check(restored.Step(5).actors[0]==restored.SelectedAvatar);
                 if(group==0){
                     Check(restored.RoomHello==room.RoomHello);
                     preference.Begin(view,3);
@@ -103,7 +103,7 @@ class CollectionCheck {
                 Check(hello.RootElement.GetProperty("index").GetInt32()==-1);
                 Check(hello.RootElement.EnumerateObject().Count()==2);
                 Check(back.actors.Distinct().Count()==back.actors.Length);
-                view=room.Step(6+group);
+                view=room.Step(5+group);
                 int guard=47;
                 while(view.actors[0]!=id&&guard-->0)view=room.Step(1);
                 Check(guard>0);

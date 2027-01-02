@@ -30,8 +30,6 @@ public class PartyTable {
         public string editor,editorLabel;
         public int submitPlusOne,textLimit,leavePlusOne,goldPlusOne;
     public int fitting;
-        public int hiddenCount,drawNumber,shuffleAction=-1,sourceSeat=-1,targetSeat=-1;
-        public string pairRank,drawNotice;
         public string[] actors,names,cards,options,routes;
         public int active=-1,selected=-1;
         public int[] handActions,hits;

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 
 public sealed partial class PartyTable {
-    // Museum Hide and Seek opens from the Grand Con briefing and returns to it.
+    // Museum Hide and Seek opens from the games menu and returns to it.
     static void CheckMuseumHide(){
         var table=new PartyTable();
         table.OpenOffline(portrait:"panda");
@@ -14,9 +14,7 @@ public sealed partial class PartyTable {
             Expect(i>=0,"Missing "+label+" in "+string.Join(" | ",table.pending.options));
             return Act(i);
         }
-        var briefing=Act(Array.IndexOf(home.routes,"grand-con"));
-        string secret=briefing.secret;
-        var hunt=Press("Museum Hide and Seek (new)");
+        var hunt=Act(Array.IndexOf(home.routes,"museum-hide"));
         Expect(hunt.game=="museum-hide"&&hunt.actors[0]=="panda"&&hunt.names.Length==6&&hunt.secret==null,"Museum Hide and Seek setup");
         Expect(PracticeGuide.Find("museum-hide")!=null,"Museum Hide and Seek guide");
         var hints=new HashSet<string>();
@@ -42,11 +40,9 @@ public sealed partial class PartyTable {
         Press("Start as: Thief");Press("Start");Hint();
         Expect(((HuntScene)table.pending.activity).Blind,"Guards start with their eyes shut");
         Act(table.pending.leavePlusOne-1);
-        var back=Press("The Grand Con");
-        Expect(back.game=="grand-con"&&back.activity is MuseumBriefing&&back.secret==secret&&back.options.SequenceEqual(briefing.options),"Briefing unchanged after the new game");
-        Expect(table.Dispatch(back,-3)&&table.pending==home,"Games menu");
+        Expect(table.Dispatch(table.pending,-3)&&table.pending==home,"Games menu");
         CheckTags();
-        Console.WriteLine("Museum Hide and Seek opens from The Grand Con with its guide, "+hints.Count+" translated hints, both museums and up to twelve players, and returns to an unchanged briefing");
+        Console.WriteLine("Museum Hide and Seek opens from the games menu with its guide, "+hints.Count+" translated hints, both museums and up to twelve players");
     }
     // Name tags never cover each other or a panel, however players bunch up.
     static void CheckTags(){

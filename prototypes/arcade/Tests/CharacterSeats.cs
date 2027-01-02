@@ -37,16 +37,17 @@ public sealed partial class PartyTable {
                     case "last-train":
                         Unique(view,6);Pick("Shared night");Unique(Pick("12 travellers"),12);break;
                     case "bridge":Unique(view,4);break;
-                    case "last-laugh":Pick("10 players");Unique(Pick("Shuffle"),10);break;
-                    case "grand-con":
-                        for(int j=6;j<12;j++)Pick("More players");
-                        Unique(Pick("Enter museum"),12);break;
-                    case "gallery":Unique(Pick("12 players"),12);break;
+                    case "joker-bomb":
+                        for(int j=6;j<10;j++)Pick("Add bot");
+                        Unique(Pick("Start"),10);break;
+                    case "museum-hide":
+                        for(int j=6;j<12;j+=2)Pick("Two more players");
+                        Unique(Pick("Start"),12);break;
                     default:throw new InvalidOperationException("Untested practice route");
                 }
                 Unique(Act(-3),4);
             }
         }
-        Console.WriteLine("20 free characters passed all six tables at maximum capacity and both train modes");
+        Console.WriteLine("20 free characters passed all five tables at maximum capacity and both train modes");
     }
 }

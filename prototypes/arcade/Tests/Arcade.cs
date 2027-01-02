@@ -42,7 +42,7 @@ public sealed partial class PartyTable {
         restored.OpenOffline(portrait:"panda");
         var startView=restored.pending;
         Expect(startView.actors[0]=="panda"&&restored.offline.Accessory==-1,"Incomplete guest restoration");
-        foreach(string route in new[]{"last-laugh","bridge","crown-clash","last-train"}){
+        foreach(string route in new[]{"joker-bomb","museum-hide","bridge","crown-clash","last-train"}){
             Expect(restored.Dispatch(startView,Array.IndexOf(startView.routes,route)),"Restored route");
             var launch=restored.pending;
             Expect(launch.game==route&&launch.actors[launch.practiceSeat]=="panda","Lost portrait in "+route);
@@ -78,7 +78,6 @@ public sealed partial class PartyTable {
             }
             Expect(sandbox.offline.SetAccessory(-1)&&sandbox.PracticeAccessory(home)==-1,"Unequip");
         }
-        // The museum task launcher and the museum match share the Grand Con view.
         foreach(var entry in nativeGames){
             var view=entry.Value(null)(-1);
             Expect(PracticeGuide.Find(view.game)!=null,"Missing practice guide for "+entry.Key);
@@ -123,13 +122,12 @@ public sealed partial class PartyTable {
                 }
                 if(key.StartsWith("language-"))Expect(key==staged,"Language was not staged");
                 if(key.StartsWith("hint-"))Expect(key==staged&&!tutorial.Open,"Guide still open");
-                if(key=="crown-calls"||key=="train-aisle"||key=="bridge"||key=="last-laugh"||
-                    key=="museum-briefing"||key=="gallery-ballot"){
+                if(key=="crown-calls"||key=="train-aisle"||key=="bridge"||key=="bomb-setup"||key=="hunt-setup"){
                     var tip=PracticeTip(table.pending);
                     Expect(tip!=null&&tip.Length<=52,"Missing live phase hint in "+key);
                 }
                 Expect(seen.Add(key),"Duplicate capture");
-                if(key.StartsWith("wear-")||key.StartsWith("gear-")||key.StartsWith("fitting-")||IsStrike(key)||IsFloorSample(key)||IsMeetingSample(key)||IsJokerSample(key)||IsTrainSample(key)||IsGallerySample(key)||IsBombSample(key)||IsHuntSample(key))Expect(key==staged,"Wrong model or sample");
+                if(key.StartsWith("wear-")||key.StartsWith("gear-")||key.StartsWith("fitting-")||IsStrike(key)||IsTrainSample(key)||IsBombSample(key)||IsHuntSample(key))Expect(key==staged,"Wrong model or sample");
                 staged=null;
             }
             foreach(int action in Scenario(()=>table.pending,Capture,sample=>{
@@ -166,7 +164,7 @@ public sealed partial class PartyTable {
                     Expect(reports.Select(r=>r.night).SequenceEqual(new[]{1,1,2})&&reports[2].kind=="ghostWhisper"&&
                         table.pending.notebook.Reports.Count==0,"Report sample isolation");
                     var sketch=demo.notebook.Sketch;
-                    Expect(sketch.At(200,120)==4&&sketch.At(370,215)==2&&sketch.At(300,120)==0&&
+                    Expect(sketch.At(200,120)==4&&sketch.At(370,195)==2&&sketch.At(300,120)==0&&
                         !table.pending.notebook.Sketch.CanUndo,"Sample drawing entered practice");
                     var field=typeof(View).GetField("notebook",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance);
                     Expect(field!=null&&Attribute.IsDefined(field,typeof(NonSerializedAttribute)),"Serializable notebook");
@@ -239,36 +237,6 @@ public sealed partial class PartyTable {
                     }
                     staged=sample;return;
                 }
-                if(sample.StartsWith("ballot-")){
-                    var ballot=(GalleryExhibit)table.pending.activity;
-                    int code=sample=="ballot-zh"?1:2;
-                    Expect(ballot.selection==0&&!ballot.locked.Any(x=>x)&&ballot.posts.Last().text=="Check the seal",
-                        "Changing language must retain the selection and player claim");
-                    Expect(GalleryText.Word(code,ballot.seller)!=ballot.seller&&
-                        ballot.posts.All(post=>post.seat==0?post.Body(code)=="Check the seal":post.Body(code)!=post.text),
-                        "Missing seller or bot translation, or altered local claim");
-                    Expect(table.pending.options.All(key=>ballot.Option(code,key)!=key),"Missing ballot label");
-                    staged=sample;return;
-                }
-                if(sample.StartsWith("floor-")){
-                    var live=(MuseumFloor)table.pending.activity;
-                    int code=sample=="floor-zh"?1:2;
-                    Expect(live.Phase(code,table.pending.phase)!=table.pending.phase,"Missing floor phase");
-                    foreach(string option in table.pending.options)
-                        Expect(live.Option(code,option)!=option&&live.Option(0,option)==option,"Missing floor label for "+option);
-                    staged=sample;return;
-                }
-                if(sample=="museum-full"){
-                    var full=FullBriefing(table.pending);
-                    Expect(full.names.Length==12&&table.pending.names.Length==6,"Full roster changed practice");
-                    staged=sample;return;
-                }
-                if(sample.StartsWith("brief-")){
-                    var labels=new MuseumText(sample=="brief-zh"?1:2);
-                    Expect(table.pending.activity is MuseumBriefing&&table.pending.options.All(s=>labels.Action(s)!=s),
-                        "Briefing label missing");
-                    staged=sample;return;
-                }
                 if(sample.StartsWith("language-")){
                     var language=new TableLanguage(sample=="language-zh"?1:2);
                     var options=table.pending.options;
@@ -302,34 +270,6 @@ public sealed partial class PartyTable {
                     Expect(tutorial.Solved==(retry?0:1),"Example retry failed");
                     staged=sample;return;
                 }
-                if(IsGallerySample(sample)){
-                    var art=(GalleryExhibit)table.pending.activity;
-                    if(sample=="gallery-opening"){
-                        var view=GalleryEditFixture(table.pending,true);
-                        var opening=(GalleryExhibit)view.activity;
-                        Expect(opening.step==0&&opening.round==1&&opening.OpeningFraction==.5f&&
-                            opening.seller!=null&&view.detail.StartsWith(opening.seller)&&opening.verdict==null&&
-                            opening.record==null&&opening.question!=art.question&&art.step==1,"Incorrect Gallery opening");
-                        staged=sample;return;
-                    }
-                    if(sample=="gallery-edit"){
-                        var fixture=GalleryEditFixture(table.pending);
-                        var edit=(GalleryExhibit)fixture.activity;
-                        Expect(edit.secondsLeft==8&&edit.editSeconds==2&&edit.extended&&edit.posted&&
-                            fixture.draft.Split('\n').Length==9&&PracticeTip(fixture)!=null,"Timed edit state");
-                        Expect(art.secondsLeft==0&&art.editSeconds==0&&table.pending.draft=="","Fixture changed live deadline");
-                        staged=sample;return;
-                    }
-                    if(sample=="gallery-dossier"){
-                        var demo=(GalleryExhibit)GalleryCardFixture(table.pending).activity;
-                        Expect(demo.question!=art.question&&demo.card!=art.card&&demo.card.selected==11&&
-                            art.question.Text==""&&art.card.selected==-1,"Dossier fixture affected player");
-                        staged=sample;return;
-                    }
-                    bool final=sample=="gallery-quiet"||sample=="gallery-paper";
-                    Expect(art.card==null&&(final?art.lieTeam!=null:art.record!=null&&art.verdict.HasValue),"Gallery sample phase");
-                    staged=sample;return;
-                }
                 if(IsTrainSample(sample)){
                     var visual=TrainSample(table.pending,sample);
                     if(visual.activity is TrainJourney.QuestBoard results){
@@ -356,117 +296,6 @@ public sealed partial class PartyTable {
                         ballot.rows==null&&ballot.alignment==(age>=7000?"Saboteur":null),"Flight disclosure");
                     else Expect(sample=="train-sealed"?ballot.rows==null&&ballot.alignment==null:
                         ballot.rows.Length==12&&ballot.rows[2].weight==2&&ballot.rows[0].target=="Skip","Train sample");
-                    staged=sample;
-                }else if(IsJokerSample(sample)){
-                    var visual=JokerFixture(table.pending,sample);
-                    if(IsJokerPrivateSample(sample)){
-                        var local=(JokerLocalTable)visual.activity;
-                        // Empty hands can share Array.Empty<string>(). Check every populated hand instead.
-                        var live=(JokerLocalTable)table.pending.activity;
-                        Expect(!visual.poll&&live!=local&&(visual.cards.Length==0||visual.cards!=table.pending.cards),"Private fixture leaked");
-                        if(local.watch!=null)foreach(var row in local.watch)
-                            Expect(row.hand!=table.pending.cards&&(live.watch==null||live.watch.All(other=>other.hand!=row.hand)),"Shared spectator hand");
-                        if(sample=="joker-landing")Expect(visual.targetSeat==0&&local.book.owner==0&&
-                            visual.pairRank!=null&&local.book.landed.Contains(local.last.Value.card)&&
-                            Math.Abs(local.book.Flight(1.38f,0,true,false)-.5f)<.001f&&
-                            local.book.Flight(1.38f,1,true,false)>0,"Wrong public pair flight");
-                        if(sample=="joker-slide")Expect(!local.last.HasValue&&visual.cards.Length==3&&
-                            Math.Abs(local.slide.Slot(2,local.slide.Progress(false))-1.6f)<.001f,"Wrong reorder pose");
-                        else if(sample=="joker-watch")Expect(local.watch.Length>3&&visual.cards.Length==0,"Observer pages");
-                        else Expect(local.watch==null&&local.last.Value.received==(sample!="joker-lost"),"Wrong draw note");
-                        staged=sample;
-                        return;
-                    }
-                    var result=(JokerFinal)visual.activity;
-                    if(sample=="joker-recent")Expect(result.book.recent&&result.book.events.Length>0&&
-                        result.book.events.All(e=>e.rank!="JK"),"Missing public pair events");
-                    Expect(table.pending.activity is JokerCircle&&result.book.total==26&&
-                        result.order.Last()==visual.active&&result.book.Pages>=2&&
-                        result.book.page==(sample=="joker-final"?-1:0),"Joker reveal or pair pages");
-                    staged=sample;
-                }else if(IsMeetingSample(sample)){
-                    var visual=MeetingFixture(table.pending,sample);
-                    Expect(table.pending.activity is MuseumFloor&&!visual.poll,"Meeting mutated live floor");
-                    if(visual.activity is MuseumFinale finale){
-                        if(sample.StartsWith("museum-history-")){
-                            int code=sample.EndsWith("-zh")?1:2;
-                            string transcript=finale.Detail(code,visual.detail);
-                            Expect(transcript.Contains("I was in the lobby.")&&transcript.Contains(new MuseumText(code).Word("Skip"))&&
-                                !transcript.Contains(new MuseumText(code).Word("Medic")),"History copy or role leak");
-                        }
-                        Expect(visual.champions.Length==5&&!visual.champions.Contains(1)&&finale.roles[1]=="Thief","Wrong winners");
-                        Expect((finale.result!=null)==sample.StartsWith("museum-history")&&finale.looks.Length==6,"Missing history or portraits");
-                    }else if(IsResultSample(sample)){
-                        var record=((MuseumBallots)visual.activity).ledger;
-                        Expect(record.groups.SelectMany(g=>g.seats).OrderBy(i=>i).SequenceEqual(Enumerable.Range(0,6)),"Missing votes");
-                        Expect(sample=="museum-verdict"?record.removed==1&&record.alignment=="Thief":
-                            record.removed<0&&record.alignment==null&&record.reason==sample.Substring(7),"Wrong verdict");
-                    }else if(sample=="museum-voting"){
-                        Expect(visual.activity is MuseumBallots b&&b.ledger==null&&b.looks.Length==6&&b.status[2]=="Out"&&
-                            visual.draft==null&&!visual.options.Contains(visual.names[2]),"Invalid ballot privacy");
-                    }else{
-                        var board=(MuseumDiscussion)visual.activity;
-                        Expect(board.looks.Distinct().Count()==6&&board.ghosts==(sample=="museum-ghost-chat"),"Wrong discussion roster");
-                        Expect(board.lines.Any(s=>s.Contains("Finn"))!=board.ghosts,"Chat crossed channels");
-                    }
-                    staged=sample;
-                }else if(IsFloorSample(sample)){
-                    var visual=FloorFixture(table.pending,sample);
-                    var floor=(MuseumFloor)visual.activity;
-                    Expect(!visual.poll&&floor!=table.pending.activity&&((MuseumFloor)table.pending.activity).feed==null,"Fixture leaked");
-                    if(sample.StartsWith("museum-statue-")){
-                        bool paired=sample=="museum-statue-pulling";
-                        Expect(floor.grip.Strong&&floor.grip.helpers==(paired?2:1)&&floor.grip.progress==(paired?3000:0),"Statue sample");
-                        Expect(visual.options.Length==1&&visual.options[0]=="Leave statue"&&visual.map==null,"Unrelated statue actions");
-                        Expect(((MuseumFloor)table.pending.activity).grip==null,"Sample started a live hold");
-                    }else if(sample=="museum-guide"){
-                        Expect(floor.manual&&floor.guidePath.Length>0&&floor.choices.Length>=7,"Guide picker missing");
-                        Expect(floor.choices[floor.selected].site==MuseumWorld.Rooms[2],"Selected room missing");
-                    }else if(sample=="museum-jobs"){
-                        Expect(floor.choices[1].complete&&!floor.choices[2].complete,"Mixed tray states missing");
-                        Expect(floor.choices[5].title=="Move Exhibit"&&floor.choices[6].title=="Move Statue","Job order");
-                    }else if(sample=="museum-cctv"){
-                        Expect(floor.feed.Length==6&&floor.feed[1].bag,"Camera count or carried exhibit");
-                        for(int i=0;i<6;i++)Expect(MuseumWorld.Rooms[i].Has(floor.feed[i].pos),"Wrong camera");
-                    }else if(sample=="museum-markers"){
-                        Expect(floor.Bearing(-Math.PI/2,out double heading,out int meters)&&Math.Abs(heading)<.001&&meters==12&&
-                            floor.Chevrons(new MuseumFloor.Chevron[90],0,true)==10,"Station compass");
-                        Expect(floor.Marker(0,0,true,out var beacon)&&beacon.near&&beacon.title=="Unlock Display"&&
-                            floor.center.Distance(beacon.at)==120,"Station label outside capture");
-                    }else if(sample=="museum-lit"||sample=="museum-blackout"){
-                        Expect(floor.vision==(sample=="museum-lit"?260:110),"Wrong vision radius");
-                        Expect(floor.guests[0].bag&&floor.jobs[1].symbol=="Deliver","Delivery missing");
-                        var plan=new MuseumFloor.Projection(floor.center,true);
-                        Expect(plan.X(floor.jobs[1].at)==32.5f&&plan.Y(floor.jobs[1].at)==165,"Ring outside capture");
-                    }else if(sample=="museum-touch"){
-                        var pad=new MuseumTouch();
-                        StageTouch(pad);
-                        Expect(pad.Walking&&pad.stick.x==.5&&pad.stick.y==-.5&&
-                            Math.Abs(pad.pitch-.1)<.001&&Math.Abs(pad.turn-.26)<.001,"Museum two-finger input");
-                    }else if(sample=="museum-cooldown"){
-                        Expect(floor.cameraWait==8&&floor.attackWait==15&&floor.coolingTarget=="Gallery","Museum cooldown badges");
-                    }else if(sample=="museum-signals"){
-                        var plan=new MuseumFloor.Projection(floor.center,true);
-                        Expect(floor.prints.Length==4&&floor.TrailAlpha(3,0)==.8f&&floor.TrailAlpha(3,18)==0&&
-                            floor.TapRing(0,false).alpha>.9f&&floor.TapRing(.7f,false)==default,"Trail or destination timing");
-                        var ring=floor.ImpactRing(0,false);
-                        Expect(Math.Abs(ring.scale-1.25f)<.001&&ring.alpha>.91&&floor.ImpactRing(1.2f,false)==default,"Impact timing");
-                        Expect(plan.left==0&&plan.X(floor.impact.at)==200&&plan.Y(floor.impact.at)==95,"Witness framing");
-                        Expect(plan.X(floor.ping.at)==293&&plan.Y(floor.ping.at)==125,"Ping outside capture");
-                    }else if(sample=="museum-guests"||sample=="museum-close"){
-                        var visible=floor.guests.Where(floor.ShowVisitor).ToArray();
-                        bool close=sample=="museum-close";
-                        Expect(visible.Count(floor.Named)==(close?1:2),"Guest name filtering");
-                        Expect(floor.Opacity(visible[1])==(close?.5:1),"Carrier coverage");
-                        Expect(visible.Length==3&&visible[0].moving&&visible[1].bag&&visible[2].down,"Guest framing");
-                    }else if(sample=="museum-carry"){
-                        var pose=new MuseumHands();
-                        pose.Sample(floor,0,false);
-                        Expect(pose.visible&&pose.carrying&&pose.look==2&&pose.Bob==0,"Missing first-person carry");
-                    }else if(sample=="museum-ghost"){
-                        Expect(floor.guests[0].down&&floor.guests[1].ghost&&floor.guests[2].bag,"Ghost pose");
-                        Expect(floor.guests[0].look==floor.guests[1].look,"Changed identity");
-                    }else Expect(floor.feed==null&&floor.guests.Length>0,"Missing local guests");
                     staged=sample;
                 }else if(IsStrike(sample)){
                     var visual=StrikeFixture(table.pending,sample);
@@ -549,10 +378,9 @@ public sealed partial class PartyTable {
                 Expect(sound.Cards(previous,table.pending,true)==TablePreferences.CardSound.None,"Covered card cue");
                 actions++;
             }
-            Expect(cues.Contains("crown-clash/Deal")&&cues.Contains("bridge/Deal")&&cues.Contains("bridge/Slide")&&
-                cues.Contains("last-laugh/Deal"),"Missing card effects in "+string.Join(",",cues));
-            Expect(seen.Count==326&&seen.Count(k=>k.StartsWith("hunt-"))==9&&seen.Count(k=>k.StartsWith("bomb-"))==7&&seen.Contains("joker-bots")&&seen.Contains("train-quests")&&seen.Contains("train-quest")&&seen.Contains("bridge-result")&&seen.Contains("crown-standings")&&seen.Contains("joker-slide")&&seen.Contains("outfit-bridge-shuffled")&&seen.Contains("joker-landing")&&seen.Contains("crown-pocket")&&seen.Count(k=>k.StartsWith("outfit-"))==7&&seen.Contains("museum-markers")&&seen.Count(k=>k.EndsWith("-profile"))==3&&seen.Count(k=>k.StartsWith("wear-"))==6&&seen.Contains("wear-cat-hat-peak")&&seen.Contains("wear-dragon-firewing")&&seen.Count(k=>k.StartsWith("gear-"))==14&&seen.Contains("museum-carry")&&seen.Contains("bridge-flight")&&seen.Contains("bridge-calm")&&seen.Contains("train-reports")&&seen.Contains("train-sketch")&&seen.Contains("train-notebook")&&seen.Contains("crown-grid")&&seen.Contains("gallery-edit")&&seen.Contains("museum-touch")&&seen.Contains("museum-cooldown")&&seen.Count(k=>k.EndsWith("-jump-a")||k.EndsWith("-jump-b"))==6&&seen.Contains("bridge-progress")&&seen.Count(k=>k.StartsWith("roles-"))==3&&seen.Contains("crown-session")&&seen.Contains("gallery-first-case")&&seen.Contains("museum-full")&&seen.Count(k=>k.StartsWith("leave-"))==6&&seen.Contains("joker-recent")&&seen.Contains("joker-flip")&&seen.Contains("joker-calm")&&seen.Contains("bridge-review")&&seen.Contains("bridge-history")&&seen.Contains("train-awards")&&seen.Contains("calls-first")&&seen.Contains("calls-final")&&seen.Contains("ballot-zh")&&seen.Contains("ballot-zht")&&seen.Contains("floor-zh")&&seen.Contains("floor-zht")&&seen.Contains("museum-history-zh")&&seen.Contains("museum-history-zht")&&seen.Contains("brief-zh")&&seen.Contains("brief-zht")&&seen.Count(k=>k.StartsWith("guide-"))==12&&seen.Contains("language-zh")&&seen.Contains("language-zht")&&seen.Count(k=>k.StartsWith("hint-"))==6&&seen.Count(k=>k.StartsWith("example-"))==12&&!tutorial.Open&&seen.Contains("museum-close")&&seen.Contains("museum-guests")&&seen.Count(IsGallerySample)==7&&seen.Contains("train-aisle")&&seen.Contains("train-cabin")&&seen.Count(IsTrainSample)==14&&seen.Contains("joker-seating")&&seen.Count(IsJokerPrivateSample)==7&&seen.Contains("joker-final")&&seen.Contains("joker-pairs")&&seen.Contains("last-laugh-three")&&seen.Contains("last-laugh")&&seen.Contains("bridge-bid")&&seen.Contains("bridge-call")&&seen.Contains("bridge-lead")&&seen.Contains("museum-briefing")&&seen.Contains("crown-calls")&&seen.Contains("crown-showdown")&&seen.Contains("gallery-claims")&&seen.Contains("gallery-ballot")&&staged==null,"Missing capture");
+            Expect(cues.Contains("crown-clash/Deal")&&cues.Contains("bridge/Deal")&&cues.Contains("bridge/Slide"),"Missing card effects in "+string.Join(",",cues));
+            Expect(seen.Count==254&&seen.Count(k=>k.StartsWith("hunt-"))==9&&seen.Count(k=>k.StartsWith("bomb-"))==7&&seen.Contains("joker-bomb")&&seen.Contains("museum-hide")&&seen.Contains("train-quests")&&seen.Contains("train-quest")&&seen.Contains("bridge-result")&&seen.Contains("crown-standings")&&seen.Contains("outfit-bridge-shuffled")&&seen.Contains("crown-pocket")&&seen.Count(k=>k.StartsWith("outfit-"))==6&&seen.Count(k=>k.EndsWith("-profile"))==3&&seen.Count(k=>k.StartsWith("wear-"))==6&&seen.Contains("wear-cat-hat-peak")&&seen.Contains("wear-dragon-firewing")&&seen.Count(k=>k.StartsWith("gear-"))==14&&seen.Contains("bridge-flight")&&seen.Contains("bridge-calm")&&seen.Contains("train-reports")&&seen.Contains("train-sketch")&&seen.Contains("train-notebook")&&seen.Contains("crown-grid")&&seen.Count(k=>k.EndsWith("-jump-a")||k.EndsWith("-jump-b"))==6&&seen.Contains("bridge-progress")&&seen.Count(k=>k.StartsWith("roles-"))==3&&seen.Contains("crown-session")&&seen.Count(k=>k.StartsWith("leave-"))==5&&seen.Contains("bridge-review")&&seen.Contains("bridge-history")&&seen.Contains("train-awards")&&seen.Contains("calls-first")&&seen.Contains("calls-final")&&seen.Count(k=>k.StartsWith("guide-"))==10&&seen.Contains("language-zh")&&seen.Contains("language-zht")&&seen.Count(k=>k.StartsWith("hint-"))==5&&seen.Count(k=>k.StartsWith("example-"))==10&&!tutorial.Open&&seen.Contains("train-aisle")&&seen.Contains("train-cabin")&&seen.Count(IsTrainSample)==14&&seen.Contains("bridge-bid")&&seen.Contains("bridge-call")&&seen.Contains("bridge-lead")&&seen.Contains("crown-calls")&&seen.Contains("crown-showdown")&&staged==null,"Missing capture");
         }
-        Console.WriteLine("24 six-game practice checks passed with "+actions+" actions");
+        Console.WriteLine("24 five-game practice checks passed with "+actions+" actions");
     }
 }

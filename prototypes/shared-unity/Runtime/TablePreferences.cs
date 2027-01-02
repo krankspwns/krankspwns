@@ -11,12 +11,10 @@ readonly struct TablePreferences {
         new TablePreferences((flags&1)!=0,(flags&2)!=0,(flags&4)!=0);
     public bool Audible(bool hidden)=>!muted&&!hidden;
     public enum CardSound { None,Deal,Slide }
-    // Use only visible hand counts and the public draw counter. Polls, drag
-    // previews and reordering a hand must never disclose or replay a draw.
+    // Use only visible hand counts. Polls, drag previews and reordering a hand
+    // must never replay a deal.
     public CardSound Cards(PartyTable.View previous,PartyTable.View next,bool covered){
         if(!Audible(covered)||previous==null||next==null||previous.game!=next.game)return CardSound.None;
-        if(next.game=="last-laugh"&&previous.cards!=null&&next.drawNumber>previous.drawNumber)
-            return CardSound.Slide; // Includes the final draw, when the hand disappears.
         // Instant bots can settle the contract in the same step as the opening lead.
         if(next.cards==null){
             if(next.game=="bridge"&&previous.handActions!=null&&Array.Exists(previous.handActions,i=>i>=0))
@@ -27,8 +25,7 @@ readonly struct TablePreferences {
             if(next.cards.Length==13&&previous.cards?.Length!=13)return CardSound.Deal;
             if(previous.cards?.Length==next.cards.Length+1)return CardSound.Slide;
         }
-        if(previous.cards==null&&
-            (next.game=="crown-clash"&&next.cards.Length==7||next.game=="last-laugh"&&next.drawNumber==0))
+        if(previous.cards==null&&next.game=="crown-clash"&&next.cards.Length==7)
             return CardSound.Deal;
         return CardSound.None;
     }

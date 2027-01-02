@@ -36,8 +36,8 @@ partial class OfflineRoom {
         }
     }
     static readonly string[] Sections={"Characters","Shop","Royal Shop"};
-    static readonly string[] Games={"Crown Clash","Last Train","Hidden Alliance","Last Laugh","The Grand Con","Gallery"};
-    static readonly string[] Routes={"crown-clash","last-train","bridge","last-laugh","grand-con","gallery"};
+    static readonly string[] Games={"Crown Clash","Last Train","Hidden Alliance","Joker Bomb","Museum Hide and Seek"};
+    static readonly string[] Routes={"crown-clash","last-train","bridge","joker-bomb","museum-hide"};
     int section=-1,index;
     Item[] pool;
     Item selected=Roster.Single(a=>a.id=="fox"&&a.group==0);

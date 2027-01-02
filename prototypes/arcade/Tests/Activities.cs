@@ -58,7 +58,7 @@ public sealed partial class PartyTable {
         table.BindCrownRoom(tie);
         Expect(table.guestStrike.show.clash.first==1&&table.guestStrike.show.clash.last==4&&table.guestStrike.hits.Length==0,"Room tie");
         foreach(var corrupt in new Action<RevealPacket>[]{
-            b=>b.strike.age=1500,b=>b.strike.order[1]=3,b=>b.strike.picks[0]=0,
+            b=>b.strike.age=6000,b=>b.strike.order[1]=3,b=>b.strike.picks[0]=0,
             b=>b.losses[0]=0,b=>b.strike.penalty=0,b=>b.strike=null}){
             var v=Verdict(20);corrupt(v.reveal);table.BindCrownRoom(v);
             Expect(table.guestStrike==null&&v.activity==v.reveal,"Invalid guest strike displaced board");

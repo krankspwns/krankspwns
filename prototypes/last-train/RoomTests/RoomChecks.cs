@@ -94,7 +94,7 @@ static class TrainRoomChecks {
                 if(phase=="finished")continue;
                 if(v.journal!=null&&v.journal.enabled){
                     journals++;
-                    Check(v.journal.cardRole==s.Map("me").Text("role")&&v.secret.StartsWith(v.journal.cardRole??"\u0000"),"private card belongs to this seat");
+                    Check(v.journal.cardRole==s.Map("me").Text("role")&&(v.journal.cardRole==null?string.IsNullOrEmpty(v.secret):v.secret.StartsWith(v.journal.cardRole)),"private card belongs to this seat");
                 }
                 if(v.patrol!=null){
                     patrols++;

@@ -17,13 +17,12 @@ static class DisplayChecks {
             Check(energy>1&&sound[0]==0&&sound[^1]==0);
             if(sound==deal)Check(tail>1);
         }
-        PartyTable.View Hand(string game,int count,int draw=0)=>new PartyTable.View{
-            game=game,cards=count<0?null:new string[count],drawNumber=draw};
+        PartyTable.View Hand(string game,int count)=>new PartyTable.View{
+            game=game,cards=count<0?null:new string[count]};
         var soundOn=new TablePreferences(true,false);
         var bridge=Hand("bridge",13);
-        var joker=Hand("last-laugh",5);
         var crown=Hand("crown-clash",7);
-        foreach(var hand in new[]{bridge,joker,crown}){
+        foreach(var hand in new[]{bridge,crown}){
             var setup=Hand(hand.game,-1);
             Check(soundOn.Cards(setup,hand,false)==Deal);
             Check(soundOn.Cards(hand,hand,false)==None);
@@ -36,11 +35,8 @@ static class DisplayChecks {
         Check(soundOn.Cards(bridge,Hand("bridge",-1),false)==None);
         bridge.handActions[1]=0;
         Check(soundOn.Cards(bridge,Hand("bridge",-1),false)==Slide);
-        Check(soundOn.Cards(joker,Hand("last-laugh",5,1),false)==Slide);
-        Check(soundOn.Cards(joker,Hand("last-laugh",-1,1),false)==Slide);
-        Check(soundOn.Cards(joker,Hand("last-laugh",5,1),true)==None);
-        Check(soundOn.Cards(joker,crown,false)==None);
-        Check(soundOn.Cards(Hand("gallery",-1),Hand("gallery",7),false)==None);
+        Check(soundOn.Cards(bridge,crown,false)==None);
+        Check(soundOn.Cards(Hand("last-train",-1),Hand("last-train",7),false)==None);
     }
     static void CheckRotation(){
         var drag=new FittingDrag();
@@ -67,10 +63,8 @@ static class DisplayChecks {
     public static void Run(){
         CheckRotation();
         CheckPaper();
-        Check(!TableInput.CanPoll("last-laugh",null,true,false));
-        Check(!TableInput.CanPoll("last-laugh","",false,true));
-        Check(TableInput.CanPoll("last-laugh",null,false,false));
         Check(!TableInput.CanPoll("crown-clash",null,true,false));
+        Check(!TableInput.CanPoll("crown-clash","",false,true));
         Check(!TableInput.CanPoll("crown-clash",null,false,true));
         Check(TableInput.CanPoll("crown-clash",null,false,false));
         Check(TableInput.CanPoll("bridge",null,false,true));
@@ -127,31 +121,27 @@ static class DisplayChecks {
         string Hint(string game,string phase,params string[] buttons)=>
             PracticeGuide.Hint(game,phase,buttons,false,false,false);
         Check(Hint("arcade","Morning roll call","Lock hand")==null);
-        Check(Hint("grand-con","Meeting 3","Skip").Contains("vote"));
-        Check(Hint("gallery","Lot 3","Confirm REAL").Contains("Confirm"));
+        Check(Hint("joker-bomb","Joker Bomb practice   /   6 players","Start").Contains("arena"));
+        Check(Hint("museum-hide","False alarm! That one was real","End match").Contains("exhibits"));
         Check(Hint("crown-clash","Calls","Skip call").Contains("Predict"));
         Check(Hint("bridge","Auction   /   15 points","Pass").Contains("Bid"));
         Check(Hint("last-train","Morning roll call").Contains("visits"));
-        Check(Hint("last-laugh","Turn 7 PRIVATE","Card 1").Contains("Pick"));
-        Check(!Hint("last-laugh","Turn 7 PRIVATE","Card 1").Contains("PRIVATE"));
-        Check(PracticeGuide.Hint("gallery",null,null,false,false,true).Contains("claim"));
+        Check(!Hint("joker-bomb","You have the Joker PRIVATE","End match").Contains("PRIVATE"));
         Check(PracticeGuide.Hint("bridge",null,new[]{"AS"},false,true,false).Contains("suit"));
-        Check(PracticeGuide.Hint("grand-con",null,null,true,false,false).Contains("destination"));
         void Translated(string text){
             Check(new TableLanguage(0).Guide(text)==text);
             for(int i=1;i<=2;i++){
                 string value=new TableLanguage(i).Guide(text);
-                Check(!string.IsNullOrEmpty(value)&&value!=text);
+                if(string.IsNullOrEmpty(value)||value==text)throw new Exception("Untranslated "+i+": "+text);
             }
         }
         Translated(Hint("last-train","Morning roll call"));
-        Translated(Hint("gallery","Lot 3","Confirm FAKE"));
-        Check(new TableLanguage(2).Guide("Grand Con Gallery")=="驚天騙局 · 畫廊");
-        Check(new TableLanguage(1).Guide("Grand Con Gallery")=="惊天骗局 · 画廊");
+        Check(new TableLanguage(2).Guide("Museum Hide and Seek")=="博物館捉迷藏");
+        Check(new TableLanguage(1).Guide("Museum Hide and Seek")=="博物馆捉迷藏");
         var guide=new PracticeGuide();
         Check(!guide.Open);
         var titles=new System.Collections.Generic.HashSet<string>();
-        foreach(var id in new[]{"grand-con","gallery","last-train","last-laugh","bridge","crown-clash"}){
+        foreach(var id in new[]{"joker-bomb","museum-hide","last-train","bridge","crown-clash"}){
             guide.Show(id);
             var page=guide.Current;
             Check(guide.Open&&titles.Add(page.title)&&page.goal.Length<=100&&page.steps.Length==3);
@@ -193,7 +183,7 @@ static class DisplayChecks {
             Check(!guide.Open);
         }
         foreach(string id in new string[]{null,"arcade","unknown"}){
-            guide.Show("gallery");guide.Show(id);Check(!guide.Open);
+            guide.Show("bridge");guide.Show(id);Check(!guide.Open);
         }
         var p=new TablePrivacy();
         Check(!p.Hidden);

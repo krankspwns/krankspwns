@@ -1,15 +1,15 @@
 #!/bin/bash
 set -eu
 cd "$(dirname "$0")"
-case "${1:-}" in crown-clash|last-train|bridge|last-laugh|grand-con|gallery|arcade) game=$1;; *) exit 2;; esac
+case "${1:-}" in crown-clash|last-train|bridge|joker-bomb|museum-hide|arcade) game=$1;; *) exit 2;; esac
 root=$(cd ../.. && pwd)
 src="$root/prototypes/$game"
 lock="$HOME/Library/Caches/krankspwns-unity.lock"
 mkdir "$lock" || { echo "Unity session reserved. Check the other operator."; exit 1; }
 trap 'rmdir "$lock"' EXIT
-if pgrep -x 'Unity|VaultRush|crown-clash|last-train|bridge|last-laugh|grand-con|gallery|arcade' >/dev/null; then echo "Close Unity and other players first.";exit 1;fi
+if pgrep -x 'Unity|VaultRush|crown-clash|last-train|bridge|joker-bomb|museum-hide|arcade' >/dev/null; then echo "Close Unity and other players first.";exit 1;fi
 node validate.cjs
-node "$src/test.cjs"
+if [[ -f "$src/test.cjs" ]]; then node "$src/test.cjs"; fi
 export PARTY_GAME="$game" PARTY_NODE="$(command -v node)" PARTY_RULES="$src/game.cjs"
 editor=${UNITY:-/Applications/Unity/Hub/Editor/6000.0.62f1/Unity.app/Contents/MacOS/Unity}
 project="$src/BenchRuns/Unity6"
@@ -18,7 +18,9 @@ cp -R Runtime Editor "$project/Assets/"
 # Stage only native modules belonging to this player in its generated project.
 native="$project/Assets/PartyModules"
 mkdir -p "$native"
-for module in arcade crown-clash last-train bridge last-laugh grand-con gallery; do
+# A game that left the arcade must not linger from an earlier build.
+for retired in last-laugh grand-con gallery; do rm -rf "$native/$retired" "$native/$retired.meta"; done
+for module in arcade crown-clash last-train bridge joker-bomb museum-hide; do
   if [[ "$game" == arcade || "$game" == "$module" ]]; then
     source_dir="$root/prototypes/$module/Native"
     if [[ -d "$source_dir" ]]; then
@@ -63,7 +65,7 @@ if(run.error)throw run.error;
 process.exitCode=run.status??1;
 JS
   grep -Fq 'ARCADE_CHECK_PASS' "$out/player.log"
-  checked=${ARCADE_ONLY:-crown-clash last-train bridge last-laugh grand-con gallery}
+  checked=${ARCADE_ONLY:-crown-clash last-train bridge joker-bomb museum-hide}
   for game_id in arcade $checked; do
     test -s "$out/$game_id.png"
   done
@@ -99,7 +101,8 @@ if [[ "$game" == arcade ]]; then
   [[ -S "$PARTY_SOCKET" ]] || exit 1
   count=${LOCAL_SEATS:-1}
   [[ "$count" =~ ^[1-6]$ ]] || { echo "Choose 1 to 6 local seats."; exit 2; }
-  if [[ "${NATIVE_ROOMS:-0}" == 1 ]]; then unset PARTY_NODE PARTY_RULES; fi
+  # NATIVE_ROOMS=0 brings back the Node adapter, which has only the turn-based games.
+  if [[ "${NATIVE_ROOMS:-1}" == 1 ]]; then unset PARTY_NODE PARTY_RULES; fi
   clients=()
   flags=(-screen-fullscreen 0 -screen-width 1280 -screen-height 800)
   if ((count>1)); then flags+=(-partyMultiSeat); fi

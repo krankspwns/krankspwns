@@ -22,12 +22,12 @@ The agent keeps private error.log and job.log files here. A started marker preve
 
 ## Producer contract
 
-Only after actual native, visual and functional parity for all games and shared flows, record acceptance under prototypes/arcade/performance/acceptance/ in seven Markdown files named crown-clash.md, last-train.md, bridge.md, last-laugh.md, grand-con.md, gallery.md and shared.md. First line must be ACCEPTED. Include nonempty lines starting Native:, Visual:, Functional: and Evidence: followed by a space and actual evidence, exact tested revisions and artifact references. Commit these with no runtime changes over the verified build. Use that acceptance commit as tested_sha. Freeze the branch for handoff.
+Only after actual native, visual and functional parity for all games and shared flows, record acceptance under prototypes/arcade/performance/acceptance/ in six Markdown files named crown-clash.md, last-train.md, bridge.md, joker-bomb.md, museum-hide.md and shared.md. First line must be ACCEPTED. Include nonempty lines starting Native:, Visual:, Functional: and Evidence: followed by a space and actual evidence, exact tested revisions and artifact references. Commit these with no runtime changes over the verified build. Use that acceptance commit as tested_sha. Freeze the branch for handoff.
 
 In exactly one subsequent single-parent commit add ONLY prototypes/arcade/performance/request.json with this schema replacing the placeholder. Do not create this file during development.
 
 ```json
-{"id":"arcade-perf-001","tested_sha":"<full acceptance commit SHA>","status":"READY_FOR_PERFORMANCE","games":["crown-clash","last-train","bridge","last-laugh","grand-con","gallery"],"shared":"passed","native":"passed","visual":"passed","functional":"passed","blockers":[]}
+{"id":"arcade-perf-001","tested_sha":"<full acceptance commit SHA>","status":"READY_FOR_PERFORMANCE","games":["crown-clash","last-train","bridge","joker-bomb","museum-hide"],"shared":"passed","native":"passed","visual":"passed","functional":"passed","blockers":[]}
 ```
 
 The watcher only accepts a request at the current tip. An unrelated change defers it for manual investigation. Report paths under prototypes/arcade/performance/arcade-perf-001/ are pickup.json, result.json and review.md. Match id, request_sha and tested_sha and check report-only ancestry. A queued request alone never proves pickup. Require measured evidence for acceptance. Keep the queue closed after one review.
