@@ -33,6 +33,11 @@ public sealed partial class PartyTable {
         [NonSerialized] public (int from,int to,float age,float direction)[] trainHits;
         // The vote: the seat you have chosen, and who cannot be voted for in a runoff.
         [NonSerialized] public int trainPick=-1;
+        // Practice: the night number, the listening coin, and searching your cabin where you stand.
+        [NonSerialized] public int trainRound;
+        [NonSerialized] public (int flips,int bonus,bool heads) trainCoin;
+        [NonSerialized] public Func<int,bool> trainSearch,trainMaySearch;
+        [NonSerialized] public Func<int,string> trainFound;
         // Who the cannon takes, for rooms whose table has no practice ballot on it.
         [NonSerialized] internal TrainBallot trainExit;
         // When an online cabin visit began, and whether it is an attack.
@@ -407,7 +412,7 @@ public sealed partial class PartyTable {
             var f=new TrainFrame{view=state,phase=phase,dt=Time.deltaTime,time=reduce?0:Time.time,calm=reduce,
                 aspect=aspect,landscapeTable=legacy,
                 phaseAge=state.trainPhaseStart>0?Mathf.Max(0,(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()-state.trainPhaseStart)*.001f):Time.time-trainPhaseSince,
-                phaseLength=state.trainPhaseLength,walk=hallWalk,cabin=state.localRoom?cabinWalk:null};
+                phaseLength=state.trainPhaseLength,walk=hallWalk,cabin=state.localRoom||PracticeCabin?cabinWalk:null};
             try{trainWorld.Show(key,f);}
             catch(Exception e){
                 Debug.LogException(e);

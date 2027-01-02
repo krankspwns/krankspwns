@@ -17,8 +17,9 @@ public sealed partial class PartyTable {
         Fill(new Rect(0,0,844,390),0x0b1420);
         Bold(new Rect(20,8,560,32),outs.Count>0?"One player leaves the train.":"No one leaves this time.",23,0xffffff,TextAnchor.MiddleLeft);
         Bold(new Rect(21,3,400,11),"ROUND "+s.Int("round")+" · THE GATHERING LOUNGE",8,0xf2ce86,TextAnchor.MiddleLeft);Words(new Rect(20,39,560,20),"Their team is revealed. Their role stays secret until the end.",12,0xd6dfe8,TextAnchor.MiddleLeft);
+        if(seconds>=0){
         var ring=new Rect(722,8,48,48);Fill(ring,0xff7288,24);Fill(new Rect(724,10,44,44),0x1a1a26,22);
-        Bold(new Rect(722,12,48,26),seconds.ToString("00"),16,0xff9aa8);Words(new Rect(722,33,48,12),"SECONDS",7,0xffc2cb);
+        Bold(new Rect(722,12,48,26),seconds.ToString("00"),16,0xff9aa8);Words(new Rect(722,33,48,12),"SECONDS",7,0xffc2cb);}
         // The lounge with everyone's place in it.
         var room=new Rect(16,70,402,212);
         Fill(new Rect(15,69,404,214),0x775735,12);
@@ -34,11 +35,11 @@ public sealed partial class PartyTable {
             bool bad=o.Text("alignment")=="bad";
             Tile(new Rect(438,at,284,70),0x1f4256,bad?0xff7288:0x57d9a0,10);
             Head(474,at+35,50,o.Text("id"));
-            Bold(new Rect(508,at+5,206,24),Who(o.Text("id"))+" is out",16,0xffffff,TextAnchor.MiddleLeft);
+            Bold(new Rect(508,at+5,206,24),Who(o.Text("id"))+(Who(o.Text("id"))=="You"?" are out":" is out"),16,0xffffff,TextAnchor.MiddleLeft);
             if(o.Has("alignment"))Bold(new Rect(508,at+27,206,14),bad?"BAD":"GOOD",11,bad?0xff9aa8:0x8ff5c4,TextAnchor.MiddleLeft);
             Words(new Rect(508,at+40,210,14),"Their role stays secret until the",10,0xc7d3de,TextAnchor.MiddleLeft);Words(new Rect(508,at+52,210,14),"journey ends.",10,0xc7d3de,TextAnchor.MiddleLeft);
             at+=74;
-            if(o.Text("id")!=s.Text("meId"))Words(new Rect(442,at,276,18),Who(o.Text("id"))+" may say a few last words…",11,0xc7d3de);
+            if(state.localRoom&&o.Text("id")!=s.Text("meId"))Words(new Rect(442,at,276,18),Who(o.Text("id"))+" may say a few last words…",11,0xc7d3de);
             at+=20;
             if(last.Text("reason")=="random"){Words(new Rect(438,at,284,18),"The re-vote tied. One tied player was chosen at random.",10,0xc7d3de);at+=20;}
         }
@@ -62,6 +63,7 @@ public sealed partial class PartyTable {
         }
         GUI.EndScrollView();
         Fill(new Rect(0,338,844,52),0x1d3048);
+        if(!state.localRoom){PracticeResultTools();return true;}
         if(!string.IsNullOrEmpty(state.secret)){Bold(new Rect(322,346,200,34),"Show Role",15,0xffe3a0);if(Press(new Rect(0,338,844,52))){BookPage(0);privateScroll=Vector2.zero;privateOpen=true;BookPage(0);return true;}}
         SideIcons(62);
         return true;

@@ -18,6 +18,7 @@ public sealed partial class PartyTable {
     string PracticeTitle(){
         string p=state.trainPhase,t=state.phase.Replace("    /    "," · ");
         if(t.StartsWith("Carriage · "))return t.Substring(11) switch{"react"=>"React","address"=>"Write a letter","compose"=>"Write a letter","pin"=>"Pin a suspect","speech"=>"Your turn to speak","farewell"=>"Your last words",_=>t};
+        if(t.StartsWith("Ghost carriage · "))return t.Substring(17) switch{"to"=>"Whisper to a traveller","subject"=>"Whisper about whom?","predict"=>"Who leaves next?",_=>"Ghost carriage"};
         return p switch{
             "settling"=>"Close your eyes.","gathering"=>"To the observation lounge","morning"=>"Morning roll call",
             _=>state.phase switch{"Lounge"=>"Observation lounge","Vote"=>"Who leaves the train?","Runoff"=>"Runoff vote","Tied ballot"=>"Tied vote","Ballot result"=>"Ballot results",_=>t}};
@@ -38,29 +39,24 @@ public sealed partial class PartyTable {
         if(menu||state.activity is TrainAwards||state.activity is TrainJourney.QuestBoard||p=="history")Fill(new Rect(0,0,844,390),0x050d20,0,.66f);
         string key=LegacyKey+state.phase+state.options.Length;
         if(dockKey!=key){dockKey=key;dockScroll=Vector2.zero;}
+        if(live&&p=="result"&&state.activity is TrainBallot done&&(reduce||done.departure==null||done.departure.Age>=9)){PracticeStage();return true;}
         if(PracticeTop())return true;
         if(p=="role"){PracticeRoles();return true;}
         if(end&&state.activity==null){PracticeEnd();return true;}
         if(state.activity is TrainJourney.QuestBoard quests){PracticeQuests(quests);return true;}
         if(state.activity is TrainAwards awards)PracticeAwards(awards);
-        if(live&&state.trainPhase is "gathering" or "morning" or "lounge" or "vote" or "tie")
+        if(state.activity is TrainPatrol patrol){PracticeCorridor(patrol);return true;}
+        if(live&&PracticeStage())return true;
+        if(!live&&state.phase.StartsWith("Ghost carriage",StringComparison.Ordinal)&&state.options.Any(o=>OptionSeat(o)>=0)){PracticeChoose();return true;}
+        if(live&&!Carriage&&state.trainPhase is "gathering" or "morning" or "lounge"&&state.draft==null)
         {
-            var taken=new List<Rect>();var ballot=state.activity as TrainVote;
-            for(int i=0;i<state.names.Length;i++)if(Standing(i,out var feet,out float tall)){
-                // In a vote, tapping a traveller picks them.
-                if(ballot!=null&&Array.IndexOf(ballot.seats,i)>=0){
-                    var body=Rect.MinMaxRect(feet.x-42,Mathf.Max(60,feet.y-tall),feet.x+42,Mathf.Min(feet.y,dockTop));
-                    if(body.height>20&&Press(body))ballot.Select(i);
-                }
-                if(feet.y>dockTop-20)continue;
-                string name=i==0?"You":Plain(state.names[i]);float w=BoldWidth(name,11)+14;
-                bool speaks=i==state.active&&i>0&&state.phase.EndsWith("is speaking");
-                var tag=new Rect(feet.x-w/2,feet.y+2,w,17);
+            var taken=new List<Rect>();
+            for(int i=0;i<state.names.Length;i++)if(!state.names[i].EndsWith(" OUT")&&Standing(i,out var feet,out _)&&feet.y<dockTop-20){
+                float w=BoldWidth(PersonName(i),12)+18;var tag=new Rect(feet.x-w/2,feet.y+2,w,21);
                 if(taken.Any(t=>t.Overlaps(tag)))continue;taken.Add(tag);
-                Fill(tag,speaks?0xf4c976:0x081220,8,.85f);Inked(tag,name,11,speaks?0x241a10:i==0?0xffe3a0:0xffffff);
+                NameTag(new Vector2(feet.x,feet.y+2),PersonName(i),12,i==0,i==state.active&&i>0&&state.phase.EndsWith("is speaking"),1,96);
             }
         }
-        if(state.activity is TrainPatrol patrol){PracticeCorridor(patrol);return true;}
         PracticeDock();
         return true;
     }
@@ -144,7 +140,13 @@ public sealed partial class PartyTable {
         float confirm=vote==null?0:42,write=draft?48:0,lean=state.balance!=null?74:0;
         float tall=14+said+(said>0?8:0)+(votes>0?votes+6:0)+write+lean+rows.Count*40+confirm+8;
         var dock=new Rect(wide.x,382-tall,wide.width,tall);if(Event.current.type==EventType.Repaint)dockTop=dock.y;
-        Fill(new Rect(dock.x-1,dock.y-1,dock.width+2,dock.height+2),0xa88a55,17,.55f);Fill(dock,0x0d1a30,16,.95f);
+        // Only writing and reading pages get a panel. Otherwise the line and its buttons sit on the scene.
+        bool panel=draft||state.trainPhase is "size" or "history" or "awards";
+        if(panel){Fill(new Rect(dock.x-1,dock.y-1,dock.width+2,dock.height+2),0xa88a55,17,.55f);Fill(dock,0x0d1a30,16,.95f);}
+        else if(said>0){
+            float line=Mathf.Min(dock.width,text.Split('\n').Max(l=>BoldWidth(l,14))+40);
+            Fill(new Rect(dock.center.x-line/2,dock.y+5,line,said+12),0x081423,14,.8f);
+        }
         float y=dock.y+12;
         if(said>0){
             var view=new Rect(dock.x+18,y,dock.width-36,said);

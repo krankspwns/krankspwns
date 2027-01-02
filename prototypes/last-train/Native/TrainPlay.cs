@@ -118,15 +118,16 @@ public sealed partial class PartyTable {
         tall=h*trainArea.height;
         return true;
     }
-    void Speech(Vector2 head,string text){
+    void Speech(Vector2 head,string text,int letters=64,float wide=166,float high=52,float top=4){
+        if(string.IsNullOrEmpty(text))return;
         if(Event.current.type!=EventType.Repaint)return;
         if(!inter)inter=Resources.Load<Font>("Legacy/Inter");
         bubble??=new GUIStyle{wordWrap=true,clipping=TextClipping.Clip,alignment=TextAnchor.UpperCenter,fontSize=12};
         bubble.font=inter;foreach(char c in text)if(c>0x2fff){bubble.font=tableFont;break;}
         bubble.normal.textColor=Paint(0x21192b);
-        text=Short(text,64);
-        float w=Mathf.Min(166,BoldWidth(text,12)+24),h=Mathf.Min(52,bubble.CalcHeight(new GUIContent(text),w-18)+12);
-        var r=new Rect(Mathf.Clamp(head.x-w/2,trainArea.x+4,trainArea.xMax-w-4),Mathf.Max(trainArea.y+4,head.y-h),w,h);
+        text=Short(text,letters);
+        float w=Mathf.Min(wide,BoldWidth(text,12)+24),h=Mathf.Min(high,bubble.CalcHeight(new GUIContent(text),w-18)+12);
+        var r=new Rect(Mathf.Clamp(head.x-w/2,trainArea.x+4,trainArea.xMax-w-4),Mathf.Max(trainArea.y+top,head.y-h),w,h);
         Fill(new Rect(r.x,r.y+3,r.width,r.height),0x000000,14,.35f);
         Fill(r,0xfff6db,13);
         GUI.Label(new Rect(r.x+9,r.y+6,r.width-18,r.height-10),text,bubble);

@@ -180,7 +180,7 @@ public sealed partial class PartyTable {
             bool bad=p.Text("alignment")=="bad"||BadRole(p.Text("role"));
             Fill(new Rect(x-24.5f,y+2,49,23),0x0b0f1b,5,.84f);
             Bold(new Rect(x-25,y+2,50,13),mine?"You":Fit(p.Text("name"),46,9),9,ally?0xff8fa3:mine?0xffe3a0:0xffffff);
-            Bold(new Rect(x-25,y+14,50,10),gone?bad?"OUT · BAD":"OUT · GOOD":"ON BOARD",6,gone?bad?0xff9aa8:0x8ff5c4:0xc7d3de);
+            Bold(new Rect(x-25,y+14,50,10),gone?!state.localRoom&&!p.Has("alignment")?"OUT":bad?"OUT · BAD":"OUT · GOOD":"ON BOARD",6,gone&&(state.localRoom||p.Has("alignment"))?bad?0xff9aa8:0x8ff5c4:0xc7d3de);
             if(gone){
                 var was=GUI.matrix;GUI.matrix=was*Matrix4x4.TRS(new Vector3(x,y-size*.45f),Quaternion.Euler(0,0,-9),Vector3.one);
                 Fill(new Rect(-21,-9,42,18),0xff7288,4);Fill(new Rect(-20,-8,40,16),0x3a1420,3);Bold(new Rect(-21,-9,42,18),"OUT",12,0xff9aa8);GUI.matrix=was;

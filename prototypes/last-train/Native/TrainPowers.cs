@@ -77,9 +77,11 @@ public sealed partial class PartyTable {
     // The web's listening card: flip for a place at the door, or rub the coin for another try.
     Vector2 earAt;
     void DrawListen(System.Collections.Generic.Dictionary<string,object> s){
-        var coin=s.Map("me").Map("listen");var flips=coin.List("flips");
-        int bonus=coin.Int("bonus"),thrown=flips?.Count??0,left=2+bonus-thrown;
-        bool heads=coin.Flag("heads"),sharp=coin.Flag("sharp");
+        var coin=s.Map("me").Map("listen");
+        DrawListen(coin.List("flips")?.Count??0,coin.Int("bonus"),coin.Flag("heads"),coin.Flag("sharp"));
+    }
+    void DrawListen(int thrown,int bonus,bool heads,bool sharp){
+        int left=2+bonus-thrown;
         int rub=System.Array.FindIndex(state.options,o=>o.StartsWith("Rub "));bool rubbing=rub>=0;
         string head=sharp?"Sharp ears tonight.":heads?"Heads! You’re listening tonight.":rubbing?bonus>0?"Rub harder for one last flip.":"Rub the coin for luck.":left<=0?"Tails again. You dozed off.":thrown>0?"Tails. Try once more?":"Flip a coin to stay awake.";
         string note=sharp?"Footsteps will narrow to the nearest cabins, and you’ll hear which side a lock clicks.":heads?"Hold to lean in, let go to ease off. Stay in the green.":
@@ -102,7 +104,7 @@ public sealed partial class PartyTable {
             bool lean=GUI.RepeatButton(new Rect(x,box.y+128,210,36),GUIContent.none,GUIStyle.none)||Input.GetKey(KeyCode.Space);
             if(Event.current.type==EventType.Repaint){
                 var (needle,done)=state.balance(Time.unscaledDeltaTime,lean);earAt=new Vector2(needle,done);
-                if(done>=1&&!waiting)Send(-4);
+                if(done>=1&&!waiting&&state.localRoom)Send(-4);
             }
             bool quiet=earAt.x>=.38f&&earAt.x<=.62f;
             Fill(new Rect(x,box.y+100,350,12),0x10162a,6);Fill(new Rect(x+350*.38f,box.y+100,350*.24f,12),0x2f9e66,3,quiet?1:.6f);

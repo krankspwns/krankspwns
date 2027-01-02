@@ -79,7 +79,8 @@ sealed class TrainCabinWalk {
         double cp=Math.Cos(pitch),lx=x+Math.Cos(yaw)*.26,ly=.98,lz=z-Math.Sin(yaw)*.26,dx=Math.Sin(yaw)*cp,dy=Math.Sin(pitch),dz=Math.Cos(yaw)*cp;
         double room=Clear(lx,ly,lz,dx,dy,dz,2.25);
         dist+=(room-dist)*(1-Math.Exp(-dt*(room<dist?18:4)));
-        eye=(lx+dx*dist,ly+dy*dist,lz+dz*dist);
+        // With your back to the door the shortest camera arm would reach into the door itself.
+        eye=(Math.Clamp(lx+dx*dist,-W+.3,W-.3),ly+dy*dist,Math.Clamp(lz+dz*dist,-D+.3,D-.42));
         aim=(lx-.7*dx,1.02+(dist<1?(1-dist)*.35:0)-Math.Sin(pitch)*.4,lz-.7*dz);
         near=Nearest();
     }
@@ -109,12 +110,13 @@ public sealed partial class PartyTable {
     float rummageAt,foundUntil;
     string foundText;
     static readonly int cabinHint="Train cabin".GetHashCode();
-    bool InCabin=>state!=null&&state.trainPhase=="night"&&state.localRoom&&!(state.activity is TrainPatrol)&&state.trainCallAt<=0;
-    bool CabinOpen=>InCabin&&state.phase==state.trainPhase&&!privacy.Hidden&&!privateOpen&&!guide.Open&&!leave.Open&&sheet==null&&openTools==null;
+    bool InCabin=>PracticeCabin||state!=null&&state.trainPhase=="night"&&state.localRoom&&!(state.activity is TrainPatrol)&&state.trainCallAt<=0;
+    bool CabinOpen=>InCabin&&(state.localRoom?state.phase==state.trainPhase:PracticeCabinOpen)&&!privacy.Hidden&&!privateOpen&&!guide.Open&&!leave.Open&&sheet==null&&openTools==null;
     void WalkCabin(float dt){
-        if(state?.trainPhase!="night"){cabinNight=null;cabinAway=false;rummaging=-1;foundText=null;return;}
+        bool practice=state!=null&&!state.localRoom&&state.trainPhase is "moves" or "special" or "responses";
+        if(state?.trainPhase!="night"&&!practice){cabinNight=null;cabinAway=false;rummaging=-1;foundText=null;return;}
         var s=RoomWeb.Current?.state;
-        string key=s?.Text("code")+":"+s?.Int("match")+":"+s?.Int("round");
+        string key=practice?"practice "+state.trainRound:s?.Text("code")+":"+s?.Int("match")+":"+s?.Int("round");
         if(cabinNight!=key){cabinNight=key;cabinWalk.Wake();rummaging=-1;foundText=null;}
         if(!InCabin){cabinAway=true;cabinThumb=cabinEye=-1;return;}
         if(cabinAway){cabinAway=false;cabinWalk.Return();}
@@ -140,8 +142,8 @@ public sealed partial class PartyTable {
         if(!turning)cabinEye=-1;
         cabinWalk.looking=turning;cabinWalk.inputX=rummaging<0?stick.x:0;cabinWalk.inputY=rummaging<0?stick.y:0;
         cabinWalk.Step(dt);
-        if(rummaging>=0&&Time.unscaledTime-rummageAt>(reduce?.5f:1.5f)){
-            cabinWalk.done.Add(rummaging);foundText=TrainCabinWalk.Spots[rummaging].found;foundUntil=Time.unscaledTime+2.3f;rummaging=-1;
+        if(rummaging>=0&&Time.unscaledTime-rummageAt>(state.trainSearch!=null?2.05f:reduce?.5f:1.5f)){
+            cabinWalk.done.Add(rummaging);foundText=state.trainFound?.Invoke(rummaging)??TrainCabinWalk.Spots[rummaging].found;foundUntil=Time.unscaledTime+2.3f;rummaging=-1;
         }
     }
     void LookCabin(Vector2 d)=>cabinWalk.Turn(d.x*3.4/844,d.y*3.4/844*.7);
@@ -151,15 +153,15 @@ public sealed partial class PartyTable {
         NightStick(new Vector2(78,312),55,new Vector2((float)cabinWalk.inputX,(float)cabinWalk.inputY));
         int near=cabinWalk.near;
         string send="Search "+(near+1);
-        bool receiver=Array.Exists(state.options,o=>o.StartsWith("Search "));
-        bool tried=receiver&&near>=0&&FindChoice(send)<0;
+        bool receiver=state.localRoom&&Array.Exists(state.options,o=>o.StartsWith("Search "));
+        bool tried=near>=0&&(receiver&&FindChoice(send)<0||state.trainMaySearch?.Invoke(near)==false);
         if(near>=0&&rummaging<0&&!waiting&&!tried&&CabinOpen){
             bool key=e.type==EventType.KeyDown&&e.keyCode==KeyCode.E&&GUIUtility.keyboardControl==0;
             if(Signal(655,206,58,LENS,TrainCabinWalk.Spots[near].name)||key){
                 if(key)e.Use();
                 if(receiver){TrainPlay("rummage");Send(FindChoice(send));}
                 else TrainPlay("rummage");
-                if(!receiver){rummaging=near;rummageAt=Time.unscaledTime;}
+                if(!receiver&&(state.trainSearch==null||state.trainSearch(near))){rummaging=near;rummageAt=Time.unscaledTime;}
             }
         }
         return rummaging>=0?"Searching…":foundText!=null&&Time.unscaledTime<foundUntil?foundText:null;
