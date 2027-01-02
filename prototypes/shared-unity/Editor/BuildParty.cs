@@ -45,6 +45,9 @@ public static class BuildParty {
             EditorUserBuildSettings.buildAppBundle=false;
         }
         path=target==BuildTarget.iOS?"Output/"+game+"-Xcode":"Output/"+game+".apk";
+    }else if(target==BuildTarget.WebGL){
+        path="Output/"+game;
+        PlayerSettings.WebGL.compressionFormat=WebGLCompressionFormat.Gzip;
     }else if(target!=BuildTarget.StandaloneOSX)throw new System.Exception("Unsupported build target");
 #if PARTY_VOICE
     PlayerSettings.iOS.microphoneUsageDescription="Speak on a live call or record a timed speech for your room when you choose Record.";

@@ -27,6 +27,11 @@ public sealed class RoomWeb : IRoomTransport {
     internal static RoomLink Current {get;private set;}
     internal static string Game {get;private set;}
     public static string Address(){
+#if UNITY_WEBGL && !UNITY_EDITOR
+        // Serve local browser tests and their API from one loopback origin.
+        if(Uri.TryCreate(Application.absoluteURL,UriKind.Absolute,out var page)&&page.IsLoopback)
+            return RoomService.Origin(page.GetLeftPart(UriPartial.Authority),true);
+#endif
         if(!Application.isMobilePlatform){
             string url=Environment.GetEnvironmentVariable("PARTY_ROOMS_URL");
             if(string.IsNullOrEmpty(url))url=PlayerPrefs.GetString("party.rooms.url","");
