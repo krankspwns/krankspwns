@@ -31,7 +31,7 @@ public partial class Encounter
     // True when it switched: the room link has gone to the next scene, so the caller draws nothing more (hd-play-005 M2).
     bool MapButton(float x,float y,float w,float h,float size=13){
         bool fixedMap=MapForced||!Refined;
-        if(!Press("note",(HdOn?"Map · HD":"Map · Classic")+(fixedMap?"":"  ↔"),x,y,w,h,size,fixedMap))return false;
+        if(!Press("glass",(HdOn?"Map · HD":"Map · Classic")+(fixedMap?"":"  ↔"),x,y,w,h,size,fixedMap))return false;
         SwitchMap(!HdOn);return true;
     }
     public static bool DressedPlayers=>HdOn||(!LabMode&&Refined&&(Arg("-room")||automation!=""||Application.isMobilePlatform));

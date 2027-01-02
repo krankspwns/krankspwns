@@ -21,7 +21,7 @@ public partial class Encounter
     }
     public static bool Refined=>Polished && (LabMode?Requested:!OldLight);
     static readonly bool OldLight=Arg("-polished");
-    Volume exposure;
+    Volume exposure;Vignette rim;
     ReflectionProbe courtProbe;
     void ProbeCourt(){
         if(courtProbe||!ultra||Arg("-noProbe"))return;
@@ -63,7 +63,7 @@ public partial class Encounter
             grade.postExposure.Override(-.09f);
             grade.contrast.Override(6f);
             grade.saturation.Override(-2f);
-            var edge=exposure.profile.Add<Vignette>();
+            var edge=rim=exposure.profile.Add<Vignette>();
             edge.intensity.Override(.095f);
             edge.smoothness.Override(.38f);
         }

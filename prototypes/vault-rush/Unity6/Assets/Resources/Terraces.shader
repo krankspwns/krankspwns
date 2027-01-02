@@ -61,6 +61,9 @@ Shader "Vault/Terraces"
       float alpha=saturate((tex.a-.44)/max(.08,fwidth(tex.a))+.5);
       clip(alpha-.01);
       float3 p=i.p;
+      // The plaza's joints carry the paving picture at the web's 27%, so its dark grout never reads as cracks.
+      float level=saturate(normalize(i.n).y)*(1.-step(20.,min(abs(i.p.x),abs(i.p.z))))*(1.-step(.5,_Style));
+      tex.rgb=lerp(tex.rgb,lerp(float3(1.,1.,1.),tex.rgb,.27),smoothstep(.9,.98,level)*(1.-_Metal));
       float3 c=i.tint.rgb*tex.rgb;
       float3 n=normalize(i.n),v=GetWorldSpaceNormalizeViewDir(p);
       float2 planar=p.xz+p.y*float2(.52,.37);
@@ -140,7 +143,10 @@ Shader "Vault/Terraces"
       // Match the web's cooler stone and deeper shade (ACES, clear afternoon).
       if(_Refine>.5){
         float pale=smoothstep(.02,.12,min(c.r,min(c.g,c.b)))*(1.-smoothstep(.45,.75,(max(c.r,c.b)-min(c.g,c.b))/max(.05,max(c.r,c.b))));
-        rgb*=lerp(float3(1.,1.,1.),float3(.70,.92,1.18),(1.-leaf)*pale*saturate(n.y)*(1.-garden));
+        rgb*=lerp(float3(1.,1.,1.),float3(.74,.90,.84),(1.-leaf)*pale*saturate(n.y)*(1.-garden));
+        // Doors and brick are the web's deep maroon, not orange.
+        float brick=smoothstep(.46,.34,c.g/max(.02,c.r))*smoothstep(.62,.42,c.r)*step(.04,c.r)*(1.-leaf)*(1.-garden)*(1.-saturate(n.y));
+        rgb*=lerp(float3(1.,1.,1.),float3(.55,.28,.62),brick);
         rgb=max(0.,lerp(dot(rgb,float3(.2126,.7152,.0722)).xxx,rgb,1.22));
         float3 deep=rgb*rgb*(3.-2.*saturate(rgb));
         rgb=lerp(rgb,min(rgb,deep*1.35),.45);
@@ -148,7 +154,7 @@ Shader "Vault/Terraces"
         float flatness=saturate(n.y)*saturate(n.y),plaza=(1.-leaf)*(1.-garden);
         rgb*=lerp(float3(1.,1.,1.),lerp(float3(1.02,1.28,1.55),float3(.55,.86,2.),flatness),gold*plaza);
         rgb=lerp(rgb,max(rgb,rgb.r*float3(1.,.9,.34)),gold*plaza*flatness); // near gold loses almost all its blue otherwise
-        rgb*=lerp(float3(1.,1.,1.),float3(.16,.66,1.5),smoothstep(.05,.3,c.b-c.r)*flatness*plaza);
+        rgb*=lerp(float3(1.,1.,1.),float3(.10,.56,1.75),smoothstep(.03,.2,c.b-c.r)*(1.-smoothstep(.6,.78,c.g/max(.02,c.b)))*flatness*plaza);
       }
       float peak=max(rgb.r,max(rgb.g,rgb.b));
       if(peak>.69) rgb*=(.69+.31*(1.-exp(-3.22*(peak-.69))))/peak;

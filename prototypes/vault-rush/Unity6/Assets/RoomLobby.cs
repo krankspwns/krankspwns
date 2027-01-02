@@ -60,9 +60,9 @@ public partial class Encounter
 
             // A glowing ring at the feet: the player's own in ice, the others in gold, as on the web.
             if(i==lobbyRings.Count)lobbyRings.Add(Instantiate(ring));
-            var band=lobbyRings[i];band.enabled=true;band.loop=true;band.positionCount=48;band.widthMultiplier=.075f;
+            var band=lobbyRings[i];band.enabled=true;band.loop=true;band.positionCount=48;band.widthMultiplier=.05f;
             const float reach=.71f; // the web's ring
-            band.startColor=band.endColor=p.id==link?.id||roster==null?Hex(0x62ffef):Hex(0xffcc69);
+            band.startColor=band.endColor=p.id==link?.id||roster==null?Hex(0x4fd6cc):Hex(0xe0ab4c);
             for(int k=0;k<48;k++)band.SetPosition(k,a.root.position+new Vector3(Cos(k*PI/24)*reach,.07f,Sin(k*PI/24)*reach));
         }
         for(int i=n;i<lobbyRings.Count;i++)lobbyRings[i].enabled=false;
@@ -118,12 +118,12 @@ public partial class Encounter
             // The web's panel is narrower on a large window, so its labels never meet it. Here a plate that would
             // reach the panel slides right just enough to clear it, still over its player.
             float wide=paint.Width(t.name,size,0)+2*pad,cx=t.at.y-high<PanelBottom?Max(t.at.x,PanelRight+8+wide/2):t.at.x;
-            paint.Pill("note",cx-wide/2,t.at.y-high,wide,high,.87f,.35f);paint.Text(t.name,cx,t.at.y-high/2,size,White,1,0);
+            paint.Shade(cx-wide/2,t.at.y-high,wide,high,high*.36f,new Color(.063f,.055f,.165f,.87f));paint.Text(t.name,cx,t.at.y-high/2,size,White,1,0);
         }
 
         inert=covered||MenuCovers;
         float x=24,y=92,w=286,inner=w-26,left=x+13,row=36,gap=8,k=Min(1,paint.Css*1.08f); // k: the web keeps its text small on a large window
-        float tall=14+20+gap+row+gap+row+gap+row-2+gap+18+gap+44+14;
+        float tall=14+20+gap+row+gap+row+gap+row-2+gap+18+(host||link.failed?gap+44:0)+14;
         if(paint.Desk)y=Max(y,paint.H*.535f-tall/2);
         paint.Sheet("panel",x,y,w,tall,24);PanelBottom=y+tall;
         float at=y+14;
@@ -146,7 +146,7 @@ public partial class Encounter
 
         // Players
         string what=team?host?"Assign teams":"View teams":host?"Manage":"View party";
-        if(Press("note","",left,at,inner,row)){rosterOpen=true;asking=Ask.None;}
+        if(Press("lob_roomCode","",left,at,inner,row)){rosterOpen=true;asking=Ask.None;}
         paint.Put("ic_players",left+12,at+row/2-10,20,20);paint.Text("Players",left+38,at+row/2,14*k,Hex(0xffde94),0);
         paint.Text(what+"  ›",left+inner-14,at+row/2,12,Hex(0xc8def6),2,0);
         at+=row+gap;
@@ -157,7 +157,7 @@ public partial class Encounter
             bool canSwitch=team||even;
             // Mode and map share a row, as on the web.
             float halfRow=(inner-gap)/2;
-            if(Press(canSwitch?"lob_invite":"note",mode+(canSwitch?"  ↔":""),left,at,halfRow,row-2,13*k,!canSwitch))Order(new JObject{["action"]="teams",["team"]=!team});
+            if(Press(canSwitch?"glass":"note",mode+(canSwitch?"  ↔":""),left,at,halfRow,row-2,13*k,!canSwitch))Order(new JObject{["action"]="teams",["team"]=!team});
             if(MapButton(left+halfRow+gap,at,halfRow,row-2,13*k))return;
             at+=row-2+gap;
             desc=team?"Assign teams in Players.":even?"Tap to switch to teams.":"Teams require an even party.";
@@ -176,11 +176,12 @@ public partial class Encounter
             if(Press("lob_start",word,left,at,inner,44,blocked!=null?15:20,blocked!=null||starting||!ready)){
                 link.notice=null;shownNotice=null;link.teamMode=team;link.easyBots=easyBots;link.preferRender=server.PreferRender;link.launch=true;starting=true;startedAt=Time.unscaledTime;
             }
-        }else if(!link.failed)paint.Text("The host starts the run",x+w/2,at+22,12,Hex(0xacc2e0));
+            else if(word=="Start run"){rocketArt=rocketArt?rocketArt:Resources.Load<Texture2D>("HUD/rocket");if(rocketArt)paint.Picture(rocketArt,new Rect(0,0,1,1),x+w/2-paint.Width(word,20,2)/2-31,at+9,26,26);}
+        }
         if(link.failed){inert=false;if(Press("lob_invite","Back",left,at,inner,44))Leave();}
 
         // The web's menu button, top right; Leave room is in its menu (RoomMenu.cs).
-        MenuIcon(paint.W-58,12,44,30);
+        HeaderMenu();
         inert=MenuCovers;
 
         if(profileId!=null&&!people.Any(q=>(string)q["id"]==profileId))profileId=null;
@@ -191,6 +192,7 @@ public partial class Encounter
         }
     }
     string shownNotice;
+    Texture2D rocketArt;
     const float PanelRight=24+286,PanelTop=92; float PanelBottom=PanelTop+300; // the raid party panel, set each frame
     readonly List<(Vector2 at,float z,string name,Rect box,float size)> plates=new();
 

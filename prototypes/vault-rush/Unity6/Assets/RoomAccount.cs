@@ -20,10 +20,11 @@ public partial class Encounter
         if(automation!=""||(rosterOpen&&profileId!=null))return;
         paint.Base();
         var a=Account;bool on=a.SignedIn,use=on&&CanLinkSeat;string word=use?"Use account":on?a.Nick==""?"Your account":a.Nick:"Sign in";
-        float face=on?22:0,w=Min(170,paint.Width(word,12)+28+face),x=right-w;
-        if(WebButton("",x,12,w,30,new[]{Hex(0x253a58),Hex(0x0e1934)},Hex(0x8f8468),0,White,40)){if(use)LinkSeat();else{accountOpen=true;sheet=on?Sheet.Mine:Sheet.SignIn;a.error=null;if(!on)OpenSignIn();}}
-        if(on)paint.Face(a.Look("av"),x+6,16,face);
-        paint.Text(Fit(word,w-20-face,12),x+(w+face)/2,27,12,new Color(1,.96f,.84f));
+        float c=paint.Css,face=29*c,size=14*c,w=Min(190*c,paint.Width(word,size)+40*c+face),x=right-w,y=13*c;
+        if(WebButton("",x,y,w,40*c,new[]{Hex(0x303c56),Hex(0x101c35)},Hex(0xc99f59),0,White,40)){if(use)LinkSeat();else{accountOpen=true;sheet=on?Sheet.Mine:Sheet.SignIn;a.error=null;if(!on)OpenSignIn();}}
+        if(on)paint.Face(a.Look("av"),x+6*c,y+5.5f*c,face);
+        else{guestArt=guestArt?guestArt:Resources.Load<Texture2D>("HUD/guest");if(guestArt)paint.Picture(guestArt,new Rect(0,0,1,1),x+6*c,y+5.5f*c,face,face);}
+        paint.Text(Fit(word,w-22*c-face,size),x+(w+face+2*c)/2,y+20*c,size,new Color(1,.96f,.84f));
         FriendBadge(x,w); // the request and invite count and note: RoomFriends.cs
     }
     void OpenSignIn(){Application.OpenURL(Account.SignInPage);signInAt=Time.unscaledTime;}

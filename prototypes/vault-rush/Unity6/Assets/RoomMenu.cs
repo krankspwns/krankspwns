@@ -27,7 +27,7 @@ public partial class Encounter
             else if(partyOpen){if(profileId!=null)profileId=null;else partyOpen=false;}else menuOpen=false;
         }
         if(run)PerfPill();
-        if(Finished&&!MenuCovers){paint.Base();MenuIcon(link.id==(string)lobby["hostId"]&&!link.failed?80:10,10,40,28);}
+        if(Finished&&!MenuCovers){paint.Base();MenuIcon(link.id==(string)lobby["hostId"]&&!link.failed?80:10,8,29,29);}
         if(!run&&menuOpen)MenuDrawer(false);
         if(optionsOpen&&SettingsSheet())return;
         if(partyOpen)PartySheet();
@@ -38,9 +38,12 @@ public partial class Encounter
     }
 
     // The web's menu button (vault.html header #menu): three bars, the middle one gold.
+    // The header's round button, 42 web pixels across, and where the next thing to its left ends.
+    void HeaderMenu(){float d=42*paint.Css;MenuIcon(paint.W*.97f-d,12*paint.Css,d,d);}
+    float HeaderLeft=>paint.W*.97f-51*paint.Css;
     void MenuIcon(float x,float y,float w,float h){
-        if(WebButton("",x,y,w,h,new[]{Hex(0x253a58),Hex(0x0e1934)},Hex(0x8f8468),0,White,40))menuOpen=true;
-        float k=h/30,cx=x+w/2,cy=y+h/2,left=cx-10*k,bar=2.6f*k;
+        if(WebButton("",x,y,w,h,new[]{Hex(0x303c56),Hex(0x101c35)},Hex(0xd9b063),0,White,60))menuOpen=true;
+        float k=h/42,cx=x+w/2,cy=y+h/2,left=cx-10*k,bar=2.8f*k;
         paint.Put("white",left,cy-7*k-bar/2,20*k,bar,Pale);
         paint.Put("white",left,cy-bar/2,17*k,bar,Hex(0xffcf60));
         paint.Put("white",left,cy+7*k-bar/2,13*k,bar,Pale);
