@@ -20,6 +20,11 @@ public sealed class BombTouch {
     public const int PickX=104,PieY=500,PeelY=648,PickR=64;
     // The round button: Pass with the Joker, Dodge without it. Measured from the right edge, under the other thumb.
     public const int PassX=160,PassY=630,PassR=96;
+    // Your secret card, standing over that button. Measured from the right edge.
+    public const int PowerX=112,PowerY=428,PowerHalfX=56,PowerHalfY=78;
+    public bool canPower;
+    public bool played {get;private set;}
+    public bool OnPower(double x,double y)=>Math.Abs(x-right+PowerX)<=PowerHalfX+10&&Math.Abs(y-PowerY)<=PowerHalfY+8;
     // The screen's right edge, and whether the button is there to press.
     public double right=1280;
     public bool canPass;
@@ -55,11 +60,12 @@ public sealed class BombTouch {
     bool ranAlive,moved,sawRun,sawLook;
     // The lower left of the screen belongs to the running thumb.
     bool InStick(double x,double y)=>x<left+470&&y>340;
-    public void BeginFrame(){turn=tilt=0;picked=0;passed=thrown=sawRun=sawLook=false;}
+    public void BeginFrame(){turn=tilt=0;picked=0;passed=played=thrown=sawRun=sawLook=false;}
     public void Pointer(int id,double px,double py,bool began,bool ended,bool alive){
         if(began){
             if(py<Top)return;
             if(alive&&canPass&&OnPass(px,py)){passed=true;return;}
+            if(alive&&canPower&&OnPower(px,py)){played=true;return;}
             if(!alive&&OnPick(px,py,PieY)){picked=1;return;}
             if(!alive&&OnPick(px,py,PeelY)){picked=2;return;}
             if(InStick(px,py)){

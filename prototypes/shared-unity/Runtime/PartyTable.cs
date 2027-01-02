@@ -213,13 +213,15 @@ public sealed partial class PartyTable : MonoBehaviour {
  }
  void DrawOverview(PracticeGuide.Page page){
     Label(new Rect(54,98,1172,72),language.Guide(page.goal),24,Color.white);
+    // Three steps as a rule. A fourth shares the same space.
+    float pitch=438f/Mathf.Max(3,page.steps.Length),tall=pitch-(page.steps.Length>3?8:14);
     for(int i=0;i<page.steps.Length;i++){
        var step=page.steps[i];
-       float y=186+146*i;
-       Box(new Rect(80,y,1120,132),new Color(.09f,.17f,.27f));
-       Box(new Rect(80,y,5,132),Gold);
-       Label(new Rect(100,y+8,306,116),(i+1)+"   "+language.Guide(step.heading),22,Gold);
-       Label(new Rect(420,y+6,750,120),language.Guide(step.text),21,Color.white);
+       float y=186+pitch*i;
+       Box(new Rect(80,y,1120,tall),new Color(.09f,.17f,.27f));
+       Box(new Rect(80,y,5,tall),Gold);
+       Label(new Rect(100,y+8,306,tall-16),(i+1)+"   "+language.Guide(step.heading),22,Gold);
+       Label(new Rect(420,y+6,750,tall-12),language.Guide(step.text),21,Color.white);
     }
  }
  bool releaseInput;

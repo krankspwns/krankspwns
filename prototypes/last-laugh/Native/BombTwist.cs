@@ -169,7 +169,7 @@ public sealed partial class PartyTable {
             return;
         }
         if(m.phase!="ready")return;
-        float age=(BombRules.Ready+BombRules.TwistRead-(m.deadline-bomb.Now))/1000f;
+        float age=Time.time-bombReadyAt;
         float show=Mathf.Clamp01(age/.18f),pop=reduce?0:Mathf.Sin(Mathf.Clamp01(age/.35f)*Mathf.PI)*12;
         var box=new Rect(350-pop,84-pop/2,580+pop*2,112+pop);
         Box(box,new Color(.05f,.03f,.1f,.86f*show));

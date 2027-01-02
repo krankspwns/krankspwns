@@ -195,6 +195,7 @@ sealed class BombNet : BombScene {
             p.throwReady=now+o.Long("cool");p.assists=o.Int("assists");
             p.safeUntil=now+o.Long("safe");
             // Our own dodge and stumble start on this phone, before the room has heard of them.
+            p.shieldUntil=now+o.Long("shield");p.vanishUntil=now+o.Long("vanish");p.longUntil=now+o.Long("long");p.frozenUntil=now+o.Long("frozen");
             bool early=i==me&&!reset;
             p.dodgeReady=Math.Max(now+o.Long("dodge"),early?p.dodgeReady:0);p.missUntil=Math.Max(now+o.Long("miss"),early?p.missUntil:0);
             if(reset){p.dodgeUntil=0;if(i==me)p.vx=p.vz=0;}
@@ -218,6 +219,7 @@ sealed class BombNet : BombScene {
             }else{p.x=x;p.z=z;p.vx=D(o,"vx");p.vz=D(o,"vz");p.movedAt=clock();}
             if(reset||!placed[i]){rx[i]=x;rz[i]=z;placed[i]=true;}
         }
+        ReadPower(bomb.Map("mine"),now,reset);m.picking=bomb.Int("picking");
         long duel=bomb.Long("duel",-1);m.duelAt=duel<0?0:now-duel;
         if(reset||m.duelAt==0)m.edge=m.arena.ring;
         m.jokers.Clear();
@@ -273,7 +275,8 @@ sealed class BombNet : BombScene {
         if(p.alive&&live&&!p.Airborne(t)){
             if(p.hop!=null){p.x=p.hop.tx;p.z=p.hop.tz;p.hop=null;p.padReady=t+BombRules.PadCool;Moved(p.x,p.z);}
             double l=Math.Sqrt(dx*dx+dz*dz);if(l>1){dx/=l;dz/=l;}
-            if(t<p.slipUntil){p.vx=p.slipX*BombRules.SlipRun;p.vz=p.slipZ*BombRules.SlipRun;}
+            if(t<p.frozenUntil)p.vx=p.vz=0;
+            else if(t<p.slipUntil){p.vx=p.slipX*BombRules.SlipRun;p.vz=p.slipZ*BombRules.SlipRun;}
             else if(t<p.dodgeUntil){p.vx=p.dodgeX*BombRules.DodgeRun;p.vz=p.dodgeZ*BombRules.DodgeRun;}
             else m.Stride(p,dx,dz,m.Pace(p,me,t),m.twist=="ice"?Math.Pow(BombRules.IceKeep,dt*1000/BombRules.Step):0);
             int slices=Math.Max(1,(int)Math.Ceiling(dt/.05));
@@ -290,7 +293,7 @@ sealed class BombNet : BombScene {
                 m.arena.carousel=carousel;
             }
             if(m.twist=="ice")m.Graze(p);
-            if(m.phase=="live"&&leap==null){
+            if(m.phase=="live"&&leap==null&&t>=p.frozenUntil){
                 double edge=m.edge;m.edge=m.Closing(t+LeapEarly);
                 if(m.Bounce(p,me,t)){leap=p.hop;leapAt=wall;leapSent=0;leapHeard=false;}
                 m.edge=edge;
@@ -300,7 +303,7 @@ sealed class BombNet : BombScene {
             p.x=p.hop.fx+(p.hop.tx-p.hop.fx)*u;p.z=p.hop.fz+(p.hop.tz-p.hop.fz)*u;p.vx=p.vz=0;
         }
         // A dodge or a press goes out as soon as the line is free.
-        if((wall-lastReport>=ReportEvery||dodge||tag!=null)&&!link.busy&&(m.phase=="ready"||m.phase=="live"||toss!=null))Report(wall,t);
+        if((wall-lastReport>=ReportEvery||dodge||tag!=null||sayPower)&&!link.busy&&(m.phase=="ready"||m.phase=="live"||toss!=null))Report(wall,t);
     }
     public override bool Dodge(double dx,double dz){
         if(!match.Roll(me,dx,dz,Now))return false;
@@ -319,6 +322,37 @@ sealed class BombNet : BombScene {
         tag=ids[to];tagUntil=clock()+BombRules.MaxRewind;tagSeen=link.state.Long("now");
         return true;
     }
+    // Our own card. A pick is sent until the room has it. A use shows at once, and if the
+    // room has not agreed by the time the word is old, it never happened.
+    string picked;
+    bool sayPower;
+    long usedUntil;
+    BombPlayer shown;
+    const int UseWait=2000;
+    public override bool Pick(string power){
+        if(match.phase!="ready"||Array.IndexOf(BombRules.Powers,power)<0)return false;
+        Me.power=picked=power;Me.picked=sayPower=true;
+        return true;
+    }
+    public override bool UsePower(){
+        if(!match.Spend(me,Now))return false;
+        usedUntil=clock()+UseWait;sayPower=true;
+        shown=new BombPlayer{shieldUntil=Me.shieldUntil,vanishUntil=Me.vanishUntil,longUntil=Me.longUntil,mirrorUntil=Me.mirrorUntil};
+        return true;
+    }
+    void ReadPower(Dictionary<string,object> mine,long now,bool reset){
+        var p=Me;
+        if(reset){usedUntil=0;if(phase!="ready")picked=null;}
+        if(mine==null)return;
+        bool heard=mine.Flag("used");
+        if(picked!=null&&phase=="ready"&&(mine.Text("power")!=picked||!mine.Flag("picked"))){p.power=picked;p.picked=true;}
+        else{picked=null;p.power=mine.Text("power")??"";p.picked=mine.Flag("picked");}
+        if(heard)usedUntil=0;
+        bool waiting=clock()<usedUntil&&phase=="live";
+        p.used=heard||waiting;p.mirrorUntil=now+mine.Long("mirror");
+        if(!waiting)return;
+        p.shieldUntil=shown.shieldUntil;p.vanishUntil=shown.vanishUntil;p.longUntil=shown.longUntil;p.mirrorUntil=shown.mirrorUntil;
+    }
     void Report(long wall,long t){
         var p=Me;
         // Report the trampoline we left from until the room has thrown us too, then where we
@@ -329,11 +363,13 @@ sealed class BombNet : BombScene {
         int digits=away?9:3;
         var body=new Dictionary<string,object>{["x"]=Math.Round(x,digits),["z"]=Math.Round(z,digits),["vx"]=Math.Round(p.vx,3),["vz"]=Math.Round(p.vz,3)};
         if(tag!=null&&wall<=tagUntil){body["tag"]=tag;body["seen"]=tagSeen;body["press"]=true;}
+        if(picked!=null&&match.phase=="ready")body["pick"]=picked;
+        if(wall<usedUntil)body["power"]=true;
         if(dodge)body["dodge"]=true;
         if(miss)body["miss"]=true;
         if(toss!=null){body["toss"]=toss;body["tx"]=Math.Round(tx,3);body["tz"]=Math.Round(tz,3);}
         if(link.Act("move",body)){
-            lastReport=wall;tag=null;toss=null;dodge=miss=false;
+            lastReport=wall;tag=null;toss=null;dodge=miss=sayPower=false;
             if(away)leapSent++;
             sent.Add((wall,x,z));
             while(sent.Count>1&&sent[0].at<wall-Remember)sent.RemoveAt(0);

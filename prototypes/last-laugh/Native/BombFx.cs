@@ -147,11 +147,11 @@ public sealed partial class PartyTable {
     Quaternion bombLook;
 
     // The nearest Joker that could be passed to you, for the ticking's side and loudness.
-    bool NearestThreat(out double bearing,out double near){
+    bool NearestThreat(out double bearing,out double near,bool seen=false){
         bearing=0;near=-1;
         var m=bomb.match;var me=bomb.Place(bomb.me);
         foreach(var j in m.jokers){
-            if(!BombLook.Threatens(m,j,bomb.me,bomb.Now))continue;
+            if(!BombLook.Threatens(m,j,bomb.me,bomb.Now)||seen&&Unseen(j.holder))continue;
             var (x,z)=bomb.Place(j.holder);
             var d=BombLook.Danger(me.x,me.z,x,z,bombYaw);
             if(d.near>near){near=d.near;bearing=d.bearing;}
@@ -262,13 +262,14 @@ public sealed partial class PartyTable {
     float BombHit(float r)=>Time.unscaledTime-bombPassHit<.12f?r*.92f:r;
     // Pass: faint while nobody is close, lit when a press would pass it.
     void DrawBombPass(){
-        bool on=bomb.PassTo>=0;
+        // Someone you cannot see never lights it, though a press still catches them.
+        bool on=bomb.PassLit;
         BombButton((float)bombTouch.right-BombTouch.PassX,BombTouch.PassY,BombHit(BombTouch.PassR),on,true,"Pass",on?34:27);
     }
     // Dodge, in the same place for runners without the Joker. It throbs when a holder is close.
     void DrawBombDodge(){
         int cool=bomb.DodgeCooldown;bool on=cool==0;
-        bool close=on&&NearestThreat(out _,out double near)&&near>.7;
+        bool close=on&&NearestThreat(out _,out double near,true)&&near>.7;
         BombButton((float)bombTouch.right-BombTouch.PassX,BombTouch.PassY,BombHit(BombTouch.PassR),on,close,"Dodge",on?32:25,on?null:(cool+999)/1000+" s");
     }
     void BombRoll(int seat){
@@ -296,6 +297,13 @@ public sealed partial class PartyTable {
     string BombName(int seat)=>bomb.match.players[seat].name;
     void BombMissed(BombEvent e){
         bool mine=e.a==bomb.me,dodged=e.b==bomb.me;
+        if(e.x>.5&&e.b>=0){
+            // It struck a shield.
+            bombAuras[e.b].hit=Time.time;BombSound(bombChime,mine||dodged?.8f:.3f);
+            if(mine)BombSay(BombName(e.b)+"'s shield held!",PowerTint(0),true);
+            else if(dodged){BombSay("Your shield stopped "+BombName(e.a)+"!",PowerTint(0),true);Cheer(.8f);}
+            return;
+        }
         BombSound(bombThump,mine||dodged?.9f:.4f);
         if(mine)BombSay(e.b>=0?BombName(e.b)+" dodged it!":"Missed!",AimRed*.4f+Color.white*.6f,true);
         else if(dodged){BombSay("You dodged "+BombName(e.a)+"!",JokerGreen,true);Cheer(.8f);}
@@ -425,7 +433,7 @@ public sealed partial class PartyTable {
         if(!bomb.Me.alive)return;
         var me=bomb.Place(bomb.me);
         foreach(var j in m.jokers){
-            if(!BombLook.Threatens(m,j,bomb.me,bomb.Now)||Unlit(j.holder))continue;
+            if(!BombLook.Threatens(m,j,bomb.me,bomb.Now)||Unlit(j.holder)||Unseen(j.holder))continue;
             var (x,z)=bomb.Place(j.holder);
             var seen=bombCam.WorldToViewportPoint(bombRoot.TransformPoint(ArenaPoint(x,z,1.6f)));
             if(seen.z>0&&seen.x>.02f&&seen.x<.98f&&seen.y>.02f&&seen.y<.9f)continue;

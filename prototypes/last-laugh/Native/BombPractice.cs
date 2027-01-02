@@ -20,6 +20,12 @@ public abstract class BombScene {
     public abstract void Miss();
     // A quick roll that Pass cannot catch, for runners without the Joker.
     public abstract bool Dodge(double dx,double dz);
+    // The secret card: pick one before the round, use it once in it.
+    public abstract bool Pick(string power);
+    public abstract bool UsePower();
+    public bool CanUse=>match.CanUse(me,Now);
+    // Whether someone you can see is within reach, so a lit button never gives away a vanished runner.
+    public bool PassLit{get{int to=PassTo;return to>=0&&Now>=match.players[to].vanishUntil;}}
     public int DodgeCooldown=>Math.Max(0,(int)(Me.dodgeReady-Now));
     public BombPlayer Me=>match.players[me];
     public bool Holding=>match.JokerOf(me)>=0;
@@ -89,6 +95,8 @@ sealed class BombPlay : BombScene {
     public override bool Throw(string kind,double x,double z)=>match.Throw(me,kind,x,z,Now);
     public override void Miss()=>match.Miss(me,Now);
     public override bool Dodge(double dx,double dz)=>match.Dodge(me,dx,dz,Now);
+    public override bool Pick(string power)=>match.Pick(me,power,Now);
+    public override bool UsePower()=>match.UsePower(me,Now);
     public override bool Pass(){
         int to=PassTo;
         if(to<0)return false;
@@ -108,7 +116,7 @@ public static class BombStage {
     public static bool Apply(BombScene scene,string sample){
         if(!(scene is BombPlay play))return false;
         var m=play.match;
-        void Live(){if(m.phase=="ready")play.Skip(Math.Max(0,m.deadline-play.Now)+BombRules.Step*2);}
+        void Live(){if(m.phase=="ready"&&!play.Me.picked)play.Pick("shield");if(m.phase=="ready")play.Skip(Math.Max(0,m.deadline-play.Now)+BombRules.Step*2);}
         switch(sample){
             case "bomb-ring":
             case "bomb-casino":
@@ -189,7 +197,7 @@ public sealed class BombPractice {
     }
     int Add(List<string> labels,string label,Action fn){labels.Add(label);actions.Add(fn);return actions.Count-1;}
     public const string About="Don't be holding the Joker when it explodes. Get close to someone and press Pass, but never straight back. Without it, press Dodge to roll clear. "+
-        "The last one standing wins the round. Play 1, 3 or 5 rounds, with a different twist in every round after the first. Players who are out throw pies and peels from the stands.";
+        "Before each round, pick a secret ability card to use once. The last one standing wins the round. Play 1, 3 or 5 rounds, with a different twist in every round after the first. Players who are out throw pies and peels from the stands.";
     public PartyTable.View Step(int index){
         if(online!=null){
             var room=online.Step(index);

@@ -60,6 +60,16 @@ sealed class BombRunner {
         leg=Mathf.Clamp(rig.LegLength,.2f,.45f)*Size;
         arm=rig.Joint("Arm_R");palm=rig.Palm(arm);
     }
+    // 0 as usual, 1 not at all, 2 as a ghost. The shadow always stays.
+    int shown;
+    Renderer[] skins;
+    Material[] plain;
+    public void Show(int how,Material ghost){
+        if(how==shown)return;
+        if(shown==0){skins=rig.root.GetComponentsInChildren<Renderer>();plain=Array.ConvertAll(skins,s=>s.sharedMaterial);}
+        shown=how;
+        for(int i=0;i<skins.Length;i++)if(skins[i]){skins[i].enabled=how!=1;skins[i].sharedMaterial=how==2?ghost:plain[i];}
+    }
     void Pose(int next,float dt,bool calm,float speed=1){
         if(next!=clip){clip=next;clock=0;}
         clock+=calm?0:Mathf.Clamp(dt,0,.1f)*speed;
@@ -112,6 +122,11 @@ sealed class BombRunner {
             stride+=dt*Mathf.Clamp(pace/(leg*reach*Mathf.Deg2Rad),0,22)*(Skate?.3f:1);
             rig.ArenaRun(clock,stride,run,reach,calm?4:Mathf.Lerp(3,13,Mathf.InverseLerp(1,5,pace)),calm?0:1);
         }
+    }
+    // Held still where they are, in the pose they had.
+    public void Stop(Vector3 at,float floor){
+        root.gameObject.SetActive(true);toss=roll=-1;pace=0;last=at;ground=floor;placed=true;
+        root.localPosition=at+Vector3.up*floor;Shade(at,floor);
     }
     // A soft shadow keeps feet on the floor and shows where a jump will land.
     void Shade(Vector3 at,float floor){

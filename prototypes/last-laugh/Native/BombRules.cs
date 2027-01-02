@@ -47,6 +47,13 @@ public static class BombRules {
     public const int TrackTurn=8000,TrackStagger=2000;
     // Four round the middle, each ending short of the next, so none cross: a side for each and the way it first runs.
     public static readonly (int x,int z,int dx,int dz)[] Tracks={(0,1,1,0),(1,0,0,-1),(0,-1,-1,0),(-1,0,0,1)};
+    // Secret abilities, one use a round. Everyone gets Pick longer to choose a card, unless all have chosen.
+    public static readonly string[] Powers={"shield","vanish","long","freeze","return"};
+    public const int Pick=8000,Shield=5000,Vanish=3000,Long=5000,Freeze=1500,Return=3000;
+    public const double LongReach=6.6,FreezeRadius=4;
+    // A bot's chance each step to use its ability when the moment is right. It lets a long arm show for a moment first.
+    public const double BotPower=.05;
+    public const int BotWind=500;
     // One carousel step of .03 rad (0.6 rad/s), written out so every runtime agrees.
     public const double SpinCos=0.9995500337489875,SpinSin=0.02999550020249566;
     // Ten spawn points, 36 degrees apart.
@@ -128,6 +135,10 @@ public sealed class BombPlayer {
     // Who last hit them from the stands, and whether it was a peel.
     public int hitBy=-1,assists;
     public bool hitPeel;
+    // The card picked for this round, whether it has been used, and what is at work on them now.
+    public string power="";
+    public bool picked,used;
+    public long shieldUntil,vanishUntil,longUntil,mirrorUntil,frozenUntil;
     public Hop hop;
     public bool Airborne(long t)=>hop!=null&&t<hop.end;
     public double Height(long t){
@@ -175,7 +186,9 @@ public sealed class BombMatch {
     // This round's surprise, or "" in the first round.
     public string twist="";
     readonly List<string> twists=new();
-    long rainAt;
+    long rainAt,openAt;
+    // People who have not picked a card yet.
+    public int picking;
     public BombMatch(BombArena arena,string[] names,string[] actors,bool[] bots,uint seed,long start,int rounds=BombRules.Rounds){
         if(names.Length<3||names.Length>10)throw new ArgumentOutOfRangeException(nameof(names));
         if(Array.IndexOf(BombRules.Lengths,rounds)<0)throw new ArgumentOutOfRangeException(nameof(rounds));
@@ -198,7 +211,7 @@ public sealed class BombMatch {
         // The first round is plain. Each one after it has a surprise this match has not had yet.
         twist="";
         if(round>1){var left=BombRules.Twists.Where(k=>!twists.Contains(k)).ToArray();twist=left[rng.Int(left.Length)];twists.Add(twist);}
-        phase="ready";deadline=t+BombRules.Ready+(twist!=""?BombRules.TwistRead:0);rainAt=deadline+1000;
+        phase="ready";openAt=t+BombRules.Ready+(twist!=""?BombRules.TwistRead:0);deadline=openAt+BombRules.Pick;
         jokers.Clear();peels.Clear();pies.Clear();duelAt=0;edge=arena.ring;
         for(int i=0;i<players.Length;i++){
             var p=players[i];
@@ -206,8 +219,73 @@ public sealed class BombMatch {
             p.alive=true;p.vx=p.vz=0;p.hop=null;p.piedUntil=p.slipUntil=0;p.padReady=0;p.wanderUntil=0;
             p.throwReady=t;p.trail.Clear();
             p.dodgeUntil=p.safeUntil=p.dodgeReady=p.missUntil=0;p.hitBy=-1;
+            p.used=false;p.shieldUntil=p.vanishUntil=p.longUntil=p.mirrorUntil=p.frozenUntil=0;
+            // Bots draw a card. A person who picks nothing keeps the last one.
+            p.picked=p.bot;if(p.bot)p.power=BombRules.Powers[rng.Int(BombRules.Powers.Length)];
         }
         Note(t,"round",round);
+        Chosen(t);
+    }
+    // Once every person has picked a card, only the countdown is left.
+    void Chosen(long t){
+        picking=players.Count(p=>!p.picked&&!p.bot);
+        if(phase=="ready"&&picking==0)deadline=Math.Min(deadline,Math.Max(openAt,t+BombRules.Ready));
+    }
+    // A card picked before the round. It can be changed until the round starts.
+    public bool Pick(int seat,string power,long t){
+        if(phase!="ready"||Array.IndexOf(BombRules.Powers,power)<0)return false;
+        players[seat].power=power;players[seat].picked=true;Chosen(t);
+        return true;
+    }
+    // Whether an ability would do anything now. A shield cannot save a holder, and a long arm needs a Joker.
+    public bool CanUse(int seat,long t){
+        var p=players[seat];bool holds=JokerOf(seat)>=0;
+        if(phase!="live"||!p.alive||p.used||p.power==""||t<p.frozenUntil)return false;
+        return p.power=="long"?holds:p.power=="shield"||p.power=="return"?!holds:true;
+    }
+    // Use it, once a round. Everyone hears of it, except a return: that stays secret until it springs.
+    public bool UsePower(int seat,long t){
+        if(!Spend(seat,t))return false;
+        var p=players[seat];
+        if(p.power!="return")Note(t,"power",seat,Array.IndexOf(BombRules.Powers,p.power),p.x,p.z);
+        if(p.power!="freeze")return true;
+        for(int i=0;i<players.Length;i++){
+            var o=players[i];
+            // Nobody in the air or in the middle of a dodge is caught by the cold.
+            if(i==seat||!o.alive||o.Airborne(t)||t<o.safeUntil||t<o.frozenUntil)continue;
+            double dx=o.x-p.x,dz=o.z-p.z;
+            if(dx*dx+dz*dz>=BombRules.FreezeRadius*BombRules.FreezeRadius)continue;
+            o.frozenUntil=t+BombRules.Freeze;o.slipUntil=o.dodgeUntil=0;o.vx=o.vz=0;Note(t,"chill",i,seat);
+        }
+        return true;
+    }
+    // The part a phone may show before the room has answered.
+    internal bool Spend(int seat,long t){
+        if(!CanUse(seat,t))return false;
+        var p=players[seat];p.used=true;
+        if(p.power=="shield")p.shieldUntil=t+BombRules.Shield;
+        else if(p.power=="vanish")p.vanishUntil=t+BombRules.Vanish;
+        else if(p.power=="long")p.longUntil=t+BombRules.Long;
+        else if(p.power=="return")p.mirrorUntil=t+BombRules.Return;
+        return true;
+    }
+    // Bots use theirs when it helps: with a holder close, or with someone to catch.
+    void BotPower(int seat,long t,double scare){
+        var me=players[seat];int mine=JokerOf(seat);
+        if(me.used||!CanUse(seat,t))return;
+        double near=scare;
+        if(mine>=0){
+            var j=jokers[mine];near=1e9;
+            if(t<j.passedAt+BombRules.CatchFreeze)return;
+            for(int i=0;i<players.Length;i++){
+                var o=players[i];
+                if(i==seat||!o.alive||JokerOf(i)>=0||o.Airborne(t)||j.Blocks(i,t))continue;
+                double ox=o.x-me.x,oz=o.z-me.z,d=ox*ox+oz*oz;
+                if(d<near)near=d;
+            }
+        }
+        double far=me.power=="long"?BombRules.LongReach-1:me.power=="return"?BombRules.Reach:BombRules.BotScare;
+        if(near<far*far&&rng.Next()<BombRules.BotPower)UsePower(seat,t);
     }
     void Arm(long t){
         var free=new List<int>();
@@ -271,7 +349,7 @@ public sealed class BombMatch {
     }
     internal bool Roll(int seat,double dx,double dz,long t){
         var p=players[seat];
-        if(phase!="live"||!p.alive||JokerOf(seat)>=0||p.Airborne(t)||t<p.slipUntil||t<p.dodgeReady)return false;
+        if(phase!="live"||!p.alive||JokerOf(seat)>=0||p.Airborne(t)||t<p.frozenUntil||t<p.slipUntil||t<p.dodgeReady)return false;
         double l=Math.Sqrt(dx*dx+dz*dz);
         if(!(l>1e-6)){dx=1;dz=0;l=1;}
         p.dodgeX=dx/l;p.dodgeZ=dz/l;
@@ -281,7 +359,7 @@ public sealed class BombMatch {
     // Pass was pressed with nobody to take it: the holder stumbles. Names whoever dodged it, if anyone did.
     public bool CanMiss(int seat,long t){
         int k=JokerOf(seat);var p=players[seat];
-        return phase=="live"&&k>=0&&p.alive&&!p.Airborne(t)&&t>=jokers[k].passedAt+BombRules.CatchFreeze&&t>=p.missUntil;
+        return phase=="live"&&k>=0&&p.alive&&!p.Airborne(t)&&t>=p.frozenUntil&&t>=jokers[k].passedAt+BombRules.CatchFreeze&&t>=p.missUntil;
     }
     public bool Miss(int seat,long t){
         if(!CanMiss(seat,t))return false;
@@ -289,11 +367,11 @@ public sealed class BombMatch {
         int by=-1;double near=(BombRules.Reach+BombRules.TagSlack)*(BombRules.Reach+BombRules.TagSlack);
         for(int i=0;i<players.Length;i++){
             var o=players[i];
-            if(i==seat||!o.alive||t>=o.safeUntil)continue;
+            if(i==seat||!o.alive||t>=o.safeUntil&&t>=o.shieldUntil)continue;
             double dx=o.x-p.x,dz=o.z-p.z,d=dx*dx+dz*dz;
             if(d<near){near=d;by=i;}
         }
-        p.missUntil=t+BombRules.Miss;Note(t,"miss",seat,by);
+        p.missUntil=t+BombRules.Miss;Note(t,"miss",seat,by,by>=0&&t>=players[by].safeUntil?1:0);
         return true;
     }
     // The wall stands still for a moment, then closes in on the last two.
@@ -334,7 +412,12 @@ public sealed class BombMatch {
         }
         if(phase=="ready"){
             Move(t,false);
-            if(t>=deadline){phase="live";Arm(t);Note(t,"go");}
+            // Someone may have left without picking.
+            Chosen(t);
+            if(t>=deadline){
+                foreach(var p in players)if(p.power=="")p.power=BombRules.Powers[rng.Int(BombRules.Powers.Length)];
+                phase="live";rainAt=deadline+1000;Arm(t);Note(t,"go");
+            }
             return;
         }
         edge=Closing(t);
@@ -356,9 +439,12 @@ public sealed class BombMatch {
             }
             if(p.remote){if(duelAt!=0)Clamp(p);Trail(p,t);continue;}
             double dx=p.ix,dz=p.iz;
-            if(p.bot&&live)(dx,dz)=Aim(i,t);
+            bool stuck=t<p.frozenUntil;
+            if(stuck)(dx,dz)=(0,0);
+            else if(p.bot&&live)(dx,dz)=Aim(i,t);
             else if(p.bot)(dx,dz)=(0,0);
-            if(t<p.slipUntil){dx=p.slipX;dz=p.slipZ;p.vx=dx*BombRules.SlipRun;p.vz=dz*BombRules.SlipRun;}
+            if(stuck)p.vx=p.vz=0;
+            else if(t<p.slipUntil){dx=p.slipX;dz=p.slipZ;p.vx=dx*BombRules.SlipRun;p.vz=dz*BombRules.SlipRun;}
             else if(t<p.dodgeUntil){p.vx=p.dodgeX*BombRules.DodgeRun;p.vz=p.dodgeZ*BombRules.DodgeRun;}
             else Stride(p,dx,dz,Pace(p,i,t));
             p.x+=p.vx*BombRules.Step/1000;p.z+=p.vz*BombRules.Step/1000;
@@ -419,9 +505,11 @@ public sealed class BombMatch {
                 var o=players[i];
                 if(i==seat||!o.alive||JokerOf(i)>=0||o.Airborne(t))continue;
                 if(j.Blocks(i,t))continue;
-                double ox=o.x-me.x,oz=o.z-me.z,d=ox*ox+oz*oz;
+                // Nobody chases a shield or a shadow while there is someone else.
+                double ox=o.x-me.x,oz=o.z-me.z,d=ox*ox+oz*oz+(t<o.shieldUntil||t<o.vanishUntil?400:0);
                 if(d<near){near=d;best=i;}
             }
+            BotPower(seat,t,1e9);
             if(best>=0){
                 var o=players[best];
                 dx=o.x+o.vx*.3-me.x;dz=o.z+o.vz*.3-me.z;
@@ -433,6 +521,8 @@ public sealed class BombMatch {
                 if(JokerOf(i)<0||!players[i].alive)continue;
                 var o=players[i];
                 double ox=me.x-o.x,oz=me.z-o.z,d=ox*ox+oz*oz;
+                // A holder nobody can see gets close before anyone runs.
+                if(t<o.vanishUntil&&d>=4)continue;
                 if(d<sight&&d>1e-6){dx+=ox/d*4;dz+=oz/d*4;}
                 if(d<scare&&!jokers[JokerOf(i)].Blocks(seat,t)){scare=d;scared=true;}
             }
@@ -444,7 +534,10 @@ public sealed class BombMatch {
             dx+=me.wx*.35;dz+=me.wz*.35;
             double r=Math.Sqrt(me.x*me.x+me.z*me.z),soft=edge-2.5;
             if(r>soft){dx-=me.x/r*(r-soft)*.6;dz-=me.z/r*(r-soft)*.6;}
-            if(scared&&t>=me.dodgeReady&&rng.Next()<BombRules.BotDodge)Dodge(seat,dx,dz,t);
+            if(scared&&t>=me.shieldUntil){
+                if(t>=me.dodgeReady&&rng.Next()<BombRules.BotDodge)Dodge(seat,dx,dz,t);
+                if(t>=me.safeUntil)BotPower(seat,t,scare);
+            }
         }
         double len=Math.Sqrt(dx*dx+dz*dz);
         if(len<1e-6)return (0,0);
@@ -470,7 +563,7 @@ public sealed class BombMatch {
         peels.RemoveAll(p=>p.until<=t);
         for(int i=0;i<players.Length;i++){
             var p=players[i];
-            if(!p.alive||p.Airborne(t)||t<p.slipUntil)continue;
+            if(!p.alive||p.Airborne(t)||t<p.slipUntil||t<p.frozenUntil)continue;
             for(int k=0;k<peels.Count;k++){
                 if(peels[k].land>t)continue;
                 double dx=p.x-peels[k].x,dz=p.z-peels[k].z;
@@ -498,13 +591,16 @@ public sealed class BombMatch {
         foreach(var j in jokers){
             if(t>=j.explodeAt||t<j.passedAt+BombRules.CatchFreeze)continue;
             var h=players[j.holder];
-            if(!h.bot||h.Airborne(t)||t<h.missUntil)continue;
-            int best=-1;double near=BombRules.Tag*BombRules.Tag;bool dodged=false;
+            if(!h.bot||h.Airborne(t)||t<h.missUntil||t<h.frozenUntil)continue;
+            double arm=t<h.longUntil&&t>=h.longUntil-BombRules.Long+BombRules.BotWind?BombRules.LongReach:BombRules.Tag;
+            int best=-1;double near=arm*arm;bool dodged=false;
             for(int i=0;i<players.Length;i++){
                 var o=players[i];
                 if(i==j.holder||!o.alive||JokerOf(i)>=0||o.Airborne(t))continue;
                 if(j.Blocks(i,t))continue;
                 double dx=o.x-h.x,dz=o.z-h.z,d=dx*dx+dz*dz;
+                // Bots can see a shield, so they never try one.
+                if(t<o.shieldUntil)continue;
                 if(t<o.safeUntil){if(d<BombRules.Tag*BombRules.Tag)dodged=true;}
                 else if(d<near){near=d;best=i;}
             }
@@ -515,11 +611,12 @@ public sealed class BombMatch {
     // The nearest runner this holder may pass to within reach, or -1. Everyone is where at() says.
     public int Near(int seat,long t,double reach,Func<int,(double x,double z)> at){
         int k=phase=="live"?JokerOf(seat):-1;
-        if(k<0||t<jokers[k].passedAt+BombRules.CatchFreeze||!players[seat].alive||players[seat].Airborne(t)||t<players[seat].missUntil)return -1;
+        if(k<0||t<jokers[k].passedAt+BombRules.CatchFreeze||!players[seat].alive||players[seat].Airborne(t)||t<players[seat].missUntil||t<players[seat].frozenUntil)return -1;
+        if(t<players[seat].longUntil)reach*=BombRules.LongReach/BombRules.Reach;
         var (hx,hz)=at(seat);
         int best=-1;double near=reach*reach;
         for(int i=0;i<players.Length;i++){
-            if(i==seat||!players[i].alive||JokerOf(i)>=0||players[i].Airborne(t)||t<players[i].safeUntil||jokers[k].Blocks(i,t))continue;
+            if(i==seat||!players[i].alive||JokerOf(i)>=0||players[i].Airborne(t)||t<players[i].safeUntil||t<players[i].shieldUntil||jokers[k].Blocks(i,t))continue;
             var (x,z)=at(i);
             double d=(x-hx)*(x-hx)+(z-hz)*(z-hz);
             if(d<near){near=d;best=i;}
@@ -527,7 +624,11 @@ public sealed class BombMatch {
         return best;
     }
     public void Pass(BombJoker j,int to,long t){
-        Note(t,"pass",j.holder,to);
+        var h=players[j.holder];int far=t<h.longUntil?1:0;
+        h.longUntil=0;
+        // Return to sender: it comes straight back, and the one who passed it stumbles.
+        if(t<players[to].mirrorUntil){h.missUntil=t+BombRules.Miss;j.passedAt=t;Note(t,"bounce",j.holder,to,far);return;}
+        Note(t,"pass",j.holder,to,far);
         j.from=j.holder;j.holder=to;j.passedAt=t;j.apart=false;
         // A pie or peel that got them caught earns its thrower a point.
         var p=players[to];int by=p.hitBy;

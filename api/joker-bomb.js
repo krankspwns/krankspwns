@@ -59,8 +59,11 @@ const api = createRoomApi({
     move(room, p, body) {
       const m = room.bomb, seat = seatOf(room, p.id), now = Date.now();
       if (room.phase !== "playing" || !m || seat < 0) return;
+      if (typeof body.pick === "string") R.pick(m, seat, body.pick, now);
       if (body.dodge === true) R.dodge(m, seat, Number(body.vx) || 0, Number(body.vz) || 0, now);
       R.report(m, seat, body, now);
+      // Before a press of Pass, so a long arm reaches at once.
+      if (body.power === true) R.usePower(m, seat, now);
       // Only a press passes the Joker. Running into someone never does.
       if (typeof body.tag === "string" && body.press === true) {
         const target = seatOf(room, body.tag);
@@ -70,9 +73,10 @@ const api = createRoomApi({
         R.throwAt(m, seat, body.toss, body.tx, body.tz, now);
     },
   },
-  view(room) {
+  // Each phone hears of its own secret card and nobody else's.
+  view(room, me) {
     if (!room.bomb) return { bomb: null };
-    return { bomb: { ids: room.bomb.ids, ...R.publicView(room.bomb, Date.now()) } };
+    return { bomb: { ids: room.bomb.ids, ...R.publicView(room.bomb, Date.now(), seatOf(room, me.id)) } };
   },
 });
 module.exports = api.handler;

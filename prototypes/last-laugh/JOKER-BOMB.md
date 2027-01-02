@@ -33,6 +33,18 @@ In bot matches rounds last as long as before. Passes drop by about a quarter wit
 | Pie rain | A pie falls from the sky every 0.1 s, or 0.2 s in the small ring. Half are aimed near someone. Each shows a growing shadow for 1.2 s. A hit covers you in cream and makes you stumble for 0.7 s, though not again for a second after that, and a dodge rolls clear. Nobody scores for them |
 | Speed tracks | Four tracks round the middle, none crossing another, take the place of the trampolines. They carry anyone on them 6 m a second along their arrows, on top of their own running. Every 8 s each one turns round, 2 s after the last, and glows yellow for the second before |
 
+**Secret cards.** Before every round each player picks one of five poker cards. It works once that round, from a small card above the Dodge button (F at a desk). Nobody is told what anyone else holds, not even by the room's replies. Everyone has the countdown plus 8 s to pick, and once the last player has picked only the 3 s countdown is left. Until then a tap on the card changes it. Without a pick you keep your last card, or get a random one the first time. Bots pick at random and play theirs when a holder is close or there is someone to catch.
+
+| Card | What it does | What you see |
+| --- | --- | --- |
+| Shield | Nobody can pass to you for 5 s. Not while you hold the Joker | A blue bubble of hexagons, which flashes when a pass hits it and flickers in its last second |
+| Vanish | You are invisible for 3 s, with your name, your Joker and the arrow to it. You can still be caught, and your shadow stays | Purple smoke. You see yourself as a ghost, and so do players who are out |
+| Long Arm | Your next pass within 5 s reaches 6.6 m, three times as far. Only with the Joker | A red circle on the floor, and a boxing glove on a folding arm that shoots out |
+| Freeze | Everyone within 4 m is stuck for 1.5 s, unless they are in the air or in a dodge | A wave of frost and ice spikes, and a block of ice round each of them that shatters |
+| Return to Sender | For 3 s, a pass to you goes back to its sender, who stumbles. Not while you hold the Joker | Gold arrows that only you can see. Nobody is told until it springs, and then the Joker flies there and back |
+
+In bot matches rounds last about as long as they did without the cards.
+
 **Vibration.** Phones buzz for what happens to you: hardest when you catch the Joker, blow up or win, medium for a stumble, a pie, a peel, someone else's blast or the last two, and lightly for a pass, a dodge, a trampoline, a throw or an assist. While you hold the Joker you feel it tick, harder when it is about to blow. **Vibration on / off** is next to the sound setting, on phones only. iPads and some Android tablets have no motor. [PartyBuzz](../shared-unity/Runtime/PartyBuzz.cs) sends them, with a small [iPhone plug-in](../shared-unity/Runtime/Plugins/iOS/PartyBuzz.mm). Nobody has felt them on a real phone yet.
 
 While you don't hold the Joker, an arrow at the edge of the screen points to a holder you can't see, and grows and reddens as they close in. The ticking comes from their side. There is no arrow for a holder who can't pass it back to you yet.
@@ -75,6 +87,8 @@ The web room protocol polls over HTTP, and every report saves the room. That is 
 - [Native/BombRoom.cs](Native/BombRoom.cs): a web room seat, with local movement, touch claims and throws.
 - [Native/BombTable.cs](Native/BombTable.cs): the Unity arena, runners, Joker, stands, effects, camera, input and HUD. Unity only. Hooks in through `UpdateArena` and `DrawArena` in [PartyTable.cs](../shared-unity/Runtime/PartyTable.cs).
 - [Native/BombFx.cs](Native/BombFx.cs): the Joker's three faces, the blast and the flight into the stands, the danger arrow and the fuse lamps. Unity only.
+- [Native/BombHand.cs](Native/BombHand.cs): the hand of secret cards, their pictures (drawn in code) and the card button. Unity only.
+- [Native/BombPower.cs](Native/BombPower.cs): what each secret card looks like in the arena. The bubble, the ice and the ghost share [BombAura.shader](Native/Resources/BombAura.shader). Unity only.
 - [Native/BombRunner.cs](Native/BombRunner.cs): one runner. The run is made from the character's own walk clip, with longer strides, a lean and steps timed to the ground speed, so every roster character can run. Unity only.
 - [Native/BombCrowd.cs](Native/BombCrowd.cs): the audience. The crowd and the city behind it are one mesh that its shader bounces. Unity only.
 - [Native/BombCasino.cs](Native/BombCasino.cs): the casino itself: the felt, chip wall, roulette wheel, chip trampolines, swinging cards, skyline and dice. Unity only.
@@ -91,10 +105,10 @@ The web room protocol polls over HTTP, and every report saves the room. That is 
 ## Checks
 
 ```sh
-dotnet run --project prototypes/last-laugh/BombTests/Bomb.csproj          # rules, 192 bot matches, a practice match from your seat, fingers, smooth running, ring sizes, throw waits, danger arrow, sounds
+dotnet run --project prototypes/last-laugh/BombTests/Bomb.csproj          # rules, 192 bot matches, a practice match from your seat, secret cards, fingers, smooth running, ring sizes, throw waits, danger arrow, sounds
 dotnet run --project prototypes/last-laugh/BombTests/Bomb.csproj -- room  # two C# phones and two bots play a whole casino match through the room, then a match with 400 ms of delay
 node prototypes/last-laugh/bomb-parity.cjs                                # room and Unity rules agree event for event on 24 bot matches
-node tests/joker-bomb.js                                                  # room API: fair tags, speed checks, hidden fuses, ring sizes, throw waits, a full match, rematch, leaving
+node tests/joker-bomb.js                                                  # room API: secret cards and who hears of them, fair tags, speed checks, hidden fuses, ring sizes, throw waits, a full match, rematch, leaving
 dotnet run --project prototypes/arcade/Tests/Arcade.csproj                # includes opening Joker Bomb from Last Laugh and returning
 ```
 
@@ -105,6 +119,7 @@ dotnet run --project prototypes/arcade/Tests/Arcade.csproj                # incl
 - The crowd, curtains and results were checked the same way. With ten players in the old circus arena, draw calls went from about 490 to 155 in the ring and 710 to 195 from the stands, because still scenery is merged and the table behind the arena is no longer drawn. Not measured on a phone.
 - The casino replaced the circus on 3 January 2027. With ten players on a Windows PC a frame takes 1.8 ms in the ring (1.8 ms before) and 1.8 ms from the stands (2.4 ms before). The city and dice share the crowd's draw, and a card blends only while it is in your way. Not measured on a phone.
 - The run, shadows, trampoline flights and joystick were checked in pictures on Windows, 2 January 2027. Until then practice drew runners only at the rules' 50 ms steps, which restarted the walk on most frames, and characters faced backwards. Nobody has used the joystick with a real thumb yet. The C# checks, with a whole online match and the 400 ms connection, first ran on Windows on 2 January 2027, as scripts inside the Unity editor.
+- The secret cards were checked in pictures and with two C# phones in a room on Windows, 3 January 2027. With ten players and every effect on at once a frame takes as long as without them (1.8 ms). Nobody has heard their sounds or tried them on a phone, and no people have played them against each other yet, so the times and distances are first guesses.
 - No web client. Rooms are playable from the Unity player only.
 - No emotes, gifts or room translations yet. Only the guide and its hints are translated.
 - The functional check (`ARCADE_CHECK=1`) saves seven Joker Bomb screenshots (bomb-*.png), staged with [BombStage](Native/BombPractice.cs), but has not run on the Mac yet.

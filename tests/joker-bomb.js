@@ -4,6 +4,8 @@ const crypto = require('node:crypto');
 const { call } = require('./helpers');
 const R = require('../lib/joker-bomb-rules');
 const api = require('../api/joker-bomb');
+// Everyone has picked a card, so the first round starts after the countdown.
+const create = (o) => { const m = R.create(o); m.players.forEach((p, i) => p.bot || R.pick(m, i, 'freeze', o.start)); return m; };
 
 // The room's clock, moved by hand.
 const real = Date.now;
@@ -18,7 +20,7 @@ const state = async (seat) => (await call(api, null, { code: seat.code, pid: sea
 
 function rules() {
   // Fair tag check: a touch the holder saw up to 300 ms ago still counts, a far one never does.
-  const m = R.create({ names: ['A', 'B', 'C', 'D'], bots: [false, false, false, false], seed: 5, start: 0 });
+  const m = create({ names: ['A', 'B', 'C', 'D'], bots: [false, false, false, false], seed: 5, start: 0 });
   R.advance(m, R.C.READY);
   assert.equal(m.phase, 'live');
   const j = m.jokers[0], h = j.holder, o = (h + 1) % 4;
@@ -44,14 +46,14 @@ function rules() {
   assert.ok(!R.claimTag(m, o, h, t + 3000), 'no swap back while still together');
   // Pass reaches 2.2 m and its slack, and never goes straight back. Only bots pass by getting close.
   {
-    const q = R.create({ names: ['A', 'B', 'C', 'D'], bots: Array(4).fill(false), seed: 3, start: 0 }), at0 = R.C.READY + R.C.STEP;
+    const q = create({ names: ['A', 'B', 'C', 'D'], bots: Array(4).fill(false), seed: 3, start: 0 }), at0 = R.C.READY + R.C.STEP;
     R.advance(q, at0);
     const jj = q.jokers[0], stand = (gap) => {
       Object.assign(jj, { holder: 0, from: -1, apart: true, passedAt: at0 - 1000, explodeAt: at0 + 9000 });
       q.players.forEach((p, i) => Object.assign(p, { x: i === 1 ? gap : i ? -9 : 0, z: -4, hop: null, trail: [] }));
     };
     for (const bot of [false, true]) {
-      const b = R.create({ names: ['A', 'B', 'C', 'D'], bots: [bot, false, false, false], seed: 3, start: 0 });
+      const b = create({ names: ['A', 'B', 'C', 'D'], bots: [bot, false, false, false], seed: 3, start: 0 });
       R.advance(b, at0);
       Object.assign(b.jokers[0], { holder: 0, from: -1, passedAt: at0 - 1000, explodeAt: at0 + 9000 });
       b.players.forEach((p, i) => Object.assign(p, { x: i < 2 ? i * 0.6 : -9, z: i < 2 ? -4 : i, hop: null, trail: [] }));
@@ -64,7 +66,7 @@ function rules() {
   }
   // A peel flies for as long as a pie, and trips nobody until it lands.
   {
-    const q = R.create({ names: ['A', 'B', 'C', 'D'], bots: Array(4).fill(false), seed: 3, start: 0 });
+    const q = create({ names: ['A', 'B', 'C', 'D'], bots: Array(4).fill(false), seed: 3, start: 0 });
     let at0 = R.C.READY + R.C.STEP; R.advance(q, at0);
     const out = q.players.findIndex((_, i) => q.jokers[0].holder !== i), i = q.players.findIndex((_, k) => k !== out && q.jokers[0].holder !== k), p = q.players[i];
     Object.assign(q.players[out], { alive: false, throwReady: at0 });
@@ -92,7 +94,7 @@ function rules() {
   assert.deepEqual([0, 0.44, 0.45, 0.79, 0.8, 1].map(burned), [0.2, 0.2, 0.6, 0.6, 0.9, 0.9], 'only three moods ever leave the room');
   // A jump that ends between two steps shows where it lands, never the trampoline it left.
   {
-    const q = R.create({ names: Array(5).fill('A'), bots: Array(5).fill(false), seed: 3, start: 0 });
+    const q = create({ names: Array(5).fill('A'), bots: Array(5).fill(false), seed: 3, start: 0 });
     R.advance(q, R.C.READY);
     const pad = R.arenaNamed('casino', 5).pads[0], at0 = q.simAt + 20, p = q.players[0];
     Object.assign(p, { x: pad.x, z: pad.z, movedAt: at0, padReady: 0 });
@@ -105,7 +107,7 @@ function rules() {
     }
   }
   // Cards hide a runner but never stop one; the carousel's pole still does.
-  const tent = R.create({ names: ['A', 'B', 'C'], bots: [false, false, false], seed: 5, start: 0, arena: 'casino' });
+  const tent = create({ names: ['A', 'B', 'C'], bots: [false, false, false], seed: 5, start: 0, arena: 'casino' });
   R.advance(tent, R.C.READY);
   const c = R.arenaNamed('casino', 3).cards[2], p = tent.players[0];
   p.x = c.x; p.z = c.z - 1; p.movedAt = tent.simAt;
@@ -120,7 +122,7 @@ function rules() {
 // Dodges, missed presses, points from the stands and the closing ring.
 function extras() {
   const live = (arena = 'casino', n = 4) => {
-    const m = R.create({ names: Array.from({ length: n }, (_, i) => 'P' + i), bots: Array(n).fill(false), seed: 3, start: 0, arena });
+    const m = create({ names: Array.from({ length: n }, (_, i) => 'P' + i), bots: Array(n).fill(false), seed: 3, start: 0, arena });
     const t = R.C.READY + R.C.STEP; R.advance(m, t);
     Object.assign(m.jokers[0], { holder: 0, from: -1, apart: true, passedAt: t - 1000, explodeAt: t + 9000 });
     m.players.forEach((p, i) => Object.assign(p, { x: i === 1 ? 1.5 : i ? -7 + i : 0, z: -4, hop: null, trail: [], movedAt: t }));
@@ -184,10 +186,10 @@ function extras() {
 // A match is 1, 3 or 5 rounds, and ends once nobody can be caught.
 function lengths() {
   const names = ['A', 'B', 'C', 'D'], bots = Array(4).fill(true), ends = new Set();
-  assert.equal(R.publicView(R.create({ names, bots, seed: 1, start: 0 }), 0).rounds, 3, 'three rounds unless asked');
-  for (const rounds of [0, 2, 4, 7, '3']) assert.throws(() => R.create({ names, bots, seed: 1, start: 0, rounds }));
+  assert.equal(R.publicView(create({ names, bots, seed: 1, start: 0 }), 0).rounds, 3, 'three rounds unless asked');
+  for (const rounds of [0, 2, 4, 7, '3']) assert.throws(() => create({ names, bots, seed: 1, start: 0, rounds }));
   for (const rounds of R.LENGTHS) for (let seed = 1; seed <= 16; seed++) {
-    const m = R.create({ names, bots, seed, start: 0, rounds }), need = (rounds + 1) / 2;
+    const m = create({ names, bots, seed, start: 0, rounds }), need = (rounds + 1) / 2;
     for (let t = 0; m.phase !== 'finished' && t < 2e6;) R.advance(m, t += R.C.STEP);
     const most = Math.max(...m.players.map((p) => p.wins));
     assert.ok(m.phase === 'finished' && m.round <= rounds && (most === need || m.round === rounds), rounds + ' rounds, ended after ' + m.round + ' with ' + most);
@@ -200,14 +202,14 @@ function lengths() {
 function surprises() {
   const seen = new Set();
   for (let seed = 1; seed <= 12; seed++) {
-    const m = R.create({ names: Array(4).fill('P'), bots: Array(4).fill(true), seed, start: 0, rounds: 5 }), had = [];
+    const m = create({ names: Array(4).fill('P'), bots: Array(4).fill(true), seed, start: 0, rounds: 5 }), had = [];
     for (let t = 0; m.phase !== 'finished' && t < 2e6;) { t += R.C.STEP; const was = m.round; R.advance(m, t); if (m.round !== was) { had.push(m.twist); assert.equal(m.deadline - t, R.C.READY + R.C.TWIST_READ, 'time to read the card'); } if (m.round === 1) assert.equal(m.twist, '', 'the first round is plain'); }
     assert.equal(new Set(had).size, had.length, 'no surprise comes twice: ' + had); assert.equal(had.length, m.round - 1);
     had.forEach((k) => { assert.ok(R.TWISTS.includes(k)); seen.add(k); });
   }
   assert.equal(seen.size, R.TWISTS.length, 'every surprise turns up');
   const live = (twist, n = 6) => {
-    const m = R.create({ names: Array(n).fill('P'), bots: Array(n).fill(false), seed: 9, start: 0 }), t = R.C.READY + R.C.STEP;
+    const m = create({ names: Array(n).fill('P'), bots: Array(n).fill(false), seed: 9, start: 0 }), t = R.C.READY + R.C.STEP;
     m.twist = twist; R.advance(m, t); m.players.forEach((p) => { p.movedAt = t; p.x = p.z = 0; p.trail = []; }); return { m, t };
   };
   assert.ok(!R.TWISTS.includes('extra'));
@@ -249,7 +251,7 @@ function surprises() {
 
 // Three or four players share a smaller ring, and a full stand throws slowly.
 function sizes() {
-  const match = (n, arena) => R.create({ names: Array.from({ length: n }, (_, i) => 'P' + i), bots: Array(n).fill(false), seed: 5, start: 0, arena });
+  const match = (n, arena) => create({ names: Array.from({ length: n }, (_, i) => 'P' + i), bots: Array(n).fill(false), seed: 5, start: 0, arena });
   const far = (m, seat) => { const p = m.players[seat]; p.x = 0; p.z = 0; p.movedAt = -5000; R.report(m, seat, { x: 0, z: 2, vx: 0, vz: 0 }, 0); for (let t = 100; t <= 3000; t += 100) R.report(m, seat, { x: 0, z: 40, vx: 0, vz: 0 }, t); return Math.hypot(p.x, p.z); };
   for (const arena of R.ARENAS) {
     for (const [n, edge, start] of [[3, 9.3, 6], [4, 9.3, 6], [5, 12.55, 8], [10, 12.55, 8]]) {
@@ -289,7 +291,7 @@ async function room() {
   assert.equal(s.phase, 'playing'); assert.equal(s.bomb.arena, 'casino'); assert.equal(s.bomb.rounds, 5); assert.equal(s.bomb.winAt, 3); assert.equal(s.bomb.players.length, 6);
   // Both phones report every 100 ms while the bots play, until the match ends.
   const seats = [me, you].map((p) => ({ ...p, seat: s.bomb.ids.indexOf(p.pid) }));
-  let reports = 0, refused = 0, passes = 0, pressed = 0, bumped = 0, dodged = 0, stumbled = 0, rounds = new Set();
+  let used = 0, leaks = 0, reports = 0, refused = 0, passes = 0, pressed = 0, bumped = 0, dodged = 0, stumbled = 0, rounds = new Set();
   for (let k = 0; k < 6000 && s.phase === 'playing'; k++) {
     now += 100;
     for (const p of seats) {
@@ -311,11 +313,16 @@ async function room() {
       const near = s.bomb.jokers.some((j) => j.holder !== p.seat && Math.hypot(s.bomb.players[j.holder].x - me2.x, s.bomb.players[j.holder].z - me2.z) < 2.5);
       if (me2.alive && !holder && near && me2.dodge === 0) body.dodge = true;
       if (holder && !body.tag && k % 11 === 0) body.miss = true;
+      const mine = p.mine; if (s.bomb.phase === 'ready' && mine && !mine.picked) body.pick = R.POWERS[(k + p.seat) % 5];
+      if (s.bomb.phase === 'live' && mine && !mine.used && me2.alive && k % 7 === 0) body.power = true;
       if (!me2.alive && me2.cool === 0) Object.assign(body, { toss: 'pie', tx: 0, tz: 0 });
       const r = await post(p, body);
       if (r.s !== 200) refused++;
       else {
         s = r.j; reports++;
+        if (body.power && s.bomb.mine.used && !mine.used) used++;
+        if (/"power":"/.test(JSON.stringify({ ...s, bomb: { ...s.bomb, mine: 0 } }))) leaks++;
+        p.mine = s.bomb.mine;
         const gave = body.tag && s.bomb.jokers.some((j) => j.holder === s.bomb.ids.indexOf(body.tag) && j.from === p.seat);
         if (body.dodge && s.bomb.players[p.seat].safe > 0) dodged++;
         if (body.miss && s.bomb.players[p.seat].miss > 0) stumbled++;
@@ -330,6 +337,7 @@ async function room() {
   assert.equal(s.phase, 'finished', 'the match ends');
   assert.ok(pressed > 0 && bumped > 0, 'the Pass button passes it in a room, and nothing else does');
   assert.ok(dodged > 0 && stumbled > 0, 'phones dodge and stumble');
+  assert.ok(used > 2 && leaks === 0, 'phones use their cards, and no reply names anyone else\'s: ' + used + ', ' + leaks);
   assert.ok(s.bomb.standings.length === 6 && rounds.size >= 3, 'standings after at least three rounds');
   assert.ok(s.bomb.events.some((e) => e.kind === 'finished'));
   // Late reports after the end are ignored without an error, and the host can play again.
@@ -341,13 +349,98 @@ async function room() {
   assert.equal((await post(you, { action: 'leave' })).s, 200);
   now += 200; s = await state(me);
   assert.ok(s.players.find((p) => p.id === you.pid).departed);
-  console.log(`Joker Bomb room passed: ${reports} reports from two phones, ${rounds.size} rounds, ${pressed} Pass presses, ${dodged} dodges, fair tags, missed presses, points from the stands, a closing ring, surprise rounds, speed checks, hidden fuses and a rematch`);
+  console.log(`Joker Bomb room passed: ${reports} reports from two phones, ${rounds.size} rounds, ${pressed} Pass presses, ${dodged} dodges, ${used} secret abilities, fair tags, missed presses, points from the stands, a closing ring, surprise rounds, speed checks, hidden fuses and a rematch`);
+}
+
+// Secret abilities: picked before the round, used once in it, and told to nobody else.
+function powers() {
+  const ready = (n = 4, bots = Array(n).fill(false)) => R.create({ names: Array(n).fill('P'), bots, seed: 3, start: 0 });
+  {
+    const m = ready(), all = R.C.READY + R.C.PICK;
+    assert.equal(m.deadline, all, 'time to pick');
+    assert.ok(!R.pick(m, 0, 'extra', 0) && !R.pick(m, 0, undefined, 0) && R.pick(m, 0, 'shield', 500) && R.pick(m, 0, 'vanish', 600), 'a pick can be changed');
+    assert.equal(R.publicView(m, 600).picking, 3);
+    for (const i of [1, 2]) R.pick(m, i, 'long', 1000);
+    assert.equal(m.deadline, all, 'waits for the last one'); R.pick(m, 3, 'return', 5000);
+    assert.equal(m.deadline, 8000, 'then only the countdown is left');
+    R.advance(m, 8000); assert.ok(m.phase === 'live' && !R.pick(m, 0, 'shield', 8000) && m.players[0].power === 'vanish', 'no changing it in the round');
+    // Each seat is told its own card. Nothing about the others' says what they hold.
+    for (let i = 0; i < 4; i++) {
+      const v = R.publicView(m, 8000, i); assert.equal(v.mine.power, m.players[i].power);
+      assert.ok(!/"power"|"used"|"picked"|mirror/.test(JSON.stringify({ ...v, mine: 0 })), 'nobody else hears of it');
+    }
+    assert.equal(R.publicView(m, 8000).mine, null);
+  }
+  {
+    const m = ready(); R.pick(m, 0, 'freeze', 0); R.advance(m, R.C.READY + R.C.PICK);
+    assert.ok(m.phase === 'live' && m.players.every((p) => R.POWERS.includes(p.power)) && m.players[0].power === 'freeze', 'no pick gets a card anyway');
+    const b = ready(4, [true, true, true, true]); assert.ok(b.deadline === R.C.READY && b.players.every((p) => p.power), 'bots never keep anyone waiting');
+    const gone = ready(); for (const i of [0, 1, 2]) R.pick(gone, i, 'shield', 0);
+    gone.players[3].bot = true; gone.players[3].remote = false; R.advance(gone, 1000); assert.equal(gone.deadline, 50 + R.C.READY, 'nor does someone who left');
+  }
+  // Seat 0 holds the Joker, seat 1 stands 1.5 m away, the others are far off.
+  const live = (power, seat = 1) => {
+    const m = create({ names: Array(4).fill('P'), bots: Array(4).fill(false), seed: 3, start: 0 }), t = R.C.READY + R.C.STEP; R.advance(m, t);
+    Object.assign(m.jokers[0], { holder: 0, from: -1, apart: true, passedAt: t - 1000, explodeAt: t + 20000 });
+    m.players.forEach((p, i) => Object.assign(p, { x: i === 1 ? 1.5 : i ? -7 + i : 0, z: i > 1 ? 4 : -4, hop: null, trail: [], movedAt: t }));
+    m.players[seat].power = power;
+    return { m, t, j: m.jokers[0], last: (kind) => m.events.filter((e) => e.kind === kind).at(-1) };
+  };
+  {
+    const { m, t, j, last } = live('shield');
+    assert.ok(R.usePower(m, 1, t) && !R.usePower(m, 1, t + 1), 'once a round');
+    assert.ok(last('power').a === 1 && last('power').b === 0 && R.publicView(m, t + 1000).players[1].shield === 4000, 'everyone sees a shield');
+    assert.ok(!R.claimTag(m, 0, 1, t + 100, t) && j.holder === 0 && last('miss').b === 1 && last('miss').x === 1, 'it stops a pass, and we hear why');
+    assert.ok(R.claimTag(m, 0, 1, t + R.C.SHIELD, t + R.C.SHIELD), 'for five seconds');
+    const h = live('shield', 0); assert.ok(!R.usePower(h.m, 0, h.t) && !h.m.players[0].used, 'it cannot save a holder, and is not wasted on one');
+  }
+  {
+    const { m, t, j } = live('vanish');
+    assert.ok(R.usePower(m, 1, t) && R.publicView(m, t).players[1].vanish === R.C.VANISH);
+    assert.ok(R.claimTag(m, 0, 1, t + 50, t) && j.holder === 1, 'someone you cannot see can still be caught');
+    const h = live('vanish', 0); assert.ok(R.usePower(h.m, 0, h.t), 'a holder may vanish');
+  }
+  {
+    const { m, t, j, last } = live('long', 0); m.players[1].x = 6;
+    assert.ok(!R.usePower(live('long').m, 1, t), 'a long arm needs the Joker');
+    assert.ok(R.usePower(m, 0, t) && R.claimTag(m, 0, 1, t + 50, t) && j.holder === 1 && last('pass').x === 1, 'it reaches 6 m');
+    assert.equal(m.players[0].longUntil, 0, 'for one pass');
+    const far = live('long', 0); far.m.players[1].x = 7.2; R.usePower(far.m, 0, t); assert.ok(!R.claimTag(far.m, 0, 1, t + 50, t), 'but not 7.2 m');
+    const late = live('long', 0); late.m.players[1].x = 6; R.usePower(late.m, 0, t);
+    assert.ok(!R.claimTag(late.m, 0, 1, t + R.C.LONG + 900, undefined), 'nor after it has run out');
+  }
+  {
+    const { m, t, last } = live('freeze'); m.players[2].x = 3; m.players[2].z = -4; m.players[2].safeUntil = t + 300; m.players[3].x = 1.5; m.players[3].z = 0.5;
+    R.usePower(m, 1, t);
+    assert.deepEqual(m.players.map((p) => p.frozenUntil - t === R.C.FREEZE), [true, false, false, false], 'it catches whoever is near, not a dodge, nor someone 4.5 m away');
+    assert.ok(last('chill').a === 0 && last('chill').b === 1 && !R.claimTag(m, 0, 1, t + 100, t) && !R.miss(m, 0, t + 100), 'a frozen holder cannot pass');
+    // The steps a phone took before it heard still count, and no more.
+    let p = m.players[0]; R.report(m, 0, { x: -1, z: -4, vx: -5, vz: 0 }, t + 200); assert.ok(p.x === -1 && p.vx === 0);
+    R.report(m, 0, { x: -9, z: -4, vx: -5, vz: 0 }, t + 1400); assert.ok(Math.abs(p.x + 2.5) < 1e-9, 'held still: ' + p.x);
+    R.report(m, 0, { x: -9, z: -4, vx: -5, vz: 0 }, t + 1600); assert.ok(p.x < -2.5 && p.x > -5, 'then off again at a run: ' + p.x);
+    assert.ok(R.claimTag(m, 0, 1, t + 1600, t + 1600) === false || m.jokers[0].holder === 1);
+  }
+  {
+    const { m, t, j, last } = live('return'), seq = m.seq;
+    assert.ok(R.usePower(m, 1, t) && m.seq === seq, 'a return is set in secret');
+    assert.ok(!/mirror/.test(JSON.stringify({ ...R.publicView(m, t + 100, 0), mine: 0 })) && R.publicView(m, t + 100, 0).mine.mirror === 0 && R.publicView(m, t + 100, 1).mine.mirror === 2900, 'only its owner knows');
+    assert.ok(R.claimTag(m, 0, 1, t + 200, t + 100) && j.holder === 0 && last('bounce').a === 0 && last('bounce').b === 1 && m.players[0].missUntil === t + 900, 'the pass comes back and its sender stumbles');
+    assert.ok(R.claimTag(m, 0, 1, t + R.C.RETURN, t + R.C.RETURN) && j.holder === 1, 'for three seconds');
+  }
+  // Bots use every card, one a round each.
+  const kinds = new Set();
+  for (let seed = 1; seed <= 12; seed++) {
+    const m = R.create({ names: Array(8).fill('P'), bots: Array(8).fill(true), seed, start: 0 }), used = new Set(); let seen = 0;
+    for (let t = 0; m.phase !== 'finished' && t < 2e6;) { R.advance(m, t += R.C.STEP); for (const e of m.events) if (e.seq > seen) { seen = e.seq; if (e.kind === 'power') { const k = m.round + ':' + e.a; assert.ok(!used.has(k), 'one use a round'); used.add(k); kinds.add(R.POWERS[e.b]); } if (e.kind === 'bounce') kinds.add('return'); } }
+    assert.equal(m.phase, 'finished');
+  }
+  assert.equal(kinds.size, 5, 'bots use all five: ' + [...kinds]);
 }
 
 // A slow phone draws older replies, so its presses are checked against the moment it was looking at.
 function slowPhones() {
   const set = () => {
-    const m = R.create({ names: ['A', 'B', 'C', 'D'], bots: [false, false, false, false], seed: 5, start: 0 });
+    const m = create({ names: ['A', 'B', 'C', 'D'], bots: [false, false, false, false], seed: 5, start: 0 });
     R.advance(m, R.C.READY);
     const h = m.jokers[0].holder, o = (h + 1) % 4, t0 = m.simAt;
     m.players.forEach((p, i) => { p.x = -6 + i * 4; p.z = -6; p.trail = []; p.movedAt = t0; });
@@ -372,6 +465,7 @@ function slowPhones() {
 rules();
 extras();
 lengths();surprises();
+powers();
 sizes();
 slowPhones();
 room().then(() => { Date.now = real; }).catch((e) => { console.error(e); process.exit(1); });

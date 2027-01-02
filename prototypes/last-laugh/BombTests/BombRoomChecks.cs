@@ -73,6 +73,14 @@ static class BombRoomChecks {
         double l=Math.Sqrt(dx*dx+dz*dz);
         return l<1e-6?(0,0):(dx/l,dz/l);
     }
+    // A different card each round, played as soon as it would do something.
+    static int played;
+    static void UseCard(BombScene s,int k){
+        if(s.match.phase=="ready"&&!s.Me.picked)s.Pick(BombRules.Powers[(s.match.round+s.me)%5]);
+        if(k%10==0&&s.CanUse&&s.UsePower())played++;
+        // The room never says what anyone else holds, or that they set a return.
+        foreach(var p in s.match.players)if(p!=s.Me)Need(string.IsNullOrEmpty(p.power)&&!p.used&&p.mirrorUntil==0,"others' cards stay secret");
+    }
     // Press Pass in reach, and now and then out of it. Dodge a holder who comes close.
     static bool Act(BombScene s,double dx,double dz,int k){
         if(s.Holding){if(!s.Pass()&&k%40==0)s.Miss();return false;}
@@ -105,7 +113,7 @@ static class BombRoomChecks {
                 var (dx,dz)=Steer(s);
                 var me=s.Me;double x=me.x,z=me.z;int round=s.match.round;
                 bool running=s.match.phase=="live"&&me.alive;
-                Act(s,dx,dz,k);s.Frame(dx,dz);
+                UseCard(s,k);Act(s,dx,dz,k);s.Frame(dx,dz);
                 if(running&&s.match.phase=="live"&&me.alive&&s.match.round==round){
                     frames++;if(s.match.twist!="tracks")open++;
                     // A trampoline always carries us all the way over.
@@ -174,7 +182,7 @@ static class BombRoomChecks {
                 if(!(c.view.activity is BombScene s))continue;
                 var (dx,dz)=Steer(s);
                 int before=c.link.version;
-                if(Act(s,dx,dz,k))dodges++;if(s.match.round>1&&s.match.phase=="live"){Need(BombLook.Twist(s.match.twist).name!=null,"phones hear of the surprise");twists.Add(s.match.twist);}s.Frame(dx,dz);if(s.Me.missUntil>s.Now)stumbles++;
+                UseCard(s,k);if(Act(s,dx,dz,k))dodges++;if(s.match.round>1&&s.match.phase=="live"){Need(BombLook.Twist(s.match.twist).name!=null,"phones hear of the surprise");twists.Add(s.match.twist);}s.Frame(dx,dz);if(s.Me.missUntil>s.Now)stumbles++;
                 if(c.link.busy)reports++;
                 if(!s.Me.alive&&s.match.phase=="live"&&s.ThrowCooldown==0){
                     var target=s.match.players.FirstOrDefault(p=>p.alive);
@@ -199,6 +207,7 @@ static class BombRoomChecks {
         Need(kinds.Contains("pass")&&kinds.Contains("boom")&&kinds.Contains("win"),"passes, blasts and round wins reached the phones: "+string.Join(",",kinds));
         Need(dodges>0&&stumbles>0&&kinds.Contains("dodge")&&kinds.Contains("miss")&&kinds.Contains("duel"),"dodges, stumbles and the last two: "+dodges+" "+stumbles+" "+string.Join(",",kinds));
         Need(twists.Count>0,"surprise rounds reached the phones");
+        Need(played>1&&kinds.Contains("power"),"the phones' cards worked: "+played+" "+string.Join(",",kinds));
         Need(heldByPhone>0,"a phone held the Joker");
         Need(reports>500,"phones reported often ("+reports+")");
         Need(string.IsNullOrEmpty(a.link.error)&&string.IsNullOrEmpty(b.link.error),"no errors: "+a.link.error+" "+b.link.error);
@@ -212,6 +221,6 @@ static class BombRoomChecks {
         b.Press("Leave room");
         b.Wait(v=>b.link.seat==null,"guest left");
         Console.WriteLine("Joker Bomb web room passed: two phones and two bots played "+((fake-start)/1000)+" s in the casino, "+
-            reports+" reports, "+throwsOk+" throws from the stands, "+dodges+" dodges, surprise rounds ("+string.Join(", ",twists)+"), result, rematch and leave");
+            reports+" reports, "+throwsOk+" throws from the stands, "+dodges+" dodges, "+played+" secret cards, surprise rounds ("+string.Join(", ",twists)+"), result, rematch and leave");
     }
 }

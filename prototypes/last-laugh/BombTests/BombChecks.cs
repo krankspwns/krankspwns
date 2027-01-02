@@ -10,6 +10,7 @@ static class BombChecks {
         var names=Enumerable.Range(0,n).Select(i=>"P"+i).ToArray();
         return new BombMatch(BombArena.Named("casino",n),names,names.Select(_=>"cat").ToArray(),names.Select(_=>true).ToArray(),seed,0,rounds);
     }
+    static BombMatch Picked(BombMatch m,string power="shield"){for(int i=0;i<m.players.Length;i++)m.Pick(i,power,0);return m;}
     // One line per event, the same text bomb-parity.cjs builds from the room's rules.
     static string Trace(BombMatch m){
         var b=new StringBuilder();
@@ -57,6 +58,16 @@ static class BombChecks {
             foreach(var e in m.events){}
             booms+=m.players.Sum(p=>0);
         }
+        // Bots play every card, and never more than once a round.
+        var played=new System.Collections.Generic.HashSet<string>();
+        for(uint seed=1;seed<=6;seed++){
+            var m=Bots(6,seed);int round=0;var used=new bool[6];
+            for(long t=0;m.phase!="finished"&&t<900000;){
+                m.Advance(t+=BombRules.Step);if(m.round!=round){round=m.round;used=new bool[6];}
+                for(int i=0;i<6;i++){if(m.players[i].used)played.Add(m.players[i].power);Need(!used[i]||m.players[i].used||m.phase=="ready","spent for the round");used[i]=m.players[i].used;}
+            }
+        }
+        Need(played.SetEquals(BombRules.Powers),"bots play every card: "+string.Join(",",played));
         // Count events over a longer bot match with a full event log.
         foreach(uint seed in new uint[]{4242,77}){
             var m=Bots(10,seed);
@@ -70,6 +81,7 @@ static class BombChecks {
         RuleChecks();
         LengthChecks();
         DodgeChecks();
+        PowerChecks();
         TwistChecks();
         SizeChecks();
         PracticeChecks();PassChecks();
@@ -112,10 +124,12 @@ static class BombChecks {
         Need(scene.match.rounds==1&&scene.match.WinAt==1,"the match has the rounds picked");
         v=game.Step(v.leavePlusOne-1);v=game.Step(Opt("5 rounds"));v=game.Step(Opt("Start"));scene=(BombScene)v.activity;
         Need(scene.match.rounds==5&&scene.match.WinAt==3&&v.setup==null,"five rounds, first to three");
-        int held=0;
+        int held=0,cards=0;
         for(int k=0;k<20000&&v.activity!=null;k++){
             fake+=50;
             var m=scene.match;var me=scene.Me;double dx=0,dz=0;
+            if(m.phase=="ready"&&!me.picked)scene.Pick(BombRules.Powers[m.round%5]);
+            if(k%60==0&&scene.CanUse){Need(scene.UsePower()&&me.used&&!scene.CanUse,"play the card");cards++;}
             if(scene.Holding){foreach(var p in m.players)if(p!=me&&p.alive){dx=p.x-me.x;dz=p.z-me.z;break;}held++;scene.Pass();}
             else foreach(var j in m.jokers){var h=m.players[j.holder];dx+=me.x-h.x;dz+=me.z-h.z;}
             scene.Frame(dx,dz);
@@ -125,7 +139,7 @@ static class BombChecks {
         }
         v=game.Step(-2);
         Need(v.activity==null&&(v.phase.Contains("wins the match")||v.phase.Contains("You win the match"))&&v.detail.Split('\n').Length==3,"standings after the match");
-        Need(held>0,"the local player held the Joker at least once");
+        Need(held>0,"the local player held the Joker at least once");Need(cards>0,"and played a card");
         Need(Opt("Play again")>=0&&Opt("Change setup")>=0&&Opt("Card game")>=0,"result options");
         v=game.Step(Opt("Play again"));Need(v.activity is BombScene s2&&s2!=scene,"play again");
         v=game.Step(v.leavePlusOne-1);Need(v.activity==null&&Opt("Start")>=0,"end match");
@@ -137,7 +151,7 @@ static class BombChecks {
     // Pass reaches the nearest runner, but not across the ring, through the catch pause or straight back.
     static void PassChecks(){
         long fake=0;
-        var m=new BombMatch(Bare(),new[]{"You","A","B","C"},new[]{"cat","fox","owl","dog"},new bool[4],7,0);
+        var m=Picked(new BombMatch(Bare(),new[]{"You","A","B","C"},new[]{"cat","fox","owl","dog"},new bool[4],7,0));
         var s=new BombPlay(m,()=>fake);
         s.Skip(BombRules.Ready+BombRules.Step*2);s.Hold();
         var j=m.jokers[0];long t=s.Now;
@@ -166,20 +180,20 @@ static class BombChecks {
         Need(BombLook.Twist("").name==null,"no card in a plain round");
         // Ice feels the same at any frame rate.
         double Slide(int step){
-            var m=new BombMatch(Bare(),new string[5],new string[5],new bool[5],1,0){twist="ice"};var p=m.players[0];p.vx=5;double x=0;
+            var m=Picked(new BombMatch(Bare(),new string[5],new string[5],new bool[5],1,0){twist="ice"});var p=m.players[0];p.vx=5;double x=0;
             for(int t=0;t<2000;t+=step){m.Stride(p,0,0,5,Math.Pow(BombRules.IceKeep,step/(double)BombRules.Step));x+=p.vx*step/1000;}
             return x;
         }
         Need(Math.Abs(Slide(50)-Slide(10))<.2,"ice is as slippery on a fast phone: "+Slide(50)+" "+Slide(10));
         // The four tracks carry a runner, and only while the round is on.
         {
-            var m=new BombMatch(BombArena.Named("casino",5),new string[5],new string[5],new bool[5],1,0){twist="tracks"};var p=m.players[0];
+            var m=Picked(new BombMatch(BombArena.Named("casino",5),new string[5],new string[5],new bool[5],1,0){twist="tracks"});var p=m.players[0];
             Need(m.Carried(0,7,0)==(0,0),"tracks wait for the round");
             m.Advance(BombRules.Ready);p.x=-5;p.z=7;m.Advance(BombRules.Ready+1000);
             Need(Math.Abs(p.x-1)<.01&&p.z==7,"a track carries you 6 m a second: "+p.x+", "+p.z);
             Need(m.TrackWay(3,m.deadline+1900)==1&&m.TrackWay(3,m.deadline+2000)==-1&&m.TrackWay(2,m.deadline+2000)==1&&m.TrackWay(0,m.deadline+8000)==-1,"they turn round one after another");
             foreach(int n in new[]{4,5}){
-                var a=new BombMatch(BombArena.Named("casino",n),new string[n],new string[n],new bool[n],1,0){twist="tracks"};a.Advance(BombRules.Ready);
+                var a=Picked(new BombMatch(BombArena.Named("casino",n),new string[n],new string[n],new bool[n],1,0){twist="tracks"});a.Advance(BombRules.Ready);
                 for(double x=-12.5;x<=12.5;x+=.25)for(double z=-12.5;z<=12.5;z+=.25){var (cx,cz)=a.Carried(x,z,a.simAt);Need(cx==0||cz==0,"no two tracks cross");}
                 foreach(var pad in a.arena.pads){var q=a.players[0];q.x=pad.x;q.z=pad.z;Need(!a.Bounce(q,0,a.simAt),"no trampolines on a track round");}
                 foreach(var o in a.arena.posts)Need(a.Carried(o.x,o.z,a.simAt)==(0,0),"no track through a pillar");
@@ -195,7 +209,7 @@ static class BombChecks {
     static void DodgeChecks(){
         var names=new[]{"A","B","C","D","E"};
         BombMatch New(out long t){
-            var m=new BombMatch(BombArena.Named("casino",5),names,names,new bool[5],3,0);
+            var m=Picked(new BombMatch(BombArena.Named("casino",5),names,names,new bool[5],3,0));
             m.Advance(t=BombRules.Ready+BombRules.Step);
             var j=m.jokers[0];j.holder=0;j.from=-1;j.passedAt=t-1000;j.explodeAt=t+60000;
             for(int i=0;i<5;i++){var p=m.players[i];p.hop=null;p.padReady=t+999999;p.x=i==1?1.5:i==0?0:-9+i;p.z=-4;}
@@ -224,6 +238,41 @@ static class BombChecks {
             Need(Math.Abs(d.edge-to)<1e-9&&Math.Abs(d.players[1].x-(to-BombRules.Body))<1e-6,"the wall closes in and pushes");
         }
         Console.WriteLine("Dodging, stumbling, points from the stands and the closing ring passed");
+    }
+    // The five secret cards.
+    static void PowerChecks(){
+        var names=new[]{"A","B","C","D"};
+        var w=new BombMatch(Bare(),names,names,new bool[4],3,0);long all=BombRules.Ready+BombRules.Pick;
+        Need(w.deadline==all&&w.picking==4&&!w.Pick(0,"extra",0)&&w.Pick(0,"shield",100)&&w.Pick(0,"vanish",200)&&w.picking==3,"a pick can be changed");
+        w.Pick(1,"long",300);w.Pick(2,"long",300);Need(w.deadline==all,"waiting for the last one");w.Pick(3,"return",5000);
+        Need(w.deadline==5000+BombRules.Ready&&w.picking==0,"then the countdown");
+        w.Advance(8000);Need(w.phase=="live"&&!w.Pick(0,"shield",8000)&&w.players[0].power=="vanish","no changing it in the round");
+        foreach(var id in BombRules.Powers){var c=BombLook.Power(id);Need(c.name!=null&&c.line!=null&&c.hint!=null,"a card for "+id);}
+        // Seat 0 holds the Joker, seat 1 stands 1.5 m away.
+        long t=0;
+        BombMatch New(int seat,string power){
+            var m=Picked(new BombMatch(Bare(),names,names,new bool[4],3,0));m.Advance(t=BombRules.Ready+BombRules.Step);
+            var j=m.jokers[0];j.holder=0;j.from=-1;j.apart=true;j.passedAt=t-1000;j.explodeAt=t+20000;
+            for(int i=0;i<4;i++){var p=m.players[i];p.hop=null;p.x=i==1?1.5:i==0?0:-7+i;p.z=i>1?4:-4;}
+            m.players[seat].power=power;return m;
+        }
+        int To(BombMatch m,long at)=>m.Near(0,at,BombRules.Reach,i=>(m.players[i].x,m.players[i].z));
+        var s=New(1,"shield");
+        Need(s.UsePower(1,t)&&!s.UsePower(1,t+1)&&To(s,t+4999)==-1&&To(s,t+5000)==1,"a shield lasts five seconds, once a round");
+        Need(s.events.Last().kind=="power"&&s.events.Last().b==0&&s.Miss(0,t+50)&&s.events.Last().b==1&&s.events.Last().x==1,"and we hear that it held");
+        s=New(0,"shield");Need(!s.UsePower(0,t)&&!s.players[0].used,"it is not wasted on a holder");
+        var v=New(1,"vanish");Need(v.UsePower(1,t)&&v.players[1].vanishUntil==t+BombRules.Vanish&&To(v,t)==1,"an invisible runner can still be caught");
+        var l=New(0,"long");l.players[1].x=6;Need(To(l,t)==-1&&l.UsePower(0,t)&&To(l,t)==1,"a long arm reaches 6 m");
+        l.Pass(l.jokers[0],1,t);Need(l.events.Any(e=>e.kind=="pass"&&e.x==1)&&l.players[0].longUntil==0,"for one pass");
+        Need(!New(1,"long").UsePower(1,t),"and needs the Joker");
+        var f=New(1,"freeze");f.players[2].x=3;f.players[2].z=-4;f.players[2].safeUntil=t+300;f.UsePower(1,t);
+        Need(f.players[0].frozenUntil==t+BombRules.Freeze&&f.players[1].frozenUntil<=t&&f.players[2].frozenUntil<=t&&f.players[3].frozenUntil<=t,"the cold catches whoever is near, but no dodge");
+        double was=f.players[0].x;f.Steer(0,-1,0);f.Advance(t+1400);Need(f.players[0].x==was&&!f.Miss(0,t+1400),"frozen stiff");
+        f.Advance(t+2200);Need(f.players[0].x<was-1,"then off again");
+        var r=New(1,"return");int heard=r.events.Count;
+        Need(r.UsePower(1,t)&&r.events.Count==heard&&To(r,t)==1,"a return is set in secret");
+        r.Pass(r.jokers[0],1,t+100);Need(r.jokers[0].holder==0&&r.events.Last().kind=="bounce"&&r.events.Last().b==1&&r.players[0].missUntil>t+100,"and sends the Joker back");
+        Console.WriteLine("Picking a card, shield, vanish, long arm, freeze and return to sender passed");
     }
     // Runners glide between the rules' 50 ms steps, on the ground and through the air.
     static void SmoothChecks(){
@@ -347,6 +396,13 @@ static class BombChecks {
         Frame(false,(1,BombTouch.X+110,BombTouch.Y,false,true));Need(!pad.thrown,"and never turns into a throw");
         Frame(false);
         Frame(true,(1,600,40,true,false));Frame(true,(1,600,300,false,false));Need(pad.turn==0&&pad.tilt==0,"the top bar never turns the view");
+        // The secret card stands over the button, and takes one press.
+        Frame(true,(1,1280-BombTouch.PowerX,BombTouch.PowerY,true,false));Need(!pad.played,"no card to play yet");pad.Clear();pad.canPower=true;
+        Frame(true,(1,1280-BombTouch.PowerX,BombTouch.PowerY,true,false));Need(pad.played&&!pad.passed&&!pad.looking,"the card button");
+        Frame(true,(1,1280-BombTouch.PowerX,BombTouch.PowerY,false,false));Need(!pad.played,"once a press");pad.Clear();
+        Frame(true,(1,1160-BombTouch.PowerX,BombTouch.PowerY,true,false));Need(!pad.played&&pad.looking,"beside the card is the view");pad.Clear();
+        Frame(false,(1,1280-BombTouch.PowerX,BombTouch.PowerY,true,false));Need(!pad.played,"not from the stands");pad.Clear();
+        Need(!pad.OnPass(1280-BombTouch.PowerX,BombTouch.PowerY+BombTouch.PowerHalfY),"it does not cover Pass");pad.canPower=false;
         Frame(true,(1,BombTouch.X+110,BombTouch.Y,true,false));pad.Clear();Need(pad.x==0,"opening a menu lets go");
         Console.WriteLine("Joystick dead zone, floating and wide screens, two-thumb run and look, sliding off the joystick, Pass, the Throw pad, Pie and Peel passed");
     }
@@ -369,7 +425,7 @@ static class BombChecks {
     // Hand-built moments: tag range, no tag-back, catch freeze, grace, pies, peels.
     static void RuleChecks(){
         var names=new[]{"A","B","C","D"};
-        var m=new BombMatch(Bare(),names,names,new[]{false,false,false,false},99,0);
+        var m=Picked(new BombMatch(Bare(),names,names,new[]{false,false,false,false},99,0));
         m.Advance(BombRules.Ready);
         Need(m.phase=="live"&&m.jokers.Count==1,"one Joker at four seats");
         var j=m.jokers[0];int h=j.holder,o=(h+1)%4;

@@ -25,6 +25,7 @@ internal sealed class PracticeGuide {
             ("Find your partner","The declarer calls a card. Its holder plays on the declarer's side. Watch for the called card to reveal the partnership."),
             ("Play a trick","Follow the first suit if possible. The highest trump wins, otherwise the highest card of the first suit wins. The winner leads next.")),
         ["joker-bomb"]=new Page("Joker Bomb","Don't be holding the Joker when it explodes. The last player standing wins the round. Every round after the first has its own twist.",
+            ("Pick a secret card","Before each round, pick one of five cards. Nobody else can see it. Tap your card above Dodge to use it, once a round. Shield, Vanish and Return to Sender keep you safe. Long Arm passes further and Freeze holds everyone close to you."),
             ("Run","Drag the joystick at the bottom left to run. When someone with the Joker gets close, press Dodge to roll clear. It takes three seconds to come back."),
             ("Pass the Joker","When the Joker is over your head, get close to someone and press Pass when it lights up. Press with nobody in reach and you stumble. You can't pass it straight back."),
             ("Throw from the stands","Once you're out, pick Pie to slow runners or Peel to make them slide. Drag Throw to aim, then let go. Hit someone just before they get caught and you earn a point.")),

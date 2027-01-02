@@ -38,6 +38,8 @@ readonly partial struct TableLanguage {
             "Follow the first suit if possible. The highest trump wins, otherwise the highest card of the first suit wins. The winner leads next." => t?"能跟首引花色就必須跟。最大將牌贏墩，若沒有將牌則首引花色中最大的牌贏墩。贏家下一墩先出。":"能跟首引花色就必须跟。最大将牌赢墩，若没有将牌则首引花色中最大的牌赢墩。赢家下一墩先出。",
             "Joker Bomb" => t?"小丑炸彈":"小丑炸弹",
             "Don't be holding the Joker when it explodes. The last player standing wins the round. Every round after the first has its own twist." => t?"小丑爆炸時別拿在手上。最後留在場上的人贏得本輪。第二輪起每輪玩法都不同。":"小丑爆炸时别拿在手上。最后留在场上的人赢得本轮。第二轮起每轮玩法都不同。",
+            "Pick a secret card" => t?"選一張秘密卡":"选一张秘密卡",
+            "Before each round, pick one of five cards. Nobody else can see it. Tap your card above Dodge to use it, once a round. Shield, Vanish and Return to Sender keep you safe. Long Arm passes further and Freeze holds everyone close to you." => t?"每輪開始前從五張卡中選一張，別人看不到。點「Dodge」上方的卡片使用，每輪一次。「Shield」「Vanish」和「Return to Sender」可以自保，「Long Arm」傳得更遠，「Freeze」凍住身邊的人。":"每轮开始前从五张卡中选一张，别人看不到。点“Dodge”上方的卡片使用，每轮一次。“Shield”“Vanish”和“Return to Sender”可以自保，“Long Arm”传得更远，“Freeze”冻住身边的人。",
             "Run" => t?"跑動":"跑动",
             "Drag the joystick at the bottom left to run. When someone with the Joker gets close, press Dodge to roll clear. It takes three seconds to come back." => t?"拖動左下角的搖桿奔跑。拿著小丑的人靠近時，按「Dodge」翻滾躲開。三秒後才能再用。":"拖动左下角的摇杆奔跑。拿着小丑的人靠近时，按“Dodge”翻滚躲开。三秒后才能再用。",
             "Pass the Joker" => t?"傳出小丑":"传出小丑",

@@ -24,6 +24,18 @@ public static class BombLook {
         "rain"=>("Pie rain","It is pouring pies! Keep off the shadows or you stumble."),
         "tracks"=>("Speed tracks","Ride the arrows across the ring. Watch them flip!"),
         _=>(null,null)};
+    // The secret cards: a name, what it does in few words, and what to do with it.
+    public static (string name,string line,string hint) Power(string id)=>id switch{
+        "shield"=>("Shield","Nobody can pass to you for 5 seconds","You are shielded"),
+        "vanish"=>("Vanish","Turn invisible for 3 seconds","Nobody can see you"),
+        "long"=>("Long Arm","Your next pass reaches 3 times as far","Pass reaches much further"),
+        "freeze"=>("Freeze","Everyone near you is stuck for 1.5 seconds","Frozen!"),
+        "return"=>("Return to Sender","For 3 seconds, a pass to you bounces back","A pass to you will bounce back"),
+        _=>(null,null,null)};
+    // How long it lasts, and how much is left.
+    public static (long left,int whole) Lasting(BombPlayer p,long t)=>p.power switch{
+        "shield"=>(Math.Max(0,p.shieldUntil-t),BombRules.Shield),"vanish"=>(Math.Max(0,p.vanishUntil-t),BombRules.Vanish),
+        "long"=>(Math.Max(0,p.longUntil-t),BombRules.Long),"return"=>(Math.Max(0,p.mirrorUntil-t),BombRules.Return),_=>(0,1)};
     // How hard the phone shakes for an event, 0 to 3. Only for what happens to you.
     public static int Buzz(BombEvent e,int me){
         bool mine=e.a==me;
@@ -32,6 +44,8 @@ public static class BombLook {
             case "boom":return mine?3:2;
             case "pass":return e.b==me?3:mine?1:0;
             case "miss":return mine?2:e.b==me?1:0;
+            case "bounce":return mine?3:e.b==me?2:0;
+            case "chill":return mine?3:0;
             case "pied":case "slip":return mine?2:0;
             case "jump":case "land":case "assist":return mine?1:0;
             case "duel":return 2;
