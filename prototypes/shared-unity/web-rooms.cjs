@@ -14,7 +14,7 @@ const http = require('node:http');
 const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '../..');
-const ROUTES = { 'hot-joker': 'hot-joker', 'joker-bomb': 'joker-bomb', bridge: 'bridge', game: 'game', 'last-train': 'last-train' };
+const ROUTES = { 'hot-joker': 'hot-joker', 'joker-bomb': 'joker-bomb', 'museum-hide': 'museum-hide', bridge: 'bridge', game: 'game', 'last-train': 'last-train' };
 const LIMIT = 64 * 1024;
 
 function isolated(env = process.env) {

@@ -67,7 +67,7 @@
     'grand-con': ['Grand Con: Gallery', 'gc-seat', 4, 12],
     'grand-heist': ['The Grand Con', 'gh-seat', 5, 12],
   };
-  const privateGame = game => (config?.privateGames || ['bridge','hot-joker','grand-heist','grand-con','joker-bomb']).includes(game);
+  const privateGame = game => (config?.privateGames || ['bridge','hot-joker','grand-heist','grand-con','joker-bomb','museum-hide']).includes(game);
   const canPlay = game => !privateGame(game) || account?.gameMaster === true;
   let activeSeat,activityKey='',lastPing=0;
   function trackRoom(owner,data){

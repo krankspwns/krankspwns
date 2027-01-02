@@ -20,7 +20,15 @@ partial class MuseumMatch {
         puzzle=new MuseumTasks(roster[0],()=>now,random);
         puzzle.Begin(job.site.kind,job.repairUntil);
     }
+    HuntPractice hunt;
     PartyTable.View Step(int index){
+        // Museum Hide and Seek, the new Grand Con, opens from the briefing and returns to it.
+        if(hunt!=null){
+            var shown=hunt.Step(index);
+            if(hunt!=null)return shown;
+            now=clock();
+            return Render();
+        }
         long time=clock(),elapsed=time-now;now=time;
         string previous=phase;
         bool wasAlive=me.alive;
@@ -66,6 +74,7 @@ partial class MuseumMatch {
             int slot=labels.IndexOf(chosen);
             notice=null;
             if(slot>=0)actions[slot]();
+            if(hunt!=null)return hunt.Step(-1);
             if(puzzle!=null){
                 var opened=puzzle.Step(-1);
                 if(!practice)opened.options[opened.options.Length-1]="Cancel";
@@ -94,6 +103,7 @@ partial class MuseumMatch {
             Add(medicEnabled?"Disable medic":"Enable medic",()=>{medicEnabled=!medicEnabled;Start();});
             if(size>5)Add("Fewer players",()=>{size--;Start();});
             if(size<12)Add("More players",()=>{size++;Start();});
+            Add("Museum Hide and Seek (new)",()=>hunt=new HuntPractice(roster[0],clock,()=>hunt=null));
         }else if(!me.alive&&ghostOpen&&phase!="finished"){
             Compose(v);Add("Close chat",HideGhostChat);
         }else if(phase=="live")Live(v);

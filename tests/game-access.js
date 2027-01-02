@@ -3,7 +3,7 @@ const {call} = require('./helpers');
 const P = require('../lib/platform');
 const kv = require('../lib/kv');
 const {randomUUID} = require('node:crypto');
-const privateGames = ['bridge','hot-joker','grand-heist','grand-con','joker-bomb'];
+const privateGames = ['bridge','hot-joker','grand-heist','grand-con','joker-bomb','museum-hide'];
 (async()=>{
   const user = {...require('../lib/catalog').emptyWallet(100),id:randomUUID(),nick:'Tester',gameMaster:true};
   await kv.set('acct:'+user.id,user);
