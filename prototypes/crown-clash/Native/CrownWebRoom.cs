@@ -36,7 +36,59 @@ public sealed class CrownWebRoom {
     void Act(PartyTable.View v,string label,string action,Dictionary<string,object> data=null)=>Add(v,label,()=>Send(action,data));
     void Send(string action,Dictionary<string,object> data=null){
         if(action=="leave"){entry.Leave();Reset();return;}
+        if(action is "place" or "move" or "unplace" or "flipRow" or "flipRowAll" or "ready" or "predict"){
+            var next=Foresee(action,data);
+            if(action=="ready"&&data.Flag("ready")&&next!=null){
+                // Ready carries the whole layout, so moves still waiting to be sent are not needed.
+                var mine=(next.List("players")??new List<object>()).First(p=>p.Text("id")==link.seat.pid);
+                data["layout"]=mine.List("board").Select(c=>(object)c.Text("c")).ToList();
+                link.DropUnsent(a=>a is "place" or "move" or "unplace");
+            }
+            link.Queue(action,data,next);
+            return;
+        }
         link.Act(action,data);
+    }
+    // The room as it will be after this move, like the web's predict(). Null when only the server can tell.
+    Dictionary<string,object> Foresee(string action,Dictionary<string,object> x){
+        if(S.Text("phase")!="dealt"||link.seat==null)return null;
+        var players=new List<object>(S.List("players")??new List<object>());
+        int at=players.FindIndex(p=>p.Text("id")==link.seat.pid);
+        if(at<0||players[at] is not Dictionary<string,object> was||was.Flag("spectator"))return null;
+        bool all=players.All(p=>p.Flag("spectator")||p.Flag("ready"));
+        var me=new Dictionary<string,object>(was);players[at]=me;
+        var board=new List<object>(was.List("board")??new List<object>());me["board"]=board;
+        var hand=new List<object>(S.List("hand")??new List<object>());
+        if(board.Count!=7)return null;
+        Dictionary<string,object> Card(string code,bool up)=>D(("c",code),("up",up));
+        int N(string key)=>x.TryGetValue(key,out var v)?v is int n?n:v is double d?(int)d:-1:-1;
+        switch(action){
+            case "place":{
+                int slot=N("slot");string card=x.Text("card");
+                if(me.Flag("ready")||slot<0||slot>6||!hand.Remove(card))return null;
+                if(board[slot]!=null)hand.Add(board[slot].Text("c"));
+                board[slot]=Card(card,false);break;}
+            case "move":{
+                int from=N("from"),to=N("to");
+                if(me.Flag("ready")||from<0||from>6||to<0||to>6||board[from]==null)return null;
+                (board[from],board[to])=(board[to],board[from]);break;}
+            case "unplace":{
+                int slot=N("slot");
+                if(me.Flag("ready")||slot<0||slot>6||board[slot]==null)return null;
+                hand.Add(board[slot].Text("c"));board[slot]=null;break;}
+            case "flipRow":{
+                int row=N("row");
+                if(!all||row<0||row>3)return null;
+                for(int i=Edges[row];i<Edges[row+1];i++)if(board[i]!=null)board[i]=Card(board[i].Text("c"),true);
+                break;}
+            case "ready":
+                if(x.Flag("ready")?me.Flag("ready")||board.Contains(null):all)return null;
+                me["ready"]=x.Flag("ready");
+                if(x.Flag("ready"))for(int i=0;i<7;i++)board[i]=Card(board[i].Text("c"),false);
+                break;
+            default:return null;
+        }
+        return new Dictionary<string,object>(S){["players"]=players,["hand"]=hand};
     }
     static Dictionary<string,object> D(params (string k,object v)[] pairs){
         var d=new Dictionary<string,object>();foreach(var (k,v) in pairs)d[k]=v;return d;
@@ -376,7 +428,7 @@ public sealed class CrownWebRoom {
             var myPreds=(S.List("myPreds")??new List<object>()).Select(x=>x as string).ToArray();
             for(int row=0;row<4;row++)foreach(string id in choices){
                 int r=row;string target=row<myPreds.Length&&myPreds[row]==id?"":id;
-                Add(v,"Predict",()=>link.Act("predict",D(("row",r),("target",target))));
+                Add(v,"Predict",()=>Send("predict",D(("row",r),("target",target))));
             }
         }
         if(v.crown==null)return;
@@ -389,8 +441,8 @@ public sealed class CrownWebRoom {
                 int index=from*8+slot;
                 if(from==slot||packet.moves[index]!=0)continue;
                 int f=from,s=slot;
-                if(from<7)Add(v,"Move",()=>link.Act("move",D(("from",f),("to",s))));
-                else Add(v,"Place",()=>link.Act("place",D(("card",packet.pocket[f-7]),("slot",s))));
+                if(from<7)Add(v,"Move",()=>Send("move",D(("from",f),("to",s))));
+                else Add(v,"Place",()=>Send("place",D(("card",packet.pocket[f-7]),("slot",s))));
                 packet.moves[index]=v.options.Length;
             }
         }

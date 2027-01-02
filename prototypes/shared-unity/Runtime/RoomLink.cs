@@ -57,6 +57,11 @@ public sealed partial class RoomLink {
     }
     // The room only accepts a version that is at least as new as the current one.
     void Adopt(Dictionary<string,object> data){
+        // The player is ahead of this answer: keep it until their last move is confirmed.
+        if(ahead&&state!=null&&state.Text("code")==data.Text("code")){
+            if(settled==null||data.Int("version")>=settled.Int("version")){settled=data;settledAt=clock();}
+            return;
+        }
         if(state==null||state.Text("code")!=data.Text("code")||data.Int("version")>=version){state=data;receivedAt=clock();}
     }
     static string Message(int status,string body){
@@ -108,6 +113,7 @@ public sealed partial class RoomLink {
             var data=RoomJson.Parse(text) as Dictionary<string,object>;
             seat=new Seat{code=data.Text("code"),pid=data.Text("meId"),tok=data.Text("tok")};
             remember?.Invoke(seat);
+            line.Clear();settled=null;ahead=false;
             state=null;Adopt(data);connected=true;nextPoll=clock()+1100;
             // Wear the character chosen in this player, as the web table's
             // equip control does. Every catalog character is free to wear.
@@ -119,6 +125,33 @@ public sealed partial class RoomLink {
     // table does, so a stale press is refused instead of applied to a new deal.
     // Ask the room for its latest state at once.
     public void Refresh()=>nextPoll=0;
+    // Something arrived and waits for Pump, so the table can show it on its next frame.
+    public bool news=>!replies.IsEmpty;
+    // Moves the player may make faster than the network answers, as the web's act(): shown at once from
+    // `foreseen` (null when only the server knows the outcome), then sent one at a time, in order.
+    readonly List<(string action,Dictionary<string,object> extra)> line=new();
+    Dictionary<string,object> settled;
+    bool ahead;
+    long settledAt;
+    public void Queue(string action,Dictionary<string,object> extra,Dictionary<string,object> foreseen){
+        if(seat==null)return;
+        if(foreseen!=null){state=foreseen;ahead=true;}
+        line.Add((action,extra));
+        SendNext();
+    }
+    // A finished hand goes out in one message instead of its unsent moves.
+    public void DropUnsent(Predicate<string> which)=>line.RemoveAll(x=>which(x.action));
+    void SendNext(){
+        if(busy||seat==null||line.Count==0)return;
+        var (action,extra)=line[0];line.RemoveAt(0);
+        Act(action,extra);
+    }
+    void Settle(){
+        if(busy||line.Count>0)return;
+        ahead=false;
+        var latest=settled;settled=null;
+        if(latest!=null){Adopt(latest);if(state==latest)receivedAt=settledAt;}
+    }
     public bool Act(string action,Dictionary<string,object> extra=null){
         if(busy||seat==null)return false;
         busy=true;error="";
@@ -143,6 +176,8 @@ public sealed partial class RoomLink {
                 error="The connection stopped. We are checking whether your choice was saved.";
             }else if(action!="roam"){ // a step sent as the page changed is nothing the player did
                 error=Message(status,text);errorUntil=clock()+3500;}
+            // Refused: forget the moves built on it and show the room as it really is.
+            line.Clear();
             nextPoll=0;
         }));
         return true;
@@ -163,7 +198,7 @@ public sealed partial class RoomLink {
         Forget();
         return true;
     }
-    void Forget(){seat=null;state=null;connected=false;interrupted=false;wear=null;remember?.Invoke(null);}
+    void Forget(){line.Clear();settled=null;ahead=false;seat=null;state=null;connected=false;interrupted=false;wear=null;remember?.Invoke(null);}
     long Delay(){
         if(hidden)return 10000;
         string phase=state.Text("phase");
@@ -178,6 +213,7 @@ public sealed partial class RoomLink {
     public bool Pump(){
         int before=version;bool hadError=error.Length>0,changed=false;
         while(replies.TryDequeue(out var apply)){apply();changed=true;}
+        SendNext();Settle();
         // A refused action shows its reason briefly, as the web tables do.
         if(errorUntil>0&&clock()>=errorUntil&&!interrupted&&!busy){errorUntil=0;if(connected)error="";}
         if(wear!=null&&!busy&&seat!=null){

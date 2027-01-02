@@ -38,13 +38,36 @@ public sealed class CrownBeast {
         backdrop=null;
         return art!=null;
     }
+    bool heated;
+    // Builds the two shaders on a speck of a picture, so the first attack does not stop to do it.
+    public void Heat(){
+        brushing??=Later.Run(CrownBeastSkin.Dabs);
+        if(heated||!brushing.IsCompletedSuccessfully)return;
+        heated=true;
+        var one=Resources.Load<Shader>("CrownBeast");var two=Resources.Load<Shader>("CrownBeastInk");
+        if(!one||!two||!one.isSupported||!two.isSupported)return;
+        if(!paint){paint=one;coat=new Material(one);ink=new Material(two);}
+        var speck=new Mesh();
+        speck.vertices=new Vector3[3];speck.normals=new Vector3[3];speck.colors=new Color[3];
+        for(int i=0;i<3;i++)speck.SetUVs(i,new Vector4[3]);
+        speck.triangles=new[]{0,1,2};
+        var a=RenderTexture.GetTemporary(16,16,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear,4);
+        var b=RenderTexture.GetTemporary(16,16,0,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+        var before=RenderTexture.active;
+        var draw=new CommandBuffer{name="Crown creature"};
+        draw.SetRenderTarget(a);draw.ClearRenderTarget(true,true,Color.clear);
+        draw.DrawMesh(speck,Matrix4x4.identity,coat,0,0);
+        Graphics.ExecuteCommandBuffer(draw);Graphics.Blit(a,b,ink);
+        draw.Release();RenderTexture.active=before;
+        RenderTexture.ReleaseTemporary(a);RenderTexture.ReleaseTemporary(b);UnityEngine.Object.Destroy(speck);
+    }
     void Begin(string next){
         if(next==wanted||next==style)return;
-        brushing??=Task.Run(CrownBeastSkin.Dabs);
+        brushing??=Later.Run(CrownBeastSkin.Dabs);
         var file=Resources.Load<TextAsset>("Crown/Beasts/"+next);
         if(!file){broken=next;return;}
         var packed=file.bytes;Resources.UnloadAsset(file);
-        wanted=next;loading=Task.Run(()=>new Geometry(CrownBeastSkin.Read(packed)));
+        wanted=next;loading=Later.Run(()=>new Geometry(CrownBeastSkin.Read(packed)));
     }
     // LateUpdate, before the cast. Submit a real offscreen pass to warm the two Metal pipelines.
     // A late join can skip the reveal. Never wait for an unfinished task on the render path.
@@ -162,7 +185,7 @@ public sealed class CrownBeast {
     }
     (RenderTexture light,RenderTexture picture) Easel(int i,int width,int height,float pixels){
         // Only as sharp as the table shows, growing in steps so it is not rebuilt every frame.
-        float sharp=Mathf.Clamp(Mathf.Ceil(pixels*2)/2,1,2);
+        float sharp=Mathf.Clamp(Mathf.Ceil(pixels*2)/2,1,i==0?3:2);
         int w=Mathf.RoundToInt(width*sharp),h=Mathf.RoundToInt(height*sharp);
         while(easels.Count<=i)easels.Add((null,null));
         var e=easels[i];

@@ -23,7 +23,7 @@ public sealed partial class PartyTable {
             var crest=Paint(tier==3?0x82faff:0xd7f2ff,tier==3?.85f:.70f);
             if(warming){
                 preparingTier=tier;
-                preparingSea=System.Threading.Tasks.Task.Run(()=>SeaPixels(tier,top,bottom,crest));
+                preparingSea=Later.Run(()=>SeaPixels(tier,top,bottom,crest));
                 return;
             }
             // Direct entry or a late join must not wait on a worker.

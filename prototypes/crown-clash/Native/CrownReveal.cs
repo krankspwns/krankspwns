@@ -268,7 +268,7 @@ public sealed partial class PartyTable {
         int light=three?0xc9a6ff:0xffcf7a;
         string name=CrownShowdown.AttackName(fight.style,fight.tier,language.index),kind=three?"APEX · ×3+ FUSION":"EVOLVED · ×2 FUSION",who=string.Join(" & ",leaders.Take(3).Select(i=>state.names[i]));
         float w=Mathf.Max(190,Mathf.Max(Wide(name,25),Wide(who,13))+48);
-        var mid=new Vector2(422,172);int tint=FuseInk(fight.style);
+        var mid=new Vector2(422,172);int tint=FuseInk(fight.style,three);
         Glow(mid,170,tint,.34f*pop);
         float wide=Mathf.Pow(k,.5f);
         Ring(mid,(three?170:125)*wide,three?6:4.5f,light,.9f*(1-k));Ring(mid,(three?105:78)*wide,2.5f,0xffffff,.8f*(1-k));
@@ -370,14 +370,17 @@ public sealed partial class PartyTable {
         GUI.DrawTexture(new Rect(c.x-radius,c.y-radius,radius*2,radius*2),Texture2D.whiteTexture,ScaleMode.StretchToFill,true,0,Paint(color,alpha),width,radius);
     }
     // ---- champions tied for best: their cards rise, circle and become one strike ----
-    static int FuseInk(string style)=>style switch{
-        "shark" or "ice" or "ninja"=>0x35b4ff,"fist"=>0x3fe0d0,"blackhole" or "katana"=>0xff4f9a,
-        "ufo" or "thunder" or "swords" or "wolf"=>0x9a86ff,"kraken"=>0xff5a3c,_=>0xff9a2e};
+    // The web's seal colours: the soft outer light of each joined attack.
+    static int FuseInk(string style,bool three)=>style switch{
+        "ice"=>three?0xaf87ff:0x419bff,"eagle" or "swords"=>three?0xa573ff:0xff501e,"katana"=>three?0x78f5ff:0xeb2d41,
+        "kitsune"=>three?0x78f5ff:0xff371e,"wolf"=>three?0x9b55ff:0xd71c2d,"cards"=>three?0xb95fff:0xe6283c,
+        "kraken"=>three?0x9b4bff:0xe1375f,"shark"=>three?0x5f78ff:0xd7374b,"blackhole" or "ninja"=>three?0x73ebff:0xb441ff,
+        "ufo"=>three?0xaf73ff:0xf5642d,"thunder"=>three?0xaf78ff:0x875aff,_=>three?0x73ebff:0xf5411e};
     // The heart of a merge: a white core in the attack's own colour, inside two broken rings that turn against each other.
     void Core(Vector2 c,float core,float k,bool three){
         if(core<=.02f)return;
-        int tint=FuseInk(rowShow.strike.show.style);float r=(34+86*core)*(three?1.24f:1.04f),turn=reduce?0:k*(60+k*260);
-        Glow(c,r*1.5f,tint,.75f*core);Glow(c,r*1.05f,tint,.8f*core);Glow(c,r*.72f,0xffffff,.95f*core);
+        int tint=FuseInk(rowShow.strike.show.style,three);float r=(34+86*core)*(three?1.24f:1.04f),turn=reduce?0:k*(60+k*260);
+        Glow(c,r*1.5f,tint,.75f*core);Glow(c,r*1.05f,three?0x73e1ff:0xff4123,.5f*core);Glow(c,r*.8f,three?0xd291ff:0xffc346,.8f*core);Glow(c,r*.5f,0xfffff5,.95f*core);
         Ring(c,r*.72f,1.5f,0xffffff,.8f*core);
         for(int q=0;q<2;q++)for(int i=0;i<4;i++)Turned(turn*.55f+q*45+i*90,c,()=>Fill(new Rect(c.x-r*.66f,c.y-r*.66f,r*1.32f,1.6f),0xffffff,0,.55f*core));
         void Dashes(float radius,float angle,float width,int ink,int count){for(int i=0;i<count;i++)Turned(angle+i*360f/count,c,()=>Fill(new Rect(c.x-radius*1.9f/count,c.y-radius,radius*3.8f/count,width),ink,width/2,.85f*core));}
@@ -405,6 +408,22 @@ public sealed partial class PartyTable {
         int others=b.seats.Count(s=>s!=0),j=0,slot=0;
         var homes=new System.Collections.Generic.Dictionary<int,Vector2>{[0]=new Vector2(421,285)};
         foreach(int seat in b.seats)if(seat!=0)homes[seat]=SeatOnFelt(j++,others,row).center;
+        // Each joined player's own small creature spirals in with them, behind the plates.
+        string kind=rowShow.strike.show.style;
+        float spirit=(.64f+.34f*Mathf.Sin(k*Mathf.PI*.85f))*(1-Mathf.Max(0,k-.84f)/.16f);
+        if(spirit>.05f&&!reduce&&Event.current.type==EventType.Repaint&&kind is "dragon" or "kitsune" or "wolf" or "eagle" or "kraken" or "shark" or "ninja"){
+            float clock=Time.realtimeSinceStartup*1000%600000,size=spirit*(kind is "dragon" or "kraken"?.31f:.39f);int place=0;
+            foreach(int seat in leaders.Take(3).OrderBy(seat=>homes[seat].x)){
+                float start=(three?new[]{205f,-25f,90f}[place]:place==0?180:0)*Mathf.Deg2Rad;place++;
+                Vector2 Orbit(float q){
+                    float a=start+.55f+Mathf.Pow(q,1.65f)*(three?9.8f:7.8f),far=(three?121:101)*Mathf.Pow(1-q,1.12f),e=Mathf.Min(1,q*2.3f);
+                    return Vector2.Lerp(homes[seat],middle+new Vector2(Mathf.Cos(a)*far,Mathf.Sin(a)*far*.78f),e*e*(3-2*e));
+                }
+                var here=Orbit(k);var step=here-Orbit(Mathf.Max(0,k-.012f));float heading=Mathf.Atan2(step.y,step.x);
+                Creature(kind,rowShow.strike.show.tier,new BeastState{t=clock,stride=clock*.015,flap=clock*.013,bite=.35,rise=1,reach=.5,x=70,y=4},
+                    here.x,here.y,heading,size,Mathf.Cos(heading)<0?-size:size,1);
+            }
+        }
         foreach(int seat in leaders.Take(3).OrderBy(seat=>homes[seat].x)){
             float angle=(three?new[]{205f,-25f,90f}[slot]:slot==0?180:0)*Mathf.Deg2Rad;slot++;
             float spin=angle+Mathf.Pow(merge,1.72f)*(three?6.6f:5.4f),far=(three?150:138)*Mathf.Pow(1-merge,1.38f);
@@ -657,20 +676,24 @@ public sealed partial class PartyTable {
         CrownPlay(spoken&&crownClips[name]?name:"emo_"+key);
     }
     // Include the verdict and the first flip cues in the background sample batch.
-    System.Threading.Tasks.Task<(string name,float[] samples)[]> strikeSounds;
+    System.Collections.Generic.List<System.Threading.Tasks.Task<(string name,float[] samples)>> strikeSounds;
     void PrepareStrikeSounds(System.Collections.Generic.IEnumerable<string> cues){
         strikeSounds=null;
         if(muted||checkingOptions||privacy.Hidden)return;
         var missing=cues.Distinct().Where(key=>!crownClips.ContainsKey(key)).ToArray();
         if(missing.Length==0)return;
-        strikeSounds=System.Threading.Tasks.Task.Run(()=>Array.ConvertAll(missing,key=>(key,CrownSound.Render(key))));
+        strikeSounds=missing.Select(key=>Later.Run(()=>(key,CrownSound.Render(key)))).ToList();
     }
     void CollectStrikeSounds(){
-        if(strikeSounds==null||!strikeSounds.IsCompleted)return;
-        var done=strikeSounds;strikeSounds=null;
-        if(done.IsFaulted){Debug.LogException(done.Exception);return;}
-        foreach(var cue in done.Result)
-            if(!crownClips.ContainsKey(cue.name))CacheSound(cue.name,cue.samples);
+        if(strikeSounds==null)return;
+        for(int i=strikeSounds.Count-1;i>=0;i--){
+            var done=strikeSounds[i];
+            if(!done.IsCompleted)continue;
+            strikeSounds.RemoveAt(i);
+            if(done.IsFaulted){Debug.LogException(done.Exception);continue;}
+            if(!crownClips.ContainsKey(done.Result.name))CacheSound(done.Result.name,done.Result.samples);
+        }
+        if(strikeSounds.Count==0)strikeSounds=null;
     }
     AudioClip CacheSound(string name,float[] data){
         AudioClip clip=null;

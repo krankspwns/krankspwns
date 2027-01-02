@@ -314,7 +314,7 @@ public sealed partial class PartyTable : MonoBehaviour {
     // is ever drawn while "waiting" and a tap cannot fall into a refresh.
     if(state!=null&&seats!=null&&!waiting&&pending==null&&(refreshSoon||state.poll&&(!privateOpen||state.refreshPrivate)&&
        TableInput.CanPoll(state.game,state.roomActivity,Input.GetMouseButton(0),Input.GetMouseButtonUp(0))&&
-       Time.realtimeSinceStartup-lastPoll>(state.map!=null&&state.map.Length>0?.1f:.5f))){refreshSoon=false;Send(-2);}
+       (Time.realtimeSinceStartup-lastPoll>(state.map!=null&&state.map.Length>0?.1f:.5f)||state.localRoom&&RoomWeb.Current?.news==true))){refreshSoon=false;Send(-2);}
     if(waiting&&seat!=null)ReadSeat(line=>JsonUtility.FromJson<View>(line),Time.realtimeSinceStartup-sent>9);
     if(pending==null&&inbox.TryDequeue(out var line))pending=JsonUtility.FromJson<View>(line);
 #if UNITY_WEBGL && !UNITY_EDITOR

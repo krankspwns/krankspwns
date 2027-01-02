@@ -27,9 +27,11 @@ public sealed partial class PartyTable {
         if(state?.game=="crown-clash")plannerWarm??=System.Threading.Tasks.Task.Run(WarmPlanner);
 #endif
         if(state?.game=="crown-clash"&&!reduce&&!dropShape){
-            maskPixels??=System.Threading.Tasks.Task.Run(AirPixels);
+            maskPixels??=Later.Run(AirPixels);
             if(maskPixels.IsCompletedSuccessfully)AirShapes();
         }
+        // While cards are arranged there is time to spare: ready the creatures' brushwork and shader.
+        if(state?.game=="crown-clash"&&!reduce&&(state.activity is CrownArrange||state.activity is CrownCalls))(beasts??=new CrownBeast()).Heat();
         if(state?.game!="crown-clash"||seats==null||seats.Length==0||privacy.Hidden)return;
         bool showing=state.activity is RevealPacket||TableRow()!=null&&Time.frameCount-tableFrame<=2;
         // Render the strip once while arranging, before its first visible frame.
@@ -63,11 +65,14 @@ public sealed partial class PartyTable {
                 feltNodes.Add(part);feltLayers.Add(part.gameObject.layer);
             }
             DropStrip();
-            int width=seats.Length<=6?232:152;
+            // As sharp as the screen shows them: a phone has three pixels to a point.
+            float dense=Mathf.Min(Screen.width/844f,Screen.height/390f);
+            int width=Mathf.Clamp(Mathf.CeilToInt((seats.Length<=6?80:60)*dense/8)*8,seats.Length<=6?232:152,Mathf.Min(360,4096/seats.Length));
             // Half floats, because eight bits band badly once the picture is darkened for IMGUI.
             var deep=SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.ARGBHalf)?RenderTextureFormat.ARGBHalf:RenderTextureFormat.ARGB32;
             int tall=Mathf.RoundToInt(width*2.26f/1.95f);
             travellerLight=new RenderTexture(width*seats.Length,tall,24,deep,RenderTextureReadWrite.Linear);
+            travellerLight.antiAliasing=SystemInfo.GetRenderTextureSupportedMSAASampleCount(new RenderTextureDescriptor(width*seats.Length,tall,deep,24){msaaSamples=4})>=4?4:1;
             feltStrip=new RenderTexture(width*seats.Length,tall,0,deep,RenderTextureReadWrite.Linear);
             if(!travellerInk)travellerInk=new Material(Resources.Load<Shader>("CrownInk"));
             feltCamera.targetTexture=travellerLight;
@@ -76,8 +81,10 @@ public sealed partial class PartyTable {
         }
         if(reduce&&feltStrip.IsCreated())return;
         for(int i=0;i<feltNodes.Count;i++)if(feltNodes[i])feltNodes[i].gameObject.layer=29;
+        if(feltTurns==null||feltTurns.Length!=seats.Length)feltTurns=new float[seats.Length];
+        for(int i=0;i<seats.Length;i++)seats[i].root.Rotate(0,feltTurns[i],0,Space.World);
         try{feltCamera.Render();}
-        finally{for(int i=0;i<feltNodes.Count;i++)if(feltNodes[i])feltNodes[i].gameObject.layer=feltLayers[i];}
+        finally{for(int i=0;i<seats.Length;i++)seats[i].root.Rotate(0,-feltTurns[i],0,Space.World);for(int i=0;i<feltNodes.Count;i++)if(feltNodes[i])feltNodes[i].gameObject.layer=feltLayers[i];}
         Graphics.Blit(travellerLight,feltStrip,travellerInk);
     }
     // Only one opaque backdrop is visible at once. Reuse its buffer and
@@ -129,8 +136,11 @@ public sealed partial class PartyTable {
     }
     Texture2D footShade;
     // A soft shadow under the feet.
-    void FeltFigure(int i,float x,float foot,float size){
+    // How far each traveller turns towards the middle, in the web's arFigure angles.
+    float[] feltTurns;
+    void FeltFigure(int i,float x,float foot,float size,float yaw=0){
         if(!feltStrip||feltSeats!=seats)return;
+        if(feltTurns!=null&&i<feltTurns.Length)feltTurns[i]=-yaw*Mathf.Rad2Deg;
         float n=seats.Length;
         SeatAt(i,new Vector2(x,foot-size*.45f),size);
         if(!footShade){

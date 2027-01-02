@@ -157,7 +157,8 @@ public sealed partial class PartyTable {
         bool leads=Array.IndexOf(rowShow.strike.leaders,seat)>=0;
         float now=Time.unscaledTime,pulse=Mathf.Sin(now*8);
         if(leads)Glow(new Vector2(x,foot-size*.5f),size*.68f,accent,.6f+.12f*pulse);
-        if(reduce){FeltFigure(seat,x,foot,size);return;}
+        float yaw=Mathf.Clamp((421-x)/300,-1,1)*.38f;
+        if(reduce){FeltFigure(seat,x,foot,size,yaw);return;}
         AirShapes();
         float hit=rowShow.fuse;
         if(leads){foreach(int other in rowShow.strike.hits)hit=Mathf.Min(hit==rowShow.fuse?float.MaxValue:hit,rowShow.fuse+rowShow.strike.show.Contact(other)-rowShow.strike.show.cascade);}
@@ -168,7 +169,7 @@ public sealed partial class PartyTable {
         else if(leads){lift=-.042f*Mathf.Exp(-age/.1f)*size;grow=1+.09f*Mathf.Sin(Mathf.Min(1,age/.32f)*Mathf.PI);}
         else if(!landed){lean=.033f*Mathf.Sin(age*29);grow=1+.028f*Mathf.Sin(age*16);}
         else{float kick=Mathf.Exp(-age/.17f),bounce=kick*Mathf.Cos(age*23);lift=-.13f*kick*Mathf.Abs(Mathf.Sin(age*17))*size;lean=.13f*bounce;grow=1+.1f*bounce;}
-        Turned(lean*Mathf.Rad2Deg,new Vector2(x,foot),()=>FeltFigure(seat,x,foot+lift,size*grow));
+        Turned(lean*Mathf.Rad2Deg,new Vector2(x,foot),()=>FeltFigure(seat,x,foot+lift,size*grow,yaw));
         if(leads&&!landed){
             for(int i=0;i<8;i++){
                 float k=Mathf.Repeat(now/.73f+i*.125f,1),a=i*2.4f+now*2,r=(.69f-.43f*k)*size,dot=Mathf.Max(.5f,.029f*size*Mathf.Sin(k*Mathf.PI));

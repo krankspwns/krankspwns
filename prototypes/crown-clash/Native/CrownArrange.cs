@@ -66,6 +66,8 @@ public sealed class CrownArrange {
         }else if(d>=36)moving=true;
         target=slot>=0&&slot<=14?slot:-1;
         if(!release)return false;
+        // A finger slides a little as it lifts. Ending on the same card close to where it began is a tap.
+        if(moving&&d<400&&(target==source||source>=7&&target>=7)){moving=false;target=source;}
         if(target<0||moving&&source>=7&&target>=7||(source==target)==moving){Cancel();return false;}
         submitted=true;return true;
     }

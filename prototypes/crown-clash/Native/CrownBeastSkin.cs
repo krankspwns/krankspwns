@@ -55,7 +55,7 @@ public sealed class CrownBeastSkin {
         uint seed=11;
         unchecked{for(int i=0;i<seeds.Length;i++){seed=(seed^seed>>15)*2246822519u+1640531527u;seeds[i]=(float)((seed^seed>>13)/4294967296.0);}}
         double Wave(double a,double b)=>.20*Math.Sin(a*Math.PI*.5+2*Math.Sin(b*Math.PI*.25));
-        System.Threading.Tasks.Parallel.For(0,size,z=>{
+        void Slab(int z){
             int at=z*size*size*4;
             for(int y=0;y<size;y++)for(int x=0;x<size;x++,at+=4){
                 double px=x*k+Wave(y*k,z*k),py=y*k+Wave(z*k,x*k),pz=z*k+Wave(x*k,y*k);
@@ -67,7 +67,12 @@ public sealed class CrownBeastSkin {
                 }
                 for(int c=0;c<4;c++)o[at+c]=(byte)(seeds[best+3+c]*255);
             }
-        });
+        }
+#if UNITY_WEBGL && !UNITY_EDITOR
+        for(int z=0;z<size;z++)Slab(z);
+#else
+        System.Threading.Tasks.Parallel.For(0,size,Slab);
+#endif
         return o;
     }
 
