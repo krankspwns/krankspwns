@@ -216,9 +216,11 @@ public partial class Encounter {
         Happen(p,w,at,left,yaw);
         Overlays(p,at,flat);
         Labels(p,at,team);
+        if(paint.Desk)paint.Zoom(0,0,1.35f);
         Radar(p,w,at,yaw,team);
 
         // Compass and clock
+        if(paint.Desk)paint.Zoom(mid,0,.74f);
         float dist=new Vector2(Num(p,"x"),Num(p,"z")).magnitude;bool home=dist<2;
         paint.Art("compass",M);paint.Art("dial",M);paint.Art("bearing",M,0,1,-yaw*Rad2Deg);
         paint.Art("needle",M,0,1,(Atan2(-Num(p,"x"),Num(p,"z"))-yaw)*Rad2Deg);
@@ -234,14 +236,16 @@ public partial class Encounter {
             paint.Text(Count(30-(int)(System.Math.Max(0,at-roundStart)/1000%30))+"s",473.8f+M,69,10.1f,White);
         }
         PowerBadge(p,w,at,M);
+        float corner=paint.Desk?.76f:1;if(paint.Desk)paint.Zoom(paint.W,0,corner);
         Score(p,R,team);
-        paint.Art("menu",R);keys.Add(new Key{op="menu",x=808+R,y=30,r=26});
-        VoiceControls(118,6,42,false,true); // beside the radar, where the web's run header puts #voice
+        paint.Art("menu",R);keys.Add(new Key{op="menu",x=paint.W-(paint.W-808-R)*corner,y=30*corner,r=26*corner});paint.Zoom();
+        VoiceControls(paint.Desk?158:118,6,paint.Desk?33:42,false,true); // beside the radar, where the web's run header puts #voice
         Hunted(p,w,at,M);
 
         // Health and gold
         float limit=Yes(p,"hull")||robot?300:FullHP(p),hp=flat?0:p["hull"]!=null&&p["hull"].Type!=JTokenType.Null?Num(p,"hull"):Num(p,"hp",limit);
         float full=Clamp01(hp/limit);const float L=.135f,HR=.823f,SR=.675f;
+        if(paint.Desk)paint.Zoom(422.3f+M,(Haul(p)>0?390:345)+D,.8f);
         if(!gone&&!assembling){
             // Healing, then low, then the robot hull colour the cells (arcade.css:146-149).
             bool hull=p["hull"]!=null&&p["hull"].Type!=JTokenType.Null,mending=Yes(p,"healing");
@@ -254,6 +258,7 @@ public partial class Encounter {
                 paint.Text(Count(sack)+(sack>=200?" ×1.5":sack>=100?" ×1.25":""),422.1f+M,365+D,12.6f,White,2);
             }
         }
+        paint.Zoom();
         // Inventory
         if(!robot&&!assembling){
             paint.Art("slot",M,D);paint.Put(item==""?"i_punch":Portrait(item),441+9.4f+M,322.2f+5.4f+D,35,35);
@@ -511,7 +516,7 @@ public partial class Encounter {
             // Keep bridge signs below the fixed score panel at phone aspect ratios.
             if(s.x+half>paint.W-248&&s.y+61*k>0&&s.y-74*k<76)
                 s.y=76+74*k;
-            if(s.x-half<118&&s.y+61*k>0&&s.y-74*k<118)s.y=118+74*k; // and below the map
+            float map=paint.Desk?159:118;if(s.x-half<map&&s.y+61*k>0&&s.y-74*k<map)s.y=map+74*k; // and below the map
             paint.Put("white",s.x-249*k,s.y-74*k,498*k,135*k,new Color(tone.r*.16f,tone.g*.24f,tone.b*.3f,.94f));
             paint.Put("white",s.x-249*k,s.y-74*k,498*k,4*k,tone);paint.Put("white",s.x-249*k,s.y+57*k,498*k,4*k,tone);
             paint.Text(top,s.x,s.y-40*k,Min(30*k,30*k*444*k/Max(1,paint.Width(top,30*k))),tone);

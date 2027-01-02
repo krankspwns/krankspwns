@@ -21,7 +21,7 @@ public partial class Encounter
         paint.Base();
         var a=Account;bool on=a.SignedIn,use=on&&CanLinkSeat;string word=use?"Use account":on?a.Nick==""?"Your account":a.Nick:"Sign in";
         float face=on?22:0,w=Min(170,paint.Width(word,12)+28+face),x=right-w;
-        if(Press(on?"note":"lob_invite","",x,12,w,30)){if(use)LinkSeat();else{accountOpen=true;sheet=on?Sheet.Mine:Sheet.SignIn;a.error=null;if(!on)OpenSignIn();}}
+        if(WebButton("",x,12,w,30,new[]{Hex(0x253a58),Hex(0x0e1934)},Hex(0x8f8468),0,White,40)){if(use)LinkSeat();else{accountOpen=true;sheet=on?Sheet.Mine:Sheet.SignIn;a.error=null;if(!on)OpenSignIn();}}
         if(on)paint.Face(a.Look("av"),x+6,16,face);
         paint.Text(Fit(word,w-20-face,12),x+(w+face)/2,27,12,new Color(1,.96f,.84f));
         FriendBadge(x,w); // the request and invite count and note: RoomFriends.cs

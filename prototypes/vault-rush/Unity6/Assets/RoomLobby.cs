@@ -122,11 +122,12 @@ public partial class Encounter
         }
 
         inert=covered||MenuCovers;
-        float x=24,y=92,w=286,inner=w-26,left=x+13,row=36,gap=8;
+        float x=24,y=92,w=286,inner=w-26,left=x+13,row=36,gap=8,k=Min(1,paint.Css*1.08f); // k: the web keeps its text small on a large window
         float tall=14+20+gap+row+gap+row+gap+row-2+gap+18+gap+44+14;
+        if(paint.Desk)y=Max(y,paint.H*.535f-tall/2);
         paint.Sheet("panel",x,y,w,tall,24);PanelBottom=y+tall;
         float at=y+14;
-        paint.Text("RAID PARTY · "+Count(people.Count)+"/12",left,at+8,12.5f,Hex(0xffdf8c),0);
+        paint.Text("RAID PARTY · "+Count(people.Count)+"/12",left,at+8,14,Hex(0xffdf8c),0,2);
         string state=link.failed?link.status:!link.ready?"Checking server":link.status=="Lobby"?server.Label:link.status;
         float sw=paint.Width(state,10.5f)+30;var good=state=="Server ready";
         paint.Pill("note",x+w-13-sw,at-3,sw,22);paint.Put("disc",x+w-13-sw+9,at+4.5f,7,7,good?Mint:link.failed?Coral:Amber);
@@ -137,16 +138,16 @@ public partial class Encounter
 
         // Room code and invite
         float half=(inner-gap)/2;
-        bool copy=Press("lob_roomCode","",left,at,half,row,18);paint.Text(link.code??"····",left+half/2-9,at+row/2,18,Hex(0xffe099),1,1);paint.Put("ic_copy",left+half-38,at+row/2-8,16,16);
+        bool copy=Press("lob_roomCode","",left,at,half,row,18);paint.Text(link.code??"····",left+half/2-9,at+row/2,18*k,Hex(0xffdf89),1,2);paint.Put("ic_copy",left+half/2+18*k+4,at+row/2-7*k,15*k,15*k);
         if(copy){GUIUtility.systemCopyBuffer=link.code;Toast("Room code copied");}
-        bool ask=Press("lob_invite","",left+half+gap,at,half,row,15);paint.Text("Invite",left+half+gap+half/2+11,at+row/2,15,new Color(1,.96f,.84f),1,1);paint.Put("ic_invite",left+half+gap+22,at+row/2-9,18,18);
+        bool ask=Press("lob_invite","",left+half+gap,at,half,row,15);paint.Text("Invite",left+half+gap+half/2+11,at+row/2,14*k,Hex(0xbcfffc),1,1);paint.Put("ic_invite",left+half+gap+half/2-27*k,at+row/2-8*k,16*k,16*k);
         if(ask){GUIUtility.systemCopyBuffer=link.Site+"/vault.html?room="+link.code;Toast("Invite link copied");}
         at+=row+gap;
 
         // Players
         string what=team?host?"Assign teams":"View teams":host?"Manage":"View party";
         if(Press("note","",left,at,inner,row)){rosterOpen=true;asking=Ask.None;}
-        paint.Put("ic_players",left+12,at+row/2-10,20,20);paint.Text("Players",left+38,at+row/2,14,Hex(0xffde94),0);
+        paint.Put("ic_players",left+12,at+row/2-10,20,20);paint.Text("Players",left+38,at+row/2,14*k,Hex(0xffde94),0);
         paint.Text(what+"  ›",left+inner-14,at+row/2,12,Hex(0xc8def6),2,0);
         at+=row+gap;
 
@@ -156,12 +157,12 @@ public partial class Encounter
             bool canSwitch=team||even;
             // Mode and map share a row, as on the web.
             float halfRow=(inner-gap)/2;
-            if(Press(canSwitch?"lob_invite":"note",mode+(canSwitch?"  ↔":""),left,at,halfRow,row-2,13,!canSwitch))Order(new JObject{["action"]="teams",["team"]=!team});
-            if(MapButton(left+halfRow+gap,at,halfRow,row-2))return;
+            if(Press(canSwitch?"lob_invite":"note",mode+(canSwitch?"  ↔":""),left,at,halfRow,row-2,13*k,!canSwitch))Order(new JObject{["action"]="teams",["team"]=!team});
+            if(MapButton(left+halfRow+gap,at,halfRow,row-2,13*k))return;
             at+=row-2+gap;
             desc=team?"Assign teams in Players.":even?"Tap to switch to teams.":"Teams require an even party.";
         }else{
-            if(MapButton(left,at,inner,row-2))return;
+            if(MapButton(left,at,inner,row-2,13*k))return;
             at+=row-2+gap;
             desc=team&&me!=null?"Your team · "+(Num(me,"side")==1?"Coral":"Jade"):"Waiting for the host to start the run.";
         }
@@ -291,24 +292,14 @@ public partial class Encounter
     static readonly Dictionary<string,string> ItemNames=new(){{"ember","Ember"},{"frost","Glacier"},{"jade","Jade"},{"firewing","Flame Wings"},{"icecrown","Frostspire"},{"laurel","Jade Laurel"},{"chronarch","Chronarch"},{"oni","Cinder Oni"},{"lotus","Lotus Queen"},{"sunfox","Sun Fox"},{"solar","Solar"},{"prism","Prism"},{"abyss","Abyss"},{"suncrest","Sun Crest"},{"aureole","Aureole"},{"tidehorns","Tide Horns"},{"astral","Celestial"},{"eclipse","Eclipse"},{"sovereign","Sovereign"},{"phoenix","Phoenix"},{"shadowphoenix","Shadow Phoenix"},{"moonwolf","Moon Wolf"},{"samurai","Samurai"},{"thundertiger","Thunder Tiger"},{"goldlion","Gold Lion"},{"reaper","Reaper"},{"princess","Rose Princess"},{"fairy","Butterfly Fairy"},{"witch","Star Witch"},{"popstar","Pop Star"},{"mermaid","Pearl Mermaid"},{"moongoddess","Moon Goddess"}};
     static string ItemName(string key)=>string.IsNullOrEmpty(key)?"None":ItemNames.TryGetValue(key,out var n)?n:char.ToUpperInvariant(key[0])+key[1..];
     void Confirm(){
-        paint.Over();drawn=300;var b=paint.Bleed;paint.Put("white",b.x,b.y,b.width,b.height,Hex(0x060c1d,.62f));
-        float w=Min(340,paint.W-40),h=150,x=(paint.W-w)/2,y=(paint.H-h)/2;
-        paint.Solid(x,y,w,h,24,Hex(0x0c1730));paint.Sheet("panel",x,y,w,h,24);
+        paint.Over();drawn=300;Veil(Hex(0x080828,.9f));
         bool leave=asking==Ask.Leave;
-        string title=leave?"Leave Vault Rush?":"Remove "+removingName+"?";
-        string body=leave?"You can come back with the room code.":removingBot?"This bot will leave the party.":"They will lose their current seat. They can join again with the room code.";
-        paint.Text(Fit(title,w-32,17),x+w/2,y+26,17,Hex(0xffdf8c),1,2);
-        if(paint.Width(body,11.5f,0)<=w-32)paint.Text(body,x+w/2,y+60,11.5f,Hex(0xc8def6),1,0);
-        else{
-            // Two lines, broken at a space near the middle.
-            int cut=body.LastIndexOf(' ',body.Length/2+6);if(cut<0)cut=body.Length/2;
-            paint.Text(body[..cut],x+w/2,y+53,11.5f,Hex(0xc8def6),1,0);paint.Text(body[(cut+1)..],x+w/2,y+69,11.5f,Hex(0xc8def6),1,0);
-        }
-        float half=(w-42)/2;
-        if(Press("note",leave?"Stay":"Cancel",x+16,y+h-56,half,40,14))asking=Ask.None;
-        if(Press("lob_start",leave?"Leave":"Remove",x+26+half,y+h-56,half,40,15,false,leave?default:Hex(0xff8a96))){
-            if(leave){asking=Ask.None;Leave();return;}
-            Order(new JObject{["action"]="kick",["target"]=removing});asking=Ask.None;rosterOpen=true;
-        }
+        int pick=AskBox(leave?"Leave Vault Rush?":"Remove "+removingName+"?",
+            leave?"You can come back with the room code.":removingBot?"This bot will leave the party.":"They will lose their current seat. They can join again with the room code.",
+            leave?"Stay":"Cancel",leave?"Leave":"Remove");
+        if(pick==0)asking=Ask.None;
+        if(pick!=1)return;
+        if(leave){asking=Ask.None;Leave();return;}
+        Order(new JObject{["action"]="kick",["target"]=removing});asking=Ask.None;rosterOpen=true;
     }
 }

@@ -144,6 +144,11 @@ Shader "Vault/Terraces"
         rgb=max(0.,lerp(dot(rgb,float3(.2126,.7152,.0722)).xxx,rgb,1.22));
         float3 deep=rgb*rgb*(3.-2.*saturate(rgb));
         rgb=lerp(rgb,min(rgb,deep*1.35),.45);
+        // The web's gold is paler: lemon on upright metal, khaki where the plaza lies flat. Its navy is deeper.
+        float flatness=saturate(n.y)*saturate(n.y),plaza=(1.-leaf)*(1.-garden);
+        rgb*=lerp(float3(1.,1.,1.),lerp(float3(1.02,1.28,1.55),float3(.55,.86,2.),flatness),gold*plaza);
+        rgb=lerp(rgb,max(rgb,rgb.r*float3(1.,.9,.34)),gold*plaza*flatness); // near gold loses almost all its blue otherwise
+        rgb*=lerp(float3(1.,1.,1.),float3(.16,.66,1.5),smoothstep(.05,.3,c.b-c.r)*flatness*plaza);
       }
       float peak=max(rgb.r,max(rgb.g,rgb.b));
       if(peak>.69) rgb*=(.69+.31*(1.-exp(-3.22*(peak-.69))))/peak;

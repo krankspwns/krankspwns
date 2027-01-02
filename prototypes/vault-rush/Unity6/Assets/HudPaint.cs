@@ -17,6 +17,11 @@ public sealed class HudPaint
     readonly Dictionary<(string,int,int),float> widths=new();
     Layer to;
     public float W=844,H=390,Scale=1;
+    public float Css=1;   // one web pixel in these units, for sheets the web sizes in pixels
+    public bool Desk;     // a large desktop window, where the web shrinks or grows some controls
+    // Draws what follows larger or smaller about a point. Zoom() goes back to normal.
+    float zx,zy,zk=1;
+    public void Zoom(float x=0,float y=0,float k=1){zx=x;zy=y;zk=k;}
     public Rect Bleed; // the whole screen in these units, past any notch
     public readonly JObject Places;
     public bool Has(string name)=>pieces.ContainsKey(name);
@@ -50,7 +55,10 @@ public sealed class HudPaint
         Scale=Mathf.Max(.1f,Mathf.Min(safe.height/390,safe.width/730));
         // A large desktop window gets smaller controls, as the web's key-hints layout does (arcade.css, 960 by 580 and up).
         float css=Screen.dpi>0?Mathf.Max(1,Mathf.Round(Screen.dpi/110)):1;
-        if(!Application.isMobilePlatform&&safe.width/css>=960&&safe.height/css>=580)Scale*=.8f;
+        Desk=!Application.isMobilePlatform&&safe.width/css>=960&&safe.height/css>=580;
+        if(Desk)Scale*=.8f;
+        if(Application.isMobilePlatform&&Screen.dpi>0)css=Mathf.Max(1,Mathf.Round(Screen.dpi/160));
+        Css=Mathf.Clamp(css/Scale,.6f,1.1f);Zoom();
         W=safe.width/Scale;H=safe.height/Scale;
         if(canvas.scaleFactor!=Scale)canvas.scaleFactor=Scale;
         var corner=new Vector2(safe.x,safe.yMax-Screen.height)/Scale;if(root.anchoredPosition!=corner)root.anchoredPosition=corner;
@@ -100,7 +108,7 @@ public sealed class HudPaint
         if(s.look.uv!=uv){s.look.uv=uv;s.art.uvRect=uv;}
         var from=picture?picture:sheet;if(!ReferenceEquals(s.art.texture,from))s.art.texture=from;
         if(s.look.tint!=tint)s.art.color=tint;
-        Place(s,new Vector2(x+w/2,-(y+h/2)),new Vector2(w,h),spin,tint);
+        Place(s,new Vector2(zx+(x+w/2-zx)*zk,-(zy+(y+h/2-zy)*zk)),new Vector2(w*zk,h*zk),spin,tint);
     }
     static Color Fade(Color c,float alpha){c.a*=alpha;return c;}
     // Where the web game has it, moved by dx,dy.
@@ -124,6 +132,22 @@ public sealed class HudPaint
         float[] X={0,r,w-r,w},Y={0,r,h-r,h},U={0,.49f,.51f,1};
         for(int i=0;i<3;i++)for(int j=0;j<3;j++)if(X[i+1]>X[i]&&Y[j+1]>Y[j])
             Quad(new Rect(p.x+p.width*U[i],p.y+p.height*(1-U[j+1]),p.width*(U[i+1]-U[i]),p.height*(U[j+1]-U[j])),x+X[i],y+Y[j],X[i+1]-X[i],Y[j+1]-Y[j],0,tint);
+    }
+    // A solid box with round corners whose colour runs from top to bottom through the given stops.
+    public void Shade(float x,float y,float w,float h,float r,params Color[] stops)
+    {
+        Color At(float t){t=Mathf.Clamp01(t)*(stops.Length-1);int i=Mathf.Min((int)t,Mathf.Max(0,stops.Length-2));return stops.Length==1?stops[0]:Color.Lerp(stops[i],stops[i+1],t-i);}
+        var p=pieces["disc"].uv;r=Mathf.Min(r,Mathf.Min(w,h)/2);var plain=pieces["white"].uv;
+        // The round ends in thin slices, so the colour runs through them too.
+        int n=Mathf.Clamp(Mathf.CeilToInt(r/3),1,8);
+        for(int end=0;end<2;end++)for(int i=0;i<n;i++){
+            float a=r*i/n,b=r*(i+1)/n,top=end==0?a:h-r+a,t=(top+(b-a)/2)/h,v=end==0?a/r*.5f:.5f+a/r*.5f,dv=.5f/n;var c=At(t);
+            var left=new Rect(p.x,p.y+p.height*(1-v-dv),p.width*.5f,p.height*dv);
+            Quad(left,x,y+top,r,b-a+.3f,0,c);left.x+=p.width*.5f;Quad(left,x+w-r,y+top,r,b-a+.3f,0,c);
+            if(w>2*r)Quad(plain,x+r-.3f,y+top,w-2*r+.6f,b-a+.3f,0,c);
+        }
+        float mid=h-2*r;int rows=mid<=0?0:stops.Length==1?1:Mathf.Clamp(Mathf.CeilToInt(mid/5),1,40);
+        for(int i=0;i<rows;i++)Quad(plain,x,y+r+mid*i/rows,w,mid/rows+.4f,0,At((r+mid*(i+.5f)/rows)/h));
     }
     // One quarter of a piece: 0 or 1 across, 0 or 1 down.
     public void Quarter(string name,int across,int down,float dx=0,float dy=0)
@@ -166,21 +190,22 @@ public sealed class HudPaint
         var s=Take(to.ring,ref to.r,to.rings,2);
         if(s.look.tint!=tint)s.ring.color=tint;
         if(s.look.uv.x!=full){s.look.uv.x=full;s.ring.fillAmount=full;}
-        Place(s,new Vector2(x,-y),new Vector2(across,across),0,tint);
+        Place(s,new Vector2(zx+(x-zx)*zk,-(zy+(y-zy)*zk)),new Vector2(across*zk,across*zk),0,tint);
     }
     // y is the middle of the line. align: 0 starts at x, 1 is centred on it, 2 ends there.
     public void Text(string value,float x,float y,float size,Color tint,int align=1,int weight=1,float spin=0)
     {
         if(string.IsNullOrEmpty(value)||tint.a<=0)return;
+        x=zx+(x-zx)*zk;y=zy+(y-zy)*zk;size*=zk;
         var s=Take(to.text,ref to.t,to.texts,1);int whole=Mathf.CeilToInt(size),kind=whole*32+align*8+weight;
         if(s.look.font!=kind){
-            s.look.font=kind;s.text.font=weight==0?bold:weight==2?title:black;s.text.fontSize=whole;
+            s.look.font=kind;s.text.font=weight==0?bold:weight==2?title:black;s.text.fontSize=whole;s.text.fontStyle=weight==3?FontStyle.Italic:FontStyle.Normal;
             s.text.alignment=align==0?TextAnchor.MiddleLeft:align==1?TextAnchor.MiddleCenter:TextAnchor.MiddleRight;
             s.box.pivot=new Vector2(align*.5f,.5f);
         }
         float k=size/whole;if(s.box.localScale.x!=k)s.box.localScale=new Vector3(k,k,1);
         if(s.look.text!=value){s.look.text=value;s.text.text=value;}
-        if(s.look.tint!=tint){s.text.color=tint;s.shade.effectColor=new Color(.02f,.05f,.12f,.75f*tint.a);}
+        if(s.look.tint!=tint){s.text.color=tint;s.shade.effectColor=new Color(.02f,.05f,.12f,tint.r+tint.g+tint.b<1.2f?0:.75f*tint.a);}
         Place(s,new Vector2(x,-y),new Vector2(4,size*1.3f),spin,tint);
     }
     public float Width(string value,float size,int weight=1)
