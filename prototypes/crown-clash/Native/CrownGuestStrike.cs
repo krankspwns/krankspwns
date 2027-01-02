@@ -30,7 +30,7 @@ public sealed partial class PartyTable {
             hits=result.losers;leaders=hits.Length==0?Array.Empty<int>():result.champions;
             spots=StrikeSpots.layout?.Invoke(packet.order.Select(i=>seats[i]).OrderBy(seat=>Array.IndexOf(seats,seat)).ToArray(),row-1);
             StrikeSpots.spots=spots;
-            try{show=new CrownShowdown(deal,row-1,result,hands,calls);}finally{StrikeSpots.spots=null;}
+            try{show=new CrownShowdown(deal,row-1,result,hands,calls){sharedSharkClock=true};}finally{StrikeSpots.spots=null;}
             for(int i=0;i<seats.Length;i++)show.skippedCalls[seats[i]]=packet.picks[i]==-1;
             end=hits.Length==0?show.cascade+CrownClash.Lead+CrownClash.End:
                 hits.Max(i=>show.Contact(i))+1.5f;

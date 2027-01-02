@@ -8,17 +8,37 @@ public sealed partial class PartyTable {
     int seaTier;
     // The web surface fades to a deeper, more opaque colour over 170 pixels.
     // Bake the repeating wave and its rim once per change of tier.
-    void SeaShapes(int tier){
+    int preparingTier;
+    System.Threading.Tasks.Task<Color32[]> preparingSea;
+    void SeaShapes(int tier,bool warming=false){
         if(seaSheet&&seaTier==tier)return;
+        // Paint reads Unity colour space. Resolve the palette on the main thread.
+        Color32[] dots;
+        if(preparingSea!=null&&preparingTier==tier&&preparingSea.IsCompletedSuccessfully){
+            dots=preparingSea.Result;
+        }else{
+            if(warming&&preparingTier==tier&&preparingSea!=null)return;
+            var top=Paint(tier==3?0x23afd7:tier==2?0x78415f:0x4696dc,tier==3?.62f:tier==2?.56f:.50f);
+            var bottom=Paint(tier==3?0x0a1040:tier==2?0x1e0e2a:0x082864,tier==3?.88f:tier==2?.86f:.80f);
+            var crest=Paint(tier==3?0x82faff:0xd7f2ff,tier==3?.85f:.70f);
+            if(warming){
+                preparingTier=tier;
+                preparingSea=System.Threading.Tasks.Task.Run(()=>SeaPixels(tier,top,bottom,crest));
+                return;
+            }
+            // Direct entry or a late join must not wait on a worker.
+            dots=SeaPixels(tier,top,bottom,crest);
+        }
+        preparingSea=null;
         if(seaSheet)Destroy(seaSheet);
         seaTier=tier;
         // Match CrownSurface: the Metal IMGUI pass applies an extra transfer.
         // Sample the baked linear paint through sRGB, keeping alpha linear.
         seaSheet=new Texture2D(256,256,TextureFormat.RGBA32,false,false){
             wrapModeU=TextureWrapMode.Repeat,wrapModeV=TextureWrapMode.Clamp,hideFlags=HideFlags.HideAndDontSave};
-        var top=Paint(tier==3?0x23afd7:tier==2?0x78415f:0x4696dc,tier==3?.62f:tier==2?.56f:.50f);
-        var bottom=Paint(tier==3?0x0a1040:tier==2?0x1e0e2a:0x082864,tier==3?.88f:tier==2?.86f:.80f);
-        var crest=Paint(tier==3?0x82faff:0xd7f2ff,tier==3?.85f:.70f);
+        seaSheet.SetPixels32(dots);seaSheet.Apply(false,true);
+    }
+    static Color32[] SeaPixels(int tier,Color top,Color bottom,Color crest){
         var dots=new Color32[256*256];
         for(int x=0;x<256;x++){
             float angle=x*Mathf.PI/128;
@@ -34,7 +54,7 @@ public sealed partial class PartyTable {
                 dots[(255-y)*256+x]=Color.Lerp(water,crest,Mathf.Clamp01(2.9f-d));
             }
         }
-        seaSheet.SetPixels32(dots);seaSheet.Apply(false,true);
+        return dots;
     }
     void SharkSpray(float x,float line,float age,int tier){
         if(age<0||age>1.25f)return;
@@ -61,7 +81,15 @@ public sealed partial class PartyTable {
             int seat=show.targets[i],count=show.cards[seat].Length;
             float cx=StrikeSpots.spots!=null?StrikeSpots.X(seat,0)-22*(count-1):77+seat%columns*pitch,cy=StrikeSpots.Y(seat,342.5f+seat/columns*112);
             int dir=StrikeSpots.spots!=null?(StrikeSpots.X(seat,0)>640?1:-1):CrownShark.Direction(seat,columns);
-            var s=new CrownShark(elapsed,i,show.tier,count,dir,cx,cy);
+            float clock=show.sharedSharkClock?CrownShark.TableTime(elapsed,i,show.targets.Length,count):elapsed;
+            var s=new CrownShark(clock,i,show.tier,count,dir,cx,cy);
+            float dive=s.age-CrownShark.Release(count);
+            if(dive>=.56f&&dive<1.81f){
+                // Freeze the emitter at the final point on the dive, even after the water fades.
+                var end=new CrownShark(CrownShark.Release(count)+.56f+i*CrownShark.Interval-.0001f,i,show.tier,count,dir,cx,cy);
+                float x=Mathf.Clamp(end.x+dir*60*end.size,StrikeSpots.Across(20,20),StrikeSpots.Across(824,1260));
+                SharkSpray(x,CrownShark.Sea(cy),dive-.56f,show.tier);
+            }
             if(!s.visible)continue;
             float line=CrownShark.Sea(cy),mid=cx+(count-1)*22;
             var foam=s.tier==3?new Color(.48f,.96f,1):s.tier==2?new Color(1,.65f,.71f):new Color(.78f,.92f,1);
@@ -105,15 +133,32 @@ public sealed partial class PartyTable {
                     GUI.DrawTextureWithTexCoords(new Rect(80,-19,64,64),sharkAtlas,new Rect(428/2048f,32/2048f,64/2048f,64/2048f));
                 }
                 GUI.matrix=saved;
+                if(dive>0){
+                    float k=Mathf.Clamp01(dive/.56f);
+                    var wake=new Vector2(s.x,s.y);
+                    for(int j=0;j<12;j++){
+                        float a=Scatter(j,3),b=Scatter(j,6);
+                        Ring(wake+new Vector2(72*(a-.5f),-k*(20+85*b)),2+5*a,1.4f,0xc4efff,.86f*k);
+                    }
+                }
                 sharkSample.bodies++;
             }
             for(int j=0;j<count;j++){
                 float t=s.age-CrownShark.Bite(j,count,dir);
-                if(t<0||t>=.48f)continue;
-                for(int n=0;n<14;n++){
-                    float a=n*2.4f,r=(100+n*12)*t;
-                    foam.a=1-t/.48f;
-                    Box(new Rect(cx+j*44-dir*8+Mathf.Cos(a)*r,cy+Mathf.Sin(a)*r+300*t*t,4,5),foam);
+                if(t<0||t>=.9f)continue;
+                var mouth=new Vector2(cx+j*44-dir*8.4f,cy-3.66f);
+                int tint=s.tier==3?0x6ef8ff:s.tier==2?0xffa06e:0xd2f0ff;
+                float flash=Mathf.Clamp01(1-t/.38f);
+                if(flash>0){
+                    Ring(mouth,(120+35*s.tier)*s.size*(1-flash*flash),4+s.tier,tint,flash);
+                    Glow(mouth,58,tint,.72f*flash);
+                }
+                for(int n=0;n<22+6*s.tier;n++){
+                    float a=n*2.4f,r=(120+320*Scatter(n,7))*t;
+                    foam.a=Mathf.Clamp01(1-t/(.5f+.4f*Scatter(n,1)));
+                    var p=mouth+new Vector2(Mathf.Cos(a)*r,Mathf.Sin(a)*r+300*t*t-120*t);
+                    if(n%3==0)Ring(p,3+4*Scatter(n,4),1.6f,0xdbf8ff,foam.a);
+                    else Box(new Rect(p.x,p.y,4,6),foam);
                 }
             }
         }

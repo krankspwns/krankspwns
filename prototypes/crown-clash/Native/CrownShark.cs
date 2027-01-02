@@ -8,6 +8,24 @@ readonly struct CrownShark {
     public const float Pull=Pause+Lost+.16f,Step=Pull+.28f;
     public static float Release(int cards)=>First+(cards-1)*Step+Pull+.26f;
     public static float Bite(int card,int cards,int direction)=>First+(direction>0?card:cards-1-card)*Step;
+    // Web freezes the shared effects clock on each bite. Each shark already
+    // handles its own bites. Only add holds from the other targets here.
+    // Adjacent cards and targets are offset by 440 and 450 ms, so bites on
+    // the same diagonal share a hold instead of stacking their pauses.
+    public const float Hold=Pause+Lost;
+    public static float TableBite(int index)=>First+index*(Interval+Hold);
+    public static float TableTime(float wall,int index,int targets,int cards){
+        float local=wall;
+        for(int wave=0;wave<targets+cards-1;wave++){
+            if(wave>=index&&wave<index+cards)continue;
+            int lead=Math.Min(wave,targets-1);
+            float since=wall-TableBite(lead)-(wave-lead)*Step;
+            if(since<=0)break;
+            float ramp=Unit((since-Pause)/Ramp);
+            local-=Math.Min(Pause,since)+Ramp*.7f*(ramp-ramp*ramp*ramp/3);
+        }
+        return local;
+    }
     public static int Direction(int seat,int columns)=>seat%columns<(columns+1)/2?1:-1;
     public readonly float age,water,fin,finAlpha,sink,x,y,angle,size,jaw,scrap,power,lean,shake;
     public readonly int direction,tier;

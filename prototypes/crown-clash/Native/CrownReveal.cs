@@ -183,7 +183,7 @@ public sealed partial class PartyTable {
         float shown=Mathf.Clamp01((t-rowShow.turned)/.3f)*Mathf.Clamp01((rowShow.fought+.3f-t)/.3f);
         bool live=Array.IndexOf(creatureStyles,fight.style)>=0;
         // Shark damage pops at the first bite. The rules still release the hand after the tug.
-        float Impact(int seat)=>fight.style=="shark"?CrownShark.First+Array.IndexOf(fight.targets,seat)*CrownShark.Interval:
+        float Impact(int seat)=>fight.style=="shark"?CrownShark.TableBite(Array.IndexOf(fight.targets,seat)):
             fight.Contact(seat)-fight.cascade;
         float landed=0,firstHit=float.PositiveInfinity;
         foreach(int seat in rowShow.strike.hits){
@@ -192,7 +192,8 @@ public sealed partial class PartyTable {
         }
         if(live)foreach(int seat in fight.targets)firstHit=Mathf.Min(firstHit,Impact(seat));
         // Web BattleArt opens the table on the first impact, even in a staggered attack.
-        float reveal=live?Mathf.Clamp01((age-firstHit)/.42f):Mathf.Clamp01((age-landed-.35f)/.5f);
+        float reveal=fight.style=="shark"?.62f*Mathf.Clamp01((age-firstHit)/.42f):
+            live?Mathf.Clamp01((age-firstHit)/.42f):Mathf.Clamp01((age-landed-.35f)/.5f);
         float picture=Mathf.Clamp01(age/.3f)*Mathf.Clamp01((rowShow.fought+.3f-t)/.3f)*(1-.8f*reveal);
         var old=GUI.color;
         if(fight.tier>0)Fill(new Rect(0,0,844,390),0x04061a,0,(live?.58f:.8f)*shown);
@@ -230,7 +231,7 @@ public sealed partial class PartyTable {
         if(live&&!reduce&&!privacy.Hidden&&Event.current.type==EventType.Repaint){
             foreach(int seat in fight.targets){
                 float since=age-Impact(seat);
-                if(since>=0&&since<1.56f)CreatureHit(Hand(seat).Item1,since,fight);
+                if(since>=0&&since<1.78f)CreatureHit(Hand(seat).Item1,since,fight);
             }
         }
         if(t<rowShow.fuse){
@@ -655,13 +656,12 @@ public sealed partial class PartyTable {
         if(!crownClips.ContainsKey(name))crownClips[name]=Resources.Load<AudioClip>("Crown/Voices/"+key);
         CrownPlay(crownClips[name]?name:"emo_"+key);
     }
-    // These two long, deterministic effects used to be synthesized on the first
-    // attack and contact frames. Only generate managed samples off-thread.
+    // Include the verdict and the first flip cues in the background sample batch.
     System.Threading.Tasks.Task<(string name,float[] samples)[]> strikeSounds;
-    void PrepareStrikeSounds(string cast,string aftermath){
+    void PrepareStrikeSounds(System.Collections.Generic.IEnumerable<string> cues){
         strikeSounds=null;
         if(muted||checkingOptions||privacy.Hidden)return;
-        var missing=new[]{cast,aftermath}.Where(key=>!crownClips.ContainsKey(key)).ToArray();
+        var missing=cues.Distinct().Where(key=>!crownClips.ContainsKey(key)).ToArray();
         if(missing.Length==0)return;
         strikeSounds=System.Threading.Tasks.Task.Run(()=>Array.ConvertAll(missing,key=>(key,CrownSound.Render(key))));
     }

@@ -7,33 +7,46 @@ using UnityEngine;
 public sealed partial class PartyTable {
     Texture2D dropShape,petalShape,sightShape;
     // White shapes with a soft edge, tinted when drawn. inside() is >0 within the shape, in pixels.
-    static Texture2D Baked(int size,Func<float,float,float> inside){
-        var t=new Texture2D(size,size,TextureFormat.RGBA32,false,true){wrapMode=TextureWrapMode.Clamp,hideFlags=HideFlags.HideAndDontSave};
+    static Color32[] Pixels(int size,Func<float,float,float> inside){
         var dots=new Color32[size*size];
         for(int i=0;i<dots.Length;i++){
             float x=(i%size+.5f)/size*2-1,y=1-(i/size+.5f)/size*2;
             dots[i]=new Color32(255,255,255,(byte)(255*Mathf.Clamp01(inside(x,y)*size/2+.5f)));
         }
-        t.SetPixels32(dots);t.Apply();return t;
+        return dots;
     }
-    void AirShapes(){
-        if(dropShape)return;
-        dropShape=Baked(64,(x,y)=>{
+    static Color32[][] AirPixels(){
+        var drop=Pixels(64,(x,y)=>{
             // A round belly that narrows to a point at the top.
             if(y>.3f)return .62f-Mathf.Sqrt(x*x+(y-.3f)*(y-.3f));
             float k=Mathf.Clamp01((y+.95f)/1.25f);return y<-.95f?-1:.62f*Mathf.Pow(k,.8f)-Mathf.Abs(x);
         });
-        petalShape=Baked(64,(x,y)=>{
+        var petal=Pixels(64,(x,y)=>{
             float top=-.62f*Mathf.Sqrt(Mathf.Max(0,1-x*x))*(1-.25f*x),low=.46f*Mathf.Sqrt(Mathf.Max(0,1-x*x));
             return Mathf.Min(y-top,low-y)*.8f;
         });
-        sightShape=Baked(256,(x,y)=>{
+        var sight=Pixels(256,(x,y)=>{
             float r=Mathf.Sqrt(x*x+y*y),a=Mathf.Atan2(y,x),quarter=Mathf.Repeat(a+Mathf.PI/4,Mathf.PI/2)-Mathf.PI/4;
             float arc=Mathf.Abs(quarter)<.51f?.02f-Mathf.Abs(r-.84f):-1;
             float along=r*Mathf.Cos(quarter)-.755f,across=Mathf.Abs(r*Mathf.Sin(quarter));
             float tip=along>0&&along<.16f?along*.45f-across:-1;
             return Mathf.Max(arc,tip);
         });
+        return new[]{drop,petal,sight};
+    }
+    // Bake the masks off the GUI thread while the player is arranging cards.
+    // Only the pixel buffers cross threads, never a Unity texture or component.
+    static System.Threading.Tasks.Task<Color32[][]> maskPixels;
+    static Texture2D AirTexture(int size,Color32[] dots){
+        var t=new Texture2D(size,size,TextureFormat.RGBA32,false,true){wrapMode=TextureWrapMode.Clamp,hideFlags=HideFlags.HideAndDontSave};
+        t.SetPixels32(dots);t.Apply(false,true);return t;
+    }
+    void AirShapes(){
+        if(dropShape)return;
+        var data=maskPixels!=null&&maskPixels.IsCompletedSuccessfully?maskPixels.Result:AirPixels();
+        dropShape=AirTexture(64,data[0]);
+        petalShape=AirTexture(64,data[1]);
+        sightShape=AirTexture(256,data[2]);
     }
     void Stamped(Texture2D t,Rect r,int ink,float alpha){
         if(Event.current.type!=EventType.Repaint||alpha<=0||!t)return;
@@ -90,10 +103,11 @@ public sealed partial class PartyTable {
     }
     // Web popT: one shock ring and one rising penalty per struck hand, on the reveal clock.
     void CreatureHit(Vector2 at,float age,CrownShowdown fight){
-        int ink=fight.tier==3?0xd8c0ff:fight.tier==2?0xffbd60:
+        bool shark=fight.style=="shark";
+        int ink=shark?(fight.tier==3?0x7cf7ff:fight.tier==2?0xff9d78:0x9fd8ff):fight.tier==3?0xd8c0ff:fight.tier==2?0xffbd60:
             fight.style is "wolf" or "kitsune" or "eagle" or "shark" or "kraken"?0xbfeaff:Accent(fight);
         // Stable angles keep the burst coherent through freezes and across repaints.
-        if(age<.40f){
+        if(!shark&&age<.40f){
             float k=age/.40f,f=1-k;
             int rays=12+3*fight.tier;
             for(int i=0;i<rays;i++){
@@ -102,14 +116,15 @@ public sealed partial class PartyTable {
                 Beam(at+v*(12+20*k),at+v*length,1+5*f,ink,f*f);
             }
         }
-        if(age<.58f){
+        if(!shark&&age<.58f){
             float q=age/.58f,fade=1-q;
             Glow(at,136,ink,.64f*fade);
             Glow(at,86,0xffffff,Mathf.Clamp01(1-age/.27f));
             Ring(at,18+155*q*(2-q),1+4*fade,ink,.85f*fade);
             Ring(at,16+133*q*(2-q),2,0xffffff,.74f*fade);
         }
-        float t=(age-.095f)/1.46f;
+        // The web shark score waits for the scrap to pull clear.
+        float t=(age-(shark?.30f:.095f))/1.46f;
         if(t<=0||t>=1)return;
         bool critical=fight.penalty>=4||fight.tier>=2;
         float scale=Mathf.Min(1.42f,1+.115f*Mathf.Min(4,Mathf.Log(Mathf.Max(1,fight.penalty),2))+(fight.tier>=2?.06f:0));

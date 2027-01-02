@@ -9,19 +9,45 @@ public sealed partial class PartyTable {
     readonly List<Transform> feltNodes=new();
     readonly List<int> feltLayers=new();
     AvatarRig[] feltSeats;
+    // Mono compiles the scoring and timeline paths on first use. Exercise the
+    // pure planner during setup, with private inputs and no room or RNG state.
+#if ENABLE_MONO
+    static System.Threading.Tasks.Task plannerWarm;
+    static void WarmPlanner(){
+        var cards=new[]{"3C","AS","AH","AD","3D","3H"}.Select(c=>new[]{c}).ToArray();
+        var result=CrownArena.Score(0,new[]{0,1,2,3,4,5},cards,1);
+        var plan=CrownArena.PlanReveal(result,"warm",1,1,new List<int>());
+        CrownArena.PotSpans(plan);
+        CrownArena.Spotlight(plan);
+        CrownArena.Sounds(plan);
+    }
+#endif
     partial void CrownFrame(){
-        if(state==null||!(state.activity is RevealPacket||TableRow()!=null&&Time.frameCount-tableFrame<=2)||seats==null||seats.Length==0||privacy.Hidden)return;
+#if ENABLE_MONO
+        if(state?.game=="crown-clash")plannerWarm??=System.Threading.Tasks.Task.Run(WarmPlanner);
+#endif
+        if(state?.game=="crown-clash"&&!reduce&&!dropShape){
+            maskPixels??=System.Threading.Tasks.Task.Run(AirPixels);
+            if(maskPixels.IsCompletedSuccessfully)AirShapes();
+        }
+        if(state?.game!="crown-clash"||seats==null||seats.Length==0||privacy.Hidden)return;
+        bool showing=state.activity is RevealPacket||TableRow()!=null&&Time.frameCount-tableFrame<=2;
+        // Render the strip once while arranging, before its first visible frame.
+        if(!showing&&(feltSeats==seats||seats.Length<2||!(state.activity is CrownArrange||state.activity is CrownCalls||state.phase=="dealt")))return;
         CollectStrikeSounds();
-        if(!reduce&&playingGuest!=null&&rowShow?.strike==playingGuest&&ShowTime<rowShow.fuse){
+        if(showing&&!reduce&&playingGuest!=null&&rowShow?.strike==playingGuest&&ShowTime<rowShow.fuse&&System.Array.IndexOf(creatureStyles,playingGuest.show.style)>=0){
             var fight=playingGuest.show;
             if(rowShow.prepareFrame>=0&&Time.frameCount>=rowShow.prepareFrame){
                 rowShow.prepareFrame=-1;
                 (beasts??=new CrownBeast()).Warm(fight.style,fight.tier);
-                string key=":"+fight.style+":"+fight.tier;
-                PrepareStrikeSounds("cast"+key,"aftermath"+key);
+                PrepareStrikeSounds(rowShow.sounds.Select(cue=>cue.name));
             }else if(rowShow.prepareFrame<0){
                 beasts?.Prepare();
-                if(fight.style=="shark")SeaShapes(fight.tier);
+                if(beasts!=null&&beasts.TakeBackdrop(out var art)){
+                    sceneKey=fight.style+"-"+fight.tier;
+                    scenePicture=ScenePaint(art);
+                }
+                if(fight.style=="shark")SeaShapes(fight.tier,true);
             }
         }
         if(!feltCamera){
@@ -92,6 +118,9 @@ public sealed partial class PartyTable {
         feltSeats=null;if(feltCamera)feltCamera.targetTexture=null;
         if(seaSheet){Destroy(seaSheet);seaSheet=null;}
         strikeSounds=null;
+        if(dropShape)Destroy(dropShape);
+        if(petalShape)Destroy(petalShape);
+        if(sightShape)Destroy(sightShape);
         DropStrip();beasts?.Close();beasts=null;
     }
     void DropStrip(){
