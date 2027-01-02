@@ -41,7 +41,7 @@ public sealed partial class PartyTable {
                 if(GUI.Button(new Rect(x,y,216,46),GUIContent.none,GUIStyle.none)){ShowSheet("Profile");viewedSeat=i;}
                 Portrait(x+28,y+23,34,i);
                 Words(new Rect(x+55,y,158,25),i==0?OwnName:state.names[i],14,Ice,TextAnchor.MiddleLeft);
-                string type=(i==0?link.IsHost:i==crownHost)?"HOST":state.names[i].Contains("[Bot]")?"BOT":"JOINED";
+                string type=(i==0?link.IsHost:i==CrownWebRoom.hostSeat)?"HOST":state.names[i].Contains("[Bot]")?"BOT":"JOINED";
                 float tag=Wide(type,9)+14;
                 Fill(new Rect(x+55,y+24,tag,14),0xc9a96a,7,.28f);
                 Words(new Rect(x+55,y+24,tag,14),type,9,0xe8d3a2);

@@ -16,6 +16,7 @@ public class PartyTable {
     public sealed class Standing {public int seat,wins,points;public string name;public bool me;}
     public class View {
         [NonSerialized] public Standing[] standings;
+        [NonSerialized] public object setup;
     [NonSerialized] public Func<float,bool,(float needle,float progress)> balance;
         public MapItem[] map;
         [NonSerialized] public object activity;

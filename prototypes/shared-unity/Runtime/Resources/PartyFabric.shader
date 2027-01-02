@@ -6,6 +6,16 @@ CGPROGRAM
 #pragma vertex vert
 #pragma fragment frag
 #include "UnityCG.cginc"
+ #pragma multi_compile _ PARTY_NIGHT
+ #ifdef PARTY_NIGHT
+ // Lights out: what is left of the light far away, and one pool of it (place, reach).
+ float4 _NightSpot;
+ float _NightFloor;
+ float3 Night(float3 c,float3 at){
+    float3 d=at-_NightSpot.xyz;
+    return c*lerp(_NightFloor*float3(.8,.85,1.25),1,1-smoothstep(.45,1,dot(d,d)/(_NightSpot.w*_NightSpot.w)));
+ }
+ #endif
 sampler2D _MainTex;
 float _Metal;
 float _TrainStationPortrait,_GuiPlain;
@@ -29,10 +39,13 @@ float4 frag(Pixel p):SV_Target{
  c=LinearToGammaSpace(c);
  #endif
  // The station camera feeds an IMGUI texture instead of the main display.
- if(_TrainStationPortrait>.5){
-  c=GammaToLinearSpace(saturate(c))*float3(.78,.64,.49);
-  if(_GuiPlain>.5)c=LinearToGammaSpace(c);
- }
+  if(_TrainStationPortrait>.5){
+   c=GammaToLinearSpace(saturate(c))*float3(.78,.64,.49);
+   if(_GuiPlain>.5)c=LinearToGammaSpace(c);
+  }
+  #ifdef PARTY_NIGHT
+  c=Night(c,_WorldSpaceCameraPos-p.view);
+  #endif
  return float4(c,1);
 }
 ENDCG

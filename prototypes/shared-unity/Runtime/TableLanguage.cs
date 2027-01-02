@@ -26,6 +26,8 @@ readonly partial struct TableLanguage {
             "Characters" or "CHARACTERS"=>"角色",
             "Local rooms"=>t?"本機房間":"本机房间",
             "Motion off"=>t?"動畫已關":"动画已关",
+            "Vibration on"=>t?"震動已開":"振动已开",
+            "Vibration off"=>t?"震動已關":"振动已关",
             "Motion on"=>t?"動畫已開":"动画已开",
             "Effects on"=>t?"音效已開":"音效已开",
             "Effects off"=>t?"音效已關":"音效已关",

@@ -72,12 +72,12 @@ static class DisplayChecks {
         Check(!TableInput.CanPoll("last-train",null,false,true));
         Check(TableInput.CanPoll("last-train",null,false,false));
         Check(TableInput.CanPoll("last-train","patrol",false,true));
-        for(int flags=0;flags<8;flags++){
+        for(int flags=0;flags<16;flags++){
             var options=TablePreferences.Decode(flags);
             Check(options.Encode()==flags&&options.calm==(flags%2==1));
-            Check(options.Audible(false)==((flags&2)==0)&&options.effectsOnly==(flags>=4)&&!options.Audible(true));
+            Check(options.Audible(false)==((flags&2)==0)&&options.effectsOnly==((flags&4)!=0)&&!options.Audible(true));
         }
-        Check(TablePreferences.Decode(-1).Encode()==0&&TablePreferences.Decode(8).Encode()==0);
+        Check(TablePreferences.Decode(-1).Encode()==0&&TablePreferences.Decode(16).Encode()==0&&TablePreferences.Decode(8).still&&!TablePreferences.Decode(7).still);
         var samples=TablePreferences.Tap();
         Check(samples.Length==1200&&samples[0]==0&&samples[samples.Length-1]==0);
         double early=0,late=0;

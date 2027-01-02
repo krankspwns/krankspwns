@@ -38,6 +38,7 @@ public sealed partial class PartyTable {
                         Unique(view,6);Pick("Shared night");Unique(Pick("12 travellers"),12);break;
                     case "bridge":Unique(view,4);break;
                     case "joker-bomb":
+                        view=Pick("Practice");
                         for(int j=6;j<10;j++)Pick("Add bot");
                         Unique(Pick("Start"),10);break;
                     case "museum-hide":

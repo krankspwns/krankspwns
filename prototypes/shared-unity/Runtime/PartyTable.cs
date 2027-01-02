@@ -215,13 +215,15 @@ public sealed partial class PartyTable : MonoBehaviour {
  }
  void DrawOverview(PracticeGuide.Page page){
     Label(new Rect(54,98,1172,72),language.Guide(page.goal),24,Color.white);
+    // Three steps as a rule. A fourth shares the same space.
+    float pitch=438f/Mathf.Max(3,page.steps.Length),tall=pitch-(page.steps.Length>3?8:14);
     for(int i=0;i<page.steps.Length;i++){
        var step=page.steps[i];
-       float y=186+146*i;
-       if(panelLayout)Box(new Rect(80,y,1120,132),new Color(.09f,.17f,.27f));else Tile(new Rect(80,y,1120,132),Plum,Rim,16);
-       if(panelLayout)Box(new Rect(80,y,5,132),Gold);else Fill(new Rect(80,y+18,5,96),Champagne,2.5f);
-       Label(new Rect(100,y+8,306,116),(i+1)+"   "+language.Guide(step.heading),22,Gold);
-       Label(new Rect(420,y+6,750,120),language.Guide(step.text),21,Color.white);
+       float y=186+pitch*i;
+       if(panelLayout)Box(new Rect(80,y,1120,tall),new Color(.09f,.17f,.27f));else Tile(new Rect(80,y,1120,tall),Plum,Rim,16);
+       if(panelLayout)Box(new Rect(80,y,5,tall),Gold);else Fill(new Rect(80,y+18,5,tall-36),Champagne,2.5f);
+       Label(new Rect(100,y+8,306,tall-16),(i+1)+"   "+language.Guide(step.heading),22,Gold);
+       Label(new Rect(420,y+6,750,tall-12),language.Guide(step.text),21,Color.white);
     }
  }
  bool releaseInput;
@@ -385,19 +387,27 @@ public sealed partial class PartyTable : MonoBehaviour {
     CheerStandings();
     AnimateTrain();
  }
- // Joker Bomb's results: the winner celebrates and the places line up (joker-bomb/Native/BombResults.cs).
+ // Joker Bomb's first screen, lobby and results (joker-bomb/Native/BombLobby.cs and BombResults.cs).
  partial void CheerStandings();
- partial void DrawStandings(ref bool drawn);
+ partial void DrawResults(ref bool drawn);
  partial void AnimateTrain();
  // A game drawing its own scene behind the seats can hide the portrait name plates.
  partial void SeatPlates(ref bool show);
+ // The strip behind the buttons. Joker Bomb fills a wide screen, so its strip is as wide, in its own plum.
+ void GameBar(float h){
+    if(state.game!="joker-bomb"){TopBar(h);return;}
+    Fill(new Rect(-900,0,3080,h),0x1c0b2e);Fill(new Rect(-900,h-2,3080,2),0xb9862f);
+ }
  static void Box(Rect r, Color c){GUI.color=c;GUI.DrawTexture(r,Texture2D.whiteTexture);GUI.color=Color.white;}
  static void Label(Rect rect,string text,int size,Color c){
     var s=new GUIStyle(GUI.skin.label){fontSize=size,alignment=TextAnchor.MiddleCenter,wordWrap=true,richText=false};
     if(tableFont)s.font=tableFont;else if(!panelLayout)s.font=inter?inter:inter=Resources.Load<Font>("Legacy/Inter");
     s.normal.textColor=c;GUI.Label(rect,text,s);
  }
+ // A game can draw its own buttons. press: -1 if it did not, otherwise whether it was pressed.
+ partial void GameButton(Rect rect,string text,bool accent,ref int press);
  bool Button(Rect rect,string text,bool accent=false){
+    int press=-1;GameButton(rect,text,accent,ref press);if(press>=0)return press>0;
     if(!panelLayout&&state?.game!="crown-clash"&&state?.game!="last-train")
         return WebButton(rect,text,accent?Champagne:0x2a2c4a,accent?0x2b2008:Ice,19,accent?0xffe7b0:Rim);
     if(state!=null&&(state.game=="crown-clash"||state.game=="last-train"))
@@ -489,7 +499,7 @@ public sealed partial class PartyTable : MonoBehaviour {
     DrawHunt(ref playing);if(playing)return;
     if(LegacyScreen())return;
     FrameTable();
-    TopBar(63);
+    GameBar(63);
     if(openTools!=null&&Button(new Rect(284,10,108,42),"Back",true)){openTools=null;return;}
 #if PARTY_VOICE
     if(VoiceControls)DrawVoice();
@@ -504,6 +514,7 @@ public sealed partial class PartyTable : MonoBehaviour {
     if(CanGuide&&Button(new Rect(766,10,106,42),Caption("Rules"))){OpenGuide();return;}
     if(Button(new Rect(880,10,108,42),Caption("Hide"))){CoverTable();return;}
     if(state.fitting>0){DrawFitting();return;}
+    bool results=false;DrawResults(ref results);if(results)return;
     bool plates=true;SeatPlates(ref plates);
     if(plates)for(int i=0;i<seats.Length;i++){
        float x=640+(i-(seats.Length-1)*.5f)*1.95f*SeatScale*800/7.1f;
@@ -538,7 +549,7 @@ public sealed partial class PartyTable : MonoBehaviour {
     // A Bridge hand can empty before the last trick finishes animating.
     else if(state.cards!=null&&(state.cards.Length>0||state.game=="bridge"&&state.activity!=null))DrawHand();
     else {
-    bool briefingDrawn=false;DrawBriefing(ref briefingDrawn);if(!briefingDrawn)DrawStandings(ref briefingDrawn);if(!briefingDrawn){
+    bool briefingDrawn=false;DrawBriefing(ref briefingDrawn);if(!briefingDrawn){
     float inset=0;DrawTrainBallot(ref inset);
     var layout=new GUIStyle(GUI.skin.label){fontSize=21,wordWrap=true,richText=false};
     string detail=HomeScreen&&offline!=null?offline.HomeCopy(language,state.detail,socketPath!=null):state.detail;

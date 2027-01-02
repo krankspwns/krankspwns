@@ -19,12 +19,16 @@ const api = createRoomApi({
   min: 3,
   max: 10,
   init(room) {
-    room.settings = { arena: "circus" };
+    room.settings = { arena: "casino", rounds: R.C.ROUNDS };
   },
   settings(room, body) {
     if (body.arena !== undefined) {
-      need(["ring", "circus"].includes(body.arena), 400, "Choose the test ring or the circus.");
+      need(R.ARENAS.includes(body.arena), 400, "Choose one of the arenas.");
       room.settings = { ...room.settings, arena: body.arena };
+    }
+    if (body.rounds !== undefined) {
+      need(R.LENGTHS.includes(body.rounds), 400, "Choose 1, 3 or 5 rounds.");
+      room.settings = { ...room.settings, rounds: body.rounds };
     }
   },
   start(room) {
@@ -33,7 +37,7 @@ const api = createRoomApi({
     room.phase = "playing";
     room.bomb = R.create({
       names: room.players.map((p) => p.name), bots: room.players.map((p) => !!p.bot),
-      seed: crypto.randomInt(2 ** 31), start: now - (now % R.C.STEP), arena: room.settings.arena,
+      seed: crypto.randomInt(2 ** 31), start: now - (now % R.C.STEP), arena: room.settings.arena, rounds: room.settings.rounds ?? R.C.ROUNDS,
     });
     room.bomb.ids = room.players.map((p) => p.id);
   },
@@ -49,24 +53,30 @@ const api = createRoomApi({
     return order.map((seat, place) => ({ id: room.bomb.ids[seat], place: place + 1 }));
   },
   actions: {
-    // One request carries a runner's position, a touch it saw and anything
+    // One request carries a runner's position, a press of Pass and anything
     // thrown from the stands. It never fails for being late: a stale report is
     // simply ignored, so a slow phone never shows an error mid-chase.
     move(room, p, body) {
       const m = room.bomb, seat = seatOf(room, p.id), now = Date.now();
       if (room.phase !== "playing" || !m || seat < 0) return;
+      if (typeof body.pick === "string") R.pick(m, seat, body.pick, now);
+      if (body.dodge === true) R.dodge(m, seat, Number(body.vx) || 0, Number(body.vz) || 0, now);
       R.report(m, seat, body, now);
-      if (typeof body.tag === "string") {
+      // Before a press of Pass, so a long arm reaches at once.
+      if (body.power === true) R.usePower(m, seat, now);
+      // Only a press passes the Joker. Running into someone never does.
+      if (typeof body.tag === "string" && body.press === true) {
         const target = seatOf(room, body.tag);
         if (target >= 0) R.claimTag(m, seat, target, now, body.seen);
-      }
+      } else if (body.miss === true) R.miss(m, seat, now);
       if ((body.toss === "pie" || body.toss === "peel") && Number.isFinite(body.tx) && Number.isFinite(body.tz))
         R.throwAt(m, seat, body.toss, body.tx, body.tz, now);
     },
   },
-  view(room) {
+  // Each phone hears of its own secret card and nobody else's.
+  view(room, me) {
     if (!room.bomb) return { bomb: null };
-    return { bomb: { ids: room.bomb.ids, ...R.publicView(room.bomb, Date.now()) } };
+    return { bomb: { ids: room.bomb.ids, ...R.publicView(room.bomb, Date.now(), seatOf(room, me.id)) } };
   },
 });
 module.exports = api.handler;

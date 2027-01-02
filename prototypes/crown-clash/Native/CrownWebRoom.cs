@@ -8,6 +8,8 @@ using System.Linq;
 // receives the same views and packets as a desktop local room. The unchanged
 // api/game.js rules stay authoritative for hands, calls, scores and timers.
 public sealed class CrownWebRoom {
+    // Which seat hosts, for the lobby's badge.
+    public static int hostSeat=-1;
     static readonly string[] Rows={"High","Low","Closest to 10.5","Pattern"};
     static readonly int[] Edges={0,1,2,4,7};
     readonly RoomLink link;
@@ -151,7 +153,7 @@ public sealed class CrownWebRoom {
         string Name(string id)=>players.FirstOrDefault(p=>p.Text("id")==id)?.Text("name")??"Skip";
         v.localRoom=true;v.title="Crown Clash    /    "+S.Text("code");v.phase=S.Text("phase");
         v.actors=visible.Select(p=>looks.TryGetValue(p.Text("id"),out var a)?a:"fox").ToArray();
-        v.names=visible.Select(p=>p.Text("name")).ToArray();PartyTable.crownHost=visible.FindIndex(p=>p.Text("id")==S.Text("hostId"));
+        v.names=visible.Select(p=>p.Text("name")).ToArray();hostSeat=visible.FindIndex(p=>p.Text("id")==S.Text("hostId"));
         v.detail=string.Join("   ",present.Select(p=>p.Text("name")+(p.Text("id")==S.Text("hostId")?" (host)":"")));
         bool handled=self!=null&&DrawCrown(v,self,visible,host,Name);
         Attach(v);

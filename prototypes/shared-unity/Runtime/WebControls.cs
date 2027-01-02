@@ -219,6 +219,7 @@ public sealed partial class PartyTable {
                 }
             }else if(Pick(0,muted?"Effects off":"Effects on",!muted)){muted=!muted;SaveOptions();}
             if(Pick(state.train?2:1,reduce?"Motion off":"Motion on",!reduce)){reduce=!reduce;SaveOptions();}
+            if(PartyBuzz.Available&&!state.train&&Pick(6,still?"Vibration off":"Vibration on",!still))ToggleBuzz();
 #if PARTY_VOICE
             if(VoiceControls){
                 var prev=GUI.matrix;

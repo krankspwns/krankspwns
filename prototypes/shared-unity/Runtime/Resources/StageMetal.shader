@@ -5,6 +5,16 @@ Shader "Party/StageMetal" {
  #pragma vertex vert
  #pragma fragment frag
  #include "UnityCG.cginc"
+ #pragma multi_compile _ PARTY_NIGHT
+ #ifdef PARTY_NIGHT
+ // Lights out: what is left of the light far away, and one pool of it (place, reach).
+ float4 _NightSpot;
+ float _NightFloor;
+ float3 Night(float3 c,float3 at){
+    float3 d=at-_NightSpot.xyz;
+    return c*lerp(_NightFloor*float3(.8,.85,1.25),1,1-smoothstep(.45,1,dot(d,d)/(_NightSpot.w*_NightSpot.w)));
+ }
+ #endif
  float4 _Color;
  float _Polish;
  struct Surface { float4 pos:SV_POSITION; float3 n:TEXCOORD0; float3 v:TEXCOORD1; };
@@ -23,6 +33,9 @@ Shader "Party/StageMetal" {
     float band=smoothstep(.7,.76,r.y)-smoothstep(.76,.86,r.y);
     float3 color=_Color.rgb*(.44+.69*saturate(dot(key,n))+.18*n.y);
     color+=_Polish*(shine+band*.42+pow(1-saturate(dot(n,v)),4)*.2)*float3(1,.86,.59);
+ #ifdef PARTY_NIGHT
+    color=Night(color,_WorldSpaceCameraPos-i.v);
+ #endif
     return float4(color,1);
  }
  ENDCG

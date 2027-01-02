@@ -4,11 +4,11 @@ using UnityEngine;
 #endif
 
 readonly struct TablePreferences {
-    public readonly bool calm,muted,effectsOnly;
-    public TablePreferences(bool calm,bool muted,bool effectsOnly=false){this.calm=calm;this.muted=muted;this.effectsOnly=effectsOnly;}
-    public int Encode()=>(calm?1:0)|(muted?2:0)|(effectsOnly?4:0);
-    public static TablePreferences Decode(int flags)=>flags<0||flags>7?default:
-        new TablePreferences((flags&1)!=0,(flags&2)!=0,(flags&4)!=0);
+    public readonly bool calm,muted,effectsOnly,still;
+    public TablePreferences(bool calm,bool muted,bool effectsOnly=false,bool still=false){this.calm=calm;this.muted=muted;this.effectsOnly=effectsOnly;this.still=still;}
+    public int Encode()=>(calm?1:0)|(muted?2:0)|(effectsOnly?4:0)|(still?8:0);
+    public static TablePreferences Decode(int flags)=>flags<0||flags>15?default:
+        new TablePreferences((flags&1)!=0,(flags&2)!=0,(flags&4)!=0,(flags&8)!=0);
     public bool Audible(bool hidden)=>!muted&&!hidden;
     public enum CardSound { None,Deal,Slide }
     // Use only visible hand counts. Polls, drag previews and reordering a hand
@@ -64,7 +64,8 @@ readonly struct TablePreferences {
 #if UNITY_5_3_OR_NEWER
 public sealed partial class PartyTable {
     const string PreferencesKey="party.table.options.v1";
-    bool muted,effectsOnly,checkingOptions; // effectsOnly: sounds without the music, where a game has music
+    // effectsOnly: sounds without the music, where a game has music. still: no vibration.
+    bool muted,effectsOnly,still,checkingOptions;
     float originalVolume;
     AudioSource tapSource;
     AudioClip tapClip,dealClip,slideClip;
@@ -89,6 +90,7 @@ public sealed partial class PartyTable {
         var options=TablePreferences.Decode(PlayerPrefs.GetInt(PreferencesKey,0));
         reduce=options.calm;
         muted=options.muted;effectsOnly=options.effectsOnly;
+        still=options.still;
         if(!UnityEngine.Object.FindAnyObjectByType<AudioListener>())gameObject.AddComponent<AudioListener>();
         tapClip=Effect("Table tap",TablePreferences.Tap());
         dealClip=Effect("Card deal",TablePreferences.Paper(true));
@@ -116,7 +118,7 @@ public sealed partial class PartyTable {
         ApplySound();
         if(checkingOptions)return;
         try{
-            PlayerPrefs.SetInt(PreferencesKey,new TablePreferences(reduce,muted,effectsOnly).Encode());
+            PlayerPrefs.SetInt(PreferencesKey,new TablePreferences(reduce,muted,effectsOnly,still).Encode());
             PlayerPrefs.Save();
         }catch(PlayerPrefsException){
             UnityEngine.Debug.LogWarning("Table options apply for this session only.");
@@ -132,7 +134,13 @@ public sealed partial class PartyTable {
     void Tap(){
         if(tapSource&&!muted&&!privacy.Hidden&&!checkingOptions&&!BrowserCue("tap"))tapSource.Play();
     }
+    void BuzzBy(int strength){
+        if(!still&&!privacy.Hidden&&!checkingOptions)PartyBuzz.Play(strength);
+    }
+    void ToggleBuzz(){still=!still;SaveOptions();BuzzBy(2);}
     void DrawOptions(){
+        // In the arcade a game's own way back sits here, so this one stays on the first screen.
+        if(PartyBuzz.Available&&openTools==null&&(HomeScreen||!state.arcade)&&Button(new Rect(284,10,148,42),Caption(still?"Vibration off":"Vibration on")))ToggleBuzz();
         if(Button(new Rect(12,10,128,42),Caption(reduce?"Motion off":"Motion on"))){
             reduce=!reduce;SaveOptions();
         }

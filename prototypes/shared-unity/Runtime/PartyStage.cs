@@ -125,6 +125,8 @@ public sealed partial class PartyStage {
        burst.localScale=Vector3.one*scale*(1+.25f*tier)*Mathf.Sin(pulse*Mathf.PI);
     }
  }
+ // A game with a set of its own puts this one away.
+ public void Show(bool on){if(set.gameObject.activeSelf!=on)set.gameObject.SetActive(on);}
  public void Dispose(){
     if(set)Object.Destroy(set.gameObject);
     foreach(var m in finishes.Values)Object.Destroy(m);

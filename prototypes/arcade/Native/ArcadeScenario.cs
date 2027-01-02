@@ -113,7 +113,7 @@ public sealed partial class PartyTable {
     static bool IsHuntSample(string key)=>key.StartsWith("hunt-")&&key!="hunt-setup"&&key!="hunt-result";
     // The player check can visit one game on its own: ARCADE_ONLY=museum-hide.
     static string onlyRoute;
-    static bool IsBombSample(string key)=>key=="bomb-ring"||key=="bomb-holding"||key=="bomb-stands"||key=="bomb-circus"||key=="bomb-jump";
+    static bool IsBombSample(string key)=>key=="bomb-ring"||key=="bomb-holding"||key=="bomb-stands"||key=="bomb-casino"||key=="bomb-jump";
     // Only simulated deals can populate the private screenshot fixtures.
     const int FrameOnly=int.MinValue;
     static float DragProfile(FittingDrag drag){
@@ -534,20 +534,18 @@ public sealed partial class PartyTable {
                         nextBridge.choice.past.Current.number==1,"Missing past deal or live cards disclosed");
                     break;
                 case "joker-bomb":
-                    // The test ring with four runners, then the circus with ten.
+                    // The small ring with four runners, then the full one with ten.
                     Expect(Read().game=="joker-bomb"&&Read().actors[0]==avatar,"Missing Joker Bomb setup");
+                    Expect(Read().setup is BombSetup{home:true},"Missing Joker Bomb first screen");
+                    yield return Choose("Practice");
                     yield return Choose("Remove bot");
                     yield return Choose("Remove bot");
                     capture("bomb-setup");
                     pose("screen-bomb-setup");
                     for(int i=0;i<4;i++)yield return FrameOnly;
                     capture("screen-bomb-setup");
-                    Expect(!Read().options.Any(o=>o.StartsWith("Arena")),"Players see a test map");
-                    BombArena.TestMaps=true;
-                    yield return -2;
-                    yield return Choose("Arena: Circus");
                     yield return Choose("Start");
-                    Expect(Read().activity is BombScene ring&&ring.match.arena.id=="ring"&&ring.match.players.Length==4,"Missing test ring");
+                    Expect(Read().activity is BombScene ring&&ring.match.arena.ring<13&&ring.match.players.Length==4,"Missing small ring");
                     foreach(string sample in new[]{"bomb-ring","bomb-holding","bomb-stands","bomb-finish"}){
                         pose(sample);
                         yield return sample=="bomb-finish"?-2:FrameOnly;
@@ -558,13 +556,10 @@ public sealed partial class PartyTable {
                     for(int i=0;i<4;i++)yield return FrameOnly;
                     capture("screen-bomb-result");
                     yield return Choose("Change setup");
-                    yield return Choose("Arena: Test ring");
-                    BombArena.TestMaps=false;
-                    yield return -2;
                     foreach(int extra in Enumerable.Range(0,6))yield return Choose("Add bot");
                     yield return Choose("Start");
-                    Expect(Read().activity is BombScene tent&&tent.match.arena.id=="circus"&&tent.match.players.Length==10,"Missing circus");
-                    foreach(string sample in new[]{"bomb-circus","bomb-jump"}){
+                    Expect(Read().activity is BombScene tent&&tent.match.arena.ring==13&&tent.match.players.Length==10,"Missing casino");
+                    foreach(string sample in new[]{"bomb-casino","bomb-jump"}){
                         pose(sample);
                         yield return FrameOnly;
                         capture(sample);

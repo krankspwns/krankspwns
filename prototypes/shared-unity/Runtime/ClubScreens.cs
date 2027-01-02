@@ -9,7 +9,7 @@ using UnityEngine;
 // Everything is laid out on the same 844 by 390 canvas as Crown Clash and Last Train.
 public sealed partial class PartyTable {
     const int Night=0x15172b,Plum=0x22233b,Rim=0x44456a,Champagne=0xedcf8b,Velvet=0x542b42,Mist=0xb9bcd6;
-    bool Club=>HomeScreen||state.game=="bridge"||state.game=="joker-bomb"||state.game=="museum-hide";
+    bool Club=>HomeScreen||state.game=="bridge"||state.game=="museum-hide";
     string ClubTitle=>state.game switch{"bridge"=>"Hidden Alliance","joker-bomb"=>"Joker Bomb","museum-hide"=>"Museum Hide and Seek","last-train"=>"Last Train","crown-clash"=>"Crown Clash",_=>"The Game Room"};
     GUIStyle clubPara;
     // Wrapped text. Words() is for single lines.

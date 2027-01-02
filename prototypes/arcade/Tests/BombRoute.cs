@@ -14,25 +14,22 @@ public sealed partial class PartyTable {
             return Act(i);
         }
         var bomb=Act(Array.IndexOf(home.routes,"joker-bomb"));
-        Expect(bomb.game=="joker-bomb"&&bomb.actors[0]=="panda"&&bomb.names.Length==6,"Joker Bomb lobby");
+        Expect(bomb.game=="joker-bomb"&&bomb.actors[0]=="panda"&&bomb.setup is BombSetup{home:true},"Joker Bomb first screen");
         Expect(PracticeGuide.Find("joker-bomb")!=null&&PracticeGuide.Hint("joker-bomb",bomb.phase,bomb.options,false,false,false)!=null,"Joker Bomb guide");
-        Expect(bomb.phase.EndsWith("Circus",StringComparison.Ordinal)&&bomb.options[bomb.goldPlusOne-1]=="Start","Circus first, Start in gold");
-        Expect(!bomb.options.Any(o=>o.StartsWith("Arena",StringComparison.Ordinal)),"Players see a test map");
-        BombArena.TestMaps=true;Act(-2);
-        Press("Arena: Circus");
-        Expect(table.pending.phase.EndsWith("Test ring",StringComparison.Ordinal),"Test ring");
-        Press("Arena: Test ring");
-        BombArena.TestMaps=false;Act(-2);
+        bomb=Press("Practice");
+        Expect(bomb.names.Length==6&&bomb.setup is BombSetup{home:false,rounds:3},"Joker Bomb lobby");
+        Expect(PracticeGuide.Hint("joker-bomb",bomb.phase,bomb.options,false,false,false)!=null,"Joker Bomb lobby hint");
+        Expect(bomb.phase.EndsWith("Full ring",StringComparison.Ordinal)&&bomb.options[bomb.goldPlusOne-1]=="Start","Full ring, Start in gold");
         for(int i=0;i<4;i++)Press("Add bot");
         Expect(table.pending.names.Length==10&&!table.pending.options.Contains("Add bot"),"Ten seats at most");
         var live=Press("Start");
-        Expect(live.activity is BombScene s&&s.match.arena.id=="circus"&&s.match.players.Length==10&&live.leavePlusOne>0&&live.poll,"Arena opened");
+        Expect(live.activity is BombScene s&&s.match.arena.id=="casino"&&s.match.players.Length==10&&live.leavePlusOne>0&&live.poll,"Arena opened");
         int end=-1;
         Expect(table.leave.Begin(live,live.leavePlusOne-1),"End match asks first");
         Expect(table.leave.Confirm(live,out end)&&end==live.leavePlusOne-1,"End match confirmed");
         Act(end);
         Expect(table.pending.game=="joker-bomb"&&table.pending.activity==null,"Back to setup");
         Expect(table.Dispatch(table.pending,-3)&&table.pending==home,"Games menu");
-        Console.WriteLine("Joker Bomb opens from the games menu with its guide, both arenas and up to ten seats");
+        Console.WriteLine("Joker Bomb opens from the games menu with its guide, its lobby and up to ten seats");
     }
 }

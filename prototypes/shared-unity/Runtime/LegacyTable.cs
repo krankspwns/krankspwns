@@ -7,9 +7,11 @@ using UnityEngine;
 // editor, leave confirmation, privacy cover and activity layers above it.
 public sealed partial class PartyTable {
     const int Cream=0xffe1a0,Ice=0xf4f6ff,Mint=0x75f6d0,Soft=0xc6cedf,Navy=0x101829;
+    static Color Tone(int rgb)=>new Color(((rgb>>16)&255)/255f,((rgb>>8)&255)/255f,(rgb&255)/255f);
     static Color Paint(int rgb,float alpha=1){
         var c=new Color(((rgb>>16)&255)/255f,((rgb>>8)&255)/255f,(rgb&255)/255f,alpha);
-        return QualitySettings.activeColorSpace==ColorSpace.Linear?c.linear:c;
+        // A built game encodes interface colours on their way to the screen. The editor shows them as they are.
+        return QualitySettings.activeColorSpace==ColorSpace.Linear&&!Application.isEditor?c.linear:c;
     }
     // Text keeps its colour as written: IMGUI only converts pictures in linear colour.
     static Color TextInk(int rgb)=>new Color(((rgb>>16)&255)/255f,((rgb>>8)&255)/255f,(rgb&255)/255f);
@@ -174,9 +176,11 @@ public sealed partial class PartyTable {
     Rect FullView=>new Rect(-Wing,-Spill,844+2*Wing,390+2*Spill);
     void Edge(int side)=>GUI.matrix=side==0?canvas:canvas*Matrix4x4.Translate(new Vector3(0,side*Spill,0));
     bool LegacyScreen(){
+        // Joker Bomb draws every screen of its own (joker-bomb/Native/BombLobby.cs and BombResults.cs).
+        if(state.game=="joker-bomb"&&!HomeScreen){sheet=null;return false;}
         bool ours=WebScreens;
         if(ours&&Screen.height>Screen.width){RotatePage();return true;}
-        if(language.index!=0&&!ours||state.arcade&&!ours||state.fitting>0||privateOpen&&!Club||state.options==null){sheet=null;return false;}
+        if(state.setup!=null||language.index!=0&&!ours||state.arcade&&!ours||state.fitting>0||privateOpen&&!Club||state.options==null){sheet=null;return false;}
         if(openTools!=LegacyKey)openTools=null;
         if(Club&&!WebScreens)return false;
         if(openTools!=null&&!state.train)return false;

@@ -1,10 +1,11 @@
 // Fire, flash, shock ring and scorch marks: flat colour that fades at the edges.
 Shader "Party/BombGlow" {
- Properties { _Color("Tint",Color)=(1,1,1,1) _Soft("Soft edge",Range(0,1))=1 }
+ Properties { _Color("Tint",Color)=(1,1,1,1) _Soft("Soft edge",Range(0,1))=1 [Enum(UnityEngine.Rendering.CompareFunction)] _Test("Depth test",Float)=4 }
  SubShader {
  Tags { "Queue"="Transparent" "RenderType"="Transparent" }
  Pass {
  ZWrite Off
+ ZTest [_Test]
  Blend SrcAlpha OneMinusSrcAlpha
  CGPROGRAM
  #pragma vertex vert

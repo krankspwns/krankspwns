@@ -2,17 +2,11 @@
 using UnityEngine;
 using System.Collections.Generic;
 
-// The circus audience, its lights and the cloth curtains. The crowd is one mesh
-// that its shader bounces, so a full tent costs one draw and no script time.
+// The audience. The crowd is one mesh that its shader bounces, and the city
+// behind it is in there too, so a full house costs one draw and no script time.
 public sealed partial class PartyTable {
-    Material bombCrowd,bombCloth,bombGauze;
+    Material bombCrowd;
     float bombCheer,bombBeat;
-    readonly List<Drape> bombDrapes=new();
-    sealed class Drape {
-        public Transform t;
-        public Renderer r;
-        public float at,push,speed,side=1,fade=1;
-    }
     // Vertex colours skip the conversion a material colour gets.
     static Color BombVertex(Color c)=>QualitySettings.activeColorSpace==ColorSpace.Linear?c.linear:c;
 
@@ -80,6 +74,36 @@ public sealed partial class PartyTable {
             }
             Solid(p,t,new Vector3(0,.26f,0),new Vector3(.25f,.27f,.22f),tint,0);
         }
+        void Flat(Vector3 a,Vector3 b,Vector3 d,Color tint,float shine){
+            int first=v.Count;tint=BombVertex(tint);tint.a=shine;
+            a=place.MultiplyPoint3x4(a);b=place.MultiplyPoint3x4(b);d=place.MultiplyPoint3x4(d);
+            var up=Vector3.Cross(b-a,d-a).normalized;
+            v.Add(a);v.Add(b);v.Add(d);
+            for(int i=0;i<3;i++){n.Add(up);c.Add(tint);uv.Add(act);tri.Add(first+i);}
+        }
+        void Quad(Vector3 a,Vector3 b,Vector3 d,Vector3 e,Color tint,float shine){Flat(a,b,d,tint,shine);Flat(a,d,e,tint,shine);}
+        // A flat shape facing -z, as a fan round its middle.
+        public void Plate(Vector2[] p,Vector2 at,float z,Color tint,float shine=0){
+            var middle=new Vector3(at.x,at.y,z);
+            for(int i=0;i<p.Length;i++){var a=p[i];var b=p[(i+1)%p.Length];Flat(middle,middle+(Vector3)b,middle+(Vector3)a,tint,shine);}
+        }
+        // The thin side all round such a shape.
+        public void Edge(Vector2[] p,float deep,Color tint,float shine=0){
+            for(int i=0;i<p.Length;i++){
+                Vector3 a=p[i],b=p[(i+1)%p.Length],z=Vector3.forward*deep;
+                Quad(a-z,b-z,b+z,a+z,tint,shine);
+            }
+        }
+        // A box with sharp edges.
+        public void Slab(Vector3 at,Vector3 size,Color tint){
+            size/=2;
+            foreach(var turn in BoxSides){
+                var z=turn*Vector3.forward;var x=turn*Vector3.right;var y=turn*Vector3.up;
+                Vector3 P(float a,float b)=>at+Vector3.Scale(-z+x*a+y*b,size);
+                Quad(P(-1,-1),P(-1,1),P(1,1),P(1,-1),tint,0);
+            }
+        }
+        static readonly Quaternion[] BoxSides={Quaternion.identity,Quaternion.Euler(0,90,0),Quaternion.Euler(0,180,0),Quaternion.Euler(0,-90,0),Quaternion.Euler(90,0,0),Quaternion.Euler(-90,0,0)};
         public Mesh Build(string name){
             var mesh=new Mesh{name=name,indexFormat=v.Count>65000?UnityEngine.Rendering.IndexFormat.UInt32:UnityEngine.Rendering.IndexFormat.UInt16};
             mesh.SetVertices(v);mesh.SetNormals(n);mesh.SetColors(c);mesh.SetUVs(0,uv);mesh.SetTriangles(tri,0);
@@ -90,7 +114,7 @@ public sealed partial class PartyTable {
         var soup=new BombSoup();
         var r=new System.Random(20270102);
         float R(float a,float b)=>a+(float)r.NextDouble()*(b-a);
-        // Softer than the runners, so the players stay the brightest thing in the tent.
+        // Softer than the runners, so the players stay the brightest thing on the table.
         Color[] fur={new Color(.72f,.45f,.22f),new Color(.62f,.58f,.56f),new Color(.45f,.3f,.2f),new Color(.78f,.72f,.64f),new Color(.36f,.34f,.4f),new Color(.66f,.36f,.2f)};
         Color[] coat={new Color(.55f,.16f,.22f),new Color(.2f,.38f,.55f),new Color(.24f,.46f,.34f),new Color(.66f,.5f,.18f),new Color(.44f,.24f,.56f),new Color(.66f,.6f,.52f)};
         float[] full={.5f,.62f,.68f};
@@ -121,17 +145,7 @@ public sealed partial class PartyTable {
                 }
             }
         }
-        // The string lights twinkle in the same draw.
-        soup.place=Matrix4x4.identity;
-        for(int i=0;i<8;i++){
-            float ang=i*Mathf.PI/4+.2f,rr=ring+6;
-            for(int k=1;k<10;k++){
-                float u=k/10f;
-                var at=Vector3.Lerp(new Vector3(Mathf.Cos(ang)*rr,11.5f,Mathf.Sin(ang)*rr),new Vector3(0,13,0),u)+Vector3.down*Mathf.Sin(u*Mathf.PI)*1.5f;
-                soup.act=new Vector2(R(0,1),-1);
-                soup.Ball(at,Vector3.one*.14f,k%3==0?new Color(1,.85f,.3f):k%3==1?new Color(1,.35f,.4f):new Color(.4f,.85f,1));
-            }
-        }
+        BuildCity(soup,ring);
         var crowd=BombGroup("Crowd",bombRoot);
         var mesh=soup.Build("Crowd");bombMeshes.Add(mesh);
         crowd.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
@@ -141,66 +155,6 @@ public sealed partial class PartyTable {
     // Where player i stands once out, as an angle around the front row.
     static float OutSeat(int i,int n)=>(i+.5f)*Mathf.PI*2/n+.4f;
 
-    const float DrapeWide=2.9f,DrapeHigh=2.5f;
-    void BuildDrapes(){
-        const int across=40,down=8;
-        var v=new Vector3[(across+1)*(down+1)];var tri=new int[across*down*6];
-        for(int y=0;y<=down;y++)for(int x=0;x<=across;x++)v[y*(across+1)+x]=new Vector3((x/(float)across-.5f)*DrapeWide,DrapeHigh*(1-y/(float)down),0);
-        for(int y=0;y<down;y++)for(int x=0;x<across;x++){
-            int p=y*(across+1)+x,k=(y*across+x)*6;
-            tri[k]=p;tri[k+1]=p+1;tri[k+2]=p+across+1;tri[k+3]=p+1;tri[k+4]=p+across+2;tri[k+5]=p+across+1;
-        }
-        var mesh=new Mesh{name="Curtain",vertices=v,triangles=tri,bounds=new Bounds(new Vector3(0,DrapeHigh/2,0),new Vector3(DrapeWide+1,DrapeHigh+1,3.4f))};
-        mesh.UploadMeshData(true);bombMeshes.Add(mesh);
-        bombCloth=new Material(Resources.Load<Shader>("BombCurtain"));
-        bombGauze=new Material(bombCloth){renderQueue=2980};
-        bombGauze.SetFloat("_Src",(float)UnityEngine.Rendering.BlendMode.SrcAlpha);bombGauze.SetFloat("_Dst",(float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-        foreach(var c in bomb.match.arena.curtains){
-            var t=BombGroup("Curtain",bombRoot);
-            t.localPosition=ArenaPoint(c.x,c.z);t.localRotation=Quaternion.LookRotation(new Vector3((float)-c.dz,0,(float)c.dx));
-            t.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
-            var r=t.gameObject.AddComponent<MeshRenderer>();r.sharedMaterial=bombCloth;
-            bombDrapes.Add(new Drape{t=t,r=r});
-        }
-    }
-    // A runner carries the cloth ahead of them, then it swings back.
-    void MoveDrapes(float dt){
-        var me=bomb.Me;
-        foreach(var d in bombDrapes){
-            float want=0,best=1.1f;
-            for(int i=0;i<runners.Length;i++){
-                var p=bomb.match.players[i];
-                if(!p.alive||runners[i].Position.y>1.2f)continue;
-                var at=Quaternion.Inverse(d.t.localRotation)*(runners[i].Position-d.t.localPosition);
-                if(Mathf.Abs(at.x)>DrapeWide/2+.2f||Mathf.Abs(at.z)>=best)continue;
-                // Whichever side they came from is the side they push from.
-                if(Mathf.Abs(at.z)>.55f)d.side=at.z<0?1:-1;
-                best=Mathf.Abs(at.z);d.at=Mathf.Lerp(d.at,at.x,Mathf.Min(1,dt*14));
-                want=d.side>0?Mathf.Clamp(at.z+.6f,0,1.25f):Mathf.Clamp(at.z-.6f,-1.25f,0);
-            }
-            if(reduce){d.push=want;d.speed=0;}
-            else{
-                // A damped spring, in steps small enough to stay steady on a slow frame.
-                int steps=Mathf.CeilToInt(dt/.02f);float h=steps>0?dt/steps:0;
-                for(int k=0;k<steps;k++){d.speed+=((want-d.push)*(want!=0?260:70)-d.speed*(want!=0?26:5))*h;d.push+=d.speed*h;}
-            }
-            // See through a curtain that hangs between you and your own view.
-            bool inWay=me.alive&&DrapeBetween(d,bombCam.transform.localPosition,runners[bomb.me].Position+Vector3.up);
-            d.fade=Mathf.MoveTowards(d.fade,inWay?.35f:1,dt*5);
-            d.r.sharedMaterial=d.fade<1?bombGauze:bombCloth;
-            bombFade??=new MaterialPropertyBlock();
-            bombFade.Clear();
-            bombFade.SetVector("_Push",new Vector4(d.at,d.push,reduce?0:Time.time+d.t.localPosition.x,d.fade));
-            d.r.SetPropertyBlock(bombFade);
-        }
-    }
-    static bool DrapeBetween(Drape d,Vector3 from,Vector3 to){
-        var back=Quaternion.Inverse(d.t.localRotation);
-        var a=back*(from-d.t.localPosition);var b=back*(to-d.t.localPosition);
-        if(a.z*b.z>=0)return false;
-        var at=Vector3.Lerp(a,b,a.z/(a.z-b.z));
-        return Mathf.Abs(at.x)<DrapeWide/2&&at.y<DrapeHigh;
-    }
     // The crowd hums along, louder as a Joker nears its end, and leaps at a blast or a win.
     void MoveCrowd(float dt,int wildest){
         if(!bombCrowd)return;
@@ -210,7 +164,7 @@ public sealed partial class PartyTable {
     }
     void Cheer(float much)=>bombCheer=Mathf.Max(bombCheer,much);
     void ClearCrowd(){
-        Destroy(bombCrowd);Destroy(bombCloth);Destroy(bombGauze);bombDrapes.Clear();bombCheer=bombBeat=0;
+        Destroy(bombCrowd);ClearCards();bombCheer=bombBeat=0;
     }
 }
 #endif

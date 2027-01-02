@@ -272,7 +272,6 @@ public sealed partial class PartyTable {
     }
     // A seat in play is clear at the top and darkens towards the cards, as on the web.
     Texture2D seatShade;
-    public static int crownHost=-1;
     void SeatShade(Rect r){
         if(Event.current.type!=EventType.Repaint)return;
         if(!seatShade){
