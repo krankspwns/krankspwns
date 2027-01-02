@@ -104,14 +104,14 @@ sealed class BombPlay : BombScene {
 
 // Staged moments for the functional check's screenshots.
 public static class BombStage {
-    public static readonly string[] Samples={"bomb-ring","bomb-holding","bomb-stands","bomb-circus","bomb-jump","bomb-finish"};
+    public static readonly string[] Samples={"bomb-ring","bomb-holding","bomb-stands","bomb-casino","bomb-jump","bomb-finish"};
     public static bool Apply(BombScene scene,string sample){
         if(!(scene is BombPlay play))return false;
         var m=play.match;
         void Live(){if(m.phase=="ready")play.Skip(Math.Max(0,m.deadline-play.Now)+BombRules.Step*2);}
         switch(sample){
             case "bomb-ring":
-            case "bomb-circus":
+            case "bomb-casino":
                 Live();play.Hold();
                 return m.phase=="live"&&m.jokers.Count==BombRules.JokersFor(m.Alive)&&(sample=="bomb-ring")==(m.players.Length<=BombRules.SmallSeats);
             case "bomb-holding":{
@@ -183,7 +183,7 @@ public sealed class BombPractice {
     void Start(){
         var names=Names(count);
         var bots=names.Select((_,i)=>i>0).ToArray();
-        var match=new BombMatch(BombArena.Named("circus",count),names,actors.Take(count).ToArray(),bots,(uint)random.Next(),clock(),rounds);
+        var match=new BombMatch(BombArena.Named("casino",count),names,actors.Take(count).ToArray(),bots,(uint)random.Next(),clock(),rounds);
         play=new BombPlay(match,clock);
         lastNames=names;
     }

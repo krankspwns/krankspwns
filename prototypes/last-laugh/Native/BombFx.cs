@@ -158,7 +158,7 @@ public sealed partial class PartyTable {
         BombSound(bombBoom,1);
         float d=mine?0:(at-bombCam.transform.localPosition).magnitude;
         if(!reduce)bombShake=Mathf.Lerp(.85f,.25f,Mathf.Clamp01((d-4)/18));
-        // The scorch stays until the round ends, and turns with the carousel.
+        // The scorch stays until the round ends, and turns with the wheel.
         bool deck=bombCarousel&&at.x*at.x+at.z*at.z<bomb.match.arena.carouselRadius*bomb.match.arena.carouselRadius;
         float floor=deck?.2f:.02f;
         if(!bombRing)bombRing=BombFlat("Shock",.8f,0,1);
@@ -205,7 +205,7 @@ public sealed partial class PartyTable {
     void BombStandsView(Transform view){
         var turn=Quaternion.Euler(41,bombYaw,0);
         // Over the front row: high enough to aim across the whole ring, near enough to see yourself throw,
-        // and inside the tent poles, which stand 6 m out.
+        // and inside the city.
         float ring=(float)bomb.match.arena.ring;
         var eye=Quaternion.Euler(0,bombYaw,0)*new Vector3(0,4.2f+ring*.5f,-ring-5.4f);
         if(reduce||bombOut>=OutFlight+OutTurn){view.localRotation=turn;view.localPosition=eye;return;}
@@ -348,7 +348,7 @@ public sealed partial class PartyTable {
     }
     void BombRoll(int seat){
         runners[seat].Dodge();BombSound(bombWhoosh,seat==bomb.me?.9f:.45f);
-        BombBurst(runners[seat].Position+Vector3.up*.15f,6,new[]{Sand,Tent2});
+        BombBurst(runners[seat].Position+Vector3.up*.15f,6,new[]{Brass,Tent2});
     }
     // One line of news in the middle of the screen: who dodged, whose pie did it, the last two.
     string bombSay;
@@ -380,15 +380,6 @@ public sealed partial class PartyTable {
         bool mine=e.a==bomb.me;
         BombSay((mine?"Your":BombName(e.a)+"'s")+thing+" got "+who+"!"+(mine?"   +1 point":""),mine?Gold:Color.white,mine||e.b==bomb.me);
         Cheer(.7f);
-    }
-    // The ring wall, in sixty pieces.
-    void BombWall(Transform parent){
-        float ring=(float)bomb.match.arena.ring;
-        for(int i=0;i<60;i++){
-            float ang=i*Mathf.PI*2/60;
-            BombShape(parent,new Vector3(Mathf.Cos(ang)*(ring+.25f),.35f,Mathf.Sin(ang)*(ring+.25f)),new Vector3(.35f,.7f,ring*2*Mathf.PI/60+.05f),
-                i%2==0?Tent1:Tent2).localRotation=Quaternion.Euler(0,-ang*Mathf.Rad2Deg,0);
-        }
     }
     // For the last two a second wall slides in from the first, and the floor behind it goes dark.
     Mesh bombDark;
@@ -469,7 +460,7 @@ public sealed partial class PartyTable {
         bombAimMesh=new Mesh{name="Aim path",vertices=bombAimAt,normals=up,uv=uv,triangles=tri,bounds=new Bounds(Vector3.zero,Vector3.one*99)};
         bombAimMesh.MarkDynamic();bombMeshes.Add(bombAimMesh);
         bombAimPath=BombGlow("Path",bombAimMesh,Vector3.zero,AimRed);
-        // Shows through curtains and the pole, so you never lose your aim.
+        // Shows through the cards and the post, so you never lose your aim.
         if(!bombAimPaint){bombAimPaint=new Material(bombGlowFlat){renderQueue=3010};bombAimPaint.SetFloat("_Test",(float)UnityEngine.Rendering.CompareFunction.Always);}
         bombAimEdge.sharedMaterial=bombAimFill.sharedMaterial=bombAimPath.sharedMaterial=bombAimPaint;
     }
@@ -484,7 +475,7 @@ public sealed partial class PartyTable {
         return t;
     }
     Mesh bombShadeMesh;
-    // The height of whatever stands at this spot: a trampoline, the carousel's deck or the sand.
+    // The height of whatever stands at this spot: a trampoline, the wheel's deck or the felt.
     float BombFloor(double x,double z){
         var a=bomb.match.arena;
         if(bomb.match.twist!="tracks")foreach(var pad in a.pads)if((x-pad.x)*(x-pad.x)+(z-pad.z)*(z-pad.z)<1)return .25f;

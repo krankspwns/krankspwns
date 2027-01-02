@@ -94,7 +94,7 @@ function rules() {
   {
     const q = R.create({ names: Array(5).fill('A'), bots: Array(5).fill(false), seed: 3, start: 0 });
     R.advance(q, R.C.READY);
-    const pad = R.arenaNamed('circus', 5).pads[0], at0 = q.simAt + 20, p = q.players[0];
+    const pad = R.arenaNamed('casino', 5).pads[0], at0 = q.simAt + 20, p = q.players[0];
     Object.assign(p, { x: pad.x, z: pad.z, movedAt: at0, padReady: 0 });
     q.jokers.forEach((j) => { j.explodeAt = at0 + 60000; });
     R.report(q, 0, { x: pad.x, z: pad.z, vx: 0, vz: 0 }, at0);
@@ -104,14 +104,14 @@ function rules() {
       assert.ok(late < 0 ? v.hop : !v.hop && v.x === pad.tx && v.z === pad.tz, 'lands at ' + late + ' ms: ' + v.x + ',' + v.z);
     }
   }
-  // Curtains hide a runner but never stop one; the carousel's pole still does.
-  const tent = R.create({ names: ['A', 'B', 'C'], bots: [false, false, false], seed: 5, start: 0, arena: 'circus' });
+  // Cards hide a runner but never stop one; the carousel's pole still does.
+  const tent = R.create({ names: ['A', 'B', 'C'], bots: [false, false, false], seed: 5, start: 0, arena: 'casino' });
   R.advance(tent, R.C.READY);
-  const c = R.arenaNamed('circus', 3).curtains[2], p = tent.players[0];
+  const c = R.arenaNamed('casino', 3).cards[2], p = tent.players[0];
   p.x = c.x; p.z = c.z - 1; p.movedAt = tent.simAt;
   for (let i = 1, now = tent.simAt; i <= 10; i++) {
     now += 100; R.report(tent, 0, { x: c.x, z: c.z - 1 + i * 0.2, vx: 0, vz: 2 }, now);
-    assert.ok(Math.abs(p.x - c.x) < 1e-9 && Math.abs(p.z - (c.z - 1 + i * 0.2)) < 1e-9, 'slips through a curtain');
+    assert.ok(Math.abs(p.x - c.x) < 1e-9 && Math.abs(p.z - (c.z - 1 + i * 0.2)) < 1e-9, 'slips through a card');
   }
   p.x = 0; p.z = -1; R.report(tent, 0, { x: 0, z: -0.1, vx: 0, vz: 0 }, p.movedAt + 200);
   assert.ok(p.z < -0.5, 'stopped by the pole');
@@ -119,7 +119,7 @@ function rules() {
 
 // Dodges, missed presses, points from the stands and the closing ring.
 function extras() {
-  const live = (arena = 'circus', n = 4) => {
+  const live = (arena = 'casino', n = 4) => {
     const m = R.create({ names: Array.from({ length: n }, (_, i) => 'P' + i), bots: Array(n).fill(false), seed: 3, start: 0, arena });
     const t = R.C.READY + R.C.STEP; R.advance(m, t);
     Object.assign(m.jokers[0], { holder: 0, from: -1, apart: true, passedAt: t - 1000, explodeAt: t + 9000 });
@@ -165,7 +165,7 @@ function extras() {
     assert.equal(m.players[3].points, points, `a pie ${late} ms before the pass earns ${points}`);
     assert.equal(!!last('assist'), points === 1);
   }
-  for (const [arena, to] of [['circus', 0.55]]) {
+  for (const [arena, to] of [['casino', 0.55]]) {
     const { m, t, j, last } = live(arena, 5);
     m.players[3].alive = m.players[4].alive = false; m.players.forEach((p) => { p.movedAt = t + 1e6; });
     j.explodeAt = t - R.C.GRACE; R.advance(m, t + R.C.STEP);
@@ -175,7 +175,7 @@ function extras() {
     R.advance(m, from + 1500); assert.equal(m.edge, 13, 'the wall waits first');
     R.advance(m, from + 5500); assert.ok(Math.abs(m.edge - 13 * (1 + to) / 2) < 1e-9, 'half way');
     R.advance(m, from + 20000); assert.ok(Math.abs(m.edge - 13 * to) < 1e-9 && Math.hypot(m.players[1].x, m.players[1].z) <= m.edge - R.C.BODY + 1e-9, 'it pushes runners in');
-    if (arena === 'circus') { const p = m.players[2]; Object.assign(p, { x: 9.4, z: 0, padReady: 0, movedAt: from + 19900 }); R.report(m, 2, { x: 9.4, z: 0 }, from + 20000); assert.ok(!p.hop, 'trampolines outside it are shut'); }
+    if (arena === 'casino') { const p = m.players[2]; Object.assign(p, { x: 9.4, z: 0, padReady: 0, movedAt: from + 19900 }); R.report(m, 2, { x: 9.4, z: 0 }, from + 20000); assert.ok(!p.hop, 'trampolines outside it are shut'); }
     m.jokers[0].explodeAt = from + 20000; R.advance(m, from + 20000 + R.C.GRACE + R.C.ROUND_END + 200);
     assert.ok(m.round === 2 && m.edge === 13 && m.duelAt === 0, 'and opens again for the next round');
   }
@@ -258,9 +258,9 @@ function sizes() {
       assert.ok(Math.abs(far(m, 0) - edge) < 1e-9, `${n} players are held inside ${edge} m`);
     }
   }
-  const small = R.arenaNamed('circus', 4);
+  const small = R.arenaNamed('casino', 4);
   for (const p of small.pads) assert.ok(Math.hypot(p.x, p.z) + R.C.PAD_RADIUS < small.ring - R.C.BODY && Math.hypot(p.x - p.tx, p.z - p.tz) > small.ring, 'trampolines still cross the small ring');
-  const m = match(10, 'circus'), waits = [];
+  const m = match(10, 'casino'), waits = [];
   R.advance(m, R.C.READY);
   for (let i = 0; i < 8; i++) {
     m.players[i].alive = false; m.players[i].throwReady = 0;
@@ -277,16 +277,16 @@ async function room() {
   const guest = (await call(api, { action: 'join', name: 'Ana', code: host.code, requestId: id() })).j;
   const you = { code: host.code, pid: guest.meId, tok: guest.tok };
   for (let i = 0; i < 4; i++) assert.equal((await post(me, { action: 'addBot', match: 0 })).s, 200);
-  assert.equal((await post(me, { action: 'settings', match: 0, arena: 'circus' })).s, 200);
+  assert.equal((await post(me, { action: 'settings', match: 0, arena: 'casino' })).s, 200);
   assert.equal((await state(me)).settings.rounds, 3, 'three rounds to begin with');
   assert.equal((await post(you, { action: 'settings', match: 0, rounds: 5 })).s, 403, 'only the host picks the rounds');
   for (const rounds of [0, 2, '5', null]) assert.equal((await post(me, { action: 'settings', match: 0, rounds })).s, 400);
   assert.equal((await post(me, { action: 'settings', match: 0, rounds: 5 })).s, 200);
-  assert.deepEqual((await state(me)).settings, { arena: 'circus', rounds: 5 }, 'and the arena stays');
+  assert.deepEqual((await state(me)).settings, { arena: 'casino', rounds: 5 }, 'and the arena stays');
   assert.equal((await post(you, { action: 'start', match: 0 })).s, 403, 'only the host starts');
   assert.equal((await post(me, { action: 'start', match: 0 })).s, 200);
   let s = await state(me);
-  assert.equal(s.phase, 'playing'); assert.equal(s.bomb.arena, 'circus'); assert.equal(s.bomb.rounds, 5); assert.equal(s.bomb.winAt, 3); assert.equal(s.bomb.players.length, 6);
+  assert.equal(s.phase, 'playing'); assert.equal(s.bomb.arena, 'casino'); assert.equal(s.bomb.rounds, 5); assert.equal(s.bomb.winAt, 3); assert.equal(s.bomb.players.length, 6);
   // Both phones report every 100 ms while the bots play, until the match ends.
   const seats = [me, you].map((p) => ({ ...p, seat: s.bomb.ids.indexOf(p.pid) }));
   let reports = 0, refused = 0, passes = 0, pressed = 0, bumped = 0, dodged = 0, stumbled = 0, rounds = new Set();

@@ -2,7 +2,7 @@
 using UnityEngine;
 using System.Collections.Generic;
 
-// How the arena shows a round's surprise: darkness, ice, pies from the roof,
+// How the arena shows a round's surprise: darkness, ice, pies from the sky,
 // a wider view at speed, and the card that announces it.
 public sealed partial class PartyTable {
     const float Sight=4.2f,DropFrom=13;
@@ -27,7 +27,7 @@ public sealed partial class PartyTable {
             Shader.EnableKeyword("PARTY_NIGHT");
             bombCam.backgroundColor=Color.Lerp(bombSky,bombSky*.02f,bombNight);
         }else if(Shader.IsKeywordEnabled("PARTY_NIGHT")){Shader.DisableKeyword("PARTY_NIGHT");bombCam.backgroundColor=bombSky;}
-        // Ice over the sand, with the marks of skates.
+        // Ice over the felt, with the marks of skates.
         bool ice=twist=="ice";
         if(ice&&!bombIce)BuildIce();
         if(bombIce)bombIce.gameObject.SetActive(ice);
@@ -35,7 +35,7 @@ public sealed partial class PartyTable {
         // A wider view makes speed feel faster.
         float wide=(riding||twist=="turbo"||twist=="ice")&&m.phase=="live"&&bomb.Me.alive&&!reduce?68:60;
         bombCam.fieldOfView=Mathf.MoveTowards(bombCam.fieldOfView,wide,dt*20);
-        // A shadow grows where each pie from the roof will land.
+        // A shadow grows where each pie from the sky will land.
         int n=0;long now=bomb.Now;
         foreach(var pie in m.pies){
             if(pie.by>=0||now>=pie.land)continue;
@@ -81,7 +81,7 @@ public sealed partial class PartyTable {
             vertices=new[]{new Vector3(-half,0,-far),new Vector3(half,0,-far),new Vector3(-half,0,far),new Vector3(half,0,far)},
             uv=new[]{new Vector2(-1,-far),new Vector2(1,-far),new Vector2(-1,far),new Vector2(1,far)},triangles=new[]{0,2,1,1,2,3}};
         mesh.RecalculateBounds();bombMeshes.Add(mesh);
-        // Over the sand, under the runners' shadows.
+        // Over the felt, under the runners' shadows.
         bombTrackPaint=new Material(Resources.Load<Shader>("BombTrack")){renderQueue=2440};
         bombFade??=new MaterialPropertyBlock();
         for(int i=0;i<BombRules.Tracks.Length;i++){
@@ -111,7 +111,7 @@ public sealed partial class PartyTable {
             Sheet("Streak",sheet,new Vector3(Mathf.Cos(a)*r,.016f,Mathf.Sin(a)*r),new Vector3(.02f+.03f*(float)rng.Next(),1,.5f+.9f*(float)rng.Next()),(float)rng.Next()*360,new Color(1,1,1,.55f),1);
         }
     }
-    // A pie on its way down from the roof. u is the share of the fall still to come.
+    // A pie on its way down from the sky. u is the share of the fall still to come.
     void BombDrop(Transform pie,Vector3 at,float u){
         float done=1-u;
         pie.localPosition=at+Vector3.up*(DropFrom*(1-done*done));

@@ -167,7 +167,7 @@ public sealed partial class PartyTable {
     static bool IsHuntSample(string key)=>key.StartsWith("hunt-")&&key!="hunt-setup"&&key!="hunt-result";
     // The player check can visit one game on its own: ARCADE_ONLY=grand-con.
     static string onlyRoute;
-    static bool IsBombSample(string key)=>key=="bomb-ring"||key=="bomb-holding"||key=="bomb-stands"||key=="bomb-circus"||key=="bomb-jump";
+    static bool IsBombSample(string key)=>key=="bomb-ring"||key=="bomb-holding"||key=="bomb-stands"||key=="bomb-casino"||key=="bomb-jump";
     static bool IsJokerSample(string key)=>key=="joker-final"||key=="joker-pairs"||key=="joker-recent"||IsJokerPrivateSample(key);
     // Only simulated deals can populate the private screenshot fixtures.
     static View JokerPrivateFixture(View live,string key){
@@ -843,8 +843,8 @@ public sealed partial class PartyTable {
                     yield return Choose("Change setup");
                     foreach(int extra in Enumerable.Range(0,6))yield return Choose("Add bot");
                     yield return Choose("Start");
-                    Expect(Read().activity is BombScene tent&&tent.match.arena.ring==13&&tent.match.players.Length==10,"Missing circus");
-                    foreach(string sample in new[]{"bomb-circus","bomb-jump"}){
+                    Expect(Read().activity is BombScene tent&&tent.match.arena.ring==13&&tent.match.players.Length==10,"Missing casino");
+                    foreach(string sample in new[]{"bomb-casino","bomb-jump"}){
                         pose(sample);
                         yield return FrameOnly;
                         capture(sample);

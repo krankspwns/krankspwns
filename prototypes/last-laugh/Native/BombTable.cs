@@ -2,11 +2,11 @@
 using UnityEngine;
 using System.Collections.Generic;
 
-// Joker Bomb's 3D arena: the circus, the runners, the
-// Joker, the stands and the pies. Included in the Last Laugh and arcade players.
+// Joker Bomb's 3D arena: the camera, the runners, the
+// Joker, the stands and the pies. BombCasino.cs builds the place itself. Included in the Last Laugh and arcade players.
 public sealed partial class PartyTable {
     BombScene bomb;
-    Transform bombRoot,bombCarousel,bombRoof,bombClosing,bombPads;
+    Transform bombRoot,bombCarousel,bombClosing,bombPads;
     Camera bombCam;
     readonly Dictionary<Color,Material> bombPaint=new();
     BombRunner[] runners;
@@ -22,7 +22,7 @@ public sealed partial class PartyTable {
     string bombToss="pie";
     AudioSource bombAudio;
     AudioClip bombTick,bombLaugh,bombBoom,bombPass,bombSplat,bombSlide,bombBoing,bombWhoosh,bombThump,bombBeep,bombGo;
-    static readonly Color Tent1=new Color(.72f,.08f,.14f),Tent2=new Color(.96f,.92f,.82f),Sand=new Color(.82f,.66f,.42f),
+    static readonly Color Tent1=new Color(.72f,.08f,.14f),Tent2=new Color(.96f,.92f,.82f),
         JokerPurple=new Color(.45f,.16f,.62f),JokerGreen=new Color(.32f,.82f,.32f);
 
     Material BombPaint(Color tint){
@@ -50,54 +50,13 @@ public sealed partial class PartyTable {
         bombCam.transform.SetParent(bombRoot,false);
         bombCam.clearFlags=CameraClearFlags.SolidColor;bombCam.depth=cam.depth+1;
         bombCam.fieldOfView=60;bombCam.nearClipPlane=.1f;bombCam.farClipPlane=160;
-        bombCam.backgroundColor=new Color(.09f,.04f,.12f);
+        bombCam.backgroundColor=NightSky;
         float ring=(float)a.ring;
         // Everything that never moves, joined by colour once it is all in place.
         var set=BombGroup("Scenery",bombRoot);
-        // Floor and ring wall.
-        BombShape(set,new Vector3(0,-.06f,0),new Vector3(ring*2+1,.06f,ring*2+1),Sand,PrimitiveType.Cylinder);
-        BombShape(set,new Vector3(0,-.02f,0),new Vector3(ring*2-.2f,.03f,ring*2-.2f),new Color(.88f,.74f,.5f),PrimitiveType.Cylinder);
-        BombWall(set);
-        foreach(var p in a.posts){
-            BombShape(set,ArenaPoint(p.x,p.z,1.3f),new Vector3((float)p.r*2,1.3f,(float)p.r*2),new Color(.85f,.68f,.2f),PrimitiveType.Cylinder);
-        }
-        foreach(var c in a.curtains)
-            BombShape(set,ArenaPoint(c.x,c.z,2.55f),new Vector3(3.1f,.08f,.08f),new Color(.9f,.72f,.25f)).localRotation=Quaternion.LookRotation(new Vector3((float)-c.dz,0,(float)c.dx));
-        if(a.carousel){
-            bombCarousel=new GameObject("Carousel").transform;bombCarousel.SetParent(bombRoot,false);
-            float cr=(float)a.carouselRadius;
-            BombShape(bombCarousel,new Vector3(0,.08f,0),new Vector3(cr*2,.08f,cr*2),new Color(.2f,.45f,.75f),PrimitiveType.Cylinder);
-            for(int i=0;i<12;i++){
-                float ang=i*Mathf.PI*2/12;
-                BombShape(bombCarousel,new Vector3(Mathf.Cos(ang)*cr*.55f,.17f,Mathf.Sin(ang)*cr*.55f),new Vector3(.5f,.02f,cr*.95f),i%2==0?Tent2:new Color(.95f,.78f,.25f))
-                    .localRotation=Quaternion.Euler(0,-ang*Mathf.Rad2Deg+90,0);
-            }
-            BombShape(bombCarousel,new Vector3(0,2.7f,0),new Vector3(.5f,2.7f,.5f),new Color(.9f,.72f,.25f),PrimitiveType.Cylinder);
-            bombRoof=BombShape(bombRoot,new Vector3(0,5.4f,0),new Vector3(cr*2.1f,.5f,cr*2.1f),Tent1,PrimitiveType.Sphere);
-        }
-        // Apart from the rest: they are put away while the speed tracks run.
-        bombPads=BombGroup("Trampolines",bombRoot);
-        foreach(var pad in a.pads){
-            BombShape(bombPads,ArenaPoint(pad.x,pad.z,.12f),new Vector3(2.2f,.12f,2.2f),Color.black,PrimitiveType.Cylinder);
-            BombShape(bombPads,ArenaPoint(pad.x,pad.z,.2f),new Vector3(1.8f,.05f,1.8f),new Color(.15f,.6f,.95f),PrimitiveType.Cylinder);
-        }
-        // The stands, where players who are out cheer and throw.
-        for(int row=0;row<3;row++){
-            float r=ring+1.6f+row*1.3f;
-            for(int i=0;i<72;i++){
-                float ang=i*Mathf.PI*2/72;
-                BombShape(set,new Vector3(Mathf.Cos(ang)*r,.4f+row*.55f,Mathf.Sin(ang)*r),new Vector3(1.3f,.8f+row*1.1f,r*2*Mathf.PI/72+.05f),
-                    row%2==0?new Color(.25f,.12f,.3f):new Color(.32f,.16f,.36f)).localRotation=Quaternion.Euler(0,-ang*Mathf.Rad2Deg,0);
-            }
-        }
-        // Tent poles. BuildCrowd hangs the lights between them.
-        for(int i=0;i<8;i++){
-            float ang=i*Mathf.PI/4+.2f;float r=ring+6;
-            BombShape(set,new Vector3(Mathf.Cos(ang)*r,6,Mathf.Sin(ang)*r),new Vector3(.5f,6,.5f),new Color(.9f,.72f,.25f),PrimitiveType.Cylinder);
-        }
+        BuildCasino(set);
         BombMerge(set);BombMerge(bombPads);
-        if(bombCarousel)BombMerge(bombCarousel);
-        BuildCrowd(ring,bomb.match.players.Length);BuildDrapes();
+        BuildCrowd(ring,bomb.match.players.Length);BuildCards();
         // The arena covers the whole screen, so the table behind it need not be drawn.
         cam.enabled=false;
         runners=new BombRunner[bomb.match.players.Length];
@@ -128,7 +87,7 @@ public sealed partial class PartyTable {
         bombMeshes.Clear();
         Destroy(bombGlowBall);Destroy(bombGlowFlat);Destroy(bombShade);Destroy(bombAimPaint);bombShade=bombAimPaint=null;bombShadeMesh=null;
         ClearCrowd();if(cam)cam.enabled=true;
-        ClearTwist();bombSay=null;bombClosing=bombAimRing=bombCarousel=bombRoof=bombMyPie=bombMyPeel=null;bombOut=99;bombShake=0;
+        ClearTwist();bombSay=null;bombClosing=bombAimRing=bombCarousel=bombMyPie=bombMyPeel=null;bombOut=99;bombShake=0;
     }
     // Fingers or the mouse, in table units. Cancelled touches are left out, so they let go without a tap.
     void ReadBombPointers(bool alive){
@@ -271,7 +230,7 @@ public sealed partial class PartyTable {
                 var (x,z)=bomb.Place(i);
                 float h=(float)bomb.Lift(i);
                 r.Skate=m.twist=="ice";
-                // Trampolines aim across the middle: swing round the carousel's pole.
+                // Trampolines aim across the middle: swing round the wheel's post.
                 var around=p.hop==null?Vector3.zero:new Vector3((float)(p.hop.tz-p.hop.fz),0,(float)(p.hop.fx-p.hop.tx)).normalized*(h*.5f);
                 r.Run(new Vector3((float)x,h,(float)z)+around,BombFloor(x,z),dt,h>.01f,m.phase=="roundEnd"&&m.winner==i,reduce,now<p.piedUntil,now<p.slipUntil,now<p.missUntil);
             }else{
@@ -318,8 +277,6 @@ public sealed partial class PartyTable {
         Vector3 focus;
         if(bomb.Me.alive){
             focus=runners[bomb.me].Position+Vector3.up*1.1f;
-            // The roof must not hide you while you fly over the carousel.
-            if(bombRoof)bombRoof.gameObject.SetActive(bomb.Lift(bomb.me)<.5);
             view.localRotation=Quaternion.Euler(bombPitch,bombYaw,0);
             // Keep the camera inside the ring wall: near the rim, pull it in
             // along its own line of sight instead of letting it sink into the stands.
@@ -332,21 +289,19 @@ public sealed partial class PartyTable {
             }
             view.localPosition=bombEye=focus+back*boom;bombLook=view.localRotation;
         }else{
-            // Nor may it cover the far side of the ring while you aim from the stands.
-            if(bombRoof)bombRoof.gameObject.SetActive(false);
             BombStandsView(view);
         }
-        MoveDrapes(dt);MoveCrowd(dt,wildest);
+        MoveCards(dt);MoveCrowd(dt,wildest);
         if(bombShake>0){
             bombShake=Mathf.Max(0,bombShake-dt);
             view.localPosition+=Random.insideUnitSphere*bombShake*.35f;
         }
     }
-    // Whether a post or curtain stands between the camera and a point, seen from above.
+    // Whether a post or card stands between the camera and a point, seen from above.
     bool Hidden(Vector3 from,Vector3 to){
         float dx=to.x-from.x,dz=to.z-from.z,len=dx*dx+dz*dz;
         if(len<1e-4f)return false;
-        foreach(var drape in bombDrapes)if(DrapeBetween(drape,from,to))return true;
+        foreach(var card in bombCards)if(CardBetween(card,from,to))return true;
         foreach(var o in bomb.match.arena.posts){
             float ox=(float)o.x-from.x,oz=(float)o.z-from.z;
             float u=Mathf.Clamp01((ox*dx+oz*dz)/len);
@@ -371,7 +326,7 @@ public sealed partial class PartyTable {
         playing=true;
         var m=bomb.match;long now=bomb.Now;
         // Name tags just over heads (over the Joker for a holder). Nearest first;
-        // a tag hidden behind a post or curtain, or that would cover another
+        // a tag hidden behind a post or card, or that would cover another
         // tag or the score list, is left out.
         var d=Display();
         var camLocal=bombRoot.InverseTransformPoint(bombCam.transform.position);

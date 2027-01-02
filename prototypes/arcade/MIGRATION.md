@@ -58,7 +58,7 @@ The Mac 001 builds (tested `3a6537e`) created seat bases with `GameObject.Create
 
 ## Joker Bomb, the new Last Laugh
 
-The owner picked Joker Bomb on 2 January 2027 to replace the Old Maid rules. It opens from the Last Laugh practice menu as Joker Bomb (new); the card game is unchanged. Rules, bots, the circus arena, practice, a web room ([api/joker-bomb.js](../../api/joker-bomb.js)) and the Unity arena are in place. The room and Unity rules agree event for event on bot matches. Not yet compiled or run in Unity: Mac verification 003 in [HANDOFF.md](HANDOFF.md). Details, fair tagging and checks: [JOKER-BOMB.md](../last-laugh/JOKER-BOMB.md).
+The owner picked Joker Bomb on 2 January 2027 to replace the Old Maid rules. It opens from the Last Laugh practice menu as Joker Bomb (new); the card game is unchanged. Rules, bots, the casino arena, practice, a web room ([api/joker-bomb.js](../../api/joker-bomb.js)) and the Unity arena are in place. The room and Unity rules agree event for event on bot matches. Not yet compiled or run in Unity: Mac verification 003 in [HANDOFF.md](HANDOFF.md). Details, fair tagging and checks: [JOKER-BOMB.md](../last-laugh/JOKER-BOMB.md).
 
 ## Museum Hide and Seek, the new Grand Con
 

@@ -1,4 +1,4 @@
-// The circus audience and string lights: one mesh, bounced here.
+// The audience and the city behind it: one mesh, bounced here. Lit windows twinkle.
 Shader "Party/BombCrowd" {
  Properties { _Cheer("Cheer, beat",Vector)=(0,0,0,0) }
  SubShader {

@@ -24,7 +24,7 @@ public sealed partial class PartyTable {
         for(int i=0;i<4;i++)Press("Add bot");
         Expect(table.pending.names.Length==10&&!table.pending.options.Contains("Add bot"),"Ten seats at most");
         var live=Press("Start");
-        Expect(live.activity is BombScene s&&s.match.arena.id=="circus"&&s.match.players.Length==10&&live.leavePlusOne>0&&live.poll,"Arena opened");
+        Expect(live.activity is BombScene s&&s.match.arena.id=="casino"&&s.match.players.Length==10&&live.leavePlusOne>0&&live.poll,"Arena opened");
         int end=-1;
         Expect(table.leave.Begin(live,live.leavePlusOne-1),"End match asks first");
         Expect(table.leave.Confirm(live,out end)&&end==live.leavePlusOne-1,"End match confirmed");

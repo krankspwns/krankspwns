@@ -109,7 +109,7 @@ static class BombRoomChecks {
                 if(running&&s.match.phase=="live"&&me.alive&&s.match.round==round){
                     frames++;if(s.match.twist!="tracks")open++;
                     // A trampoline always carries us all the way over.
-                    if(flying[i]!=null&&me.hop==null){Need(Math.Abs(me.x-flying[i].tx)<1&&Math.Abs(me.z-flying[i].tz)<1,"a slow phone's jump is never cut short: "+s.match.twist+" edge "+s.match.edge.ToString("0.0")+" duel "+(s.match.duelAt==0?-1:s.Now-s.match.duelAt)+" flown "+(s.Now-flying[i].start)+" slip "+(me.slipUntil-s.Now)+" events "+string.Join(" ",s.match.events.Where(e=>e.a==s.me||e.b==s.me).Reverse().Take(4).Select(e=>e.kind+(e.t-s.Now))));jumps++;}
+                    if(flying[i]!=null&&me.hop==null){Need(Math.Abs(me.x-flying[i].tx)<.6&&Math.Abs(me.z-flying[i].tz)<.6,"a slow phone's jump is never cut short: "+s.match.twist+" edge "+s.match.edge.ToString("0.0")+" duel "+(s.match.duelAt==0?-1:s.Now-s.match.duelAt)+" flown "+(s.Now-flying[i].start)+" slip "+(me.slipUntil-s.Now)+" events "+string.Join(" ",s.match.events.Where(e=>e.a==s.me||e.b==s.me).Reverse().Take(4).Select(e=>e.kind+(e.t-s.Now))));jumps++;}
                     Need(flying[i]==null||me.hop==null||me.hop==flying[i],"nor started again");
                     flying[i]=me.hop;
                     double step=Math.Sqrt((me.x-x)*(me.x-x)+(me.z-z)*(me.z-z));
@@ -118,6 +118,9 @@ static class BombRoomChecks {
                 foreach(var e in s.match.events)if(e.seq>seen[i]){seen[i]=e.seq;if(e.kind=="pass"&&e.a==s.me)passes++;}
             }
             if(k%5==0)foreach(var c in clients)c.Step();
+            // A short match can end before either phone catches anyone. Play another.
+            int again=passes==0&&k%5==0?Option(a.view,"Play again"):-1;
+            if(again>=0){a.Step(again);seen=new int[2];}
             if(clients.All(c=>c.view.activity==null))break;
         }
         Need(frames>300,"both slow phones ran ("+frames+" frames)");
@@ -161,7 +164,7 @@ static class BombRoomChecks {
         a.Wait(v=>v.activity is BombScene,"host in the arena");
         b.Wait(v=>v.activity is BombScene,"guest in the arena");
         var sa=(BombScene)a.view.activity;var sb=(BombScene)b.view.activity;
-        Need(sa.match.arena.id=="circus"&&sa.match.players.Length==4&&sa.me!=sb.me,"both phones see the same four runners");
+        Need(sa.match.arena.id=="casino"&&sa.match.players.Length==4&&sa.me!=sb.me,"both phones see the same four runners");
         Need(sa.match.rounds==5&&sb.match.WinAt==3&&a.view.setup==null,"both phones play five rounds");
         int reports=0,heldByPhone=0,throwsOk=0,dodges=0,stumbles=0;var twists=new HashSet<string>();var kinds=new HashSet<string>();
         long start=fake;
@@ -208,7 +211,7 @@ static class BombRoomChecks {
         b.Wait(v=>v.activity is BombScene,"guest in the rematch");
         b.Press("Leave room");
         b.Wait(v=>b.link.seat==null,"guest left");
-        Console.WriteLine("Joker Bomb web room passed: two phones and two bots played "+((fake-start)/1000)+" s on the circus, "+
+        Console.WriteLine("Joker Bomb web room passed: two phones and two bots played "+((fake-start)/1000)+" s in the casino, "+
             reports+" reports, "+throwsOk+" throws from the stands, "+dodges+" dodges, surprise rounds ("+string.Join(", ",twists)+"), result, rematch and leave");
     }
 }

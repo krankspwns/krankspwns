@@ -78,37 +78,37 @@ public sealed class BombRng {
 public sealed class BombArena {
     public sealed class Post {public double x,z,r;}
     public sealed class Pad {public double x,z,tx,tz;}
-    public sealed class Curtain {public double x,z,dx,dz;}
+    public sealed class Card {public double x,z,dx,dz;}
     public string id,name;
     public double ring=13,spawn=BombRules.SpawnRing;
     public bool carousel;
     public double carouselRadius=3.2;
     public Post[] posts=Array.Empty<Post>();
     public Pad[] pads=Array.Empty<Pad>();
-    public Curtain[] curtains=Array.Empty<Curtain>();
-    // The circus: a spinning carousel in the middle, four trampolines that
-    // throw you across the ring and three curtains you can slip through to
-    // break a chase. Curtains only hide you, so they are not posts.
-    public static BombArena Circus(){
-        var a=new BombArena{id="circus",name="Circus",carousel=true,
+    public Card[] cards=Array.Empty<Card>();
+    // The casino: a spinning roulette wheel in the middle, four trampolines that
+    // throw you across the ring and three giant cards you can slip through to
+    // break a chase. Cards only hide you, so they are not posts.
+    public static BombArena Casino(){
+        var a=new BombArena{id="casino",name="Joker's Casino",carousel=true,
             pads=new[]{
                 new Pad{x=9.5,z=0,tx=-7,tz=0},new Pad{x=-9.5,z=0,tx=7,tz=0},
                 new Pad{x=0,z=9.5,tx=0,tz=-7},new Pad{x=0,z=-9.5,tx=0,tz=7}},
-            curtains=new[]{
-                new Curtain{x=4.330127018922193,z=2.5,dx=-.5,dz=0.86602540378443865},
-                new Curtain{x=-4.330127018922193,z=2.5,dx=-.5,dz=-0.86602540378443865},
-                new Curtain{x=0,z=-5,dx=1,dz=0}}};
+            cards=new[]{
+                new Card{x=4.330127018922193,z=2.5,dx=-.5,dz=0.86602540378443865},
+                new Card{x=-4.330127018922193,z=2.5,dx=-.5,dz=-0.86602540378443865},
+                new Card{x=0,z=-5,dx=1,dz=0}}};
         a.posts=new[]{new Post{x=0,z=0,r=.35}};
         return a;
     }
-    // Everything moves in with the wall. Pillars, pads and curtains keep their own size.
+    // Everything moves in with the wall. Posts, pads and cards keep their own size.
     public static BombArena Named(string id,int seats){
-        var a=Circus();
+        var a=Casino();
         const double k=BombRules.SmallScale;
         if(seats>BombRules.SmallSeats)return a;
         a.ring*=k;a.spawn*=k;a.carouselRadius*=k;
         foreach(var o in a.posts){o.x*=k;o.z*=k;}
-        foreach(var o in a.curtains){o.x*=k;o.z*=k;}
+        foreach(var o in a.cards){o.x*=k;o.z*=k;}
         foreach(var o in a.pads){o.x*=k;o.z*=k;o.tx*=k;o.tz*=k;}
         return a;
     }

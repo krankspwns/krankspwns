@@ -30,16 +30,16 @@ In bot matches rounds last as long as before. Passes drop by about a quarter wit
 | Quick fuse | Fuses run 6–9 s |
 | Turbo | Everyone runs 25% faster, with a wider view |
 | Ice rink | Everyone runs 1.45 times faster, but speeds up, turns and stops slowly. They slide about 4 m from a run and bounce off the wall |
-| Pie rain | A pie falls from the roof every 0.1 s, or 0.2 s in the small ring. Half are aimed near someone. Each shows a growing shadow for 1.2 s. A hit covers you in cream and makes you stumble for 0.7 s, though not again for a second after that, and a dodge rolls clear. Nobody scores for them |
+| Pie rain | A pie falls from the sky every 0.1 s, or 0.2 s in the small ring. Half are aimed near someone. Each shows a growing shadow for 1.2 s. A hit covers you in cream and makes you stumble for 0.7 s, though not again for a second after that, and a dodge rolls clear. Nobody scores for them |
 | Speed tracks | Four tracks round the middle, none crossing another, take the place of the trampolines. They carry anyone on them 6 m a second along their arrows, on top of their own running. Every 8 s each one turns round, 2 s after the last, and glows yellow for the second before |
 
 **Vibration.** Phones buzz for what happens to you: hardest when you catch the Joker, blow up or win, medium for a stumble, a pie, a peel, someone else's blast or the last two, and lightly for a pass, a dodge, a trampoline, a throw or an assist. While you hold the Joker you feel it tick, harder when it is about to blow. **Vibration on / off** is next to the sound setting, on phones only. iPads and some Android tablets have no motor. [PartyBuzz](../shared-unity/Runtime/PartyBuzz.cs) sends them, with a small [iPhone plug-in](../shared-unity/Runtime/Plugins/iOS/PartyBuzz.mm). Nobody has felt them on a real phone yet.
 
 While you don't hold the Joker, an arrow at the edge of the screen points to a holder you can't see, and grows and reddens as they close in. The ticking comes from their side. There is no arrow for a holder who can't pass it back to you yet.
 
-Players who are out stand in the stands and throw pies (slow a runner for 1.5 s) and banana peels (a 0.9 s slide). Both take 0.7 s to land, and a peel trips nobody until then. The thrower turns to the spot, winds up for the first 0.24 s with the pie or peel in hand, then throws it overarm. Your own character holds whichever one you have chosen, and the camera in the stands starts just behind them. The circus adds a spinning carousel, four trampolines that throw you across the ring (nobody can tag or be tagged in the air) and three curtains. Runners slip straight through a curtain, and it hides whoever is behind it. One that hangs between you and your camera turns see-through.
+Players who are out stand in the stands and throw pies (slow a runner for 1.5 s) and banana peels (a 0.9 s slide). Both take 0.7 s to land, and a peel trips nobody until then. The thrower turns to the spot, winds up for the first 0.24 s with the pie or peel in hand, then throws it overarm. Your own character holds whichever one you have chosen, and the camera in the stands starts just behind them. The arena is the Joker's Casino: a card table of plain green felt under a neon city. It has a spinning roulette wheel, four poker chip trampolines that throw you across the ring (nobody can tag or be tagged in the air) and three giant playing cards. A card swings round on its pin as a runner pushes through, and it hides whoever is behind it. One that stands between you and your camera turns see-through.
 
-The ring is 13 m from the middle to the wall. Matches with three or four seats use one three quarters that size, with the trampolines and curtains moved in to fit, and the setup screen says "Small ring". In bot matches that gives about 35% more passes. The size is set by the seats at the start and never changes during a match.
+The ring is 13 m from the middle to the wall. Matches with three or four seats use one three quarters that size, with the trampolines and cards moved in to fit, and the setup screen says "Small ring". In bot matches that gives about 35% more passes. The size is set by the seats at the start and never changes during a match.
 
 After a throw, a player in the stands waits 3.5 s, plus 0.75 s for every other player who is out, up to 8.75 s. In ten-player bot matches pies land about 17 times a round instead of 28, and the last three runners spend 25% of their time slowed or sliding instead of 41%.
 
@@ -51,7 +51,7 @@ In the arcade or the Last Laugh player, open Last Laugh and choose **Joker Bomb 
 
 ## Trampolines on slow connections
 
-Your phone throws you the moment you touch a trampoline. Replies written before the room heard of it no longer pull you back, and your phone reports the trampoline, then the landing spot, until both agree. If the room throws you first, you take off from where you stand. A trampoline the closing wall is about to cover waits for the room. The check plays two phones 400 ms away and fails if either runner moves more than 1.2 m in a frame or a jump is cut short.
+Your phone throws you the moment you touch a trampoline. Replies written before the room heard of it no longer pull you back, and your phone reports the trampoline, then the landing spot, until both agree. The trampoline spot is sent unrounded, because rounding could put a runner at its very edge just outside, and the room would refuse the jump. If the room throws you first, you take off from where you stand. A trampoline the closing wall is about to cover waits for the room. The check plays two phones 400 ms away and fails if either runner moves more than 1.2 m in a frame or a jump is cut short.
 
 ## Fair tagging on slow connections
 
@@ -76,12 +76,13 @@ The web room protocol polls over HTTP, and every report saves the room. That is 
 - [Native/BombTable.cs](Native/BombTable.cs): the Unity arena, runners, Joker, stands, effects, camera, input and HUD. Unity only. Hooks in through `UpdateArena` and `DrawArena` in [PartyTable.cs](../shared-unity/Runtime/PartyTable.cs).
 - [Native/BombFx.cs](Native/BombFx.cs): the Joker's three faces, the blast and the flight into the stands, the danger arrow and the fuse lamps. Unity only.
 - [Native/BombRunner.cs](Native/BombRunner.cs): one runner. The run is made from the character's own walk clip, with longer strides, a lean and steps timed to the ground speed, so every roster character can run. Unity only.
-- [Native/BombCrowd.cs](Native/BombCrowd.cs): the audience, string lights and cloth curtains. The crowd is one mesh that its shader bounces. Unity only.
+- [Native/BombCrowd.cs](Native/BombCrowd.cs): the audience. The crowd and the city behind it are one mesh that its shader bounces. Unity only.
+- [Native/BombCasino.cs](Native/BombCasino.cs): the casino itself: the felt, chip wall, roulette wheel, chip trampolines, swinging cards, skyline and dice. Unity only.
 - [Native/BombSetup.cs](Native/BombSetup.cs): what the first screen and the lobby show. No Unity calls, so the checks cover it.
 - [Native/BombLobby.cs](Native/BombLobby.cs): draws the first screen, the name and code entry, the lobby and the game's buttons. Unity only.
 - [Native/BombResults.cs](Native/BombResults.cs): the results screen: the top three on a podium, everyone else standing beside it with their scores, and confetti. Unity only.
 - [Native/BombPodium.cs](Native/BombPodium.cs): the curtains, round stage and fluted podium behind the setup and the results, turned in code and merged by colour. Unity only.
-- [Native/Resources/BombGlow.shader](Native/Resources/BombGlow.shader): soft fire, flash, shock ring and scorch marks. BombCrowd, BombCurtain and BombConfetti sit beside it.
+- [Native/Resources/BombGlow.shader](Native/Resources/BombGlow.shader): soft fire, flash, shock ring and scorch marks. BombCrowd, BombCard and BombConfetti sit beside it.
 - [Native/BombLook.cs](Native/BombLook.cs): the fuse moods and where the danger is. No Unity calls, so the checks cover it.
 - [Native/BombTouch.cs](Native/BombTouch.cs): which finger runs, looks, taps or presses a button. No Unity calls, so the checks cover it.
 - [Native/BombSounds.cs](Native/BombSounds.cs): tick, laugh, blast, pass, pie, peel and trampoline sounds, made in code.
@@ -90,7 +91,7 @@ The web room protocol polls over HTTP, and every report saves the room. That is 
 
 ```sh
 dotnet run --project prototypes/last-laugh/BombTests/Bomb.csproj          # rules, 192 bot matches, a practice match from your seat, fingers, smooth running, ring sizes, throw waits, danger arrow, sounds
-dotnet run --project prototypes/last-laugh/BombTests/Bomb.csproj -- room  # two C# phones and two bots play a whole circus match through the room, then a match with 400 ms of delay
+dotnet run --project prototypes/last-laugh/BombTests/Bomb.csproj -- room  # two C# phones and two bots play a whole casino match through the room, then a match with 400 ms of delay
 node prototypes/last-laugh/bomb-parity.cjs                                # room and Unity rules agree event for event on 24 bot matches
 node tests/joker-bomb.js                                                  # room API: fair tags, speed checks, hidden fuses, ring sizes, throw waits, a full match, rematch, leaving
 dotnet run --project prototypes/arcade/Tests/Arcade.csproj                # includes opening Joker Bomb from Last Laugh and returning
@@ -100,7 +101,8 @@ dotnet run --project prototypes/arcade/Tests/Arcade.csproj                # incl
 
 - Mac check 003 found the camera sinking into the ring wall, crowded name tags and swaps back and forth between runners standing together. Fixed in code; Mac check 004 in [HANDOFF.md](../arcade/HANDOFF.md) confirms.
 - The Joker, blast, flight, danger arrow, fuse lamps and reduced motion were checked in pictures from Unity 6000.7.1f1 on Windows, 2 January 2027. Not yet seen on the Mac's Unity 6000.0.62f1 or a phone, and nobody has listened to the ticking's side. The C# danger checks compile but have not run.
-- The crowd, curtains and results were checked the same way. With ten players in the circus, draw calls went from about 490 to 155 in the ring and 710 to 195 from the stands, because still scenery is merged and the table behind the arena is no longer drawn. Not measured on a phone.
+- The crowd, curtains and results were checked the same way. With ten players in the old circus arena, draw calls went from about 490 to 155 in the ring and 710 to 195 from the stands, because still scenery is merged and the table behind the arena is no longer drawn. Not measured on a phone.
+- The casino replaced the circus on 3 January 2027. With ten players on a Windows PC a frame takes 1.8 ms in the ring (1.8 ms before) and 1.8 ms from the stands (2.4 ms before). The city and dice share the crowd's draw, and a card blends only while it is in your way. Not measured on a phone.
 - The run, shadows, trampoline flights and joystick were checked in pictures on Windows, 2 January 2027. Until then practice drew runners only at the rules' 50 ms steps, which restarted the walk on most frames, and characters faced backwards. Nobody has used the joystick with a real thumb yet. The C# checks, with a whole online match and the 400 ms connection, first ran on Windows on 2 January 2027, as scripts inside the Unity editor.
 - No web client. Rooms are playable from the Unity player only.
 - No emotes, gifts or room translations yet. Only the guide and its hints are translated.

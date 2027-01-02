@@ -128,13 +128,21 @@ sealed class BombNet : BombScene {
     bool leapHeard;
     // The wall may shut a trampoline by the time the room hears of a jump. Leave those to the room.
     const int LeapWait=2500,LeapEarly=1300;
+    // A late reply corrects the room's time. Our own flight keeps to this phone's clock.
+    void KeepFlying(){
+        if(leap==null||Me.hop!=leap)return;
+        long length=leap.end-leap.start;leap.start=Now-(clock()-leapAt);leap.end=leap.start+length;
+    }
     bool Leaping(BombPlayer.Hop room){
         if(leap==null)return false;
+        KeepFlying();
         bool same=room!=null&&room.tx==leap.tx&&room.tz==leap.tz;
         if(same)leapHeard=true;
         if(same||room==null&&(leapHeard?Me.hop==leap&&Me.Airborne(Now):(leapSent<2||link.busy)&&clock()-leapAt<LeapWait))return true;
         // The room has answered and did not throw us: back to where it has us.
         if(!leapHeard)placed[me]=false;
+        // This reply came just as the flight ended: land before letting go of it.
+        else if(Me.hop==leap){Me.x=leap.tx;Me.z=leap.tz;}
         // The room's trampolines rest from its own landing, which is later than ours.
         Me.padReady=Math.Max(Me.padReady,Now+BombRules.PadCool);
         leap=null;
@@ -247,8 +255,7 @@ sealed class BombNet : BombScene {
         Read();
         long t=Now;
         var m=match;var p=Me;
-        // A late reply corrects the room's time. Our own flight keeps to this phone's clock.
-        if(leap!=null&&p.hop==leap){long length=leap.end-leap.start;leap.start=t-(wall-leapAt);leap.end=leap.start+length;}
+        KeepFlying();
         // Others: head for where the room last saw them, a little ahead.
         for(int i=0;i<m.players.Length;i++){
             if(i==me)continue;
@@ -318,7 +325,9 @@ sealed class BombNet : BombScene {
         // will land: a spot in mid-air would count if it arrived just after the landing.
         bool away=leap!=null&&!leapHeard,flying=p.hop!=null;
         double x=away?leap.fx:flying?p.hop.tx:p.x,z=away?leap.fz:flying?p.hop.tz:p.z;
-        var body=new Dictionary<string,object>{["x"]=Math.Round(x,3),["z"]=Math.Round(z,3),["vx"]=Math.Round(p.vx,3),["vz"]=Math.Round(p.vz,3)};
+        // Rounding a spot on a trampoline's edge could put it just outside, and the room would not throw us.
+        int digits=away?9:3;
+        var body=new Dictionary<string,object>{["x"]=Math.Round(x,digits),["z"]=Math.Round(z,digits),["vx"]=Math.Round(p.vx,3),["vz"]=Math.Round(p.vz,3)};
         if(tag!=null&&wall<=tagUntil){body["tag"]=tag;body["seen"]=tagSeen;body["press"]=true;}
         if(dodge)body["dodge"]=true;
         if(miss)body["miss"]=true;
