@@ -81,3 +81,7 @@ Capture web and Unity at the same size and moment, in practice and in an online 
 ## Lighting and materials · Phase 1
 
 [Before and after captures, limits and repeatable visual checks](Reports/Phase1Lighting/README.md). Use the same room projections and frame sizes for future comparisons.
+
+## After WebTable03 · remaining visual differences
+
+[What was fixed, side-by-side pictures and what still differs](Reports/WebTable04/README.md). New art under `Resources/Crown/` is converted on import by `shared-unity/Editor/LegacyTextures.cs`; painted scenes go through `CrownSurface.shader`. Do not brighten or tint them by hand.
