@@ -290,11 +290,10 @@ public sealed partial class PartyTable {
                 if(said!=null&&(!said.Has("at")||now-said.Long("at")<6500)&&!string.IsNullOrEmpty(said.Text("text")))Speech(new Vector2(feet.x,feet.y-tall-5),said.Text("text"));
             }
             if(WholeButton(new Rect(10,343,38,38),0))openTools=LegacyKey;
-            bool voice=false;
+            float pins=56;
 #if PARTY_VOICE
-            voice=VoicePill(new Rect(56,343,voiceOpen?172:130,38));
+            if(VoicePill(new Rect(56,343,voiceOpen?172:130,38)))pins=voiceOpen?234:192;
 #endif
-            float pins=voice?voiceOpen?234:192:56;
             Bold(new Rect(pins,343,664-pins,38),floorHere!=null?"Drag to walk · Tap a player to pin":"Watching the lounge",13,0xe7d9b4);
             if(FindChoice("End discussion")>=0){
                 Choice(new Rect(670,343,164,38),"End discussion","       End discussion",0x6b2b38,0xffffff,14);

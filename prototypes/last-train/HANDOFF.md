@@ -28,7 +28,16 @@ See [paired captures and test scope](Reports/Visual8/README.md). Keep the shared
 ## Control review
 
 [Button-level coverage and screenshots](Reports/Controls10/README.md) describe the new landscape screens. Preserve this branch’s shared runtime and control artwork together. Verify physical touch, translated views and untested actions before release.
+
+## Build without voice · Mac check
+
+Since Online14 or so the player only compiled with voice chat switched on (`LIVEKIT_UNITY` set). `TrainSound.cs` and `TrainJourneyOverlay.cs` used voice code unconditionally. Fixed. Build once with `LIVEKIT_UNITY` unset and once with it set, and open the lounge in each: without voice there is no Voice button and the hint text starts where the button was.
+
+The .NET tests that the Mac cannot run were run on Linux against `131333fc` plus this fix: full online match, rule and notebook comparison, timed speech, 100 practice journeys and the shared checks all pass.
+
 ## Online fixes after WebLook12 · Mac check
+
+Status CLOSED by Online13 to Online18.
 
 Run `bash prototypes/shared-unity/play.sh last-train` and put results in `prototypes/last-train/Reports/Online13`. Web and Unity side by side, same size and moment, in an **online room**.
 

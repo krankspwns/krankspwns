@@ -114,7 +114,11 @@ public sealed partial class PartyTable {
         // Footsteps on your own cabin floor.
         if(InCabin&&cabinWalk.pace>.3){cabinStep-=dt;if(cabinStep<=0){cabinStep=.34f;TrainPlay("nightStep");}}else cabinStep=0;
         // The night carriage score, at the web's level for each part of the journey.
-        float want=muted||effectsOnly||privacy.Hidden||phase=="boarding"||s.Flag("paused")||audioCall&&audioCall.State==VoiceCall.Phase.Live?0:phase=="discussion"?.07f:phase=="lobby"?.1f:phase=="finished"?.22f:.16f;
+        bool call=false;
+#if PARTY_VOICE
+        call=audioCall&&audioCall.State==VoiceCall.Phase.Live;
+#endif
+        float want=muted||effectsOnly||privacy.Hidden||phase=="boarding"||s.Flag("paused")||call?0:phase=="discussion"?.07f:phase=="lobby"?.1f:phase=="finished"?.22f:.16f;
         if(!trainScore){
             trainScore=TrainSource();trainScore.loop=true;trainScore.volume=0;trainScore.clip=TrainClip("score");
         }
