@@ -11,7 +11,10 @@ public sealed class CrownBeast {
     static Task<byte[]> brushing;
     Texture3D dabs;
     Shader paint;Material coat,ink;
-    string wanted,broken;Task<CrownBeastSkin> loading;
+    string wanted,broken;Task<Geometry> loading;
+    string preparing;
+    int level;
+    ResourceRequest atlas,backdrop;
     string style;CrownBeastSkin skin;Mesh body;BeastRig rig;int dressed=-1;
     readonly Vector4[] bones=new Vector4[240],colours=new Vector4[40];
     readonly List<(RenderTexture light,RenderTexture picture)> easels=new List<(RenderTexture,RenderTexture)>();
@@ -19,14 +22,31 @@ public sealed class CrownBeast {
     CommandBuffer work;
     public Vector2 hold;                                // where the ninja grips its star
 
-    // Unpacking happens off to the side while the cards are still turning.
-    public void Warm(string style){
-        if(style==broken||style==wanted||style==this.style)return;
-        var file=Resources.Load<TextAsset>("Crown/Beasts/"+style);
-        if(!file){broken=style;return;}
-        var packed=file.bytes;Resources.UnloadAsset(file);
+    // The reveal is a loading window. Only the packed data and value arrays go to worker threads.
+    public void Warm(string next,int tier){
+        if(next==broken)return;
+        preparing=next;level=tier;
+        string key=next+"-"+tier;
+        atlas=Resources.LoadAsync<Texture2D>("Crown/"+(next is "ninja" or "shark" or "kraken"?next:key));
+        backdrop=Resources.LoadAsync<Texture2D>("Crown/Scenes/"+key);
+        Begin(next);
+    }
+    void Begin(string next){
+        if(next==wanted||next==style)return;
         brushing??=Task.Run(CrownBeastSkin.Dabs);
-        wanted=style;loading=Task.Run(()=>CrownBeastSkin.Read(packed));
+        var file=Resources.Load<TextAsset>("Crown/Beasts/"+next);
+        if(!file){broken=next;return;}
+        var packed=file.bytes;Resources.UnloadAsset(file);
+        wanted=next;loading=Task.Run(()=>new Geometry(CrownBeastSkin.Read(packed)));
+    }
+    // LateUpdate, before the cast. Submit a real offscreen pass to warm the two Metal pipelines.
+    // A late join can skip the reveal. Never wait for an unfinished task on the render path.
+    public void Prepare(){
+        if(preparing==null)return;
+        if(preparing==broken){preparing=null;return;}
+        if(!Ready(preparing,level))return;
+        Render(default,1,out _,out _);
+        preparing=null;
     }
     bool Ready(string next,int tier){
         if(next==broken)return false;
@@ -37,11 +57,14 @@ public sealed class CrownBeast {
                 coat=new Material(paint);ink=new Material(second);
             }
             if(style!=next){
-                Warm(next);if(next==broken)return false;
-                skin=loading.Result;style=next;wanted=null;loading=null;dressed=-1;
-                Shape();
+                Begin(next);
+                if(next==broken||!loading.IsCompleted)return false;
+                var geometry=loading.GetAwaiter().GetResult();
+                skin=geometry.skin;style=next;wanted=null;loading=null;dressed=-1;
+                Shape(geometry);
             }
             if(!dabs){
+                if(!brushing.IsCompleted)return false;
                 int n=CrownBeastSkin.DabSize;
                 dabs=new Texture3D(n,n,n,TextureFormat.RGBA32,false){wrapMode=TextureWrapMode.Repeat,filterMode=FilterMode.Bilinear,anisoLevel=0};
                 dabs.SetPixelData(brushing.Result,0);dabs.Apply(false,true);
@@ -51,22 +74,33 @@ public sealed class CrownBeast {
             return true;
         }catch(Exception e){Debug.LogException(e);broken=next;return false;}
     }
-    void Shape(){
-        int n=skin.count;
-        var at=new Vector3[n];var normal=new Vector3[n];var tint=new Color[n];var uv=new Vector4[n];var joint=new Vector4[n];var weight=new Vector4[n];
-        Vector4 Four(float[] v,int i)=>new Vector4(v[i*4],v[i*4+1],v[i*4+2],v[i*4+3]);
-        for(int i=0;i<n;i++){
-            at[i]=new Vector3(skin.place[i*3],skin.place[i*3+1],skin.place[i*3+2]);
-            normal[i]=new Vector3(skin.normal[i*3],skin.normal[i*3+1],skin.normal[i*3+2]);
-            tint[i]=Four(skin.tint,i);uv[i]=Four(skin.uv,i);joint[i]=Four(skin.joint,i);weight[i]=Four(skin.weight,i);
+    sealed class Geometry {
+        public readonly CrownBeastSkin skin;
+        public readonly Vector3[] at,normal;
+        public readonly Color[] tint;
+        public readonly Vector4[] uv,joint,weight;
+        public Geometry(CrownBeastSkin skin){
+            this.skin=skin;
+            int n=skin.count;
+            at=new Vector3[n];normal=new Vector3[n];tint=new Color[n];
+            uv=new Vector4[n];joint=new Vector4[n];weight=new Vector4[n];
+            Vector4 Four(float[] v,int i)=>new Vector4(v[i*4],v[i*4+1],v[i*4+2],v[i*4+3]);
+            for(int i=0;i<n;i++){
+                at[i]=new Vector3(skin.place[i*3],skin.place[i*3+1],skin.place[i*3+2]);
+                normal[i]=new Vector3(skin.normal[i*3],skin.normal[i*3+1],skin.normal[i*3+2]);
+                tint[i]=Four(skin.tint,i);uv[i]=Four(skin.uv,i);joint[i]=Four(skin.joint,i);weight[i]=Four(skin.weight,i);
+            }
+            skin.place=skin.normal=skin.tint=skin.uv=skin.joint=skin.weight=null;
         }
+    }
+    void Shape(Geometry g){
         if(body)UnityEngine.Object.Destroy(body);
         body=new Mesh{name="Crown "+style,indexFormat=IndexFormat.UInt16};
-        body.SetVertices(at);body.SetNormals(normal);body.SetColors(tint);body.SetUVs(0,uv);body.SetUVs(1,joint);body.SetUVs(2,weight);
+        body.SetVertices(g.at);body.SetNormals(g.normal);body.SetColors(g.tint);body.SetUVs(0,g.uv);body.SetUVs(1,g.joint);body.SetUVs(2,g.weight);
         body.SetIndices(skin.faces,MeshTopology.Triangles,0,false);
         body.bounds=new Bounds(Vector3.zero,Vector3.one*2000);body.UploadMeshData(true);
         // The joints are all that is needed from here on.
-        skin.place=skin.normal=skin.tint=skin.uv=skin.joint=skin.weight=null;skin.faces=null;
+        skin.faces=null;
     }
     static Vector4 Four(float[] v)=>new Vector4(v[0],v[1],v[2],v[3]);
     void Dress(int tier){
@@ -81,6 +115,14 @@ public sealed class CrownBeast {
     // screen pixels one unit covers. False means the creature cannot be drawn here.
     public bool Draw(string style,int tier,BeastState s,float pixels,float alpha){
         if(!Ready(style,tier))return false;
+        preparing=null;
+        var picture=Render(s,pixels,out float w,out float h);
+        var old=GUI.color;GUI.color=new Color(1,1,1,alpha);
+        GUI.DrawTexture(new Rect(-w/2,-h/2,w,h),picture,ScaleMode.StretchToFill,true);
+        GUI.color=old;
+        return true;
+    }
+    RenderTexture Render(BeastState s,float pixels,out float w,out float h){
         rig.Pose(s);
         for(int i=0;i<rig.order.Count;i++){
             var q=rig.order[i];var m=q.m;var at=q.at;
@@ -93,7 +135,7 @@ public sealed class CrownBeast {
         coat.SetFloat("_Time2",(float)(s.t%60000));coat.SetFloat("_Charge",(float)rig.charge);
         coat.SetFloat("_Blink",(float)rig.blink);coat.SetFloat("_Fierce",(float)rig.fierce);coat.SetFloat("_Glad",(float)s.pleased);
         var size=BeastRig.Frame(style);
-        float w=Mathf.Max(size.width,Mathf.Abs((float)s.x)*2+140),h=Mathf.Max(size.height,Mathf.Abs((float)s.y)*2+120);
+        w=Mathf.Max(size.width,Mathf.Abs((float)s.x)*2+140);h=Mathf.Max(size.height,Mathf.Abs((float)s.y)*2+120);
         // Kept in the shader instead of the camera matrices, which the panel is using.
         coat.SetMatrix("_View",GL.GetGPUProjectionMatrix(Matrix4x4.Ortho(-w/2,w/2,-h/2,h/2,1,1300),true)*Matrix4x4.Translate(new Vector3(0,0,-700)));
         if(frame!=Time.frameCount){frame=Time.frameCount;used=0;}
@@ -109,10 +151,7 @@ public sealed class CrownBeast {
         GL.PopMatrix();
         RenderTexture.active=before;
         if(style=="ninja"){var hand=rig["handl"].m;hold=new Vector2((float)hand[3],-(float)hand[7]);}
-        var old=GUI.color;GUI.color=new Color(1,1,1,alpha);
-        GUI.DrawTexture(new Rect(-w/2,-h/2,w,h),easel.picture,ScaleMode.StretchToFill,true);
-        GUI.color=old;
-        return true;
+        return easel.picture;
     }
     (RenderTexture light,RenderTexture picture) Easel(int i,int width,int height,float pixels){
         // Only as sharp as the table shows, growing in steps so it is not rebuilt every frame.

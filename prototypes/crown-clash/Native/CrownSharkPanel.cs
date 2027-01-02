@@ -4,21 +4,51 @@ using UnityEngine;
 public sealed partial class PartyTable {
     Texture2D sharkAtlas;
     (int fins,int bodies,int cuts) sharkSample;
-    Texture2D seaSheet,seaFoam;
-    void SeaShapes(){
-        if(seaSheet)return;
-        Texture2D Sheet(System.Func<float,float,float> alpha,System.Func<float,float> light){
-            var t=new Texture2D(256,256,TextureFormat.RGBA32,false,true){wrapModeU=TextureWrapMode.Repeat,wrapModeV=TextureWrapMode.Clamp,hideFlags=HideFlags.HideAndDontSave};
-            var dots=new Color32[256*256];
-            for(int i=0;i<dots.Length;i++){
-                float x=(i%256)/256f*Mathf.PI*2,down=255-i/256,top=9+5*Mathf.Sin(x)+2*Mathf.Sin(3*x+1);
-                byte l=(byte)(255*light(Mathf.Clamp01((down-top)/200f)));
-                dots[i]=new Color32(l,l,l,(byte)(255*Mathf.Clamp01(alpha(down-top,down))));
+    Texture2D seaSheet;
+    int seaTier;
+    // The web surface fades to a deeper, more opaque colour over 170 pixels.
+    // Bake the repeating wave and its rim once per change of tier.
+    void SeaShapes(int tier){
+        if(seaSheet&&seaTier==tier)return;
+        if(seaSheet)Destroy(seaSheet);
+        seaTier=tier;
+        // Match CrownSurface: the Metal IMGUI pass applies an extra transfer.
+        // Sample the baked linear paint through sRGB, keeping alpha linear.
+        seaSheet=new Texture2D(256,256,TextureFormat.RGBA32,false,false){
+            wrapModeU=TextureWrapMode.Repeat,wrapModeV=TextureWrapMode.Clamp,hideFlags=HideFlags.HideAndDontSave};
+        var top=Paint(tier==3?0x23afd7:tier==2?0x78415f:0x4696dc,tier==3?.62f:tier==2?.56f:.50f);
+        var bottom=Paint(tier==3?0x0a1040:tier==2?0x1e0e2a:0x082864,tier==3?.88f:tier==2?.86f:.80f);
+        var crest=Paint(tier==3?0x82faff:0xd7f2ff,tier==3?.85f:.70f);
+        var dots=new Color32[256*256];
+        for(int x=0;x<256;x++){
+            float angle=x*Mathf.PI/128;
+            float wave=16+(5+1.5f*tier)*Mathf.Sin(angle)+2.5f*Mathf.Sin(3*angle+1);
+            for(int y=0;y<256;y++){
+                float d=y-wave;
+                if(d<0)continue;
+                // Compensate for successive translucent waves over the illuminated felt.
+                float depth=Mathf.Clamp01(d/170);
+                var water=Color.Lerp(top,bottom,depth*(2-depth));
+                float light=tier==3?.65f:tier==2?.74f:.70f;
+                water.r*=light;water.g*=light;water.b*=light;
+                dots[(255-y)*256+x]=Color.Lerp(water,crest,Mathf.Clamp01(2.9f-d));
             }
-            t.SetPixels32(dots);t.Apply();return t;
         }
-        seaSheet=Sheet((d,down)=>d+.5f,k=>1-.72f*k);
-        seaFoam=Sheet((d,down)=>1.6f-Mathf.Abs(d-1.2f),k=>1);
+        seaSheet.SetPixels32(dots);seaSheet.Apply(false,true);
+    }
+    void SharkSpray(float x,float line,float age,int tier){
+        if(age<0||age>1.25f)return;
+        int ink=tier==3?0x82faff:0xd7f2ff;
+        var at=new Vector2(x,line);
+        Ring(at,15+age*190,2,ink,.78f*(1-age/1.25f));
+        for(int n=0;n<32;n++){
+            float life=.65f+.6f*Scatter(n,11);
+            if(age>=life)continue;
+            float vx=300*(Scatter(n,12)-.5f),vy=230+260*Scatter(n,13);
+            var dot=at+new Vector2(80*(Scatter(n,14)-.5f)+vx*age,age*(440*age-vy));
+            float radius=2+4*Scatter(n,15);
+            Ring(dot,radius,1.5f,ink,.85f*(1-age/life));
+        }
     }
     void DrawSharks(CrownShowdown show,float elapsed,int columns,float pitch){
         if(elapsed<0)return;
@@ -36,20 +66,14 @@ public sealed partial class PartyTable {
             float line=CrownShark.Sea(cy),mid=cx+(count-1)*22;
             var foam=s.tier==3?new Color(.48f,.96f,1):s.tier==2?new Color(1,.65f,.71f):new Color(.78f,.92f,1);
             if(Event.current.type==EventType.Repaint){
-                // One continuous sheet of water: a far swell, the near one, and a line of foam.
-                SeaShapes();
-                float deep=Mathf.Max(170,StrikeSpots.Down(392,0)-line)+24;
+                SeaShapes(s.tier);
                 var saveColour=GUI.color;
-                for(int layer=0;layer<2;layer++){
-                    var place=new Rect(0,line-10-8*(1-layer),1280,deep);
-                    var wave=new Rect(layer==0?.3f-s.age*.11f:s.age*.16f,0,layer==0?4.2f:5.6f,1);
-                    int deepInk=s.tier==3?layer==0?0x2aa7c4:0x0f6f93:s.tier==2?layer==0?0x8a5a72:0x5c3a50:layer==0?0x3d86bd:0x1c5f9c;
-                    GUI.color=Paint(deepInk,(layer==0?.5f:.84f)*s.water);
-                    GUI.DrawTextureWithTexCoords(place,seaSheet,wave);
-                    GUI.color=new Color(foam.r,foam.g,foam.b,(layer==0?.35f:.95f)*s.water);
-                    GUI.DrawTextureWithTexCoords(place,seaFoam,wave);
-                }
+                float depth=Mathf.Max(256,StrikeSpots.Down(392,0)-line+24);
+                GUI.color=new Color(1,1,1,s.water);
+                GUI.DrawTextureWithTexCoords(new Rect(0,line-10,1280,depth),seaSheet,
+                    new Rect(s.age*.38f,0,7.1f,1));
                 GUI.color=saveColour;
+                SharkSpray(640-dir*124,line,s.age-CrownShark.Breach,s.tier);
             }
             for(int j=0;j<s.Fins;j++){
                 float scale=j==2?.85f:j==1?.9f:s.tier==1?1:1.15f;
