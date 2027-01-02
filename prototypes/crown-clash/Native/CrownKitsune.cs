@@ -47,9 +47,9 @@ sealed class CrownKitsune {
     }
     public (float x,float y) Fox(Flight f,float clock){
         float k=f.Jump(clock),v=1-k,e=k<.5f?4*k*k*k:1-4*v*v*v;
-        float px=Math.Min(1172,Math.Max(176,f.x+24));
+        float px=Math.Min(StrikeSpots.Across(736,1172),Math.Max(StrikeSpots.Across(176,176),f.x+24)),py=Math.Max(StrikeSpots.Down(206,0),f.y+4);
         float wave=3*(float)Math.Sin(2*Math.PI*Unit((clock-f.start-f.leap)/.62f));
-        return (sourceX+(px-sourceX)*e,sourceY+(f.y+4-sourceY)*e-52*(float)Math.Sin(Math.PI*e)+wave-96*f.Fade(clock));
+        return (sourceX+(px-sourceX)*e,sourceY+(py-sourceY)*e-52*(float)Math.Sin(Math.PI*e)+wave-96*f.Fade(clock));
     }
     public (float x,float y) Wisp(Flight f,float clock,int i){
         float cast=clock-f.start-f.leap;

@@ -14,7 +14,7 @@ sealed class CrownEagle {
             duration=(float)Math.Floor(Math.Min(1300,Math.Max(1050,d*.92f))+.5)/1000;
             hit=start+duration;
             midX=(x+sx)/2+(x>=sx?1:-1)*Math.Min(82,d*.15f);
-            midY=Math.Max(164,(y+sy)/2-112);
+            midY=Math.Max(StrikeSpots.Down(228,164),(y+sy)/2-112);
         }
     }
     public CrownEagle(int tier,int leader,int[] targets,string[][] hands){
@@ -64,7 +64,7 @@ sealed class CrownEagle {
     }
     static float Unit(float k)=>Math.Min(1,Math.Max(0,k));
     public readonly struct Pose {
-        public readonly float x,y,angle,altitude,scale,dive,alpha;
+        public readonly float x,y,angle,altitude,scale,dive,alpha,flap,joy;
         public readonly int frame;
         public Pose(CrownEagle bird,Flight f,float clock){
             float k=Unit((clock-f.start)/f.duration);
@@ -78,10 +78,11 @@ sealed class CrownEagle {
             x=px+260*(float)Math.Cos(angle)*(.45f*b+.8f*exit);
             y=py+(140*(float)Math.Sin(angle)-200)*.45f*b-240*exit;
             alpha=1-exit;
+            flap=k*(float)Math.PI*3.5f+b*bird.bank*21+exit*9;joy=Unit(b*2);
             altitude=clock<f.hit?(float)Math.Sin(Math.PI*e)*145:40+90*b;
             float tuck=Unit((k-.58f)/.36f);
             dive=Math.Max(0,tuck-2*b);
-            scale=(.18f+.86f*Unit(k*3.1f)-.18f*tuck)*bird.boost*.96f*(1+.2f*exit);
+            scale=(.18f+.86f*Unit(k*3.1f)-.18f*tuck)*bird.boost*(StrikeSpots.spots==null?.96f:.93f)*(1+.2f*exit);
             frame=(int)Math.Floor(15*k+6*b+8*exit+.5f);
         }
     }

@@ -12,6 +12,11 @@ static class StrikeSpots {
     public static Func<int[],int,(float x,float y)[]> layout;
     public static float X(int seat,float x)=>spots!=null&&seat<spots.Length?spots[seat].x:x;
     public static float Y(int seat,float y)=>spots!=null&&seat<spots.Length?spots[seat].y:y;
+    // The felt shows 844 by 390. These turn a place on it into attack units, so the web's own limits
+    // keep every creature in view. Without the felt the older, taller board's limits stay.
+    public const float Loose=.95f;
+    public static float Across(float web,float board)=>spots==null?board:640+(web-422)/Loose;
+    public static float Down(float web,float board)=>spots==null?board:323+(web-195)/Loose;
 }
 
 #if UNITY_5_3_OR_NEWER
@@ -33,7 +38,7 @@ public sealed partial class PartyTable {
     RowShow rowShow;
     float nextCard=-10;
     int nextRow;
-    const float Verdict=3.2f,NextCard=1.9f,Loose=.95f,Fusing=2.5f;
+    const float Verdict=3.2f,NextCard=1.9f,Loose=StrikeSpots.Loose,Fusing=2.5f;
     Texture2D scenePicture,tornMark,tornGlow;
     string sceneKey,tornKey;
 
@@ -120,6 +125,8 @@ public sealed partial class PartyTable {
         }else{show.sounds.Add((plan.end,"clash"));show.sounds.Add((show.fought*1000,"tie"));}
         show.sounds=show.sounds.OrderBy(cue=>cue.t).ToList();
         rowShow=show;
+        // Seven attacks are live creatures. Unpack this one while the cards are still turning.
+        if(!reduce&&Array.IndexOf(creatureStyles,show.strike.show.style)>=0)(beasts??=new CrownBeast()).Warm(show.strike.show.style);
         return true;
     }
     float ShowTime=>Time.unscaledTime-Strike.start+Strike.shift;
@@ -183,6 +190,7 @@ public sealed partial class PartyTable {
         if(strikeLight){strikeLight.Release();Destroy(strikeLight);strikeLight=null;}
         if(strikePicture){strikePicture.Release();Destroy(strikePicture);strikePicture=null;}
     }
+    static readonly string[] creatureStyles={"dragon","eagle","shark","ninja","kitsune","wolf","kraken"};
     static readonly string[] solidStyles={"swords","fist","ice","cannon","ufo","comet"};
 
     static int Accent(CrownShowdown s)=>s.tier==3?0xcfadff:s.tier==2?0xff995b:s.style switch{

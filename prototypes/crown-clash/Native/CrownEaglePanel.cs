@@ -75,7 +75,11 @@ public sealed partial class PartyTable {
                 }
                 int side=Mathf.Cos(p.angle)<0?-1:1;
                 float pitch=Mathf.Atan2(Mathf.Sin(p.angle),Mathf.Abs(Mathf.Cos(p.angle)))*.38f;
-                Stamp(p.x,p.y,pitch*side,p.scale*side/.93f,p.scale/.93f,p.frame%6*336,p.frame/6*352,336,352,196,232,Color.white,p.alpha);
+                var soon=new CrownEagle.Pose(bird,f,clock-.03f);
+                GUI.matrix=saved;
+                if(!Creature("eagle",tier,new BeastState{flap=p.flap,dive=p.dive,t=clock*1000,pleased=p.joy},p.x,p.y,pitch*side,
+                        p.scale*side,p.scale,p.alpha,(p.x-soon.x)/.03f,(p.y-soon.y)/.03f))
+                    Stamp(p.x,p.y,pitch*side,p.scale*side/.93f,p.scale/.93f,p.frame%6*336,p.frame/6*352,336,352,196,232,Color.white,p.alpha);
                 eagleSample.birds++;
             }
             for(int j=0;j<bird.Count;j++){

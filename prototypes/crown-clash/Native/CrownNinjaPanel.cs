@@ -30,8 +30,8 @@ public sealed partial class PartyTable {
             int seat=show.targets[n];
             var target=new Vector2(StrikeSpots.X(seat,48+seat%columns*pitch+29+22*(show.cards[seat].Length-1)),StrikeSpots.Y(seat,342+seat/columns*112));
             int dir=target.x>640?1:-1;
-            float t=s.clock,u=Mathf.Clamp01(t-.54f),scale=1.44f*(tier==1?1:1.15f);
-            var focus=new Vector2(1280*(dir>0?.36f:.64f),344);
+            float t=s.clock,u=Mathf.Clamp01(t-.54f),scale=(StrikeSpots.spots==null?1.44f:1.28f)*(tier==1?1:1.15f);
+            var focus=new Vector2(StrikeSpots.Across(dir>0?304:540,1280*(dir>0?.36f:.64f)),StrikeSpots.Down(199,344));
             var drift=new Vector2(-dir*90,60);
             if(t<1.54f){
                 float k=Mathf.Clamp01(t/.54f),v=1-k,e=k<.5f?4*k*k*k:1-4*v*v*v;
@@ -39,7 +39,14 @@ public sealed partial class PartyTable {
                 var center=Vector2.Lerp(origin,focus,e)+drift*u*u-Vector2.up*(48*Mathf.Sin(k*Mathf.PI));
                 float size=scale*(.14f+.86f*e);
                 int pose=Mathf.RoundToInt(Mathf.Clamp01((t-.47f)/.21f)*7);
-                Stamp(center,0,512*size,288*size,pose%4*512,((tier-1)*2+pose/4)*288,512,288,
+                float ms=t*1000,cast=Mathf.Clamp01((ms-470)/210);
+                var live=new BeastState{cast=cast,wind=Mathf.Clamp01((ms-230)/340),rest=Mathf.Max(0,(ms-720)/360),t=ms};
+                float seen=Mathf.Clamp01(k*3)*Mathf.Clamp01((1-u)/.57f);
+                GUI.matrix=saved;
+                if(Creature("ninja",tier,live,center.x,center.y+14*size,0,1.06f*size*dir,1.06f*size,seen)){
+                    // The first star leaves from the hand that holds it.
+                    if(cast<.86f){var grip=beasts.hold+new Vector2(6,-10);Blade(center+new Vector2(grip.x*dir*1.06f,14+grip.y*1.06f)*size,ms*.32f*dir,21*1.06f*size,seen);}
+                }else Stamp(center,0,512*size,288*size,pose%4*512,((tier-1)*2+pose/4)*288,512,288,
                     Color.white,Mathf.Clamp01(k*3)*Mathf.Clamp01((1-u)/.57f),dir);
                 ninjaSample.heroes++;
             }

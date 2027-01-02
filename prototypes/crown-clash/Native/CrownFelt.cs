@@ -77,7 +77,7 @@ public sealed partial class PartyTable {
         if(surfaceInk){Destroy(surfaceInk);surfaceInk=null;}
         DropSurface();
         cachedSeats=null;if(platformCamera)platformCamera.targetTexture=null;
-        DropStrip();DropStrike();
+        DropStrip();DropStrike();beasts?.Close();beasts=null;
     }
     void DropStrip(){
         if(travellerStrip){travellerStrip.Release();Destroy(travellerStrip);travellerStrip=null;}

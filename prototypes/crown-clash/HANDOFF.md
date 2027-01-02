@@ -65,6 +65,19 @@ Still open from WebTable02: opening a row jumps to the older screen instead of s
 
 Two versions of the row opening were written at the same time. Both were built and played in Unity with 3, 7 and 12 players ([results](Reports/WebTable03/README.md)). The branch keeps `CrownReveal.cs` and `CrownTable.cs`, which sit closer to the web: one arc of seats at 12 players, the same verdict card and the calls button. From the other version it takes the smooth table and podium backdrops (`CrownSurface.shader`) and practice opening on the same table (`CrownShowdown.board`). `CrownOpening.cs`, `CrownSeats.cs`, `CrownStrikeStage.cs`, `CrownStrikeInk.shader`, the `Scene*.jpg` backdrops and `OpeningChecks.cs` are superseded and remain in history.
 
+## Live creatures · Mac check
+
+The wolf, fox, dragon, eagle, kraken, shark and ninja are now the web's own sculpts, joints and card-style paint, moved live (`CrownBeast*.cs`, `Resources/CrownBeast*.shader`, `Resources/Crown/Beasts`). The old sheets still draw the moon, gate, fireballs, waves and stars, and draw the creature too if the live one cannot load. Checked without Unity: joints equal the web's for every creature and strength, and the translated shader matches the web picture. **Not yet seen on Metal.**
+
+Capture web and Unity at the same size and moment, in practice and in an online room:
+
+1. All seven creatures at strengths 1, 2 and 3: arriving, striking, leaving. Look for a missing, pink, black, upside-down, mirrored or inside-out creature, washed-out colours, dark edges, and old sheet art appearing instead.
+2. Targets on the left, the right and your own hand, with 2, 3 and 12 players and with three losers. The creature stays in view.
+3. Shark: it bites from the middle of the table outwards, and the water reaches the bottom of the screen.
+4. Ninja: the first star sits in the throwing hand. Kraken: an arm wraps the cards.
+5. Time the first frame of each creature, and frame rate at strength 3 with three losers.
+6. Table text, cards and panels are unchanged in the same frames. Two rows running with different creatures, leaving mid-attack, and reduced motion all give no Console errors.
+
 ## Lighting and materials · Phase 1
 
 [Before and after captures, limits and repeatable visual checks](Reports/Phase1Lighting/README.md). Use the same room projections and frame sizes for future comparisons.
