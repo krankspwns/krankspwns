@@ -13,7 +13,7 @@ static class TrainScenes {
         "settling" or "night" or "moves" or "special" or "responses"=>Night,
         "gathering" or "morning" or "discussion" or "lounge" or "talk"=>Lounge,
         "voting" or "vote" or "tie" or "revoteInfo" or "voteResult" or "result"=>Ballot,
-        "finished" or "end"=>Ending,
+        "finished" or "end" or "awards" or "quests" or "history"=>Ending,
         _=>null
     };
     // The station only moves once boarding starts. Before that the group waits on the platform.
@@ -25,6 +25,26 @@ public sealed partial class PartyTable {
     public partial class View {
         // The rules phase behind the scene, e.g. "boarding". Unset for menus and other games.
         [NonSerialized] public string trainPhase;
+        [NonSerialized] public int[] platformOrder;
+        // The dawn vote: where each seat stands on the hall floor (0 to 1 each way) and your own choice, or 0.
+        [NonSerialized] public (float x,float y,float angle)[] trainSpots;
+        [NonSerialized] public string[] trainIds;
+        // Punches in the lounge: who swung, who was hit (or -1), how long ago, and which way.
+        [NonSerialized] public (int from,int to,float age,float direction)[] trainHits;
+        // The vote: the seat you have chosen, and who cannot be voted for in a runoff.
+        [NonSerialized] public int trainPick=-1;
+        // Practice: the night number, the listening coin, and searching your cabin where you stand.
+        [NonSerialized] public int trainRound;
+        [NonSerialized] public (int flips,int bonus,bool heads) trainCoin;
+        [NonSerialized] public Func<int,bool> trainSearch,trainMaySearch;
+        [NonSerialized] public Func<int,string> trainFound;
+        // Who the cannon takes, for rooms whose table has no practice ballot on it.
+        [NonSerialized] internal TrainBallot trainExit;
+        // When an online cabin visit began, and whether it is an attack.
+        [NonSerialized] public long trainCallAt;
+        [NonSerialized] public bool trainRaid;
+        [NonSerialized] public bool[] trainBarred;
+        [NonSerialized] public int trainMinutes;
         [NonSerialized] public long trainPhaseStart;
         [NonSerialized] public float trainPhaseLength;
     }
@@ -41,18 +61,19 @@ sealed class TrainActor {
     public readonly Transform root,body,shadow;
     float clock;
     int clip=-1;
-    public TrainActor(string id,Transform parent,Mesh quad,Material shade){
+    public TrainActor(string id,Transform parent,Mesh quad,Material shade,Shader finish=null){
         this.id=id;
         root=new GameObject("Traveller "+id).transform;
         root.SetParent(parent,false);
-        rig=new AvatarRig(id);
+        rig=finish?new AvatarRig(id,finish):new AvatarRig(id);
         rig.PreparePreview(id);
         body=rig.root;
         body.SetParent(root,false);
         body.localPosition=Vector3.zero;
         body.localRotation=Quaternion.identity;
         body.localScale=Vector3.one*(1.42f/1.6f);
-        var s=new GameObject("Shadow");
+        foreach(var part in body.GetComponentsInChildren<Transform>(true))part.gameObject.layer=TrainLook.Cast;
+        var s=new GameObject("Shadow"){layer=TrainLook.Airborne};
         s.transform.SetParent(root,false);
         s.transform.localPosition=new Vector3(0,.025f,0);
         s.transform.localRotation=Quaternion.Euler(90,0,0);
@@ -113,6 +134,8 @@ sealed class TrainFrame {
     public float dt,time;
     public bool calm;        // motion off: hold still poses
     public float aspect;
+    public bool landscapeTable;
+    public TrainCabinWalk cabin; // your own cabin, which you walk around in an online room
     public TrainWalk walk;   // the corridor walk the night controls drive (PartyTable.hallWalk)
     public bool Waiting=>TrainScenes.Waiting(phase);
 }
@@ -123,6 +146,8 @@ abstract class TrainScene {
     public abstract void Enter(TrainFrame f);
     public abstract void Frame(TrainFrame f);
     public abstract void Exit();
+    // How the scene is lit and finished this frame, in the web version's numbers.
+    public abstract TrainMood Mood{get;}
 }
 
 // The 3D world behind the Last Train table. It owns a perspective camera, the shared materials,
@@ -139,6 +164,8 @@ sealed class TrainWorld {
     readonly Dictionary<string,TrainSet> rooms=new();
     readonly List<TrainActor> actors=new();
     public readonly Material shade;
+    readonly Shader surface; // the web's avatar material, when this device can draw it
+    readonly TrainLook look;
     TrainScene current;
     string currentKey;
     float entered;
@@ -169,6 +196,10 @@ sealed class TrainWorld {
         soft.SetPixels32(px);soft.Apply(false,true);
         owned.Add(soft);
         shade=Soft(new Color(.027f,.035f,.078f,.45f),false,soft);
+        if(TrainLook.Supported)try{look=new TrainLook(root,quad);}
+        catch(Exception e){Debug.LogWarning("Last Train finish unavailable: "+e.Message);}
+        surface=look!=null?Resources.Load<Shader>("TrainTraveller"):null;
+        if(surface&&!surface.isSupported)surface=null;
     }
     // Unlit transparent material. additive for light, otherwise ordinary alpha.
     public Material Soft(Color color,bool additive,Texture texture=null){
@@ -206,9 +237,35 @@ sealed class TrainWorld {
         var a=actors[seat];
         if(a!=null&&a.id==id)return a;
         a?.Dispose();
-        try{a=actors[seat]=new TrainActor(id,root,quad,shade);}
-        catch(Exception e){Debug.LogWarning("Traveller "+id+" unavailable: "+e.Message);a=actors[seat]=new TrainActor("cat",root,quad,shade);}
+        try{a=actors[seat]=new TrainActor(id,root,quad,shade,surface);}
+        catch(Exception e){Debug.LogWarning("Traveller "+id+" unavailable: "+e.Message);a=actors[seat]=new TrainActor("cat",root,quad,shade,surface);}
         return a;
+    }
+    // Where a traveller's feet are in the picture, from its top left, and how tall they stand in it.
+    public bool Foot(int seat,out Vector2 at,out float tall){
+        at=default;tall=0;
+        if(current==null||seat<0||seat>=actors.Count||actors[seat]==null||!actors[seat].Visible)return false;
+        var t=actors[seat].root;
+        var a=camera.WorldToViewportPoint(t.position);
+        if(a.z<=.1f)return false;
+        var b=camera.WorldToViewportPoint(t.position+Vector3.up*1.35f*t.localScale.x);
+        at=new Vector2(a.x,1-a.y);tall=b.y-a.y;
+        return true;
+    }
+    // The floor under a point of the picture, in the web version's axes.
+    public bool Floor(Vector2 at,out Vector3 web){
+        var ray=camera.ViewportPointToRay(new Vector3(at.x,1-at.y,0));
+        var from=root.InverseTransformPoint(ray.origin);var way=root.InverseTransformDirection(ray.direction);
+        web=default;
+        if(way.y>=-.001f)return false;
+        var hit=from-way*(from.y/way.y);
+        web=new Vector3(hit.x,0,-hit.z);
+        return true;
+    }
+    // How much of the picture's height something this tall covers, standing at a floor point.
+    public float Height(float webX,float webZ,float tall){
+        var p=root.TransformPoint(new Vector3(webX,0,-webZ));
+        return camera.WorldToViewportPoint(p+Vector3.up*tall).y-camera.WorldToViewportPoint(p).y;
     }
     public void HideActors(){foreach(var a in actors)if(a!=null)a.Visible=false;}
     public void Register(string key,TrainScene scene){scene.Attach(this);scenes[key]=scene;}
@@ -236,6 +293,31 @@ sealed class TrainWorld {
         f.age=Time.time-entered;
         camera.aspect=f.aspect;
         current.Frame(f);
+        if(look==null)return;
+        if(camera.targetTexture)look.Before(camera,current.Mood,camera.targetTexture.width,camera.targetTexture.height);
+        else{look.Shine(current.Mood);look.Hide();}
+    }
+    // A solid thing lit like the travellers: brass, iron, painted wood.
+    public Material Solid(Color color,float metal,float rough,Texture map=null,bool glow=false){
+        Material m;
+        if(surface){
+            m=new Material(surface){color=color};
+            if(map)m.mainTexture=map;
+            m.SetFloat("_Metal",metal);m.SetFloat("_Rough",rough);
+            if(glow){var c=color.linear;m.color=Color.black;m.SetFloat("_Rough",1);m.SetVector("_Emit",new Vector4(c.r,c.g,c.b));}
+        }else{
+            m=new Material(Resources.Load<Shader>("StageMetal")){color=color};
+            m.SetFloat("_Polish",metal>.5f?.87f:.15f);
+        }
+        owned.Add(m);
+        return m;
+    }
+    public Material Own(Material m){owned.Add(m);return m;}
+    // The finished picture of the scene now showing. False when there is only the plain one.
+    public bool Finish(RenderTexture into){
+        if(look==null||current==null||!picture)return false;
+        look.After(picture,into,camera,current.Mood,Time.time);
+        return true;
     }
     public bool Active=>current!=null;
     RenderTexture picture;
@@ -243,7 +325,7 @@ sealed class TrainWorld {
     public Texture Picture(int width,int height){
         width=Mathf.Clamp(width,64,4096);height=Mathf.Clamp(height,64,4096);
         if(picture&&(picture.width!=width||picture.height!=height)){camera.targetTexture=null;picture.Release();UnityEngine.Object.Destroy(picture);picture=null;}
-        if(!picture){picture=new RenderTexture(width,height,24,RenderTextureFormat.ARGB32){name="Last Train scene",antiAliasing=2};}
+        if(!picture){picture=new RenderTexture(width,height,24,look!=null?RenderTextureFormat.ARGBHalf:RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear){name="Last Train scene",antiAliasing=4};}
         camera.targetTexture=picture;
         camera.rect=new Rect(0,0,1,1);
         return picture;
@@ -252,6 +334,7 @@ sealed class TrainWorld {
     public Texture Texture=>current!=null&&camera.targetTexture?camera.targetTexture:null;
     public void Dispose(){
         current?.Exit();
+        look?.Dispose();
         foreach(var a in actors)a?.Dispose();
         foreach(var r in rooms.Values)r.Dispose();
         foreach(var o in owned)UnityEngine.Object.Destroy(o);
@@ -274,7 +357,29 @@ public sealed partial class PartyTable {
     internal bool TrainSceneUp=>trainWorld!=null&&trainWorld.Active;
     int trainLegacyFrame=-100;
     // The live scene as a picture, while one is up and a landscape web screen asked for it last frame.
-    Texture TrainLive()=>trainWorld!=null&&trainWorld.Active?trainWorld.Texture:null;
+    RenderTexture displayPicture;
+    int displayedFrame=-1;
+    void ReleaseDisplay(){
+        if(displayPicture){displayPicture.Release();Destroy(displayPicture);displayPicture=null;}
+    }
+    // Ask for the live picture at the shape it will be shown, so nothing is cropped away.
+    Texture TrainLive(Rect area){
+        trainArea=area;
+        var source=trainWorld?.Texture;
+        if(!source)return null;
+        if(displayPicture&&(displayPicture.width!=source.width||displayPicture.height!=source.height))ReleaseDisplay();
+        if(!displayPicture){
+            displayPicture=new RenderTexture(source.width,source.height,0,
+                SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.ARGBHalf)?RenderTextureFormat.ARGBHalf:RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+            displayedFrame=-1;
+        }
+        if(Event.current.type==EventType.Repaint&&displayedFrame!=Time.frameCount){
+            var old=RenderTexture.active;
+            try{if(!trainWorld.Finish(displayPicture))return source;displayedFrame=Time.frameCount;}
+            finally{RenderTexture.active=old;}
+        }
+        return displayPicture;
+    }
     partial void SeatPlates(ref bool show){if(TrainSceneUp)show=false;}
     // Called every frame from AnimateTrain, after the portraits have been posed.
     void UpdateTrainWorld(){
@@ -296,17 +401,18 @@ public sealed partial class PartyTable {
             float aspect=1280f/(TrainBandBottom-TrainBandTop);
             if(legacy){
                 float scale=Mathf.Min(W/844,H/390);
-                trainWorld.Picture(Mathf.RoundToInt(844*scale),Mathf.RoundToInt(390*scale));
-                aspect=844f/390;
+                trainWorld.Picture(Mathf.RoundToInt(trainArea.width*scale),Mathf.RoundToInt(trainArea.height*scale));
+                aspect=trainArea.width/trainArea.height;
+                WalkFloor(Mathf.Clamp(Time.unscaledDeltaTime,0,.1f));
             }else{
                 trainWorld.Direct();
                 trainWorld.camera.rect=new Rect(d.x/W,(H-d.y-TrainBandBottom*d.scale)/H,1280*d.scale/W,(TrainBandBottom-TrainBandTop)*d.scale/H);
             }
             if(cam)trainWorld.camera.depth=cam.depth+1;
             var f=new TrainFrame{view=state,phase=phase,dt=Time.deltaTime,time=reduce?0:Time.time,calm=reduce,
-                aspect=aspect,
+                aspect=aspect,landscapeTable=legacy,
                 phaseAge=state.trainPhaseStart>0?Mathf.Max(0,(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()-state.trainPhaseStart)*.001f):Time.time-trainPhaseSince,
-                phaseLength=state.trainPhaseLength,walk=hallWalk};
+                phaseLength=state.trainPhaseLength,walk=hallWalk,cabin=state.localRoom||PracticeCabin?cabinWalk:null};
             try{trainWorld.Show(key,f);}
             catch(Exception e){
                 Debug.LogException(e);
@@ -319,9 +425,9 @@ public sealed partial class PartyTable {
         if(cam)cam.cullingMask=on?0:~0;
         stage?.ShowScenery(!on);
         // Landscape web screens still paint portraits from the seat rigs, so keep those alive there.
-        bool hideSeats=on&&Time.frameCount-trainLegacyFrame>2;
+        bool hideSeats=on&&Time.frameCount-trainLegacyFrame>2&&!(privateOpen&&bookPage==0&&state.notebook!=null);
         if(seats!=null)foreach(var s in seats)if(s.root.gameObject.activeSelf==hideSeats)s.root.gameObject.SetActive(!hideSeats);
     }
-    void DisposeTrainWorld(){trainWorld?.Dispose();trainWorld=null;trainPhaseSeen=null;if(cam)cam.cullingMask=~0;}
+    void DisposeTrainWorld(){ReleaseDisplay();trainWorld?.Dispose();trainWorld=null;trainPhaseSeen=null;if(cam)cam.cullingMask=~0;}
 }
 #endif

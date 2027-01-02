@@ -64,6 +64,9 @@ public sealed class TrainSteps : MonoBehaviour {
         if(boots)boots.Stop();
         if(warning)warning.Stop();
     }
+    // Leaves with the stage it was made for.
+    internal Transform stage;
+    void Update(){if(!stage)Destroy(gameObject);}
     void OnDisable()=>Silence();
     void OnDestroy(){if(clip)Destroy(clip);}
     internal void Tick(TrainPatrol p,TrainWalk walk,float yaw,bool muted,bool moving){

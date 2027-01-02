@@ -20,6 +20,8 @@ sealed class TrainStation : TrainScene {
     static float Seed(int i,float n){float v=Mathf.Sin((i+1)*n)*43758.5453f;return v-Mathf.Floor(v);}
     static float Ease(float t,float a,float b)=>Mathf.SmoothStep(0,1,Mathf.Clamp01((t-a)/(b-a)));
 
+    readonly TrainMood mood=TrainMood.Station();
+    public override TrainMood Mood=>mood;
     void Build(){
         train=new GameObject("Station train").transform;train.SetParent(world.root,false);
         floor=new GameObject("Station platform").transform;floor.SetParent(world.root,false);
@@ -27,6 +29,7 @@ sealed class TrainStation : TrainScene {
         foreach(int bay in new[]{-1,0,1}){
             var set=world.Room("station","station "+bay);
             sets.Add(set);
+            set.Wet(1);
             var coach=new GameObject("Coach "+bay).transform;coach.SetParent(train,false);coach.localPosition=new Vector3(bay*BAY,0,0);
             var deck=new GameObject("Deck "+bay).transform;deck.SetParent(floor,false);deck.localPosition=new Vector3(bay*BAY,0,0);
             foreach(Transform piece in new List<Transform>(EnumerateChildren(set.root)))
@@ -47,7 +50,7 @@ sealed class TrainStation : TrainScene {
             spills.Add(q);spillMats.Add(m);
         }
         var snow=world.Soft(new Color(.933f,.957f,1,.85f),false);
-        for(int i=0;i<130;i++)flakes.Add(world.Quad(world.root,snow,"Snow"));
+        for(int i=0;i<130;i++){var q=world.Quad(world.root,snow,"Snow");q.gameObject.layer=TrainLook.Airborne;flakes.Add(q);}
         for(int i=0;i<24;i++){
             var m=world.Soft(new Color(.875f,.902f,.969f,0),false);
             steam.Add((world.Quad(world.root,m,"Steam"),m,i));
@@ -77,11 +80,29 @@ sealed class TrainStation : TrainScene {
         foreach(var q in flakes)q.gameObject.SetActive(false);
         foreach(var s in steam)s.t.gameObject.SetActive(false);
     }
+    // The part of the 844 x 390 picture that no lobby panel covers.
+    public const float LobbyLeft=12,LobbyRight=687,LobbyTop=78,LobbyBottom=308;
     Vector2 Spot(int i,float wide){
         bool back=rows>1&&i%2==1;
         int count=rows>1?(back?n/2:perRow):n,place=rows>1?i/2:i;
         float nudge=rows>1&&count==perRow&&n%2==0?(back?.25f:-.25f):0;
         return new Vector2((place-(count-1)*.5f+nudge)*wide,back?1.55f:2.6f);
+    }
+    // Everyone keeps the place they had in the lobby when the seats are dealt.
+    readonly List<string> line=new();
+    void Remember(PartyTable.View v,bool lobby){
+        var ids=v.trainIds;
+        if(ids==null||ids.Length!=n)return;
+        if(!lobby&&line.Count==n){
+            bool same=true;
+            foreach(var id in ids)if(!line.Contains(id))same=false;
+            if(same)return;
+        }
+        line.Clear();line.AddRange(ids);
+    }
+    int Place(PartyTable.View v,int i){
+        int at=v.trainIds!=null&&i<v.trainIds.Length&&line.Count==n?line.IndexOf(v.trainIds[i]):i;
+        return at<0?i:at;
     }
     int Side(Vector2 home,int i)=>home.x<0||(home.x==0&&i%2==1)?-1:1;
     public override void Frame(TrainFrame f){
@@ -107,15 +128,34 @@ sealed class TrainStation : TrainScene {
         float wideH=Mathf.Max(6.3f,room/aspect),nearH=Mathf.Max(4.3f,9.4f/aspect);
         float tall=Mathf.Lerp(wideH,nearH,near),focus=Mathf.Lerp(2.4f,.9f,near),lift=Mathf.Lerp(.35f,1.15f,near);
         float middle=Mathf.Lerp(tall*.5f-.16f,tall*.5f-(n>6?1.35f:.95f),near);
-        float sway=calm?0:Mathf.Sin(time*.35f)*.12f;
-        world.Look(new Vector3(sway,middle+lift,focus+tall/2/tan),new Vector3(sway*.4f,middle,focus),30);
+        // Keep the live platform and the IMGUI seat target in the same
+        // 844 x 390 coordinate system, including the reserved invite slots.
+        bool lobby=f.landscapeTable&&f.phase=="lobby";
+        int spots=Mathf.Max(5,n);
+        // From five up to a full train, one invite place stays at the end of the front row.
+        float extra=n>=5&&n<12?.75f:0,slide=0;
+        if(lobby){
+            // The group fills the space between the departure board, the controls and the settings.
+            float free=(LobbyRight-LobbyLeft)/844f;
+            float across=(rows>1?(perRow+extra)*1.32f+.5f:(spots+extra)*1.22f+.4f)/(aspect*free);
+            tall=Mathf.Max(across,(rows>1?2.2f:1.9f)/((LobbyBottom-LobbyTop)/390f));
+            middle=tall*(LobbyBottom/390f-.5f)-.05f;
+            lift=.55f;focus=2.4f;
+            slide=(422-(LobbyLeft+LobbyRight)*.5f)*tall/390;
+        }
+        Remember(v,lobby);
+        float sway=calm||lobby?0:Mathf.Sin(time*.35f)*.12f;
+        world.Look(new Vector3(sway+slide,middle+lift,focus+tall/2/tan),new Vector3(sway*.4f+slide,middle,focus),30);
 
         // ---- the travellers ----
         float wide=Mathf.Min(rows>1?1.6f:2,(wideH*aspect-1.1f)/Mathf.Max(perRow,1));
+        if(lobby)wide=Mathf.Min(rows>1?1.95f:1.65f,(tall*aspect*(LobbyRight-LobbyLeft)/844f-.4f)/(rows>1?perRow+.1f+extra:spots+extra));
         int lanes=Mathf.CeilToInt(n/2f);
         for(int i=0;i<(v.actors?.Length??0);i++){
             var a=world.Actor(i,v.actors[i]);
-            var home=Spot(i,wide);
+            int slot=Place(v,i);
+            var home=Spot(slot,wide);
+            if(lobby)home.x=rows>1||extra>0?home.x-extra*.5f*wide:(i-(spots-1)*.5f)*wide;
             float x=home.x,z=home.y,y=0,face=-home.x*.05f,scale=1;
             bool walking=false;
             a.Visible=true;
@@ -124,14 +164,14 @@ sealed class TrainStation : TrainScene {
                 face=-home.x*.05f+glance;
             }else if(!calm){
                 // The nearest to each doorway go first, one after another.
-                int side=Side(Spot(i,1),i);
+                int side=Side(Spot(slot,1),slot);
                 var mates=new List<int>();
                 for(int j=0;j<n;j++)if(Side(Spot(j,1),j)==side)mates.Add(j);
                 mates.Sort((p,q)=>{
                     float dp=Mathf.Abs(Mathf.Abs(Spot(p,1.3f).x)-DOOR)+Spot(p,1).y,dq=Mathf.Abs(Mathf.Abs(Spot(q,1.3f).x)-DOOR)+Spot(q,1).y;
                     int c=dp.CompareTo(dq);return c!=0?c:p.CompareTo(q);
                 });
-                int turn=mates.IndexOf(i);
+                int turn=mates.IndexOf(slot);
                 float start=.55f+turn*Mathf.Min(.85f,2.2f/Mathf.Max(1,Mathf.Max(mates.Count,lanes)-1));
                 float u=(s-start)/1.45f;
                 float dx=side*DOOR;
@@ -169,7 +209,7 @@ sealed class TrainStation : TrainScene {
             q.localScale=new Vector3(size*1.3f,size,1);
             q.localPosition=new Vector3((Seed(i,33.3f)-.5f)*15+life*.7f,.05f+life*1.1f,-(.25f+Seed(i,7.7f)*.5f));
             q.localRotation=camRot;
-            var c=m.color;c.a=puff*.42f*Mathf.Sin(Mathf.PI*life);m.color=c;
+            var c=m.color;c.a=puff*.13f*Mathf.Sin(Mathf.PI*life);m.color=c;
         }
     }
 }

@@ -64,7 +64,7 @@ public sealed partial class PartyTable {
 public sealed partial class PartyTable {
     public partial class View { [System.NonSerialized] internal string personalRole; }
     TrainNotebook openBook;
-    int bookPage,bookSeat;
+    int bookPage,bookSeat,openAt;
     TrainNotebook.Entry selectedPerson;
     Vector2 bookScroll;
     void CloseBook(){
@@ -72,6 +72,7 @@ public sealed partial class PartyTable {
         ReleasePaper();openBook=null;selectedPerson=null;releaseInput=true;
     }
     void BookPage(int page){
+        if(openBook==null)openAt=page; // the page to start on once the book opens
         ReleasePaper();bookPage=page;bookScroll=Vector2.zero;GUI.FocusControl(null);
     }
     void DrawWideRole(string role){
@@ -80,13 +81,23 @@ public sealed partial class PartyTable {
         var old=GUI.matrix;
         try{
             GUI.matrix=Matrix4x4.TRS(new Vector3(area.center.x-422*scale,Screen.height-area.center.y-195*scale,0),Quaternion.identity,Vector3.one*scale);
-            Fill(new Rect(0,0,844,390),0x1b1021);
-            Fill(new Rect(0,0,844,45),0x301c2e);
-            Words(new Rect(12,4,186,36),"PRIVATE CABIN",13,Cream,TextAnchor.MiddleLeft);
-            if(WebButton(new Rect(226,4,108,36),"Notebook",0x2a1c2a,Cream,13,0x54384a)){BookPage(1);return;}
-            if(WebButton(new Rect(353,4,137,36),"Hide Role",0x2a1c2a,Cream,14,0x54384a)){privateOpen=false;CloseBook();return;}
-            if(WebButton(new Rect(535,4,86,36),"Hide",0x2a1c2a,Ice,13,0x54384a)){CoverTable();return;}
-            Words(new Rect(645,4,185,36),state.notebookClock??state.phase,13,Ice,TextAnchor.MiddleRight);
+            Fill(new Rect(-800,-800,2444,1990),0x0e192c);
+            for(int i=0;i<16;i++)Fill(new Rect(-800,-800+i*9,2444,930),0x27405f,0,.035f);
+            int cabin=state.platformOrder!=null&&state.platformOrder.Length>0?state.platformOrder[0]:0;
+            Bold(new Rect(10,4,48,36),cabin>0?"CABIN":"",10,Cream,TextAnchor.MiddleLeft);
+            Bold(new Rect(57,4,50,36),cabin>0?cabin.ToString("00"):"",18,0xfff3d6,TextAnchor.MiddleLeft);
+            if(WebButton(new Rect(112,6,92,31),"Notebook",0x1b2b43,Cream,12,0x45566f)){BookPage(1);return;}
+            Chevron(new Vector2(384,26),false);
+            Bold(new Rect(399,4,90,36),"Hide Role",14,0xffe6b3,TextAnchor.MiddleLeft);
+            if(Press(new Rect(360,2,140,40))){privateOpen=false;CloseBook();return;}
+            if(WebButton(new Rect(620,6,70,31),"Hide",0x1b2b43,Ice,12,0x45566f)){CoverTable();return;}
+            string clock=state.localRoom?(state.journal?.seconds??0).ToString("00"):PracticeClock()?.TrimEnd('s').PadLeft(2,'0');
+            if(clock!=null){ // untimed practice has no clock
+                int.TryParse(clock,out int left);
+                Tile(new Rect(740,6,94,33),0x121d31,0x5a6478,11);
+                Bold(new Rect(748,6,30,33),clock,15,left<=5?0xff8185:0xfff3d6);
+                Bold(new Rect(777,6,54,33),"SECONDS",8,Ice);
+            }
             Tile(new Rect(11,46,305,333),0x0a0b17,0x8d7149,16);
             for(int i=9;i>0;i--)Fill(new Rect(164-i*16,162-i*13,i*32,i*26),0x4d3b52,i*13,.13f);
             if(travellerStrip&&cachedSeats==seats&&seats!=null&&seats.Length>0)Traveller(0,164,259,233);
@@ -94,23 +105,39 @@ public sealed partial class PartyTable {
             var before=GUI.matrix;
             GUIUtility.RotateAroundPivot(-7,new Vector2(86,77));
             Tile(new Rect(26,64,120,27),0x522133,0xd6b982,5);
-            Words(new Rect(26,64,120,27),"CONFIDENTIAL",12,Cream);
+            Bold(new Rect(26,64,120,27),"CONFIDENTIAL",12,0xffe6c4);
             GUI.matrix=before;
             Words(new Rect(18,273,291,28),"YOUR PRIVATE ROLE",13,Soft);
-            Words(new Rect(18,296,291,46),char.ToUpperInvariant(role[0])+role.Substring(1),32,0xffefce,TextAnchor.MiddleCenter,true);
+            Bold(new Rect(18,296,291,46),char.ToUpperInvariant(role[0])+role.Substring(1),29,0xfff3d6);
             bool bad=role is "saboteur" or "blocker" or "forger" or "framer" or "silencer" or "smuggler";
-            Words(new Rect(18,337,291,27),bad?"Bad · Saboteur":Array.IndexOf(rolesArt,role)<5?"Good · Passenger":"Good · Crew",15,bad?0xff9e97:Mint);
+            Bold(new Rect(18,337,291,27),bad?"Bad · Saboteur":Array.IndexOf(rolesArt,role)<5?"Good · Passenger":"Good · Crew",13,bad?0xff9e97:0xffe3a0);
             var style=new GUIStyle(GUI.skin.label){fontSize=16,wordWrap=true,richText=false,alignment=TextAnchor.MiddleLeft};
             if(inter)style.font=inter;
             style.normal.textColor=Color.white;
             GUI.Label(new Rect(338,54,495,85),TrainJourney.RoleRule(role),style);
-            Tile(new Rect(338,146,495,204),0x231528,0x55304a,13);
             var value=state.PrivateText(0)??"";
+            if(!state.localRoom)value=value.Replace("    /    "," · ").Replace("    ",": ");
             if(value.StartsWith(role+"\n",StringComparison.OrdinalIgnoreCase))value=value.Substring(role.Length+1);
-            Words(new Rect(352,153,460,24),"PRIVATE DETAILS",12,0xffb2b6,TextAnchor.MiddleLeft);
+            else if(value.Equals(role,StringComparison.OrdinalIgnoreCase))value="";
+            // The side quest has its own card, as on the web.
+            int split=value.IndexOf("Side quest    /    ",StringComparison.Ordinal);
+            var quest=split<0?null:value.Substring(split+19).Split('\n');
+            if(quest?.Length>=3){
+                value=(value.Substring(0,split).TrimEnd('\n')+"\n"+string.Join("\n",quest,3,quest.Length-3)).Trim('\n');
+                float top=value.Length>0?276:146;var named=quest[1].Split(new[]{"    /    "},StringSplitOptions.None);
+                Tile(new Rect(338,top,495,82),0x1a2234,0x6a6250,13);
+                Words(new Rect(352,top+8,400,18),"SIDE QUEST · "+quest[0],11,Cream,TextAnchor.MiddleLeft);
+                Bold(new Rect(352,top+26,360,24),named[0],16,0xffffff,TextAnchor.MiddleLeft);
+                Words(new Rect(352,top+51,470,24),quest[2],13,Soft,TextAnchor.MiddleLeft);
+                if(named.Length>1){float pill=BoldWidth(named[1],11)+20;Fill(new Rect(821-pill,top+28,pill,24),0x10182a,12);Bold(new Rect(821-pill,top+28,pill,24),named[1],11,Cream);}
+            }else quest=null;
+            if(value.Length==0)return;
+            float deep=quest==null?204:122;
+            Tile(new Rect(338,146,495,deep),0x1a2639,0x4a5870,13);
+            Words(new Rect(352,153,460,24),"PRIVATE DETAILS",11,Cream,TextAnchor.MiddleLeft);
             style.alignment=TextAnchor.UpperLeft;
-            var textArea=new Rect(0,0,436,Mathf.Max(149,style.CalcHeight(new GUIContent(value),436)+12));
-            bookScroll=GUI.BeginScrollView(new Rect(351,185,470,150),bookScroll,textArea);
+            var textArea=new Rect(0,0,436,Mathf.Max(deep-55,style.CalcHeight(new GUIContent(value),436)+12));
+            bookScroll=GUI.BeginScrollView(new Rect(351,180,470,deep-44),bookScroll,textArea);
             GUI.Label(textArea,value,style);GUI.EndScrollView();
         }finally{GUI.matrix=old;}
     }
@@ -118,7 +145,7 @@ public sealed partial class PartyTable {
         bool team=HasTeam(state);
         if(bookPage==5&&!team)BookPage(0);
         if(openBook!=book){
-            openBook=book;bookSeat=1;BookPage(team&&state.phase=="Team chat"?5:0);
+            openBook=book;bookSeat=1;BookPage(team&&state.phase=="Team chat"?5:openAt);openAt=0;
         }
         if(book.Person(bookSeat)==null||selectedPerson!=null&&book.Person(bookSeat)!=selectedPerson){
             bookSeat=1;
@@ -126,13 +153,14 @@ public sealed partial class PartyTable {
             GUI.FocusControl(null);
         }
         selectedPerson=book.Person(bookSeat);
-        Fill(new Rect(-4096,-4096,9472,8992),0x170f20);
+        Fill(new Rect(-4096,-4096,9472,8992),0x0e192c);
         var key=state.journal?.cardRole??state.personalRole;
-        if(language.index==0&&bookPage==0&&Screen.safeArea.width>Screen.safeArea.height*1.7f&&Array.IndexOf(rolesArt,key)>=0){
+        if(WebNotebook&&bookPage==0&&Array.IndexOf(rolesArt,key)>=0){
             DrawWideRole(key);return;
         }
+        if(WebNotebook&&bookPage!=0){DrawWebBook(book,team);return;}
         string T(string en,string zh,string tw)=>language.Pick(en,zh,tw);
-        Fill(new Rect(-4096,0,9472,169),0x371d30);
+        Fill(new Rect(-4096,0,9472,169),0x1b2d47);
         Label(new Rect(45,20,335,55),T("Private notebook","私人笔记","私人筆記"),28,Gold);
         Label(new Rect(385,20,507,55),state.notebookClock??state.phase,19,Color.white);
         if(Button(new Rect(920,22,130,50),Caption("Hide"))){CoverTable();return;}

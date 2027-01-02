@@ -117,6 +117,8 @@ sealed partial class TrainJourney {
             actors=actors.Take(size).ToArray(),names=names.Take(size).ToArray()};
 #if UNITY_5_3_OR_NEWER || ARCADE_TESTS
         v.trainPhase=guessing?null:phase;
+        v.trainRound=round;v.trainCoin=(flips,bonus,heads);
+        CabinSearch(v);
         v.trainPhaseLength=phase=="boarding"?6:0;
         if(winner!=null&&roles!=null){
             bool badWon=winner.StartsWith("Saboteur",StringComparison.Ordinal);

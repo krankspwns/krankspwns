@@ -110,8 +110,9 @@ sealed class TrainSet {
         int dash=material.IndexOf('-');
         string atlas=dash<0?material:material.Substring(0,dash),kind=dash<0?"matte":material.Substring(dash+1);
         m=new Material(baked){name=material,mainTexture=Picture(set+"-"+atlas)};
-        m.SetFloat("_Sheen",kind=="brass"?.4f:kind=="gloss"?.26f:0);
-        m.SetFloat("_Glow",kind=="glow"?1.15f:1);
+        m.SetFloat("_Sheen",kind=="brass"?.4f:kind=="gloss"?.05f:0);
+        m.SetFloat("_Edge",kind=="gloss"?.26f:0);
+        m.SetFloat("_Glow",kind=="glow"?2.5f:1);
         byKey[material]=m;materials.Add(m);
         return m;
     }
@@ -137,6 +138,9 @@ sealed class TrainSet {
             parts[label]=part;
         }
     }
+    // Dark boards at this height mirror the scene above them.
+    // only names the one atlas that is varnished; the rest of the room stays matte.
+    public void Wet(float amount,float floor=0,string only=null){foreach(var m in materials){m.SetFloat("_Wet",only==null||m.name==only||m.name.StartsWith(only+"-",StringComparison.Ordinal)?amount:0);m.SetFloat("_Floor",floor);}}
     public void Show(bool on)=>root.gameObject.SetActive(on);
     public void Dispose(){
         foreach(var m in materials)UnityEngine.Object.Destroy(m);

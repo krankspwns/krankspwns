@@ -1,0 +1,245 @@
+=	Menu	菜单	菜單
+~	ROOM {0}	房间 {0}	房間 {0}
+=	Switch game	切换游戏	切換遊戲
+=	Carriage	车厢	車廂
+=	Events	事件	事件
+=	Allow	允许	允許
+=	& Map	和地图	和地圖
+=	Auto	自动	自動
+=	Shuffle	洗牌	洗牌
+=	Journey	旅程	旅程
+=	Trip	旅程	旅程
+~	{#}/12 IN ROOM	{#}/12 人	{#}/12 人
+=	− Remove a bot	− 移除电脑玩家	− 移除電腦玩家
+=	Locked until this journey ends	本次旅程结束前已锁定	本次旅程結束前已鎖定
+=	Open discussion	自由讨论	自由討論
+=	Voice and text together. Players vote for 2–5 minutes.	语音和文字同时进行。玩家投票决定 2–5 分钟。	語音和文字同時進行。玩家投票決定 2–5 分鐘。
+=	Speaking time	发言时间	發言時間
+=	Shorter nights, mornings and votes	更短的夜晚、早晨和投票	更短的夜晚、早晨和投票
+=	Hear who walks past your cabin	听见谁经过你的包厢	聽見誰經過你的包廂
+=	People who join mid-journey can watch	中途加入的人可以观看	中途加入的人可以觀看
+=	A new mix each time	每次都是新组合	每次都是新組合
+=	Hide screen	隐藏屏幕	隱藏螢幕
+=	How To Play	玩法说明	玩法說明
+=	Your Profile	你的资料	你的資料
+=	On the platform	在站台上	在站臺上
+=	Frame	头像框	頭像框
+=	None	无	無
+=	Your Crowns	你的 Crowns	你的 Crowns
+=	Open Shop	打开商店	打開商店
+=	Remove player	移除玩家	移除玩家
+=	Drag to turn	拖动旋转	拖動旋轉
+~	Watching: {0}	观察中：{0}	觀察中：{0}
+~	Point a phone camera at the code to open room {0}.	用手机相机对准二维码即可打开房间 {0}。	用手機相機對準二維碼即可打開房間 {0}。
+=	Copied	已复制	已複製
+=	End this practice?	结束本次练习？	結束本次練習？
+=	Your progress at this table will be lost.	本桌进度将丢失。	本桌進度將丟失。
+=	You can come back with the same name and the room code while this journey runs.	旅程进行期间，可用相同名字和房间码返回。	旅程進行期間，可用相同名字和房間碼返回。
+=	Carriage Event	车厢事件	車廂事件
+=	How to earn	如何获得	如何獲得
+=	Side quest done: +10	完成支线任务：+10	完成支線任務：+10
+=	A ring around your portrait, seen by everyone in this room.	头像外的光环，房间内所有人都能看到。	頭像外的光環，房間內所有人都能看到。
+=	Earned this journey	本次旅程获得	本次旅程獲得
+=	Take off	取下	取下
+=	Roses	玫瑰	玫瑰
+=	Party popper	礼花	禮花
+=	Water balloon	水球	水球
+=	Cream pie	奶油派	奶油派
+~	Throw · {#}	投掷 · {#}	投擲 · {#}
+~	{N0} threw {1} at {N2}	{0} 向 {2} 扔了{1}	{0} 向 {2} 扔了{1}
+=	Lounge Chat	休息厅聊天	休息廳聊天
+=	Speeches	发言记录	發言記錄
+=	Nobody has spoken yet.	还没有人发言。	還沒有人發言。
+=	Nobody has written yet.	还没有人留言。	還沒有人留言。
+=	Voice message	语音消息	語音訊息
+=	▶  Play	▶  播放	▶  播放
+=	Cover story	掩护说辞	掩護說辭
+=	My story	我的说辞	我的說辭
+=	Story	说辞	說辭
+=	You’ve had your say.	你已发言。	你已發言。
+~	{N0} has the floor.	{0} 正在发言。	{0} 正在發言。
+~	SEAT {#} · {#}/{#}	座位 {#} · {#}/{#}	座位 {#} · {#}/{#}
+=	Take a moment to think. You speak first.	先想一想。你第一个发言。	先想一想。你第一個發言。
+~	Take a moment to think. {N0} speaks first.	先想一想。{0} 第一个发言。	先想一想。{0} 第一個發言。
+~	{N0} are out	{0} 出局	{0} 出局
+=	Say your last words	说出遗言	說出遺言
+=	A right bet pays double	猜对双倍返还	猜對雙倍返還
+~	A right bet pays back double; a wrong one loses the stake. You have {#} C.	猜对双倍返还，猜错失去赌注。你有 {#} C。	猜對雙倍返還，猜錯失去賭注。你有 {#} C。
+~	Your bet: {#} C · {0}	你的赌注：{#} C · {0}	你的賭注：{#} C · {0}
+~	Bet {#} C · {0}	下注 {#} C · {0}	下注 {#} C · {0}
+=	This room may not be saved. Finish soon.	此房间可能无法保存，请尽快结束。	此房間可能無法保存，請盡快結束。
+=	Notice	通知	通知
+=	You are watching this journey. You take a seat when the next journey starts.	你正在观看本次旅程。下次旅程开始时你将入座。	你正在觀看本次旅程。下次旅程開始時你將入座。
+=	The train is dark. Everyone is in their cabin.	列车一片漆黑，所有人都在自己的包厢里。	列車一片漆黑，所有人都在自己的包廂裡。
+=	Journey paused	旅程已暂停	旅程已暫停
+=	Everyone waits until you resume.	所有人等你继续。	所有人等你繼續。
+=	The host will resume the journey soon.	房主稍后会继续旅程。	房主稍後會繼續旅程。
+=	More actions	更多操作	更多操作
+=	No letters yet.	还没有信件。	還沒有信件。
+=	Choose a traveller to write to.	选择收信的乘客。	選擇收信的乘客。
+=	No eligible human recipients.	没有可收信的玩家。	沒有可收信的玩家。
+=	Quiet carriage. Writing is closed tonight.	安静车厢。今晚不能写信。	安靜車廂。今晚不能寫信。
+~	Private letter to {0}	给 {0} 的私人信件	給 {0} 的私人信件
+=	Letterbox	信箱	信箱
+=	Letter	信件	信件
+=	Send letter	寄出信件	寄出信件
+=	Send message	发送消息	發送訊息
+=	Mark page read	全部标为已读	全部標為已讀
+=	Team only	仅队友可见	僅隊友可見
+=	Team chat	队内聊天	隊內聊天
+=	Ghost guess	幽灵猜测	幽靈猜測
+=	Start climb	开始攀登	開始攀登
+=	Lock guess	锁定猜测	鎖定猜測
+=	Word only	只说一个词	只說一個詞
+~	About {0}	关于 {0}	關於 {0}
+~	Reveal {0}	揭示 {0}	揭示 {0}
+=	Choose a living traveller to receive one word.	选择一位存活乘客接收一个词。	選擇一位存活乘客接收一個詞。
+=	Optionally name another traveller.	可选择提及另一位乘客。	可選擇提及另一位乘客。
+=	Lock once for this journey.	本次旅程只能锁定一次。	本次旅程只能鎖定一次。
+=	Reach the peak to learn one role. Starting a climb closes any unused ghost whisper.	登顶可得知一个身份。开始攀登后，未使用的低语将失效。	登頂可得知一個身份。開始攀登後，未使用的低語將失效。
+=	Peak reached. Choose a traveller to learn their role privately.	已登顶。选择一位乘客，私下得知其身份。	已登頂。選擇一位乘客，私下得知其身份。
+=	Observation lounge	观景休息厅	觀景休息廳
+=	To the observation lounge	前往观景休息厅	前往觀景休息廳
+=	Walk to choose discussion time	走到角落选择讨论时间	走到角落選擇討論時間
+=	Walk into a corner	走进一个角落	走進一個角落
+~	Talk time {0}	讨论时间 {0}	討論時間 {0}
+~	{#} min	{#} 分钟	{#} 分鐘
+=	Runoff vote	决选投票	決選投票
+=	Ballot results	投票结果	投票結果
+~	Night {#} / Corridor	第 {#} 夜 / 走廊	第 {#} 夜 / 走廊
+~	Night {#} / Attack	第 {#} 夜 / 袭击	第 {#} 夜 / 襲擊
+~	Night {#} / Medic	第 {#} 夜 / 医生	第 {#} 夜 / 醫生
+~	Night {#} / Your cabin	第 {#} 夜 / 你的包厢	第 {#} 夜 / 你的包廂
+~	Night {#} / Visit	第 {#} 夜 / 拜访	第 {#} 夜 / 拜訪
+=	Your cabin	你的包厢	你的包廂
+=	Leave to visit another cabin	离开并拜访其他包厢	離開並拜訪其他包廂
+=	Look around while you wait	等待时四处看看	等待時四處看看
+~	Outside {#}s	在外 {#} 秒	在外 {#} 秒
+=	Hidden	已隐藏	已隱藏
+=	Hide	隐藏	隱藏
+=	Reveal	现身	現身
+~	Enter & {0}	进入并{0}	進入並{0}
+=	Use Skill	使用技能	使用技能
+=	Check	查验	查驗
+=	Cover	保护	保護
+=	Treat	治疗	治療
+=	Attack	袭击	襲擊
+=	Plant Bomb	放置炸弹	放定炸彈
+=	Dust For Traces	采集痕迹	採集痕跡
+=	Mark Target	标记目标	標記目標
+=	Empty · plant to lock vote	空包厢 · 放置炸弹锁定投票	空包廂 · 放定炸彈鎖定投票
+=	Empty · dust uses your check	空包厢 · 采集会用掉查验	空包廂 · 採集會用掉查驗
+=	Your team sees this mark	队友能看到此标记	隊友能看到此標記
+=	Occupied cabin uses your skill	有人的包厢会使用你的技能	有人的包廂會使用你的技能
+=	The cabin is empty	包厢是空的	包廂是空的
+=	Inside the cabin	在包厢内	在包廂內
+=	Return	返回	返回
+=	Acting…	行动中…	行動中…
+=	Use power	使用能力	使用能力
+=	Use Power	使用能力	使用能力
+=	Do nothing tonight	今晚不行动	今晚不行動
+=	Skip attack	跳过袭击	跳過襲擊
+=	Smuggle	走私	走私
+=	Listen	倾听	傾聽
+=	Climb	攀登	攀登
+=	Guess	猜测	猜測
+~	Attacked · {0}	被袭击 · {0}	被襲擊 · {0}
+~	Attacker · {0}	袭击者 · {0}	襲擊者 · {0}
+=	Full moon · first 15s only	满月 · 仅前 15 秒	滿月 · 僅前 15 秒
+=	Drag to walk · Tap a player to pin	拖动行走 · 点击玩家标记嫌疑	拖動行走 · 點擊玩家標記嫌疑
+=	Watching the lounge	正在观看休息厅	正在觀看休息廳
+=	Punch	挥拳	揮拳
+~	Punch {#}	挥拳 {#}	揮拳 {#}
+=	Select a player or skip	选择一位玩家或跳过	選擇一位玩家或跳過
+~	Vote Out {0}	投票赶走 {0}	投票趕走 {0}
+=	Use Double Vote	使用双倍票	使用雙倍票
+=	Your vote is sealed	你的投票已封存	你的投票已封存
+=	The train is voting	全车正在投票	全車正在投票
+=	Only tied players enter the runoff	只有平票玩家进入决选	只有平票玩家進入決選
+=	Signal Stop: nobody leaves on this tie	紧急停车：本次平票无人下车	緊急停車：本次平票無人下車
+=	No one leaves the train	无人下车	無人下車
+~	{0} leaves the train	{0} 下车	{0} 下車
+~	{0} leave the train	{0} 下车	{0} 下車
+=	Their role stays secret until the	其身份将保密，	其身份將保密，
+=	journey ends.	直到旅程结束。	直到旅程結束。
+~	Reports · {#}	报告 · {#}	報告 · {#}
+=	Team	队伍	隊伍
+~	Team · {#}	队伍 · {#}	隊伍 · {#}
+=	Journey complete	旅程完成	旅程完成
+=	▾  The Full Cast	▾  全体乘客	▾  全體乘客
+=	Continue	继续	繼續
+=	Next	下一页	下一頁
+=	Back	上一页	上一頁
+=	Only you can see your ticket	只有你能看到自己的车票	只有你能看到自己的車票
+=	GOOD TEAM · Passengers + Crew	好人阵营 · 乘客与乘务组	好人陣營 · 乘客與乘務組
+=	BAD TEAM · Saboteurs	坏人阵营 · 破坏者	壞人陣營 · 破壞者
+=	5 players: 1    ·    6–9 players: 2    ·    10–12 players: 3	5 人：1    ·    6–9 人：2    ·    10–12 人：3	5 人：1    ·    6–9 人：2    ·    10–12 人：3
+=	Smuggler hides the attack	走私者隐藏袭击	走私者隱藏襲擊
+=	Repeat until one team wins.	重复以上步骤，直到一方获胜。	重複以上步驟，直到一方獲勝。
+~	Accuse {0}	指控 {0}	指控 {0}
+=	Tap a traveller to accuse	点击乘客进行指控	點擊乘客進行指控
+=	Tap a traveller to pin them	点击乘客进行标记	點擊乘客進行標記
+=	Tap a traveller to write to them	点击乘客给其写信	點擊乘客給其寫信
+=	Quick play	快速加入	快速加入
+~	Available rooms · {#}	可加入的房间 · {#}	可加入的房間 · {#}
+=	Refresh	刷新	刷新
+=	No rooms waiting	暂无房间	暫無房間
+=	Create a room and invite your friends.	创建房间，邀请好友一起玩。	建立房間，邀請好友一起玩。
+=	Finding rooms…	正在搜索房间…	正在搜索房間…
+=	Could not load rooms. Tap refresh to retry.	无法加载，请刷新。	無法加入，請刷新。
+=	Private room	私人房间	私人房間
+~	Private room · {0}	私人房间 · {0}	私人房間 · {0}
+=	Public room	公开房间	公開房間
+=	Private	私人	私人
+=	Public	公开	公開
+~	Host · {0}	房主 · {0}	房主 · {0}
+=	Tap to make it private.	点击设为私人房间。	點擊設為私人房間。
+=	Password if private	私人房间密码	私人房間密碼
+=	Password (4–10 characters)	密码（4–10 位）	密碼（4–10 位）
+=	Create room	创建房间	建立房間
+=	Create Room	创建房间	建立房間
+=	Join room	加入房间	加入房間
+=	Join by code	输入房号	輸入房號
+=	Join with a room code	用房间码加入	用房間碼加入
+=	Practice	练习	練習
+~	Name: {0}	名字：{0}	名字：{0}
+=	Your display name in this room	你在此房间的显示名字	你在此房間的顯示名字
+~	{#} players	{#} 位玩家	{#} 位玩家
+=	Tag These Cabins	标记这些包厢	標記這些包廂
+=	Tagged As Walk Path	已标记为行走路线	已標記為行走路線
+=	Journey Log	旅程记录	旅程記錄
+=	Conversations	对话	對話
+=	Scoreboard	积分榜	積分榜
+=	Gagged by a Saboteur. No words this round.	被破坏者封口，本轮不能发言。	被破壞者封口，本輪不能發言。
+=	They left their cabin tonight.	对方今晚离开过包厢。	對方今晚離開過包廂。
+=	They stayed in their cabin tonight.	对方今晚留在包厢内。	對方今晚留在包廂內。
+=	It could be a Saboteur, or a good traveller on a night job.	可能是破坏者，也可能是执行夜间任务的好人。	可能是破壞者，也可能是執行夜間任務的好人。
+~	Nobody came to {N0}’s door.	没有人来过 {0} 的门口。	沒有人來過 {0} 的門口。
+~	These travellers came to {N0}’s door.	这些乘客来过 {0} 的门口。	這些乘客來過 {0} 的門口。
+=	▸ Full rule	▸ 完整规则	▸ 完整規則
+=	Brave	勇敢	勇敢
+=	Careful	谨慎	謹慎
+=	Cabin doors open	客舱门已开	客艙門已開
+=	Cabin number = seat number. The corridor loops around the lounge.	客舱号就是座位号。走廊环绕休息室一圈。	客艙號就是座位號。走廊環繞休息室一圈。
+=	Cleared when a new journey starts	新旅程开始时清空	新旅程開始時清空
+=	CONFIDENTIAL	机密	機密
+~	Connecting to room {0}	正在连接房间 {0}	正在連接房間 {0}
+=	CREW	乘务组	乘務組
+=	PASSENGERS	乘客	乘客
+=	SABOTEURS	破坏者	破壞者
+=	Enter hall	进入走廊	進入走廊
+=	Get all Passengers OR all Crew	淘汰所有乘客或所有乘务组	淘汰所有乘客或所有乘務組
+=	out. Your team knows each other.	即可获胜。你的队友互相认识。	即可獲勝。你的隊友互相認識。
+=	Join voice	加入语音	加入語音
+=	LAST	最后	最後
+=	TRAIN	列车	列車
+=	Listen at door	门边偷听	門邊偷聽
+=	Notebook	笔记本	筆記本
+=	Porter	夜班行李员	夜班行李員
+=	Scored at journey end	旅程结束时计分	旅程結束時計分
+=	YOU	你	你
+=	Check another traveller’s alignment.	查验另一位旅客的阵营。	查驗另一位旅客的陣營。
+=	Corridor	走廊	走廊
+=	Home	回舱	回艙
+~	{0}s left	剩 {0} 秒	剩 {0} 秒
+~	{0} is not the {1}.	{0} 不是{1}。	{0} 不是{1}。

@@ -17,15 +17,22 @@ sealed class TrainNightScene : TrainScene {
     const float BAY=4.4f,WIDE=3.8f,K=1.45f/.98f,DEPTH=3.4f,FOG_NEAR=4.5f,FOG_FAR=15;
     static readonly Color Night=new Color(.047f,.063f,.118f),FogTint=new Color(.14f,.17f,.3f);
     readonly Func<float> look;
+    TrainMood mood=TrainMood.Night(true,Vector3.zero);
+    public override TrainMood Mood=>mood;
+    void Light(bool inside,Vector3 web){
+        mood=TrainMood.Night(inside,web);
+        mood.wet=0; // the web's sleeper car has no mirror on its floor
+        mood.fog=TrainMood.Hex(0x0c101e);mood.fogNear=inside?60:FOG_NEAR;mood.fogFar=inside?90:FOG_FAR;
+    }
     public TrainNightScene(Func<float> look){this.look=look;}
 
     sealed class Bay {
         public Transform root;
         public TrainSet hall,inner;
         public readonly List<(MeshFilter filter,Mesh original,bool inner,int piece,int sub)> shell=new();
-        public Material sign;
+        public Material sign,blade;
         public string shape="";
-        public int plate=-1;
+        public string plate;
         public float fog=-1;
     }
     sealed class Figure { public Transform root,body,band; public Transform[] limbs; public bool used; }
@@ -43,16 +50,7 @@ sealed class TrainNightScene : TrainScene {
     int size=-1,door=-1,direction,lastBay;
     float crossed,fromLook,lastLook,arm=1.6f,clock;
 
-    // ---- shared materials for the few primitives: explicit StageMetal, never the default material ----
-    static Material inkMetal,brassMetal;
-    static Material Metal(ref Material cached,Color c,float polish){
-        if(cached)return cached;
-        var shader=Resources.Load<Shader>("StageMetal");
-        if(!shader||!shader.isSupported)throw new InvalidOperationException("StageMetal unavailable");
-        cached=new Material(shader){color=c,name="Night metal"};
-        cached.SetFloat("_Polish",polish);
-        return cached;
-    }
+    Material inkMetal;
     static Transform Prim(PrimitiveType type,Transform parent,Material m,Vector3 at,Vector3 size){
         var o=GameObject.CreatePrimitive(type);
         UnityEngine.Object.Destroy(o.GetComponent<Collider>());
@@ -75,8 +73,8 @@ sealed class TrainNightScene : TrainScene {
         top=Group("Night carriage",world.root);
         hall=Group("Sleeper corridor",top);
         cabin=Group("Sleeper cabin",top);
-        var ink=Metal(ref inkMetal,new Color(.024f,.027f,.075f),0);
-        var brass=Metal(ref brassMetal,new Color(.827f,.604f,.286f),.87f);
+        inkMetal=world.Solid(new Color(.024f,.027f,.075f),0,.9f);
+        var brass=world.Solid(new Color(.827f,.604f,.286f),.75f,.3f);
         bandMaterial=world.Soft(new Color(1,.176f,.204f,.95f),true);
         for(int i=0;i<bays.Length;i++){
             var b=bays[i]=new Bay{root=Group("Bay "+(i-3),hall)};
@@ -91,8 +89,10 @@ sealed class TrainNightScene : TrainScene {
             Collect(b,b.inner,true);
             b.hall.parts.TryGetValue("Door",out var leaf);
             leaf?.Set(0);
+            foreach(var set in new[]{b.hall,b.inner}){set.Wet(.85f);foreach(var m in set.materials)m.SetFloat("_Fogged",1);}
             // The seat number on the door, and lit on a brass blade over the aisle.
-            b.sign=world.Soft(Color.white,false,Plate(i+1,false));
+            b.sign=world.Soft(Color.white,false,Plate(i+1,null,false));
+            b.blade=world.Soft(Color.white,false,Plate(i+1,null,false));
             if(leaf!=null){
                 var plaque=world.Quad(leaf.o,b.sign,"Door plaque");
                 plaque.localPosition=new Vector3(0,1.77f,-.08f);
@@ -101,25 +101,26 @@ sealed class TrainNightScene : TrainScene {
             Prim(PrimitiveType.Cube,b.root,brass,new Vector3(1.2f,2.62f,-.3f),new Vector3(.03f,.03f,.6f));
             Prim(PrimitiveType.Cube,b.root,brass,new Vector3(1.2f,2.36f,-.36f),new Vector3(.035f,.42f,.42f));
             foreach(int side in new[]{-1,1}){
-                var face=world.Quad(b.root,b.sign,"Door number");
+                var face=world.Quad(b.root,b.blade,"Door number");
                 face.localPosition=new Vector3(1.2f+side*.02f,2.36f,-.36f);
                 face.localRotation=Quaternion.Euler(0,-side*90,0);
-                face.localScale=new Vector3(.37f,.37f*PlateH/PlateW,1);
+                face.localScale=new Vector3(.37f,.37f,1);
             }
         }
         // The cabin: authored for a .98 traveller, scaled by K and set back by DEPTH as on the web.
         var room=Group("Cabin room",cabin);
         room.localPosition=new Vector3(0,0,-DEPTH);
         room.localScale=Vector3.one*K;
-        var set=world.Room("cabin","night cabin");
-        set.root.SetParent(room,false);
-        foreach(var part in set.parts.Values)part.Set(0);
+        var cabinSet=world.Room("cabin","night cabin");
+        cabinSet.root.SetParent(room,false);
+        foreach(var part in cabinSet.parts.Values)part.Set(0);
+        cabinSet.Wet(.85f,0);
         // Passing countryside behind the window, far layers first.
-        Layer(room,"pass-sky",30,90,42,6,0,0);
-        Layer(room,"pass-far",24,74,14,.4f,.25f,1);
-        Layer(room,"pass-wood",17,54,11,-.6f,.8f,2);
-        Layer(room,"pass-trees",10,34,8,-.9f,2.2f,3);
-        Layer(room,"pass-trees",5.4f,22,5.6f,-1.25f,5.5f,4);
+        Layer(room,"cabin-sky",30,90,42,6,0,0);
+        Layer(room,"cabin-far",24,74,14,.4f,.25f,1);
+        Layer(room,"cabin-wood",17,54,11,-.6f,.8f,2);
+        Layer(room,"cabin-trees",10,34,8,-.9f,2.2f,3);
+        Layer(room,"cabin-near",5.4f,22,5.6f,-1.25f,5.5f,4);
         foreach(var (x,y,z,s,o) in new[]{(-2.75f,1.97f,-1.3f,1.1f,.34f),(2.75f,1.97f,-1.45f,1.1f,.34f),(.86f,1.97f,2.15f,1.1f,.34f),
             (-.86f,1.97f,2.15f,1.1f,.34f),(-2.28f,1.18f,-1.9f,1.5f,.36f),(0f,3f,0f,1.6f,.28f)}){
             var q=world.Quad(room,world.Soft(new Color(1,.706f,.369f,o),true),"Lamp glow");
@@ -136,7 +137,12 @@ sealed class TrainNightScene : TrainScene {
     void Layer(Transform parent,string picture,float z,float w,float h,float y,float speed,int order){
         var map=TrainSet.Picture(picture);
         map.wrapMode=TextureWrapMode.Repeat;
-        var m=world.Soft(Color.white,false,map);
+        // Match the dark blue silhouettes of the web cabin. These five
+        // unlit layers bypass the traveller lights. Keep snow subdued at night.
+        var moonlight=order==0?new Color(.42f,.35f,.42f):
+            order==1?new Color(.27f,.27f,.36f):
+            order==2?new Color(.18f,.22f,.34f):new Color(.11f,.16f,.27f);
+        var m=world.Soft(moonlight,false,map);
         float repeat=Mathf.Max(1,w/(h*(map.width/(float)Mathf.Max(1,map.height))));
         m.mainTextureScale=new Vector2(repeat,1);
         m.renderQueue=2980+order;
@@ -230,15 +236,27 @@ sealed class TrainNightScene : TrainScene {
         world.camera.farClipPlane=120;
         var me=Traveller(f,0);
         if(me!=null){
-            me.Place(visit?-.93f:0,0,-2.1f,visit?.82f:0);
-            me.Pose(TrainActor.Idle,dt,f.calm);
+            bool behind=!visit&&f.landscapeTable;
+            var own=behind?f.cabin:null;
+            me.Place(visit?-.93f:behind?.148f:0,.02f,behind?-3.844f:-2.1f,visit?.82f:behind?Mathf.PI:0);
+            me.shadow.gameObject.SetActive(!f.landscapeTable);
+            if(own!=null)me.Place((float)own.x*K,.02f,-((float)own.z*K+DEPTH),(float)own.face);
+            me.Visible=own==null||own.dist>.5;
+            me.Pose(own!=null&&own.pace>.2?TrainActor.Walk:TrainActor.Idle,dt,f.calm);
         }
-        if(visit&&!p.empty&&p.door>0){
-            var host=Traveller(f,p.door);
-            if(host!=null){host.Place(.93f,0,-2f,-.62f);host.Pose(TrainActor.Idle,dt,f.calm,.4f);}
+        if(visit&&!p.empty&&(p.door>0||f.view.platformOrder!=null)){
+            int who=f.view.platformOrder!=null?System.Array.IndexOf(f.view.platformOrder,p.door+1):p.door;
+            var host=who>0?Traveller(f,who):null;
+            if(host!=null){host.Place(.93f,0,-2f,-.62f);host.shadow.gameObject.SetActive(!f.landscapeTable);host.Pose(TrainActor.Idle,dt,f.calm,.4f);}
         }
         float sway=f.calm?0:Mathf.Sin(clock*.3f)*.06f,bob=f.calm?0:Mathf.Sin(clock*7.1f)*.003f;
-        world.Look(new Vector3(sway,2.02f+bob,6.58f),new Vector3(sway*.3f,1.14f,1.65f),34);
+        // Over your shoulder, as the web version stands when you wake in your own cabin.
+        if(f.landscapeTable&&!visit&&f.cabin!=null){
+            var c=f.cabin;
+            world.Look(new Vector3((float)c.eye.x*K,(float)c.eye.y*K+bob,(float)c.eye.z*K+DEPTH),new Vector3((float)c.aim.x*K,(float)c.aim.y*K+bob,(float)c.aim.z*K+DEPTH),58);
+        }else if(f.landscapeTable&&!visit)world.Look(new Vector3(.533f+sway*.3f,2.277f+bob,6.507f),new Vector3(.533f,2.028f+bob,5.539f),58);
+        else world.Look(new Vector3(sway,2.02f+bob,6.58f),new Vector3(sway*.3f,1.14f,1.65f),f.landscapeTable?48:34);
+        Light(true,visit?new Vector3(0,.02f,2.1f):f.cabin!=null&&f.landscapeTable?new Vector3((float)f.cabin.x*K,.02f,(float)f.cabin.z*K+DEPTH):new Vector3(.148f,.02f,3.844f));
         if(!f.calm)foreach(var (m,rate) in scenery){
             var o=m.mainTextureOffset;
             m.mainTextureOffset=new Vector2(Mathf.Repeat(o.x+rate*dt,1),o.y);
@@ -266,8 +284,12 @@ sealed class TrainNightScene : TrainScene {
         for(int i=0;i<bays.Length;i++){
             int seat=((door+i-3)%size+size)%size;
             bool closed=!Open(p,seat);
-            int key=seat*2+(closed?1:0);
-            if(bays[i].plate!=key){bays[i].plate=key;bays[i].sign.mainTexture=Plate(seat+1,closed);}
+            string who=Named(seat+1)??"",key=seat+"/"+closed+"/"+who;
+            if(bays[i].plate!=key||!((RenderTexture)bays[i].sign.mainTexture).IsCreated()||!((RenderTexture)bays[i].blade.mainTexture).IsCreated()){
+                bays[i].plate=key;
+                bays[i].sign.mainTexture=Plate(seat+1,who,closed);
+                bays[i].blade.mainTexture=Plate(seat+1,null,closed);
+            }
         }
         world.camera.farClipPlane=30;
         float u=f.calm||direction==0||p.hidden?1:Mathf.SmoothStep(0,1,(Time.unscaledTime-crossed)/.2f);
@@ -285,15 +307,22 @@ sealed class TrainNightScene : TrainScene {
             double l=(f0.left+BAY/2)/WIDE,r=(BAY/2-f0.right)/WIDE;
             var nook=f0.Point(WIDE*(l-r)/2-1.28*(BAY-WIDE*(l+r))/BAY,WIDE+.32);
             float front=(float)f0.yaw*Mathf.Rad2Deg;
-            yaw=turn+front;
-            var heading=Quaternion.Euler(0,yaw,0);
             var spot=new Vector3((float)nook.x,0,(float)nook.z);
             if(me!=null){
                 me.Place(spot.x,.02f,spot.z,-(front+180)*Mathf.Deg2Rad,.71f);
+                me.Visible=true;
                 me.Pose(TrainActor.Idle,dt,f.calm);
             }
-            eye=spot+Vector3.up*1.5f-heading*Vector3.forward*.35f+heading*Vector3.right*.22f;
-            arm=1.6f;
+            // The lens stays out in the aisle, as on the web, so the alcove never covers it.
+            // It turns to look at you, and dragging still looks around.
+            yaw=turn+(turn<0?-59:59)+bayYaw;
+            var heading=Quaternion.Euler(0,yaw,0);
+            var body=f0.Point(WIDE*(l-r)/2-1.28*(BAY-WIDE*(l+r))/BAY,3.3);
+            var aisle=new Vector3((float)body.x,0,(float)body.z);
+            var shoulder=aisle+heading*Vector3.right*.34f;
+            if(!walk.Open(shoulder.x,shoulder.z))shoulder=aisle;
+            arm=(float)walk.Clearance(shoulder.x,shoulder.z,yaw*Mathf.Deg2Rad);
+            eye=shoulder+Vector3.up*(1.5f+arm*.16f)-heading*Vector3.forward*arm;
         }else{
             yaw=Mathf.LerpAngle(fromLook,turn,u)+bayYaw;
             var heading=Quaternion.Euler(0,yaw,0);
@@ -306,12 +335,14 @@ sealed class TrainNightScene : TrainScene {
                 float face=u<1?-direction*90:(float)walk.angle+bayYaw;
                 me.Place(origin.x,.02f,origin.z,-face*Mathf.Deg2Rad);
                 me.Visible=arm>.75f;
+                me.shadow.gameObject.SetActive(!f.landscapeTable);
                 me.Pose(u<1||walk.pace>.2?TrainActor.Walk:TrainActor.Idle,dt,f.calm);
             }
         }
         if(!f.calm)eye.y+=Mathf.Sin(clock*7.1f)*.004f;
-        Aim(eye,Quaternion.Euler(p.hidden?9:11,yaw,0),46);
-        // Distance haze, one tint per bay: the baked shader has no fog of its own.
+        Aim(eye,Quaternion.Euler(11,yaw,0),f.landscapeTable?58:46);
+        Light(false,new Vector3(origin.x,.02f,-origin.z));
+        // The rooms fade into the dark by themselves. The lit door numbers take one tint per bay.
         for(int i=0;i<bays.Length;i++){
             var c=frames[i].Point(0,WIDE/2);
             float d=Vector2.Distance(new Vector2((float)c.x,(float)c.z),new Vector2(eye.x,eye.z));
@@ -320,9 +351,7 @@ sealed class TrainNightScene : TrainScene {
             if(Mathf.Approximately(fog,b.fog))continue;
             b.fog=fog;
             var tint=Color.Lerp(Color.white,FogTint,fog);
-            foreach(var m in b.hall.materials)m.color=tint;
-            foreach(var m in b.inner.materials)m.color=tint;
-            b.sign.color=tint;
+            b.sign.color=b.blade.color=tint;
         }
         Crowd(f,p,dt,eye);
         lastBay=walk.Bay;
@@ -375,7 +404,7 @@ sealed class TrainNightScene : TrainScene {
             best.yaw=!best.turned||f.calm?want:best.yaw+Mathf.DeltaAngle(best.yaw*Mathf.Rad2Deg,want*Mathf.Rad2Deg)*Mathf.Deg2Rad*(1-Mathf.Exp(-dt*9));
             best.turned=true;
             // Someone brushing past the camera must not black out the view.
-            bool near=Vector2.Distance(new Vector2(spot.x,spot.z),new Vector2(eye.x,eye.z))<=1.5f;
+            bool near=Vector2.Distance(new Vector2(spot.x,spot.z),new Vector2(eye.x,eye.z))<=2f;
             int seat=Seat(f.view,o.ally);
             var g=best.look;
             if(g.root.gameObject.activeSelf==near)g.root.gameObject.SetActive(!near);
@@ -384,7 +413,7 @@ sealed class TrainNightScene : TrainScene {
             g.band.gameObject.SetActive(o.ally!=null);
             g.body.gameObject.SetActive(seat<0);
             if(seat>=0){
-                if(near)continue;
+                if(near){var hide=Traveller(f,seat);if(hide!=null)hide.Visible=false;continue;}
                 var a=Traveller(f,seat);
                 if(a==null){g.body.gameObject.SetActive(true);continue;}
                 a.Place(spot.x,.02f,spot.z,best.yaw);
@@ -413,43 +442,82 @@ sealed class TrainNightScene : TrainScene {
         return i>0&&i<v.actors.Length?i:-1;
     }
 
-    // ---- door plates: painted once per number, seven-segment digits on a brass-rimmed plate ----
-    const int PlateW=284,PlateH=120;
-    static readonly Dictionary<int,Texture2D> plates=new();
-    static readonly int[] Segments={0x3F,0x06,0x5B,0x4F,0x66,0x6D,0x7D,0x07,0x7F,0x6F};
-    static void Fill(Color32[] px,int x,int y,int w,int h,Color32 c){
-        for(int j=Mathf.Max(0,y);j<Mathf.Min(PlateH,y+h);j++)
-            for(int i=Mathf.Max(0,x);i<Mathf.Min(PlateW,x+w);i++)px[j*PlateW+i]=c;
-    }
-    static Texture2D Plate(int number,bool closed){
-        int key=number*2+(closed?1:0);
-        if(plates.TryGetValue(key,out var map)&&map)return map;
-        var px=new Color32[PlateW*PlateH];
-        var ink=closed?new Color32(176,162,156,255):new Color32(255,218,131,255);
-        Fill(px,0,0,PlateW,PlateH,new Color32(230,187,112,255));
-        Fill(px,5,5,PlateW-10,PlateH-10,closed?new Color32(37,28,38,255):new Color32(9,30,44,255));
-        string text=Mathf.Clamp(number,0,99).ToString("00");
-        const int dw=38,dh=68,th=10,gap=16,cross=34;
-        int x=(PlateW-(text.Length*dw+(text.Length-1)*gap+(closed?cross+gap:0)))/2,y=(PlateH-dh)/2;
-        if(closed){
-            for(int i=0;i<cross;i++){Fill(px,x+i-4,y+17+i,9,1,ink);Fill(px,x+i-4,y+16+cross-i,9,1,ink);}
-            x+=cross+gap;
+    // ---- door plates: the seat number and whose cabin it is, painted once on a brass-rimmed plate ----
+    static readonly Dictionary<string,RenderTexture> plates=new();
+    static Font lettering;
+    static Material letterInk,plain;
+    static string Named(int seat)=>RoomWeb.Current?.state?.List("players")?.Find(p=>p.Int("seat")==seat).Text("name");
+    // Without a name this is the square blade over the aisle.
+    static RenderTexture Plate(int number,string name,bool closed){
+        bool blade=name==null;
+        string key=number+"/"+closed+"/"+name+(blade?"blade":"");
+        if(plates.TryGetValue(key,out var map)&&map&&map.IsCreated())return map;
+        int w=blade?192:568,h=blade?192:240;
+        if(!map)map=new RenderTexture(w,h,0,RenderTextureFormat.ARGB32,RenderTextureReadWrite.sRGB){useMipMap=true,autoGenerateMips=false,wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Trilinear,anisoLevel=4,name="Door "+number};
+        if(!lettering)lettering=Resources.Load<Font>("Legacy/Inter");
+        if(!plain){
+            plain=new Material(Shader.Find("Hidden/Internal-Colored")??Shader.Find("Unlit/Color"));
+            plain.SetInt("_Cull",0);plain.SetInt("_ZTest",8);plain.SetInt("_ZWrite",0);
         }
-        foreach(char c in text){
-            int s=Segments[c-'0'];
-            if((s&1)!=0)Fill(px,x+th/2,y+dh-th,dw-th,th,ink);
-            if((s&2)!=0)Fill(px,x+dw-th,y+dh/2,th,dh/2,ink);
-            if((s&4)!=0)Fill(px,x+dw-th,y,th,dh/2,ink);
-            if((s&8)!=0)Fill(px,x+th/2,y,dw-th,th,ink);
-            if((s&16)!=0)Fill(px,x,y,th,dh/2,ink);
-            if((s&32)!=0)Fill(px,x,y+dh/2,th,dh/2,ink);
-            if((s&64)!=0)Fill(px,x+th/2,y+dh/2-th/2,dw-th,th,ink);
-            x+=dw+gap;
-        }
-        map=new Texture2D(PlateW,PlateH,TextureFormat.RGBA32,true){wrapMode=TextureWrapMode.Clamp,anisoLevel=4,name="Door "+number};
-        map.SetPixels32(px);
-        map.Apply(true,true);
+        Color Hex(int c)=>TrainMood.Hex(c);
+        var ink=closed?Hex(0xb0a29c):Hex(0xffda83);
+        var old=RenderTexture.active;
+        RenderTexture.active=map;
+        GL.PushMatrix();
+        try{
+            GL.LoadPixelMatrix(0,w,h,0);
+            GL.Clear(true,true,Color.clear);
+            Plate(w,h,0,h*.13f,Hex(0xe6bb70));
+            Plate(w,h,h*.035f,h*.1f,closed?Hex(0x251c26):Hex(0x091e2c));
+            string text=number.ToString("00");
+            if(blade)Letter(text,96,102,112,170,ink);
+            else if(name.Length==0)Letter(closed?"× "+text:text,284,120,128,510,ink);
+            else{
+                Letter(closed?"× "+text:text,284,82,108,510,ink);
+                Letter(name,284,176,66,510,closed?ink:Hex(0xfff7dc));
+            }
+        }finally{GL.PopMatrix();RenderTexture.active=old;}
+        map.GenerateMips();
         return plates[key]=map;
+    }
+    // A rounded plate, drawn as a fan around its middle.
+    static void Plate(int w,int h,float inset,float round,Color color){
+        plain.SetPass(0);
+        GL.Begin(GL.TRIANGLES);
+        GL.Color(color.linear);
+        var edge=new List<Vector2>();
+        foreach(var (x,y,from) in new[]{(w-inset-round,inset+round,-90),(w-inset-round,h-inset-round,0),(inset+round,h-inset-round,90),(inset+round,inset+round,180)})
+            for(int i=0;i<=8;i++){float a=(from+i*11.25f)*Mathf.Deg2Rad;edge.Add(new Vector2(x+Mathf.Cos(a)*round,y+Mathf.Sin(a)*round));}
+        for(int i=0;i<edge.Count;i++){
+            var a=edge[i];var b=edge[(i+1)%edge.Count];
+            GL.Vertex3(w*.5f,h*.5f,0);GL.Vertex3(a.x,a.y,0);GL.Vertex3(b.x,b.y,0);
+        }
+        GL.End();
+    }
+    static void Letter(string text,float x,float y,int size,float room,Color color){
+        if(!lettering)return;
+        float Wide(string t){
+            lettering.RequestCharactersInTexture(t,size,FontStyle.Normal);
+            float sum=0;foreach(char c in t)if(lettering.GetCharacterInfo(c,out var g,size,FontStyle.Normal))sum+=g.advance;
+            return sum;
+        }
+        while(Wide(text)>room&&text.Length>2)text=text.TrimEnd('…').Substring(0,Mathf.Max(1,text.TrimEnd('…').Length-1))+"…";
+        float at=x-Wide(text)/2,foot=y+size*.36f;
+        if(!letterInk)letterInk=new Material(lettering.material);
+        letterInk.mainTexture=lettering.material.mainTexture;
+        letterInk.color=Color.white;
+        letterInk.SetPass(0);
+        GL.Begin(GL.QUADS);
+        GL.Color(color.linear);
+        foreach(char c in text){
+            if(!lettering.GetCharacterInfo(c,out var g,size,FontStyle.Normal))continue;
+            GL.TexCoord(g.uvTopLeft);GL.Vertex3(at+g.minX,foot-g.maxY,0);
+            GL.TexCoord(g.uvTopRight);GL.Vertex3(at+g.maxX,foot-g.maxY,0);
+            GL.TexCoord(g.uvBottomRight);GL.Vertex3(at+g.maxX,foot-g.minY,0);
+            GL.TexCoord(g.uvBottomLeft);GL.Vertex3(at+g.minX,foot-g.minY,0);
+            at+=g.advance;
+        }
+        GL.End();
     }
 
     // ---- the mitre: TrainSet uploads its meshes unreadable, so read the room once more for bent copies ----

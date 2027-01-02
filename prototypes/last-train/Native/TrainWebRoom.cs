@@ -52,6 +52,8 @@ public sealed partial class TrainWebRoom {
         link.Act(action,data);
     }
     string corridorOp;
+    int callSeat;long callAt;
+    const int CallMs=2200;
     void CloseBox(){box=false;recipient=null;page=0;serial++;}
     void ResetGhost(){ghostMode=ghostTo=ghostWord=ghostSignature=null;ghostAbout=null;ghostIds.Clear();}
 
@@ -80,7 +82,12 @@ public sealed partial class TrainWebRoom {
            b?.Int("step")!=next.Int("step")||b?.Flag("paused")!=next.Flag("paused")){
             whispering=false;showFloor=false;CloseBox();ResetGhost();socialPanel=null;
         }
-        visiting=VisitAfter(visiting,b,next,corridorOp);corridorOp=null;
+        visiting=VisitAfter(visiting,b,next,corridorOp);
+        // The rules send you home as soon as a visit counts. Keep the cabin on screen while it plays out.
+        if(corridorOp=="enter"&&!visiting&&b.Map("corridor")?.Int("at")>0&&next.Text("phase")=="night"&&next.Map("corridor")?.Int("at")==0){
+            callSeat=b.Map("corridor").Int("at");callAt=DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        }else if(next.Text("phase")!="night")callSeat=0;
+        corridorOp=null;
         if(b==null||b.Int("match")!=next.Int("match")||b.Text("meId")!=next.Text("meId")||b.Text("code")!=next.Text("code")||
            (b.Text("phase")=="lobby"||b.Text("phase")=="finished")&&!(next.Text("phase")=="lobby"||next.Text("phase")=="finished")){
             journey++;cabinIds.Clear();
@@ -136,6 +143,7 @@ public sealed partial class TrainWebRoom {
         string phase=S.Text("phase");
         v.localRoom=true;v.title="Last Train    /    "+S.Text("code");v.phase=phase;
         v.trainPhase=phase;
+        v.platformOrder=visible.Select(p=>p.Int("seat")).ToArray();
         if(phase=="finished"&&S.Has("winner")){
             v.trainWinner=S.Text("winner");
             bool badWon=v.trainWinner=="bad";
@@ -144,13 +152,40 @@ public sealed partial class TrainWebRoom {
         if(S.Has("duration")&&S.Has("remainingMs")){
             // Seconds the server has already spent in this phase, on this device's clock.
             v.trainPhaseLength=S.Long("duration");
-            v.trainPhaseStart=DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()-Math.Max(0,S.Long("duration")*1000-S.Long("remainingMs"));
+            // The state may be a poll old, so count the time since it was sent too.
+            long since=S.Has("now")&&!S.Flag("paused")?Math.Max(0,link.ServerNow()-S.Long("now")):0;
+            v.trainPhaseStart=DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()-Math.Max(0,S.Long("duration")*1000-S.Long("remainingMs")+since);
+        }
+        v.trainIds=visible.Select(p=>p.Text("id")).ToArray();
+        if(phase=="morning"||phase=="discussion"){
+            var places=S.Map(phase=="morning"?"timeSpots":"spots");
+            v.trainMinutes=S.Int("minutes");
+            // Someone who has not moved yet has no place of their own; the scene stands them in the ring.
+            v.trainSpots=visible.Select(p=>{
+                var q=places.Map(p.Text("id"));
+                float At(string key)=>q!=null&&q.TryGetValue(key,out var o)&&o is double d?(float)d:float.NaN;
+                return (At("x"),At("y"),At("angle"));
+            }).ToArray();
+            v.trainHits=(S.List("punches")??new List<object>()).OfType<J>().Select(hit=>
+                (Array.IndexOf(v.trainIds,hit.Text("from")),hit.Has("to")?Array.IndexOf(v.trainIds,hit.Text("to")):-1,
+                (float)((link.ServerNow()-hit.Long("at"))*.001),hit.TryGetValue("direction",out var way)&&way is double w?(float)w:float.NaN)).ToArray();
+        }
+        if((phase=="voting"||phase=="revoteInfo")&&S.Has("voteCandidates")){
+            var can=S.Strings("voteCandidates");
+            v.trainBarred=visible.Select(p=>!can.Contains(p.Text("id"))).ToArray();
         }
         v.actors=visible.Select(p=>looks.TryGetValue(p.Text("id"),out var a)?a:"fox").ToArray();
-        v.names=visible.Select(p=>p.Text("name")).ToArray();
+        // The scenes and the overlay leave out anyone whose name ends in OUT.
+        v.names=visible.Select(p=>p.Text("name")+(phase!="lobby"&&phase!="finished"&&p.Has("alive")&&!p.Flag("alive")?" OUT":"")).ToArray();
+        if(phase=="voteResult"){
+            var gone=(S.List("history")??new List<object>()).OfType<J>().LastOrDefault()?.List("outs")?.FirstOrDefault() as J;
+            int seat=gone==null?-1:Array.IndexOf(v.trainIds,gone.Text("id"));
+            if(seat>=0)v.trainExit=new TrainBallot(null,null,gone.Has("alignment")?gone.Text("alignment")=="bad"?"Saboteur":"Good":null,
+                new TrainDeparture(seat,()=>DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),v.trainPhaseStart));
+        }
         v.detail=string.Join("   ",present.Select(p=>p.Text("name")+(p.Text("id")==S.Text("hostId")?" (host)":"")));
         bool calm=phase=="lobby"||phase=="finished";
-        if(!calm){
+        if(phase!="lobby"){
             var cabins=visible.Select(p=>{
                 if(!cabinIds.TryGetValue(p.Text("id"),out int k)){k=cabinIds.Count;cabinIds[p.Text("id")]=k;}
                 return k;
@@ -166,6 +201,11 @@ public sealed partial class TrainWebRoom {
         }
         if(box&&!S.Flag("paused")){Letterbox(v,letters,present,self);return;}
         if(calm){
+            if(phase=="finished"&&Me.Has("role")){
+                // Your notebook stays open to you after the journey, as on the web.
+                var kept=JournalReports();string top=CardHeader();
+                v.secret=Reports(kept,top);v.journal.enabled=true;v.journal.reports=kept;v.journal.cardStart=top.Length;v.journal.cardRole=Me.Text("role");
+            }
             if(phase=="finished")v.detail=S.Text("winReason")??S.Text("winningTeam")??S.Text("winner")??"Match complete";
             if(host){
                 if(visible.Count<12)DoIt(v,"Add bot","addBot");
@@ -274,7 +314,7 @@ public sealed partial class TrainWebRoom {
         J With(string k,object value){var n=new J(settings);n[k]=value;return n;}
         v.detail+="\n"+count+"/12 travellers   /   "+(F("openFloor")?"Open lounge":"Timed speeches")+"   /   "+(F("quick")?"Quick":"Standard");
         DoIt(v,"Shuffle roles","shuffleRoles");
-        foreach(var (key,label) in new[]{("events","Events"),("footsteps","Footsteps"),("quick","Quick play"),("openFloor","Open lounge"),("autoShuffle","Auto shuffle")})
+        foreach(var (key,label) in new[]{("events","Events"),("observers","Observers"),("footsteps","Footsteps"),("quick","Quick play"),("openFloor","Open lounge"),("autoShuffle","Auto shuffle")})
             DoIt(v,label+(F(key)?" on":" off"),"settings",With(key,!F(key)));
         if(settings.Has("roles")||F("autoShuffle")){
             var n=With("autoShuffle",false);n["roles"]=null;
@@ -359,7 +399,10 @@ public sealed partial class TrainWebRoom {
                 }
                 DoIt(v,"Return","corridor",D(("op","return")));
             }else{
-                if((bad||inspector||visit||scout)&&!hall.Flag("done")&&hall.Long("remaining")>0&&!device.Flag("pending")&&!device.Flag("moving")&&!device.Has("doorMs"))
+                if(callSeat>0&&DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()-callAt<CallMs){
+                    v.roomActivity="patrol";v.trainCallAt=callAt;v.trainRaid=bad;
+                    v.patrol=new PartyTable.PatrolPacket{at=callSeat,remaining=1000,visiting=true,available=Players.Select(p=>true).ToArray(),nearby=new PartyTable.Sighting[0]};
+                }else if((bad||inspector||visit||scout)&&!hall.Flag("done")&&hall.Long("remaining")>0&&!device.Flag("pending")&&!device.Flag("moving")&&!device.Has("doorMs"))
                     DoIt(v,"Enter hall","corridor",D(("op","out")));
                 if(device!=null){
                     var log=device.List("log")??new List<object>();
@@ -391,11 +434,11 @@ public sealed partial class TrainWebRoom {
         if(role=="medic"){
             if(m.Flag("blocked")||m.Has("medicineChoice"))return;
             var medicine=m.Map("medicine")??new J();
-            if(m.Has("patientId")&&medicine.Flag("heal")){
+            if(m.Has("patientId")&&medicine.Int("heal")>0){
                 v.secret+="\nPatient   /   "+N(m.Text("patientId"));
                 DoIt(v,"Heal","medicine",D(("power","heal")));
             }
-            if(medicine.Flag("poison"))foreach(var p in others)DoIt(v,"Poison "+p.Text("name"),"medicine",D(("power","poison"),("targetId",p.Text("id"))));
+            if(medicine.Int("poison")>0)foreach(var p in others)DoIt(v,"Poison "+p.Text("name"),"medicine",D(("power","poison"),("targetId",p.Text("id"))));
             DoIt(v,"Skip medicine","medicine",D(("power","pass")));
             return;
         }
@@ -497,7 +540,7 @@ public sealed partial class TrainWebRoom {
     string CardHeader(){
         var m=Me;var supplies=m.Text("role")=="medic"&&m.Flag("alive")?m.Map("medicine"):null;
         var card=new List<string>{m.Text("role")};card.AddRange(TeamStatus());
-        if(supplies!=null)card.Add("Heal "+(supplies.Flag("heal")?"available":"used")+"   /   Poison "+(supplies.Flag("poison")?"available":"used"));
+        if(supplies!=null)card.Add("Heal "+(supplies.Int("heal")>0?"available":"used")+"   /   Poison "+(supplies.Int("poison")>0?"available":"used"));
         return string.Join("\n",card);
     }
     static string Reports(PartyTable.JournalReport[] rows,string header)=>

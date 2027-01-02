@@ -51,6 +51,24 @@ sealed partial class TrainJourney {
             if(hidden.All(tried.Contains))readyAt=searchEnd+3200;
         }
     }
+#if UNITY_5_3_OR_NEWER || ARCADE_TESTS
+    // Searching by walking up to a spot. The same parts, time and limits as the list of places.
+    void CabinSearch(PartyTable.View v){
+        if(roles==null||walking||!alive[0]||roles[0]!="passenger"||phase!="moves"&&phase!="responses")return;
+        FinishSearch(now());
+        bool May(int i)=>searching<0&&readyAt==0&&!tried.Contains(i)&&CanSearch;
+        v.trainMaySearch=May;
+        v.trainSearch=i=>{
+            FinishSearch(now());
+            if(!May(i)||walking||phase!="moves"&&phase!="responses")return false;
+            zone=i/3;arriveAt=0;searching=i;searchEnd=now()+2000;return true;
+        };
+        v.trainFound=i=>{
+            FinishSearch(now());
+            return !hidden.Contains(i)||!tried.Contains(i)?null:hidden.All(tried.Contains)?"Receiver ready. You will hear who passes tonight.":"A receiver part. One more to find.";
+        };
+    }
+#endif
     bool CanSearch=>!timed||phase=="moves"||deadline-now()>=2000;
     void Receiver(PartyTable.View v){
         long time=now();FinishSearch(time);

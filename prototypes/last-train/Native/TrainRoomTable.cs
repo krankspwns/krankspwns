@@ -73,7 +73,7 @@ public sealed partial class PartyTable {
     TrainNotebook roomBook;
     void BindJournal(View v){
         var data=v.journal;
-        if(v.game!="last-train"||!v.localRoom||data==null||data.journey<=0||v.phase=="lobby"||v.phase=="finished"){
+        if(v.game!="last-train"||!v.localRoom||data==null||data.journey<=0||v.phase=="lobby"){
             roomJourney=0;roomBook=null;return;
         }
         if(roomJourney!=data.journey){

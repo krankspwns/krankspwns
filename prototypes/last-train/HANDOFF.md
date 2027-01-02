@@ -25,16 +25,83 @@ See [paired captures and test scope](Reports/Visual8/README.md). Keep the shared
 
 [Paired screenshots and measured changes](Reports/Visual9/README.md) cover the English landscape screens. Preserve native fallbacks and test on physical phones before sign-off.
 
-## 3D rooms · Mac check
+## Control review
 
-Status OPEN. The web version's baked rooms now draw in Unity: the station (lobby, briefing, boarding and departure), the lounge walk-in, the sleeper corridor and cabin at night, the ballot line-up by the exit door with the cannon and the truth moon, and the ending on the roof in front of the moon. None of this has run in a Unity player yet; every Unity file type-checks against UnityEngine 2021.3 reference assemblies only.
+[Button-level coverage and screenshots](Reports/Controls10/README.md) describe the new landscape screens. Preserve this branch’s shared runtime and control artwork together. Verify physical touch, translated views and untested actions before release.
 
-From a clean checkout of this branch run `bash prototypes/shared-unity/play.sh last-train`, then play a Timed journey and a Quick journey with five bots to the end, and open an Online room lobby with `WEB_ROOMS=1`. Check:
+## Phone test · Mac check
 
-1. The player log has no "Last Train scenes unavailable", shader or missing-resource errors, and nothing draws magenta.
-2. Lobby and boarding show the moving station (snow, steam, doors sliding, travellers climbing in, the train pulling away) behind the landscape screens, with no painted traveller strips on top.
-3. Chinese language or a portrait window shows the same scenes in the band above the table panel, with no portrait name plates over them.
-4. Gathering and morning show the lounge walk-in; votes and results show the line-up by the exit door, and a removal fires the traveller from the cannon to the moon, which turns red or green; night phases show the corridor seen from behind the traveller and the cabin; the end shows the winners on the roof.
-5. Motion off holds still poses.
+Build without voice and without a room address, so the phone plays practice only and contacts nothing. From `prototypes/shared-unity`, one platform at a time:
 
-Record the tested SHA, pass or fail, issues and up to 10 screenshots in Reports/Rooms3D on this branch.
+    bash build-client.sh last-train iOS       # then open Output/last-train-Xcode, choose your team, and Run
+    bash build-client.sh last-train Android   # then adb install -r Output/last-train.apk
+
+The phone now stays awake during a game, hides the status bar, and lets drags from the bottom edge reach the game before the iPhone home swipe. None of this has run on a phone. Check on the device: opens in landscape and turns both ways, nothing under the notch or home bar, smallest text readable and buttons easy to hit, a whole practice game, sound with the silent switch on and off, backgrounding for 20 seconds (the table is covered, then returns), and frame rate and heat after ten minutes. Also check walking by touch in the cabin, corridor and morning hall, tapping a traveller to vote, and the cannon and ending scenes. Report the phone model, system version, tested commit, app size and any errors.
+
+## Build without voice · Mac check
+
+Since Online14 or so the player only compiled with voice chat switched on (`LIVEKIT_UNITY` set). `TrainSound.cs` and `TrainJourneyOverlay.cs` used voice code unconditionally. Fixed. Build once with `LIVEKIT_UNITY` unset and once with it set, and open the lounge in each: without voice there is no Voice button and the hint text starts where the button was.
+
+The .NET tests that the Mac cannot run were run on Linux against `131333fc` plus this fix: full online match, rule and notebook comparison, timed speech, 100 practice journeys and the shared checks all pass.
+
+## Online fixes after WebLook12 · Mac check
+
+Status CLOSED by Online13 to Online18.
+
+Run `bash prototypes/shared-unity/play.sh last-train` and put results in `prototypes/last-train/Reports/Online13`. Web and Unity side by side, same size and moment, in an **online room**.
+
+1. Ballot result: the doors open, the cannon fires the chosen traveller out, and the moon turns to the good or bad colour when the room reveals it. Also a result where nobody leaves.
+2. An eliminated traveller is gone from the morning, the lounge and the voting line, and no name shows "OUT".
+3. Hide: the corridor stays visible, with you in the alcove on the left. Show returns to the normal view. Drag to look around while hidden.
+4. Morning floor: the four colours and the 2 to 5 MIN numbers lie over the carpet, as on the web.
+5. Corridor: footsteps play and `TrainSteps.Tick` raises no error.
+
+Still open from WebLook12: the scene after entering a cabin, lobby layout, briefing extras, the settling role card, cabin extras and the shiny floor.
+
+## Web look and controls · Mac check
+
+Status OPEN. This replaces the "3D rooms" request. Target: at least the web version's look. None of it has run in a Unity player; the C# type-checks, every shader compiles for vertex and fragment, and the room tests pass.
+
+What is new:
+
+- The web's finishing pass (`TrainLook.cs`, `TrainDisplay.shader`): recorded room light on the travellers, real shadows, mirrored floor, contact shading, bloom and film curve, in half-float. The display texture is pre-darkened twice because IMGUI encodes it twice.
+- Avatar cloth, bump and glow (`AvatarFinish.cs`, `TrainTraveller.shader`).
+- The web's painted quarters, planet, moon, cannon and door plaques with names.
+- New controls in `TrainPlay.cs`: icon buttons, walking compass, name tags that follow travellers, speech bubbles, corridor map, punch, tap to pin, and pick-then-confirm voting. Each phase draws its picture at the web's own shape.
+
+From a clean checkout run `bash prototypes/shared-unity/play.sh last-train`. Play one Timed journey in a `WEB_ROOMS=1` room with seven bots in landscape, and one practice journey. Check:
+
+1. No shader, missing-resource or "scenes unavailable" errors; nothing magenta, upside down, mirrored, washed out or black. If brightness is off, say by how much against the web picture of the same phase.
+2. Floor reflections sit under the feet, and shadows fall away from the lamp.
+3. Morning: walk with WASD, the compass, a tap on the floor and a tap on a sign. The chosen quarter reaches the room, and the room's own position does not pull you back.
+4. Discussion: name tags stay under the right feet, walking and punching work, tapping a traveller pins them.
+5. Voting: tapping a traveller steps them forward, Vote Out confirms, Skip skips, a runoff dims barred travellers.
+6. Night: round buttons, corridor map, plaques show the right name and number the right way up.
+7. Cannon, flight and ending, then play again.
+8. Frame time of each phase at 1688×780 with the finishing pass on.
+
+Record the tested SHA, pass or fail, issues, and one screenshot per phase beside the web version in Reports/WebLook12 on this branch. Known gap: joining voice from the lounge floor has no button here yet.
+
+## Landscape gameplay review
+
+[Matched captures and remaining gaps](Reports/Visual11/README.md) cover 15 room checkpoints. Keep the full controls fallback accessible. Visual approval is pending.
+
+## Lighting and materials · Phase 1
+
+[Before and after captures, limits and repeatable visual checks](Reports/Phase1Lighting/README.md). Use the same room projections and frame sizes for future comparisons.
+
+## Fixes from the Mac check · 2 January 2027
+
+[What was fixed, side-by-side pictures and what still differs](Reports/Online13/README.md).
+
+## After Online13 · remaining visual differences
+
+[What was fixed, side-by-side pictures and what still differs](Reports/Online14/README.md).
+
+## After Online14 · closing the list
+
+[What was done, side-by-side pictures and what was not tested](Reports/Online15/README.md). `export-sounds.cjs` and `export-medals.cjs` make the sounds and pictures again from the web version.
+
+[Practice played on the scene by tapping travellers](Reports/Online18/README.md). `export-notes.cjs` makes the notebook icons again from the web version.
+
+Latest: [Legacy checklist: what was missing, what was left out and what was not tested](Reports/Online19/README.md). After editing `words-unity.zh.txt`, run `export-words.cjs`.

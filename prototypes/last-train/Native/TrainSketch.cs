@@ -7,8 +7,9 @@ using UnityEngine;
 // One fixed paper coordinate system across window sizes and safe areas.
 // The strokes are authoritative. The paper is a lazy display cache for this journey.
 sealed class TrainSketch {
-    public const int Width=1080,Height=450;
-    public static readonly int[] Colors={0xfffbef,0x293248,0xa22d46,0x22745b,0x275fbc,0x7747a8,0x976313};
+    // The web's landscape paper, 764 by 199.
+    public const int Width=1080,Height=281;
+    public static readonly int[] Colors={0xf4ecd9,0x293248,0xa22d46,0x22745b,0x275fbc,0x7747a8,0x976313};
     sealed class Stroke {
         public int ink;
         public readonly List<(float x,float y)> points=new();
@@ -25,7 +26,12 @@ sealed class TrainSketch {
     public readonly int[] pixels=new int[Width*Height];
     // Texture rows run bottom to top. Pack the RGBA bytes once per colour.
     static readonly int[] rgba=Array.ConvertAll(Colors,c=>BitConverter.ToInt32(
-        new[]{(byte)(c>>16),(byte)(c>>8),(byte)c,(byte)255},0));
+        new[]{Linear(c>>16),Linear(c>>8),Linear(c),(byte)255},0));
+    // The paper is shown in linear light, so its colours are stored that way to match the web's exactly.
+    static byte Linear(int c){
+        double v=(c&255)/255.0;
+        return (byte)Math.Round(255*(v<=.04045?v/12.92:Math.Pow((v+.055)/1.055,2.4)));
+    }
     public TrainSketch()=>Array.Fill(pixels,rgba[0]);
     public int At(int x,int y)=>Array.IndexOf(rgba,pixels[(Height-1-y)*Width+x]);
     public void Pen(int color){
@@ -90,7 +96,7 @@ sealed class TrainSketch {
 #if UNITY_5_3_OR_NEWER
 public sealed partial class PartyTable {
     Texture2D bookPaper;
-    void OnDisable()=>CloseBook();
+    partial void TrainOff(){CloseBook();}
     int paperVersion;
     void ReleasePaper(){
         openBook?.FinishSketch();
@@ -112,25 +118,26 @@ public sealed partial class PartyTable {
             Box(new Rect(x+5,183,60,44),new Color32((byte)(c>>16),(byte)(c>>8),(byte)c,255));
             if(GUI.Button(rect,GUIContent.none,GUIStyle.none)){sketch.Pen(i);Tap();}
         }
+        SketchPaper(sketch,paper);
+    }
+    // The drawing surface itself, at any size.
+    const int Pointer=1;
+    void SketchPaper(TrainSketch sketch,Rect paper){
         var e=Event.current;
-        var p=e.mousePosition-paper.position;
+        var p=Vector2.Scale(e.mousePosition-paper.position,new Vector2(TrainSketch.Width/paper.width,TrainSketch.Height/paper.height));
         int id=GUIUtility.GetControlID(FocusType.Passive);
         if(e.type==EventType.MouseDown&&e.button==0&&paper.Contains(e.mousePosition)){
-            GUIUtility.hotControl=id;sketch.Begin(id,p.x,p.y);e.Use();
-        }else if(GUIUtility.hotControl==id){
-            if(e.type==EventType.MouseDrag){sketch.Move(id,p.x,p.y);e.Use();}
-            else if(e.rawType==EventType.MouseUp||e.type==EventType.Ignore){
-                sketch.End(id);GUIUtility.hotControl=0;
-            }
+            GUIUtility.hotControl=id;sketch.Begin(Pointer,p.x,p.y);e.Use();
+        }else if(sketch.Drawing){
+            // The stroke itself says it is under way, whatever number this control has now.
+            if(e.type==EventType.MouseDrag){sketch.Move(Pointer,p.x,p.y);e.Use();}
+            else if(e.rawType==EventType.MouseUp){sketch.End(Pointer);GUIUtility.hotControl=0;}
         }
         if(e.type!=EventType.Repaint)return;
         // A held pen must not pause the clock while the normal mouse poll is suspended.
         if(openBook!=null&&privateOpen&&state.poll&&!waiting&&Input.GetMouseButton(0)&&
-            Time.realtimeSinceStartup-lastPoll>.5f)Send(-2);
-        if(sketch.Drawing&&(!Input.GetMouseButton(0)||GUIUtility.hotControl!=id)){
-            sketch.Finish();
-            if(GUIUtility.hotControl==id)GUIUtility.hotControl=0;
-        }
+            Time.realtimeSinceStartup-lastPoll>.5f)refreshSoon=true;
+        if(sketch.Drawing&&!Input.GetMouseButton(0)){sketch.Finish();GUIUtility.hotControl=0;}
         if(!bookPaper){
             bookPaper=new Texture2D(TrainSketch.Width,TrainSketch.Height,TextureFormat.RGBA32,false);
             paperVersion=-1;

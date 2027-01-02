@@ -31,6 +31,7 @@ public sealed partial class PartyTable {
     Vector2 patrolStart;
     partial void AnimateTrain(){
         if(state.game!="last-train"){
+            TrainQuiet();
             hallWalk.Clear();
             if(trainWorld!=null){DisposeTrainWorld();stage?.ShowScenery(true);}
             return;
@@ -47,21 +48,25 @@ public sealed partial class PartyTable {
             int away=(Input.GetKey(KeyCode.S)?1:0)-(Input.GetKey(KeyCode.W)?1:0);
             var stick=new Vector2(move,away);
             turn=((Input.GetKey(KeyCode.E)?1:0)-(Input.GetKey(KeyCode.Q)?1:0))*Time.unscaledDeltaTime*115;
+            if(stickHeld&&sheet==null)stick=stickMouse;
             if(Input.touchCount==0)patrolFinger=-1;
+            // The full-screen corridor takes a thumb anywhere on its left half, where the stick is drawn.
+            var reach=Time.frameCount-trainLegacyFrame<=2?new Rect(0,0,Screen.width,Screen.height):area;
             for(int i=0;i<Input.touchCount;i++){
                 var t=Input.GetTouch(i);
                 if(t.phase==TouchPhase.Ended||t.phase==TouchPhase.Canceled){
                     if(t.fingerId==patrolFinger)patrolFinger=-1;
                     continue;
                 }
-                if(t.phase==TouchPhase.Began&&area.Contains(t.position)&&t.position.x<area.center.x){
+                if(t.phase==TouchPhase.Began&&patrolFinger<0&&reach.Contains(t.position)&&t.position.x<reach.center.x){
                     patrolFinger=t.fingerId;patrolStart=t.position;
                 }
                 if(t.fingerId==patrolFinger){
                     var drag=(t.position-patrolStart)/(70*d.scale);
                     stick=drag.magnitude<.12f?Vector2.zero:Vector2.ClampMagnitude(new Vector2(drag.x,-drag.y),1);
-                }else if(area.Contains(t.position)&&t.position.x>=area.center.x)turn-=t.deltaPosition.x*.2f/d.scale;
+                }else if(reach.Contains(t.position)&&t.position.x>=reach.center.x)turn-=t.deltaPosition.x*.2f/d.scale;
             }
+            nightPush=stick;
             float yaw=stage.PatrolYaw;
             if(!reduce&&turn==0&&stick.y<-.3f&&Mathf.Abs(stick.x)<.3f)
                 turn=(float)TrainWalk.Straighten(yaw*Mathf.Deg2Rad,Time.unscaledDeltaTime)*Mathf.Rad2Deg-yaw;
@@ -73,10 +78,12 @@ public sealed partial class PartyTable {
                 if(step>=0)Send(step);
                 else hallWalk.Reject();
             }
-            if(!waiting&&state.poll&&Input.touchCount>0&&Time.realtimeSinceStartup-lastPoll>.1f)Send(-2);
+            if(!waiting&&state.poll&&Input.touchCount>0&&Time.realtimeSinceStartup-lastPoll>.1f)refreshSoon=true;
         }
         stage.Patrol(patrol,seats,SeatScale,reduce,area,cam.depth,turn,hallWalk,confirmed,mutePatrol);
         stage.Departure(state.activity as TrainBallot,seats,SeatScale,reduce);
+        WalkCabin(Time.unscaledDeltaTime);
+        TrainSounds(Time.unscaledDeltaTime);
         UpdateTrainWorld();
     }
 }

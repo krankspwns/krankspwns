@@ -44,11 +44,15 @@ public sealed partial class PartyStage {
     internal void QuietPatrol(){if(footsteps)footsteps.Silence();}
     readonly Transform[] walls=new Transform[7],backs=new Transform[7],shadows=new Transform[12];
     int lastDoor=-1,direction;
-    float crossed,look,fromLook,arm=1.6f;
+    // Facing down the corridor with the doors on the left, as the web version starts.
+    const float AHEAD=69;
+    float crossed,look=AHEAD,fromLook=AHEAD,arm=1.6f;
     void BuildHall(){
         hall=TrainGroup("Sleeper corridor");
         hall.position=new Vector3(0,500,0);
-        footsteps=hall.gameObject.AddComponent<TrainSteps>();
+        // On its own object: the hall itself stays asleep while the 3D rooms are up.
+        footsteps=new GameObject("Footsteps").AddComponent<TrainSteps>();
+        footsteps.stage=hall;
         hallCamera=TrainGroup("Patrol camera").gameObject.AddComponent<Camera>();
         hallCamera.transform.SetParent(hall,false);
         hallCamera.nearClipPlane=.04f;hallCamera.farClipPlane=22;
@@ -120,7 +124,7 @@ public sealed partial class PartyStage {
                 hall.gameObject.SetActive(false);
                 seats[0].root.gameObject.SetActive(true);
                 RestoreTraveller(seats,0,scale);
-                lastDoor=-1;look=0;arm=1.6f;
+                lastDoor=-1;look=AHEAD;arm=1.6f;
             }
             return;
         }
@@ -131,7 +135,7 @@ public sealed partial class PartyStage {
             direction=confirmed||lastDoor<0?0:TrainBay.Travel(lastDoor,p.door,p.size);
             lastDoor=p.door;crossed=Time.unscaledTime;
             fromLook=look+(float)new TrainBay(p.size,p.door,-direction).yaw*Mathf.Rad2Deg;
-            if(direction!=0&&!calm)look=direction*34;
+            if(direction!=0&&!calm)look=direction*AHEAD;
             for(int i=0;i<7;i++){
                 var f=new TrainBay(p.size,p.door,i-3);
                 walls[i].localPosition=new Vector3((float)f.x,0,(float)f.z);
