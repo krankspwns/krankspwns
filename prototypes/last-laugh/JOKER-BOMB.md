@@ -5,7 +5,7 @@ Status: builds and plays on the Mac (Mac check 003, 2 January 2027). Fixes from 
 **Goal:** don't be holding the Joker when it explodes.
 
 1. Everyone runs around a 3D arena. One player holds a ticking Joker, shown over their head.
-2. Touch someone to pass it on. You can't pass it straight back to whoever passed it to you for 2.5 seconds, and not until they have moved away (2 m apart), so two runners standing together don't swap it back and forth. A new holder can't pass for 0.4 seconds.
+2. Touch someone to pass it on, or get within 2.2 m and press Pass. You can't pass it straight back to whoever passed it to you for 2.5 seconds, and not until they have moved away (2.5 m apart), so two runners standing together don't swap it back and forth. A new holder can't pass for 0.4 seconds.
 3. It goes from calm to angry to about to blow as the fuse burns, ticking faster and laughing louder. Nobody sees the exact second: the room only ever sends those three moods. When it goes off, the holder is blown into the stands and is out.
 4. A new Joker starts at once. Six or more players left get two.
 5. The last player standing wins the round. First to three round wins, or the most after five rounds. Ties go to whoever outlasted more players.
@@ -22,14 +22,14 @@ Fuses run 8–13 s. In bot matches a round lasts about 20 s with three players a
 
 ## Where to play
 
-In the arcade or the Last Laugh player, open Last Laugh and choose **Joker Bomb (new)**. The setup screen has Start, Add bot, Remove bot (3–10 seats), Arena (Circus, or the plain Test ring), Online room when a room service address exists, and Card game to go back. Drag the joystick at the bottom left to run, and drag anywhere else to turn. A thumb that lands elsewhere on the lower left brings the joystick to it. The camera also swings round after you, so one thumb is enough. From the stands, choose Pie or Banana peel and tap the arena to throw. Keys still work at a desk (WASD or arrows, Q and E, 1, 2 and Space) but the game no longer mentions them.
+In the arcade or the Last Laugh player, open Last Laugh and choose **Joker Bomb (new)**. The setup screen has Start, Add bot, Remove bot (3–10 seats), Arena (Circus, or the plain Test ring), Online room when a room service address exists, and Card game to go back. Drag the joystick at the bottom left to run, and drag anywhere else to turn. A thumb that lands elsewhere on the lower left brings the joystick to it. The camera also swings round after you, so one thumb is enough. While you hold the Joker a Pass button waits at the bottom right. It is faint until someone is within reach, then turns gold with their name. It works under your other thumb while you run, and a press up to 0.3 second early still counts. Bots only pass by touching. From the stands, choose Pie or Banana peel and tap the arena to throw. Keys still work at a desk (WASD or arrows, Q and E, 1, 2 and Space) but the game no longer mentions them.
 
 ## Fair tagging on slow connections
 
 The proposal's main risk. The room ([api/joker-bomb.js](../../api/joker-bomb.js), rules in [lib/joker-bomb-rules.js](../../lib/joker-bomb-rules.js)) decides every pass and blast:
 
 - Each phone moves its own runner at once, so your own movement never waits for the network. It reports position and speed about ten times a second. The room caps how far a report may move (6.6 m/s plus 0.8 m), keeps runners inside the ring and out of posts, and stops anyone who falls silent for two seconds.
-- A holder's phone reports the touch it saw and the room time of the reply it was drawing. The room accepts it if the target was within 1.6 m of the holder in the last 300 ms, or since that moment on a slower connection, 800 ms at most. A touch is not lost to lag, and nobody can be tagged from across the ring. Quick phones keep the 300 ms window.
+- A holder's phone reports the touch it saw and the room time of the reply it was drawing. The room accepts it if the target was within 1.6 m of the holder (2.55 m when Pass was pressed) in the last 300 ms, or since that moment on a slower connection, 800 ms at most. A touch is not lost to lag, and nobody can be tagged from across the ring. Quick phones keep the 300 ms window.
 - A phone remembers the spots it reported in the last four seconds. Its own runner jumps back only when the room holds it somewhere it never was, not because the room's copy is behind.
 - A fuse counts 250 ms after it ends, so a touch sent just in time still passes the Joker.
 - Every move request succeeds. A late or stale report is ignored, so a slow phone never shows an error mid-chase.

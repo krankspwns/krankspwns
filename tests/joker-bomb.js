@@ -42,6 +42,20 @@ function rules() {
   m.players[h].x = m.players[o].x + 0.5; m.players[h].z = m.players[o].z; m.players[h].movedAt = t + 3000;
   m.players[o].movedAt = t + 3000; m.players[o].trail = [[t + 3000, m.players[o].x, m.players[o].z]];
   assert.ok(!R.claimTag(m, o, h, t + 3000), 'no swap back while still together');
+  // The Pass button reaches 2.2 m and its slack, a plain touch 1.25 m, and neither passes straight back.
+  {
+    const q = R.create({ names: ['A', 'B', 'C', 'D'], bots: Array(4).fill(false), seed: 3, start: 0 }), at0 = R.C.READY + R.C.STEP;
+    R.advance(q, at0);
+    const jj = q.jokers[0], stand = (gap) => {
+      Object.assign(jj, { holder: 0, from: -1, apart: true, passedAt: at0 - 1000, explodeAt: at0 + 9000 });
+      q.players.forEach((p, i) => Object.assign(p, { x: i === 1 ? gap : i ? -9 : 0, z: -4, hop: null, trail: [] }));
+    };
+    stand(2.4); assert.ok(!R.claimTag(q, 0, 1, at0, at0), 'a touch does not reach 2.4 m');
+    stand(2.4); assert.ok(!R.claimTag(q, 0, 1, at0, at0, 1), 'only a real press reaches further');
+    stand(2.4); assert.ok(R.claimTag(q, 0, 1, at0, at0, true) && jj.holder === 1, 'a press does');
+    assert.ok(!R.claimTag(q, 1, 0, at0 + 1000, at0 + 1000, true), 'no press straight back');
+    stand(2.6); assert.ok(!R.claimTag(q, 0, 1, at0, at0, true), 'too far even for a press');
+  }
   // A claim far from anything the target did in the last 300 ms fails.
   const third = [0, 1, 2, 3].find((i) => i !== h && i !== o);
   assert.ok(!R.claimTag(m, o, third, t + 600), 'out of reach');
@@ -109,7 +123,7 @@ async function room() {
   assert.equal(s.phase, 'playing'); assert.equal(s.bomb.arena, 'circus'); assert.equal(s.bomb.players.length, 6);
   // Both phones report every 100 ms while the bots play, until the match ends.
   const seats = [me, you].map((p) => ({ ...p, seat: s.bomb.ids.indexOf(p.pid) }));
-  let reports = 0, refused = 0, passes = 0, rounds = new Set();
+  let reports = 0, refused = 0, passes = 0, pressed = 0, rounds = new Set();
   for (let k = 0; k < 6000 && s.phase === 'playing'; k++) {
     now += 100;
     for (const p of seats) {
@@ -118,19 +132,29 @@ async function room() {
       const body = { action: 'move', match: s.match, x: me2.x + Math.cos(ang) * 0.4, z: me2.z + Math.sin(ang) * 0.4, vx: Math.cos(ang) * 4, vz: Math.sin(ang) * 4 };
       const holder = s.bomb.jokers.find((j) => j.holder === p.seat);
       if (holder) {
-        const near = s.bomb.players.findIndex((o, i) => i !== p.seat && o.alive && Math.hypot(o.x - me2.x, o.z - me2.z) < 1.4);
-        if (near >= 0) body.tag = s.bomb.ids[near];
+        const gap = (o) => Math.hypot(o.x - me2.x, o.z - me2.z);
+        // Chase the nearest runner who can take it. Past a touch, the phone says that Pass was pressed.
+        const near = s.bomb.players.map((o, i) => i).filter((i) => i !== p.seat && i !== holder.from && s.bomb.players[i].alive && !s.bomb.jokers.some((j) => j.holder === i)).sort((a, b) => gap(s.bomb.players[a]) - gap(s.bomb.players[b]))[0];
+        if (near !== undefined) {
+          const o = s.bomb.players[near], d = gap(o) || 1;
+          Object.assign(body, { x: me2.x + (o.x - me2.x) / d * 0.5, z: me2.z + (o.z - me2.z) / d * 0.5, vx: (o.x - me2.x) / d * 5, vz: (o.z - me2.z) / d * 5 });
+          if (d < 2.2) { body.tag = s.bomb.ids[near]; if (d > 1.4) body.press = true; }
+        }
       }
       if (!me2.alive && me2.cool === 0) Object.assign(body, { toss: 'pie', tx: 0, tz: 0 });
       const r = await post(p, body);
       if (r.s !== 200) refused++;
-      else { s = r.j; reports++; }
+      else {
+        s = r.j; reports++;
+        if (body.press && s.bomb.jokers.some((j) => j.holder === s.bomb.ids.indexOf(body.tag) && j.from === p.seat)) pressed++;
+      }
     }
     rounds.add(s.bomb.round);
     passes = Math.max(passes, s.bomb.events.filter((e) => e.kind === 'pass').length);
   }
   assert.equal(refused, 0, 'a moving phone never sees an error');
   assert.equal(s.phase, 'finished', 'the match ends');
+  assert.ok(pressed > 0, 'the Pass button passes it in a room');
   assert.ok(s.bomb.standings.length === 6 && rounds.size >= 3, 'standings after at least three rounds');
   assert.ok(s.bomb.events.some((e) => e.kind === 'finished'));
   // Late reports after the end are ignored without an error, and the host can play again.
@@ -142,7 +166,7 @@ async function room() {
   assert.equal((await post(you, { action: 'leave' })).s, 200);
   now += 200; s = await state(me);
   assert.ok(s.players.find((p) => p.id === you.pid).departed);
-  console.log(`Joker Bomb room passed: ${reports} reports from two phones, ${rounds.size} rounds, fair tags, speed checks, hidden fuses and a rematch`);
+  console.log(`Joker Bomb room passed: ${reports} reports from two phones, ${rounds.size} rounds, ${pressed} Pass presses, fair tags, speed checks, hidden fuses and a rematch`);
 }
 
 // A slow phone draws older replies, so its touches are checked against the moment it was looking at.

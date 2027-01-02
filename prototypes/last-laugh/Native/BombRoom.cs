@@ -102,6 +102,7 @@ sealed class BombNet : BombScene {
     readonly List<(long at,double x,double z)> sent=new();
     const int Remember=4000;
     string tag,toss;
+    bool press;
     double tx,tz;
     public BombNet(RoomLink link,Func<long> clock){
         this.link=link;this.clock=clock;online=true;
@@ -228,26 +229,17 @@ sealed class BombNet : BombScene {
     }
     // A holder's touch, as this phone sees it. The room checks it against where
     // the target really was since the reply on screen.
-    void Touch(long t){
-        int mine=match.JokerOf(me);
-        if(mine<0||match.phase!="live")return;
-        var j=match.jokers[mine];
-        if(t<j.passedAt+BombRules.CatchFreeze)return;
-        int best=-1;double near=BombRules.Tag*BombRules.Tag;
-        for(int i=0;i<match.players.Length;i++){
-            var o=match.players[i];
-            if(i==me||!o.alive||match.JokerOf(i)>=0||o.Airborne(t))continue;
-            if(j.Blocks(i,t))continue;
-            var (x,z)=Place(i);
-            double dx=x-Me.x,dz=z-Me.z,d=dx*dx+dz*dz;
-            if(d<near){near=d;best=i;}
-        }
-        if(best>=0){tag=ids[best];tagUntil=clock()+BombRules.MaxRewind;tagSeen=link.state.Long("now");}
+    void Touch(long t)=>Claim(match.Near(me,t,BombRules.Tag,Place),false);
+    public override bool Pass()=>Claim(PassTo,true);
+    bool Claim(int to,bool pressed){
+        if(to<0)return false;
+        tag=ids[to];press=pressed;tagUntil=clock()+BombRules.MaxRewind;tagSeen=link.state.Long("now");
+        return true;
     }
     void Report(long wall,long t){
         var p=Me;
         var body=new Dictionary<string,object>{["x"]=Math.Round(p.x,3),["z"]=Math.Round(p.z,3),["vx"]=Math.Round(p.vx,3),["vz"]=Math.Round(p.vz,3)};
-        if(tag!=null&&wall<=tagUntil){body["tag"]=tag;body["seen"]=tagSeen;}
+        if(tag!=null&&wall<=tagUntil){body["tag"]=tag;body["seen"]=tagSeen;if(press)body["press"]=true;}
         if(toss!=null){body["toss"]=toss;body["tx"]=Math.Round(tx,3);body["tz"]=Math.Round(tz,3);}
         if(link.Act("move",body)){
             lastReport=wall;tag=null;toss=null;

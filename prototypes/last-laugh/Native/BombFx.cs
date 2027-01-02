@@ -266,6 +266,20 @@ public sealed partial class PartyTable {
         GUI.color=new Color(0,0,0,.3f);GUI.DrawTexture(new Rect(x-size,y-size+6,size*2,size*2),bombStickKnob);
         GUI.color=Color.white;GUI.DrawTexture(new Rect(x-size,y-size,size*2,size*2),bombStickKnob);
     }
+    // Pass: faint while nobody is close, gold with a name when it would reach them.
+    void DrawBombPass(){
+        int to=bomb.PassTo;bool on=to>=0;
+        float x=(float)bombTouch.right-BombTouch.PassX,y=BombTouch.PassY;
+        float size=BombTouch.PassR*(on?reduce?1.04f:1.04f+.04f*Mathf.Sin(Time.time*11):.9f);
+        if(Time.unscaledTime-bombPassHit<.12f)size*=.92f;
+        var spot=new Rect(x-size,y-size,size*2,size*2);
+        if(on){GUI.color=new Color(0,0,0,.3f);GUI.DrawTexture(new Rect(spot.x,spot.y+7,spot.width,spot.height),bombStickKnob);}
+        GUI.color=on?Color.white:new Color(.25f,.3f,.45f,.55f);GUI.DrawTexture(spot,bombStickKnob);
+        GUI.color=Color.white;
+        var ink=on?new Color(.16f,.07f,.02f):new Color(1,1,1,.6f);
+        Label(new Rect(x-90,y-(on?36:22),180,44),"Pass",on?32:26,ink);
+        if(on)Label(new Rect(x-76,y+6,152,30),"to "+bomb.match.players[to].name,18,ink);
+    }
     // One soft shadow per runner. Drawn right after the solid scenery: a
     // see-through pass of their own would cost more than the shadows do.
     Material bombShade;

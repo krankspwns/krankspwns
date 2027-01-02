@@ -13,6 +13,9 @@ public abstract class BombScene {
     public abstract void Frame(double dx,double dz);
     // A pie or peel from the stands, aimed at an arena point.
     public abstract bool Throw(string kind,double x,double z);
+    // The Pass button: who it would reach right now (-1 for nobody), and the press.
+    public int PassTo=>match.Near(me,Now,BombRules.Reach,Place);
+    public abstract bool Pass();
     public BombPlayer Me=>match.players[me];
     public bool Holding=>match.JokerOf(me)>=0;
     public int ThrowCooldown=>Math.Max(0,(int)(Me.throwReady-Now));
@@ -33,7 +36,7 @@ public abstract class BombScene {
         if(mine>=0){
             var j=m.jokers[mine];
             if(j.from>=0&&j.Blocks(j.from,t))return "You have the Joker!   /   Pass it on, but not back to "+m.players[j.from].name;
-            return "You have the Joker!   /   Touch someone to pass it on";
+            return "You have the Joker!   /   Touch someone or press Pass";
         }
         return "Round "+m.round+" of "+BombRules.Rounds+"   /   "+m.Alive+" left   /   Keep away from the Joker";
     }
@@ -68,12 +71,23 @@ sealed class BombPlay : BombScene {
     public override void Frame(double dx,double dz){
         if(held!=null)return;
         match.Steer(me,dx,dz);
+        CatchUp();
+    }
+    // Play the steps that are due, keeping the last two for smooth drawing.
+    internal void CatchUp(){
+        if(held!=null)return;
         long t=Now;
         // After a long pause, catch up at once.
         if(t-match.simAt>1000){match.Advance(t);was=now=Spots();return;}
         while(match.simAt+BombRules.Step<=t){was=now;match.Advance(match.simAt+BombRules.Step);now=Spots();}
     }
     public override bool Throw(string kind,double x,double z)=>match.Throw(me,kind,x,z,Now);
+    public override bool Pass(){
+        int to=PassTo;
+        if(to<0)return false;
+        match.Pass(match.jokers[match.JokerOf(me)],to,Now);
+        return true;
+    }
     // The functional check moves practice time on and can hold a moment still
     // for a screenshot. Players never reach these.
     internal void Skip(long ms){Release();offset+=ms;match.Advance(Now);was=now=Spots();}
@@ -160,8 +174,8 @@ public sealed class BombPractice {
         lastNames=names;
     }
     int Add(List<string> labels,string label,Action fn){labels.Add(label);actions.Add(fn);return actions.Count-1;}
-    public const string About="Don't be holding the Joker when it explodes. Touch someone to pass it on, but never straight back. "+
-        "The last one standing wins the round. Best of five. Players who are out throw pies and banana peels from the stands.";
+    public const string About="Don't be holding the Joker when it explodes. Touch someone to pass it on, or get close and press Pass, but never straight back. "+
+        "The last one standing wins the round. Best of five. Players who are out throw pies and peels from the stands.";
     public PartyTable.View Step(int index){
         if(online!=null)return online.Step(index);
         if(index>=0&&index<actions.Count)actions[index]();
@@ -171,7 +185,7 @@ public sealed class BombPractice {
         var view=new PartyTable.View{game="joker-bomb",title="JOKER BOMB"};
         if(play!=null){
             var m=play.match;
-            m.Advance(play.Now);
+            play.CatchUp();
             view.names=m.players.Select(p=>p.name).ToArray();
             view.actors=m.players.Select(p=>p.actor).ToArray();
             if(m.phase=="finished"){

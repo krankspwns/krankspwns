@@ -13,6 +13,14 @@ public sealed class BombTouch {
     public double left;
     // The two buttons under the stands, shared with the drawing code.
     public const int PieX=40,PieW=190,PeelX=246,PeelW=230,ButtonY=676,ButtonH=92;
+    // The Pass button, measured from the right edge, under the other thumb.
+    public const int PassX=160,PassY=630,PassR=96;
+    // The screen's right edge, and whether the button is there to press.
+    public double right=1280;
+    public bool canPass;
+    // A finger landed on Pass this frame. It counts at once, while the other thumb runs.
+    public bool passed {get;private set;}
+    public bool OnPass(double x,double y)=>(x-right+PassX)*(x-right+PassX)+(y-PassY)*(y-PassY)<=(PassR+14)*(PassR+14);
     // A tap may wobble this far before it counts as a look around.
     const double Wobble=14;
     // Where the joystick is now: at home, or under the thumb that started elsewhere.
@@ -38,10 +46,11 @@ public sealed class BombTouch {
     // The lower left of the screen belongs to the running thumb.
     bool InStick(double x,double y)=>x<left+470&&y>340;
     static bool OnButton(double x,double y)=>y>=ButtonY&&y<ButtonY+ButtonH&&(x>=PieX&&x<PieX+PieW||x>=PeelX&&x<PeelX+PeelW);
-    public void BeginFrame(){turn=tilt=0;tapped=sawRun=sawLook=false;}
+    public void BeginFrame(){turn=tilt=0;tapped=passed=sawRun=sawLook=false;}
     public void Pointer(int id,double px,double py,bool began,bool ended,bool alive){
         if(began){
             if(py<Top||!alive&&OnButton(px,py))return;
+            if(alive&&canPass&&OnPass(px,py)){passed=true;return;}
             if(alive&&InStick(px,py)){
                 if(running)return;
                 runner=id;

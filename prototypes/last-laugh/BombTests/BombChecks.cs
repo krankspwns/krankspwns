@@ -67,7 +67,7 @@ static class BombChecks {
         Need(two>0,"big groups get two Jokers");
         RuleChecks();
         SizeChecks();
-        PracticeChecks();
+        PracticeChecks();PassChecks();
         SmoothChecks();
         TouchChecks();
         LookChecks();
@@ -107,6 +107,24 @@ static class BombChecks {
         var tick=BombSounds.Tick();var boom=BombSounds.Boom();
         Need(tick.Length>0&&boom.Length>0&&BombSounds.Laugh().Max(Math.Abs)<=1&&BombSounds.TickGap(1)<BombSounds.TickGap(0),"sounds");
         Console.WriteLine("Practice match from the local seat, result, play again, end match, card game and sounds passed");
+    }
+    // Pass reaches past a touch, but not across the ring, through the catch pause or straight back.
+    static void PassChecks(){
+        long fake=0;
+        var m=new BombMatch(BombArena.Named("ring",4),new[]{"You","A","B","C"},new[]{"cat","fox","owl","dog"},new bool[4],7,0);
+        var s=new BombPlay(m,()=>fake);
+        s.Skip(BombRules.Ready+BombRules.Step*2);s.Hold();
+        var j=m.jokers[0];long t=s.Now;
+        void Stand(double ax,double bx){
+            j.holder=0;j.from=-1;j.apart=true;j.passedAt=t-BombRules.CatchFreeze;
+            for(int i=0;i<4;i++){m.players[i].hop=null;m.players[i].x=i==0?0:i==1?ax:i==2?bx:-9;m.players[i].z=-4;}
+        }
+        Stand(2.3,5);Need(s.PassTo==-1&&!s.Pass()&&j.holder==0,"too far");
+        Stand(2.1,1.9);Need(s.PassTo==2,"the nearest runner");
+        j.passedAt=t-BombRules.CatchFreeze+1;Need(s.PassTo==-1,"not during the catch pause");
+        Stand(1.9,2.1);j.from=1;j.apart=false;Need(s.PassTo==2,"never straight back");
+        Stand(1.9,5);Need(s.Pass()&&j.holder==1&&j.from==0&&s.PassTo==-1&&!s.Pass(),"one press passes it once");
+        Console.WriteLine("Pass button reach, nearest runner, catch pause and no pass back passed");
     }
     // Runners glide between the rules' 50 ms steps, on the ground and through the air.
     static void SmoothChecks(){
@@ -189,6 +207,20 @@ static class BombChecks {
         pad.left=-225;Frame(true,(1,BombTouch.X-225,BombTouch.Y,true,false));
         Need(pad.baseX==BombTouch.X-225&&pad.x==0,"by the edge of a wide phone");
         Frame(true);pad.left=0;
+        // Pass works under the other thumb, and only while there is something to pass.
+        pad.canPass=true;
+        Frame(true,(1,BombTouch.X+110,BombTouch.Y,true,false));
+        Frame(true,(1,BombTouch.X+110,BombTouch.Y,false,false),(2,pad.right-BombTouch.PassX,BombTouch.PassY,true,false));
+        Need(pad.passed&&pad.x==1,"run and press Pass with two thumbs");
+        Frame(true,(1,BombTouch.X+110,BombTouch.Y,false,false),(2,pad.right-BombTouch.PassX-60,BombTouch.PassY,false,false));
+        Need(!pad.passed&&pad.turn==0&&pad.x==1,"one press each time, and it never turns the view");
+        Frame(true);
+        pad.right=1506;Frame(true,(1,1506-BombTouch.PassX,BombTouch.PassY,true,false));
+        Need(pad.passed,"Pass by the right edge of a wide phone");
+        Frame(true);pad.right=1280;pad.canPass=false;
+        Frame(true,(1,pad.right-BombTouch.PassX,BombTouch.PassY,true,false));
+        Need(!pad.passed&&pad.looking,"without the Joker that corner looks around");
+        Frame(true);
         // In the stands a button press never reaches the arena.
         foreach(var (bx,by) in new[]{(BombTouch.PieX+5,BombTouch.ButtonY+5),(BombTouch.PeelX+BombTouch.PeelW-5,BombTouch.ButtonY+BombTouch.ButtonH-5)}){
             Frame(false,(1,bx,by,true,false));Frame(false,(1,bx,by,false,true));

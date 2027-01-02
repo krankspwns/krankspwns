@@ -26,8 +26,8 @@ internal sealed class PracticeGuide {
             ("Play a trick","Follow the first suit if possible. The highest trump wins, otherwise the highest card of the first suit wins. The winner leads next.")),
         ["joker-bomb"]=new Page("Joker Bomb","Don't be holding the Joker when it explodes. The last player standing wins the round.",
             ("Run","Drag the joystick at the bottom left to run. Drag anywhere else to turn the camera."),
-            ("Pass the Joker","When the Joker is over your head, touch another runner to pass it on. You can't pass it straight back to whoever gave it to you."),
-            ("Throw from the stands","Once you're out, tap the arena to throw a pie that slows runners, or press 2 for a banana peel that makes them slide. Best of five rounds.")),
+            ("Pass the Joker","When the Joker is over your head, run into someone to pass it on, or get close and press Pass when it lights up. You can't pass it straight back to whoever gave it to you."),
+            ("Throw from the stands","Once you're out, choose Pie to slow runners or Banana peel to make them slide, then tap the arena to throw. Best of five rounds.")),
         ["museum-hide"]=new Page("Museum Hide and Seek","Steal treasure while disguised as part of the museum. Teams swap, and the most treasure wins.",
             ("Hide as an exhibit","Thieves press the gold button or Space near a statue, vase or painting to become one. You can creep while hidden. Stand by a gold plinth for two seconds, out of disguise, to take its treasure."),
             ("Search with a torch","Guards run into a thief to catch them, or check an exhibit that looks wrong. A real one rings the alarm and freezes you, longer each time."),
@@ -88,7 +88,7 @@ internal sealed class PracticeGuide {
             case "joker-bomb":
                 if(Starts("Joker Bomb practice")||Starts("Room "))return "Add bots or pick an arena, then start.";
                 if(Has("Play again"))return "Check the standings or play again.";
-                if(phase!=null&&phase.Contains("You have the Joker"))return "Touch someone to pass the Joker.";
+                if(phase!=null&&phase.Contains("You have the Joker"))return "Touch someone or press Pass.";
                 if(phase!=null&&phase.Contains("You're out"))return "Tap the arena to throw from the stands.";
                 if(Has("End match")||Has("Leave room"))return "Keep away from whoever has the Joker.";
                 break;

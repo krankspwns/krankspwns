@@ -13,7 +13,7 @@ using System.Linq;
 public static class BombRules {
     public const int Step=50;
     public const double Run=5.0,HolderRun=5.5,BotPace=.9,PieSlow=.55,SlipRun=6.0;
-    public const double Body=.45,Tag=1.25,TagSlack=.35,SpawnRing=8,Apart=.75;
+    public const double Body=.45,Tag=1.25,Reach=2.2,TagSlack=.35,SpawnRing=8,Apart=.3;
     public const int Rewind=300,MaxRewind=800,NoTagBack=2500,CatchFreeze=400;
     public const int FuseMin=8000,FuseMax=13000,Grace=250;
     public const int Ready=3000,RoundEnd=4000,Rounds=5,WinAt=3;
@@ -361,7 +361,7 @@ public sealed class BombMatch {
         foreach(var j in jokers){
             if(!j.apart&&j.from>=0){
                 var a=players[j.holder];var b=players[j.from];
-                double ax=a.x-b.x,az=a.z-b.z,far=BombRules.Tag+BombRules.Apart;
+                double ax=a.x-b.x,az=a.z-b.z,far=BombRules.Reach+BombRules.Apart;
                 if(!b.alive||ax*ax+az*az>far*far)j.apart=true;
             }
         }
@@ -379,6 +379,20 @@ public sealed class BombMatch {
             }
             if(best>=0)Pass(j,best,t);
         }
+    }
+    // The nearest runner this holder may pass to within reach, or -1. Everyone is where at() says.
+    public int Near(int seat,long t,double reach,Func<int,(double x,double z)> at){
+        int k=phase=="live"?JokerOf(seat):-1;
+        if(k<0||t<jokers[k].passedAt+BombRules.CatchFreeze||!players[seat].alive||players[seat].Airborne(t))return -1;
+        var (hx,hz)=at(seat);
+        int best=-1;double near=reach*reach;
+        for(int i=0;i<players.Length;i++){
+            if(i==seat||!players[i].alive||JokerOf(i)>=0||players[i].Airborne(t)||jokers[k].Blocks(i,t))continue;
+            var (x,z)=at(i);
+            double d=(x-hx)*(x-hx)+(z-hz)*(z-hz);
+            if(d<near){near=d;best=i;}
+        }
+        return best;
     }
     public void Pass(BombJoker j,int to,long t){
         Note(t,"pass",j.holder,to);

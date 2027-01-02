@@ -58,7 +58,7 @@ const api = createRoomApi({
       R.report(m, seat, body, now);
       if (typeof body.tag === "string") {
         const target = seatOf(room, body.tag);
-        if (target >= 0) R.claimTag(m, seat, target, now, body.seen);
+        if (target >= 0) R.claimTag(m, seat, target, now, body.seen, body.press === true);
       }
       if ((body.toss === "pie" || body.toss === "peel") && Number.isFinite(body.tx) && Number.isFinite(body.tz))
         R.throwAt(m, seat, body.toss, body.tx, body.tz, now);

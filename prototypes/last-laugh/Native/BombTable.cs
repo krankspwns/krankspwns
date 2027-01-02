@@ -16,7 +16,7 @@ public sealed partial class PartyTable {
     float bombYaw,bombPitch=22,bombShake,bombTickAt,bombLaughAt;
     Vector2 bombStick;
     readonly BombTouch bombTouch=new();
-    float bombLooked;
+    float bombLooked,bombPassAsk,bombPassHit=-9;
     int bombSeen;
     string bombToss="pie";
     AudioSource bombAudio;
@@ -174,13 +174,15 @@ public sealed partial class PartyTable {
         if(!interactive)bombTouch.Clear();
         else{
             // Keep the joystick by the real edge of a wide screen, clear of any notch.
-            {var d=Display();bombTouch.left=(Screen.safeArea.x-d.x)/d.scale;}
+            {var d=Display();bombTouch.left=(Screen.safeArea.x-d.x)/d.scale;bombTouch.right=(Screen.safeArea.xMax-d.x)/d.scale;}
+            bombTouch.canPass=me.alive&&bomb.Holding;
             bombTouch.BeginFrame();
             ReadBombPointers(me.alive);
             bombTouch.EndFrame();
             bombYaw+=(float)bombTouch.turn*.18f;
             bombPitch=Mathf.Clamp(bombPitch+(float)bombTouch.tilt*.1f,8,60);
             if(bombTouch.tapped)BombTap();
+            if(bombTouch.passed||bombTouch.canPass&&Input.GetKeyDown(KeyCode.Space)){bombPassAsk=Time.unscaledTime+.3f;bombPassHit=Time.unscaledTime;}
             // Keys still work at a desk, but the game is played with the joystick.
             if(Input.GetKey(KeyCode.Q)){bombYaw-=dt*115;bombLooked=Time.unscaledTime;}
             if(Input.GetKey(KeyCode.E)){bombYaw+=dt*115;bombLooked=Time.unscaledTime;}
@@ -205,6 +207,9 @@ public sealed partial class PartyTable {
         var stick=Vector3.ClampMagnitude(new Vector3(bombStick.x,0,bombStick.y),1);
         var motion=Quaternion.Euler(0,bombYaw,0)*stick;
         bomb.Frame(motion.x,motion.z);
+        // A press a moment too early still counts when they come within reach.
+        if(!bomb.Holding)bombPassAsk=0;
+        else if(Time.unscaledTime<bombPassAsk&&bomb.Pass()){bombPassAsk=0;Tap();}
         DrawBombWorld(dt);
     }
     void DrawBombWorld(float dt){
@@ -249,7 +254,11 @@ public sealed partial class PartyTable {
             if(!on)continue;
             var j=m.jokers[k];
             int mood=BombLook.Mood(j.Heat(now));wildest=Mathf.Max(wildest,mood);
-            PoseJoker(bombJokers[k],runners[j.holder].Position+Vector3.up*(2.05f+(reduce?0:.08f*Mathf.Sin(t*5))),mood,t);
+            // It hops across to whoever just got it.
+            var over=runners[j.holder].Position;
+            float leap=j.from<0||reduce?1:Mathf.Clamp01((now-j.passedAt)/240f);
+            if(leap<1)over=Vector3.Lerp(runners[j.from].Position,over,leap)+Vector3.up*(.7f*Mathf.Sin(leap*Mathf.PI));
+            PoseJoker(bombJokers[k],over+Vector3.up*(2.05f+(reduce?0:.08f*Mathf.Sin(t*5))),mood,t);
         }
         // Tick faster and laugh louder as the fuse burns, from the side the danger is on.
         if(m.phase=="live"&&m.jokers.Count>0){
@@ -364,7 +373,7 @@ public sealed partial class PartyTable {
         if(state.arcade&&Button(new Rect(12,12,110,48),Caption(menu!=null&&menu.game!="arcade"?"Back":"Games"))&&!waiting){Send(-3);return;}
         if(state.leavePlusOne>0&&Button(new Rect(130,12,150,48),state.options[state.leavePlusOne-1])){Send(state.leavePlusOne-1);return;}
         Label(new Rect(290,4,760,36),bomb.Banner(),21,bomb.Holding?new Color(.75f,1,.45f):Gold);
-        Label(new Rect(290,38,760,30),bomb.Me.alive?"Joystick to run   ·   Drag anywhere else to turn":"Tap the arena to throw   ·   Drag to look around",15,Color.white);
+        Label(new Rect(290,38,760,30),bomb.Holding?"The Pass button lights up when someone is close":bomb.Me.alive?"Joystick to run   ·   Drag anywhere else to turn":"Tap the arena to throw   ·   Drag to look around",15,Color.white);
         if(Button(new Rect(1160,12,108,48),Caption("Hide"))){CoverTable();return;}
         // Scores: round wins so far, in the top right under Hide.
         var top=m.Standings();
@@ -375,7 +384,7 @@ public sealed partial class PartyTable {
         }
         if(bomb.Holding)DrawBombMood(m.jokers[m.JokerOf(bomb.me)],now);
         else DrawBombDanger();
-        if(bomb.Me.alive)DrawBombStick();
+        if(bomb.Me.alive){DrawBombStick();if(bomb.Holding&&m.phase=="live")DrawBombPass();}
         else if(m.phase=="live"){
             int cool=bomb.ThrowCooldown;
             if(Button(new Rect(BombTouch.PieX,BombTouch.ButtonY,BombTouch.PieW,BombTouch.ButtonH),"Pie",bombToss=="pie"))bombToss="pie";
