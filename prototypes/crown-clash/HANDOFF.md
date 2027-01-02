@@ -90,4 +90,4 @@ Capture web and Unity at the same size and moment, in practice and in an online 
 
 [What was done, side-by-side pictures and what was not tested](Reports/WebTable05/README.md). `export-strikes.cjs` and `export-shop.cjs` make the attack and shop pictures again from the web version.
 
-Latest: [Web ready bar, side-by-side pictures and what was not tested](Reports/WebTable06/README.md).
+Latest: [Podium light and ready faces, side-by-side pictures and what was not tested](Reports/WebTable07/README.md).
