@@ -201,7 +201,7 @@ public sealed class HuntPractice {
     readonly string chosen;
     readonly Random random=new();
     int count=6;
-    string museum="plain";
+    string museum="museum";
     bool guard;
     HuntPlay play;
     HuntRoom online;
@@ -262,7 +262,7 @@ public sealed class HuntPractice {
         Add("Start",Start);
         if(count<12)Add("Two more players",()=>count+=2);
         if(count>4)Add("Two fewer players",()=>count-=2);
-        Add("Museum: "+HuntMuseum.Named(museum).name,()=>museum=museum=="plain"?"museum":"plain");
+        if(HuntMuseum.TestMaps)Add("Museum: "+HuntMuseum.Named(museum).name,()=>museum=museum=="plain"?"museum":"plain");
         Add(guard?"Start as: Guard":"Start as: Thief",()=>guard=!guard);
         if(web!=null)Add("Online room",()=>online=new HuntRoom(web,RoomLink.SavedName(),chosen??actors[0],()=>online=null));
         view.options=labels.ToArray();

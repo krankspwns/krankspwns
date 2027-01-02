@@ -20,7 +20,7 @@ const api = createRoomApi({
   min: 3,
   max: 12,
   init(room) {
-    room.settings = { museum: "plain" };
+    room.settings = { museum: "museum" };
   },
   settings(room, body) {
     if (body.museum !== undefined) {

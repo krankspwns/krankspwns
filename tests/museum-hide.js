@@ -88,6 +88,7 @@ async function room() {
   const you = { code: host.code, pid: guest.meId, tok: guest.tok };
   assert.equal((await post(me, { action: 'start', match: 0 })).s, 409, 'two players are not enough');
   for (let i = 0; i < 3; i++) assert.equal((await post(me, { action: 'addBot', match: 0 })).s, 200);
+  assert.equal((await state(me)).settings.museum, 'museum', 'rooms start in the real museum');
   assert.equal((await post(me, { action: 'settings', match: 0, museum: 'attic' })).s, 400);
   assert.equal((await post(me, { action: 'settings', match: 0, museum: 'museum' })).s, 200);
   assert.equal((await post(you, { action: 'start', match: 0 })).s, 403, 'only the host starts');

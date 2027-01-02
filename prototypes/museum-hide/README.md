@@ -12,7 +12,7 @@ Status: built, never run in Unity 6 yet. Waiting on Mac check 005 in [HANDOFF.md
 
 There are always fewer treasures than rooms and one to a room. A stolen one comes back in another room, and one that a guard stands beside for 10 seconds moves, so waiting at a plinth does not pay.
 
-Two museums. **Test rooms** is three plain rooms off a hallway with three kinds of exhibit, for judging the rules. **Museum at night** has six rooms around a Grand Hall, five kinds of exhibit, moonlight, and red lasers on four doors (on for 3 s, off for 3 s) that light up a thief who trips them. The treasures are Gallery's artwork.
+Two museums. **Test rooms** is three plain rooms off a hallway with three kinds of exhibit. It is only for the automatic checks, and players never see it. **Museum at night** has six rooms around a Grand Hall, five kinds of exhibit, moonlight, and red lasers on four doors (on for 3 s, off for 3 s) that light up a thief who trips them. The treasures are Gallery's artwork.
 
 ## Where to play
 

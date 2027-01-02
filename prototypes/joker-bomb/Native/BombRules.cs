@@ -64,6 +64,8 @@ public sealed class BombArena {
     public Pad[] pads=Array.Empty<Pad>();
     public Curtain[] curtains=Array.Empty<Curtain>();
     // A plain ring with four pillars: the test room the proposal asks for first.
+    // The plain ring is for checks. Players only ever see the circus.
+    public static bool TestMaps;
     public static BombArena Plain()=>new BombArena{id="ring",name="Test ring",posts=new[]{
         new Post{x=4.6,z=4.6,r=.9},new Post{x=-4.6,z=4.6,r=.9},new Post{x=-4.6,z=-4.6,r=.9},new Post{x=4.6,z=-4.6,r=.9}}};
     // The circus: a spinning carousel in the middle, four trampolines that

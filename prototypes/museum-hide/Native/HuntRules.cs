@@ -111,6 +111,8 @@ public sealed class HuntMuseum {
         new[]{new double[]{-12.5,-19.5,19.5},new double[]{-2.5,-19.5,19.5,-13,0,13},new double[]{2.5,-19.5,19.5,-13,0,13},new double[]{12.5,-19.5,19.5}},
         new[]{new double[]{-19.5,-12.5,12.5},new double[]{-6.5,-12.5,-2.5,-7.5},new double[]{-6.5,2.5,12.5,7.5},
             new double[]{6.5,-12.5,-2.5,-7.5},new double[]{6.5,2.5,12.5,7.5},new double[]{19.5,-12.5,12.5}});
+    // The plain rooms are for checks. Players only ever see the museum.
+    public static bool TestMaps;
     public static HuntMuseum Named(string id)=>id=="museum"?full:plain;
     public int AreaOf(double x,double z){
         for(int i=0;i<areas.Length;i++){var a=areas[i];if(x>=a.x0&&x<=a.x1&&z>=a.z0&&z<=a.z1)return i;}

@@ -175,7 +175,7 @@ public sealed class BombPractice {
         view.goldPlusOne=Add(labels,"Start",Start)+1;
         if(count<10)Add(labels,"Add bot",()=>count++);
         if(count>3)Add(labels,"Remove bot",()=>count--);
-        Add(labels,"Arena: "+BombArena.Title(arena),()=>arena=arena=="ring"?"circus":"ring");
+        if(BombArena.TestMaps)Add(labels,"Arena: "+BombArena.Title(arena),()=>arena=arena=="ring"?"circus":"ring");
         if(web!=null)Add(labels,"Online room",()=>online=new BombRoom(web,RoomLink.SavedName(),chosen??actors[0],()=>online=null));
         view.options=labels.ToArray();
         return view;

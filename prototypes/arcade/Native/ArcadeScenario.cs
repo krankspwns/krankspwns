@@ -542,6 +542,9 @@ public sealed partial class PartyTable {
                     pose("screen-bomb-setup");
                     for(int i=0;i<4;i++)yield return FrameOnly;
                     capture("screen-bomb-setup");
+                    Expect(!Read().options.Any(o=>o.StartsWith("Arena")),"Players see a test map");
+                    BombArena.TestMaps=true;
+                    yield return -2;
                     yield return Choose("Arena: Circus");
                     yield return Choose("Start");
                     Expect(Read().activity is BombScene ring&&ring.match.arena.id=="ring"&&ring.match.players.Length==4,"Missing test ring");
@@ -556,6 +559,8 @@ public sealed partial class PartyTable {
                     capture("screen-bomb-result");
                     yield return Choose("Change setup");
                     yield return Choose("Arena: Test ring");
+                    BombArena.TestMaps=false;
+                    yield return -2;
                     foreach(int extra in Enumerable.Range(0,6))yield return Choose("Add bot");
                     yield return Choose("Start");
                     Expect(Read().activity is BombScene tent&&tent.match.arena.id=="circus"&&tent.match.players.Length==10,"Missing circus");
@@ -578,6 +583,10 @@ public sealed partial class PartyTable {
                     pose("screen-hunt-setup");
                     for(int i=0;i<4;i++)yield return FrameOnly;
                     capture("screen-hunt-setup");
+                    Expect(!Read().options.Any(o=>o.StartsWith("Museum:")),"Players see a test map");
+                    HuntMuseum.TestMaps=true;
+                    yield return -2;
+                    yield return Choose("Museum: Museum at night");
                     yield return Choose("Start");
                     Expect(Read().activity is HuntScene rooms&&rooms.match.museum.id=="plain"&&rooms.match.players.Length==4,"Missing test rooms");
                     foreach(string sample in new[]{"hunt-rooms","hunt-hidden","hunt-steal","hunt-torch","hunt-alarm","hunt-finish"}){
@@ -591,6 +600,8 @@ public sealed partial class PartyTable {
                     capture("screen-hunt-result");
                     yield return Choose("Change setup");
                     yield return Choose("Museum: Test rooms");
+                    HuntMuseum.TestMaps=false;
+                    yield return -2;
                     foreach(int extra in Enumerable.Range(0,2))yield return Choose("Two more players");
                     yield return Choose("Start");
                     Expect(Read().activity is HuntScene night&&night.match.museum.id=="museum"&&night.match.players.Length==8,"Missing museum at night");

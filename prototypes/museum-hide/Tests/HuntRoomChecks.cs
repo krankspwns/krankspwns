@@ -86,7 +86,7 @@ static class HuntRoomChecks {
         a.Press("Add bot");a.Wait(v=>v.names.Length==3,"first bot");
         Need(a.view.detail.Contains("A bot joins to make the teams even"),"odd teams explained");
         Need(Option(b.Step(),"Start")<0&&Option(b.view,"Add bot")<0,"only the host sets up");
-        a.Press("Museum: Test rooms");a.Wait(v=>v.phase.EndsWith("Museum at night",StringComparison.Ordinal),"museum chosen");
+        Need(a.view.phase.EndsWith("Museum at night",StringComparison.Ordinal)&&!a.view.options.Any(o=>o.StartsWith("Museum:",StringComparison.Ordinal)),"the museum, and no test map for players");
         a.Press("Start");
         a.Wait(v=>v.activity is HuntScene,"host in the museum");
         b.Wait(v=>v.activity is HuntScene,"guest in the museum");

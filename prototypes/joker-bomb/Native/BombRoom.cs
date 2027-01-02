@@ -79,7 +79,8 @@ public sealed class BombRoom {
             if(present.Count>=3)view.goldPlusOne=Add(labels,phase=="finished"?"Play again":"Start",()=>link.Act("start"))+1;
             if(present.Count<10)Add(labels,"Add bot",()=>link.Act("addBot"));
             if(present.Any(p=>p.Flag("bot")))Add(labels,"Remove bot",()=>link.Act("removeBot"));
-            Add(labels,"Arena: "+BombArena.Title(arena),()=>link.Act("settings",new Dictionary<string,object>{["arena"]=arena=="ring"?"circus":"ring"}));
+            // A room already on the test ring can still leave it.
+            if(BombArena.TestMaps||arena=="ring")Add(labels,"Arena: "+BombArena.Title(arena),()=>link.Act("settings",new Dictionary<string,object>{["arena"]=arena=="ring"?"circus":"ring"}));
         }
         view.leavePlusOne=Add(labels,"Leave room",entry.Leave)+1;
     }

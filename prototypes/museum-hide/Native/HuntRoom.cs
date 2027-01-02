@@ -56,7 +56,7 @@ public sealed class HuntRoom {
     void Lobby(PartyTable.View view,List<string> labels,string phase,bool seated){
         var present=(S.List("players")??new List<object>()).Where(p=>!p.Flag("departed")).ToList();
         var seatIds=present.Select(p=>p.Text("id")).ToArray();
-        string museum=S.Map("settings").Text("museum")??"plain";
+        string museum=S.Map("settings").Text("museum")??"museum";
         bool host=link.IsHost;
         view.names=seatIds.Select(id=>link.NameOf(id)).ToArray();
         view.actors=seatIds.Select((id,i)=>link.Look(id,i,Fallback)).ToArray();
@@ -75,7 +75,8 @@ public sealed class HuntRoom {
             if(present.Count>=3)Add(labels,phase=="finished"?"Play again":"Start",()=>link.Act("start"));
             if(present.Count<12)Add(labels,"Add bot",()=>link.Act("addBot"));
             if(present.Any(p=>p.Flag("bot")))Add(labels,"Remove bot",()=>link.Act("removeBot"));
-            Add(labels,"Museum: "+HuntMuseum.Named(museum).name,()=>link.Act("settings",new Dictionary<string,object>{["museum"]=museum=="plain"?"museum":"plain"}));
+            // A room already on the test rooms can still leave them.
+            if(HuntMuseum.TestMaps||museum=="plain")Add(labels,"Museum: "+HuntMuseum.Named(museum).name,()=>link.Act("settings",new Dictionary<string,object>{["museum"]=museum=="plain"?"museum":"plain"}));
         }
         view.leavePlusOne=Add(labels,"Leave room",entry.Leave)+1;
     }

@@ -22,7 +22,7 @@ Fuses run 8–13 s. In bot matches a round lasts about 20 s with three players a
 
 ## Where to play
 
-In the arcade, open **Joker Bomb**. The setup screen has Start, Add bot, Remove bot (3–10 seats), Arena (Circus, or the plain Test ring), and Online room when a room service address exists. WASD or arrows run, drag or Q and E turn, the stick sits at the bottom left for touch. From the stands, tap the arena to throw, 1 or 2 chooses pie or peel, and Space throws at the middle of the view.
+In the arcade, open **Joker Bomb**. The setup screen has Start, Add bot, Remove bot (3–10 seats), and Online room when a room service address exists. WASD or arrows run, drag or Q and E turn, the stick sits at the bottom left for touch. From the stands, tap the arena to throw, 1 or 2 chooses pie or peel, and Space throws at the middle of the view.
 
 ## Fair tagging on slow connections
 

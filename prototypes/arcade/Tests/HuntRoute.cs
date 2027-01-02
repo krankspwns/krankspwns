@@ -24,7 +24,7 @@ public sealed partial class PartyTable {
             foreach(int code in new[]{1,2})Expect(new TableLanguage(code).Guide(tip)!=tip,"Untranslated hint "+tip);
         }
         Hint();
-        Press("Museum: Test rooms");
+        Expect(!hunt.options.Any(o=>o.StartsWith("Museum:",StringComparison.Ordinal)),"Players see a test map");
         Expect(table.pending.phase.EndsWith("Museum at night",StringComparison.Ordinal),"Full museum");
         for(int i=0;i<3;i++)Press("Two more players");
         Expect(table.pending.names.Length==12&&!table.pending.options.Contains("Two more players"),"Twelve at most");

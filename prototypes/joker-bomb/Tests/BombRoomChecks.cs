@@ -85,7 +85,9 @@ static class BombRoomChecks {
         a.Wait(v=>v.names.Length==2,"host sees the guest");
         a.Press("Add bot");a.Wait(v=>v.names.Length==3,"first bot");
         a.Press("Add bot");a.Wait(v=>v.names.Length==4,"second bot");
+        BombArena.TestMaps=true;a.Step();
         a.Press("Arena: Circus");a.Wait(v=>v.phase.EndsWith("Test ring",StringComparison.Ordinal),"test ring chosen");
+        BombArena.TestMaps=false;
         a.Press("Start");
         a.Wait(v=>v.activity is BombScene,"host in the arena");b.Wait(v=>v.activity is BombScene,"guest in the arena");
         var clients=new[]{a,b};
@@ -138,8 +140,11 @@ static class BombRoomChecks {
         a.Press("Add bot");a.Wait(v=>v.names.Length==4,"second bot");
         Need(Option(b.Step(),"Start")<0&&Option(b.view,"Add bot")<0,"only the host sets up");
         Need(a.view.phase.EndsWith("Circus",StringComparison.Ordinal)&&a.view.options[a.view.goldPlusOne-1]=="Start"&&b.Step().goldPlusOne<0,"circus first, and only the host's Start is gold");
+        Need(!a.view.options.Any(o=>o.StartsWith("Arena",StringComparison.Ordinal)),"no test map for players");
+        BombArena.TestMaps=true;a.Step();
         a.Press("Arena: Circus");a.Wait(v=>v.phase.EndsWith("Test ring",StringComparison.Ordinal),"test ring chosen");
         a.Press("Arena: Test ring");a.Wait(v=>v.phase.EndsWith("Circus",StringComparison.Ordinal),"circus chosen");
+        BombArena.TestMaps=false;
         a.Press("Start");
         a.Wait(v=>v.activity is BombScene,"host in the arena");
         b.Wait(v=>v.activity is BombScene,"guest in the arena");

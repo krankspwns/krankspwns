@@ -18,6 +18,12 @@ Unity 6000.0.62f1 on a Mac, 2 January 2027. Result: pass.
 
 Found and fixed: on a wide window, guards in Museum Hide and Seek could see past the edges of the "Eyes shut" screen.
 
+Test ring and Test rooms are no longer offered to players. Joker Bomb always uses the Circus, and Museum Hide and Seek always uses Museum at night, in practice and online. The full check and the C# and room tests were run again after this change and passed. The separate apps were not rebuilt after it.
+
+![One map each](one-map-each.jpg)
+
+The menu and setup picture below was taken before the test maps were hidden.
+
 Left as they are:
 
 - The messages during a Joker Bomb or Museum match are still in English when the game is in Chinese.
