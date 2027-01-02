@@ -13,7 +13,7 @@ static class TrainScenes {
         "settling" or "night" or "moves" or "special" or "responses"=>Night,
         "gathering" or "morning" or "discussion" or "lounge" or "talk"=>Lounge,
         "voting" or "vote" or "tie" or "revoteInfo" or "voteResult" or "result"=>Ballot,
-        "finished" or "end"=>Ending,
+        "finished" or "end" or "awards" or "quests" or "history"=>Ending,
         _=>null
     };
     // The station only moves once boarding starts. Before that the group waits on the platform.

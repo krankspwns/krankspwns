@@ -84,17 +84,20 @@ public sealed partial class PartyTable {
             Fill(new Rect(-800,-800,2444,1990),0x0e192c);
             for(int i=0;i<16;i++)Fill(new Rect(-800,-800+i*9,2444,930),0x27405f,0,.035f);
             int cabin=state.platformOrder!=null&&state.platformOrder.Length>0?state.platformOrder[0]:0;
-            Bold(new Rect(10,4,48,36),"CABIN",10,Cream,TextAnchor.MiddleLeft);
+            Bold(new Rect(10,4,48,36),cabin>0?"CABIN":"",10,Cream,TextAnchor.MiddleLeft);
             Bold(new Rect(57,4,50,36),cabin>0?cabin.ToString("00"):"",18,0xfff3d6,TextAnchor.MiddleLeft);
             if(WebButton(new Rect(112,6,92,31),"Notebook",0x1b2b43,Cream,12,0x45566f)){BookPage(1);return;}
             Chevron(new Vector2(384,26),false);
             Bold(new Rect(399,4,90,36),"Hide Role",14,0xffe6b3,TextAnchor.MiddleLeft);
             if(Press(new Rect(360,2,140,40))){privateOpen=false;CloseBook();return;}
             if(WebButton(new Rect(620,6,70,31),"Hide",0x1b2b43,Ice,12,0x45566f)){CoverTable();return;}
-            int left=state.journal?.seconds??0;
-            Tile(new Rect(740,6,94,33),0x121d31,0x5a6478,11);
-            Bold(new Rect(748,6,30,33),left.ToString("00"),15,left<=5?0xff8185:0xfff3d6);
-            Bold(new Rect(777,6,54,33),"SECONDS",8,Ice);
+            string clock=state.localRoom?(state.journal?.seconds??0).ToString("00"):PracticeClock()?.TrimEnd('s').PadLeft(2,'0');
+            if(clock!=null){ // untimed practice has no clock
+                int.TryParse(clock,out int left);
+                Tile(new Rect(740,6,94,33),0x121d31,0x5a6478,11);
+                Bold(new Rect(748,6,30,33),clock,15,left<=5?0xff8185:0xfff3d6);
+                Bold(new Rect(777,6,54,33),"SECONDS",8,Ice);
+            }
             Tile(new Rect(11,46,305,333),0x0a0b17,0x8d7149,16);
             for(int i=9;i>0;i--)Fill(new Rect(164-i*16,162-i*13,i*32,i*26),0x4d3b52,i*13,.13f);
             if(travellerStrip&&cachedSeats==seats&&seats!=null&&seats.Length>0)Traveller(0,164,259,233);
@@ -113,6 +116,7 @@ public sealed partial class PartyTable {
             style.normal.textColor=Color.white;
             GUI.Label(new Rect(338,54,495,85),TrainJourney.RoleRule(role),style);
             var value=state.PrivateText(0)??"";
+            if(!state.localRoom)value=value.Replace("    /    "," · ").Replace("    ",": ");
             if(value.StartsWith(role+"\n",StringComparison.OrdinalIgnoreCase))value=value.Substring(role.Length+1);
             else if(value.Equals(role,StringComparison.OrdinalIgnoreCase))value="";
             // The side quest has its own card, as on the web.
@@ -154,6 +158,7 @@ public sealed partial class PartyTable {
         if(language.index==0&&bookPage==0&&Screen.safeArea.width>Screen.safeArea.height*1.7f&&Array.IndexOf(rolesArt,key)>=0){
             DrawWideRole(key);return;
         }
+        if(WebNotebook&&bookPage!=0){DrawWebBook(book,team);return;}
         string T(string en,string zh,string tw)=>language.Pick(en,zh,tw);
         Fill(new Rect(-4096,0,9472,169),0x1b2d47);
         Label(new Rect(45,20,335,55),T("Private notebook","私人笔记","私人筆記"),28,Gold);

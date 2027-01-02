@@ -50,19 +50,21 @@ public sealed partial class PartyTable {
             turn=((Input.GetKey(KeyCode.E)?1:0)-(Input.GetKey(KeyCode.Q)?1:0))*Time.unscaledDeltaTime*115;
             if(stickHeld&&sheet==null)stick=stickMouse;
             if(Input.touchCount==0)patrolFinger=-1;
+            // The full-screen corridor takes a thumb anywhere on its left half, where the stick is drawn.
+            var reach=Time.frameCount-trainLegacyFrame<=2?new Rect(0,0,Screen.width,Screen.height):area;
             for(int i=0;i<Input.touchCount;i++){
                 var t=Input.GetTouch(i);
                 if(t.phase==TouchPhase.Ended||t.phase==TouchPhase.Canceled){
                     if(t.fingerId==patrolFinger)patrolFinger=-1;
                     continue;
                 }
-                if(t.phase==TouchPhase.Began&&area.Contains(t.position)&&t.position.x<area.center.x){
+                if(t.phase==TouchPhase.Began&&patrolFinger<0&&reach.Contains(t.position)&&t.position.x<reach.center.x){
                     patrolFinger=t.fingerId;patrolStart=t.position;
                 }
                 if(t.fingerId==patrolFinger){
                     var drag=(t.position-patrolStart)/(70*d.scale);
                     stick=drag.magnitude<.12f?Vector2.zero:Vector2.ClampMagnitude(new Vector2(drag.x,-drag.y),1);
-                }else if(area.Contains(t.position)&&t.position.x>=area.center.x)turn-=t.deltaPosition.x*.2f/d.scale;
+                }else if(reach.Contains(t.position)&&t.position.x>=reach.center.x)turn-=t.deltaPosition.x*.2f/d.scale;
             }
             nightPush=stick;
             float yaw=stage.PatrolYaw;

@@ -70,6 +70,7 @@ public sealed partial class PartyTable {
     partial void DrawTrainLegacy(ref bool used){
         liveStation=false;
         if(JourneyOverlay()){used=true;return;}
+        if(PracticePage()){used=true;return;}
         if(state.phase=="lobby"&&state.localRoom||state.phase=="boarding"||state.phase=="Departing"||state.briefing!=null)trainLegacyFrame=Time.frameCount;
         if((state.phase=="boarding"||state.phase=="Departing")&&state.names?.Length>0){
             used=true;StationView("Board");

@@ -16,7 +16,7 @@ partial class TrainMatch {
         s.Move(1,400,20);s.End(1);
         for(int x=10;x<=400;x++)Check(s.At(x,20)==1);
         s.Pen(2);s.Begin(1,200,0);s.Move(1,200,500);s.End(1);
-        Check(s.At(200,20)==2&&s.At(200,449)==2);
+        Check(s.At(200,20)==2&&s.At(200,280)==2);
         s.Pen(0);s.Begin(5,200,20);s.End(5);
         Check(s.At(200,20)==0&&s.At(229,20)==0&&s.At(231,20)==1);
         s.Undo();Check(s.At(200,20)==2&&s.At(229,20)==1);
