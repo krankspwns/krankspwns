@@ -85,3 +85,7 @@ Capture web and Unity at the same size and moment, in practice and in an online 
 ## After WebTable03 · remaining visual differences
 
 [What was fixed, side-by-side pictures and what still differs](Reports/WebTable04/README.md). New art under `Resources/Crown/` is converted on import by `shared-unity/Editor/LegacyTextures.cs`; painted scenes go through `CrownSurface.shader`. Do not brighten or tint them by hand.
+
+## After WebTable04 · closing the list
+
+[What was done, side-by-side pictures and what was not tested](Reports/WebTable05/README.md). `export-strikes.cjs` and `export-shop.cjs` make the attack and shop pictures again from the web version.
