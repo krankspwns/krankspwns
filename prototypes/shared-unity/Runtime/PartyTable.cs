@@ -96,6 +96,11 @@ public sealed partial class PartyTable : MonoBehaviour {
     }
     SubmitAction(index);
  }
+ // For a page that has already asked.
+ void LeaveNow(int index){
+    if(waiting)return;
+    leave.Cancel();releaseInput=true;SubmitAction(index);
+ }
  void ConfirmLeave(){
     if(!waiting&&leave.Confirm(state,out int index))SubmitAction(index);
  }

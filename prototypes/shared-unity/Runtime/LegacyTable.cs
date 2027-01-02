@@ -147,7 +147,7 @@ public sealed partial class PartyTable {
     // Keep the existing interaction handlers on secondary tables. The
     // central view stays transparent whenever a moving 3D set is active.
     void FrameTable(){
-        if(state.arcade||state.fitting>0||state.game!="last-train"&&state.game!="crown-clash")return;
+        if(state.arcade&&!WebScreens||state.fitting>0||state.game!="last-train"&&state.game!="crown-clash")return;
         float extra=Mathf.Max(0,(Screen.width/Display().scale-1280)*.5f);
         if(state.train&&state.map==null&&state.phase!="Departure"&&state.phase!="Climb"){
             string name=(state.phase??"").ToLowerInvariant();
@@ -165,10 +165,25 @@ public sealed partial class PartyTable {
     }
     partial void DrawCrownLegacy(ref bool used);
     partial void DrawTrainLegacy(ref bool used);
+    // Crown Clash and Last Train look the same in the arcade as in their own players. Only the Mac's older local
+    // rooms, which another process deals, still need the panel layout.
+    bool panelLayout;
+    int webFrame=-100;
+    bool WebScreens=>(state.train||state.game=="crown-clash")&&seat==null&&!panelLayout;
+    // The arcade's way back, in the empty margin around the screen. On phones without one, Settings and Leave lead there.
+    void GamesButton(float scale){
+        float high=(Screen.height/scale-390)*.5f,wide=(Screen.width/scale-844)*.5f;
+        Rect r;
+        if(high>=42)r=new Rect(12,-high*.5f-17,104,34);
+        else if(wide>=78)r=new Rect(-wide+8,12,64,34);
+        else return;
+        if(!WebButton(r,high>=42?"←  "+language.Pick("Games","游戏","遊戲"):language.Pick("Games","游戏","遊戲"),0x1b2236,Cream,14,0x8a7244)||waiting)return;
+        if(FindChoice("Create room")>=0)LeaveNow(-3);else ShowSheet("Leave");
+    }
     bool LegacyScreen(){
-        bool ours=state.train||state.game=="crown-clash";
-        if(ours&&!state.arcade&&Screen.height>Screen.width){RotatePage();return true;}
-        if(language.index!=0&&!ours||state.arcade||state.fitting>0||privateOpen||state.options==null){sheet=null;return false;}
+        bool ours=WebScreens;
+        if(ours&&Screen.height>Screen.width){RotatePage();return true;}
+        if(language.index!=0&&!ours||state.arcade&&!ours||state.fitting>0||privateOpen||state.options==null){sheet=null;return false;}
         if(openTools!=LegacyKey)openTools=null;
         if(openTools!=null&&!state.train)return false;
         Rect area=Screen.safeArea;if(area.width<1||area.height<1)area=new Rect(0,0,Screen.width,Screen.height);
@@ -194,9 +209,11 @@ public sealed partial class PartyTable {
             GUI.enabled=enabled;
             if(modal){ShowControls();used=true;}
             if(used){
+                webFrame=Time.frameCount;
                 float w=Screen.width/scale,h=Screen.height/scale;
                 if(w>844){Fill(new Rect(-w,-h,w,2*h),0x080c17);Fill(new Rect(844,-h,w,2*h),0x080c17);}
                 if(h>390){Fill(new Rect(-w,-h,2*w,h),0x080c17);Fill(new Rect(-w,390,2*w,h),0x080c17);}
+                if(state.arcade&&!modal&&sheet==null)GamesButton(scale);
             }
             return used;
         }finally{GUI.enabled=enabled;GUI.matrix=old;}

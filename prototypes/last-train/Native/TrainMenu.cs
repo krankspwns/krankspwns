@@ -258,7 +258,7 @@ public sealed partial class PartyTable {
         if(WebButton(new Rect(222,244,196,44),"Stay",0x29344a,Ice,15)){sheet=null;return;}
         if(WebButton(new Rect(426,244,196,44),"Leave",0x8a2f45,Ice,15,0xff9aa8)&&!waiting){
             sheet=null;int k=FindChoice("Leave");
-            if(room&&k<0)RoomWeb.Current.Act("leave");else Send(k>=0?k:-3);
+            if(room&&k<0)RoomWeb.Current.Act("leave");else LeaveNow(k>=0?k:-3);
         }
     }
     void DrawRestart(){

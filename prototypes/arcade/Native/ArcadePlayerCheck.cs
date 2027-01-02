@@ -39,6 +39,8 @@ public sealed partial class PartyTable {
     View savedBridge;
     OfflineRoom guestBeforeOutfit;
     void StagePose(string sample){
+        // The staged samples measure the panel layout. These show the screens players really get.
+        if(sample.StartsWith("screen-")){panelLayout=false;return;}
         if(sample.StartsWith("hunt-")){
             var scene=state.activity as HuntScene;
             Expect(HuntStage.Apply(scene,sample),"Museum Hide and Seek stage "+sample);
@@ -745,7 +747,11 @@ public sealed partial class PartyTable {
                 var png=frame.EncodeToPNG();
                 stream.Write(png,0,png.Length);
             }
-            if(key=="crown-clash"||key=="last-train"){
+            if(key.StartsWith("screen-")){
+                Expect(Time.frameCount-webFrame<=1,"Old panel shown for "+key);
+                panelLayout=true;
+            }
+            if(key=="crown-clash"||key=="last-train"||key.StartsWith("screen-")){
                 int count=ShaderErrorPixels(pixels);
                 Debug.Log("ARCADE_MAGENTA "+key+" "+count+"/"+pixels.Length);
                 Expect(count*400L<pixels.Length,"Possible shader failure in "+key+" (inspect saved bases)");
@@ -786,7 +792,7 @@ public sealed partial class PartyTable {
             try{
                 Expect(error==null&&checkFailure==null,error??checkFailure);
                 Expect(!privacy.Hidden,"Functional check interrupted by a hidden table");
-                if(!optionsChecked){CheckOptions();optionsChecked=true;}
+                if(!optionsChecked){panelLayout=true;CheckOptions();optionsChecked=true;}
                 Expect(Time.realtimeSinceStartup-start<180,"Functional check timeout");
                 if(waiting||pending!=null||state==null||Time.time-changed<.9f)continue;
                 if(!steps.MoveNext()){

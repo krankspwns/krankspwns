@@ -13,7 +13,7 @@ public sealed partial class PartyTable {
     partial void TrainFrame(){
         if(state?.game=="last-train"){ReadLook();inkScheme=scheme;}
         if(state?.game=="last-train"&&!privacy.Hidden)ShowTraveller();
-        if(state==null||state.game!="last-train"||state.arcade||seats==null||seats.Length==0||privacy.Hidden||
+        if(state==null||state.game!="last-train"||state.arcade&&!WebScreens||seats==null||seats.Length==0||privacy.Hidden||
             (!(privateOpen&&bookPage==0&&state.notebook!=null)&&state.phase!="lobby"&&state.phase!="boarding"&&state.phase!="Departing"&&state.briefing==null&&Time.frameCount-seatedFrame>2)||openTools==LegacyKey||guide.Open||leave.Open)return;
         if(!platformCamera){
             platformCamera=new GameObject("Station travellers").AddComponent<Camera>();

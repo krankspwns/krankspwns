@@ -169,7 +169,7 @@ public sealed partial class PartyTable {
             if(Pick(4,"Cancel"))sheet=null;
             if(Pick(5,exit?"Leave room":"New Round",true)&&!waiting&&link!=null&&!link.busy){
                 sheet=null;
-                if(exit)Send(FindChoice("Leave")>=0?FindChoice("Leave"):-3);
+                if(exit)LeaveNow(FindChoice("Leave")>=0?FindChoice("Leave"):-3);
                 else if(link.IsHost)link.Act("deal");
             }
         }else if(current=="Settings"){

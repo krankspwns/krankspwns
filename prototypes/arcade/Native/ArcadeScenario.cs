@@ -319,9 +319,15 @@ public sealed partial class PartyTable {
                     yield return Choose("Auto arrange");
                     Expect(Read().cards?.Length==7,"Incomplete deal");
                     capture(route);
+                    pose("screen-crown-hand");
+                    for(int i=0;i<4;i++)yield return FrameOnly;
+                    capture("screen-crown-hand");
                     yield return Choose("Lock hand");
                     Expect(Read().activity is CrownCalls calls&&calls.current==0&&Read().hits==null,"Calls exposed results");
                     capture("crown-calls");
+                    pose("screen-crown-calls");
+                    for(int i=0;i<4;i++)yield return FrameOnly;
+                    capture("screen-crown-calls");
                     Expect(((CrownCalls)Read().activity).Pick(3,2),"Cannot pick the last row first");
                     yield return -2;
                     Expect(((CrownCalls)Read().activity).Pick(2,CrownCalls.Skip),"Cannot skip row three");
@@ -342,6 +348,9 @@ public sealed partial class PartyTable {
                     Expect(Read().activity is CrownShowdown show&&show.targets.SequenceEqual(Read().hits.Take(3))&&
                         show.predictions[0]==Read().names[1],"Wrong call or strike targets");
                     capture("crown-showdown");
+                    pose("screen-crown-reveal");
+                    for(int i=0;i<4;i++)yield return FrameOnly;
+                    capture("screen-crown-reveal");
                     pose("calls-first");
                     yield return FrameOnly;
                     capture("calls-first");
@@ -419,14 +428,23 @@ public sealed partial class PartyTable {
                     yield return Choose("Step right");
                     Expect(Read().activity is TrainPatrol aisle&&!aisle.inside&&aisle.door==1&&aisle.bays.Length==7,"Wrong patrol door");
                     capture("train-aisle");
+                    pose("screen-train-corridor");
+                    for(int i=0;i<4;i++)yield return FrameOnly;
+                    capture("screen-train-corridor");
                     yield return Choose("Enter cabin");
                     Expect(Read().activity is TrainPatrol cabin&&cabin.inside&&!cabin.empty&&cabin.figures.Length==0,"Cabin leaked movement");
                     Expect(Read().notebook==notebook,"Cabin changed private notebook");
                     capture("train-cabin");
+                    pose("screen-train-cabin");
+                    for(int i=0;i<4;i++)yield return FrameOnly;
+                    capture("screen-train-cabin");
                     yield return Choose("Pill Ollie");
                     yield return Choose("Continue");
                     Expect(Read().phase=="Morning roll call"&&Read().actors.Length==12,"Shared night did not resolve");
                     capture(route);
+                    pose("screen-train-morning");
+                    for(int i=0;i<4;i++)yield return FrameOnly;
+                    capture("screen-train-morning");
                     Expect(Read().secret.Contains("PUBLIC RECORD")&&Read().secret.Contains("Night 1    "),"Missing public night record");
                     foreach(string sample in new[]{"train-quests","train-awards","train-pick","train-runoff","train-open","train-sealed","train-walk",
                         "train-load","train-fuse","train-fire","train-flight","train-space","train-reveal","train-calm"}){
