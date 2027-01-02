@@ -94,7 +94,7 @@ public sealed class VaultLink:IDisposable {
     // Account mode injects the platform's authenticated HTTP handler. No session in PlayerPrefs.
     public VaultLink():this(new Uri(Loopback),new HttpClientHandler{AllowAutoRedirect=false,UseCookies=false},u=>u.AbsoluteUri=="ws://127.0.0.1:3194/play"){}
     public VaultLink(Uri site,HttpMessageHandler session,Func<Uri,bool> allowSocket){
-        if(site.AbsoluteUri!=Loopback+"/"&&site.Scheme!="https")throw new ArgumentException();
+        if(site.AbsoluteUri!=Loopback+"/"&&site.AbsoluteUri!=VaultServers.Test+"/"&&site.Scheme!="https")throw new ArgumentException();
         gateway=new Uri(site,"/api/vault");trusted=allowSocket;cancel=stop.Token;
         http=new HttpClient(session){Timeout=TimeSpan.FromSeconds(7)};
     }
@@ -279,7 +279,7 @@ public sealed class VaultLink:IDisposable {
     }
     async Task Stream(JToken grant,long start){
         var uri=new Uri((string)grant["url"]);
-        if(!trusted(uri)||(uri.Scheme!="wss"&&!(uri.Scheme=="ws"&&uri.IsLoopback)))throw new Denied("Untrusted socket");
+        if(!trusted(uri)||(uri.Scheme!="wss"&&!(uri.Scheme=="ws"&&(uri.IsLoopback||VaultServers.TestSocket(uri)))))throw new Denied("Untrusted socket");
         server=((string)grant["url"]).Contains(".onrender.com/")?"Render":"Mac";
         using var ws=new ClientWebSocket();
         ws.Options.SetRequestHeader("Origin",gateway.GetLeftPart(UriPartial.Authority));

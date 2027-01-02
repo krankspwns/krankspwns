@@ -40,7 +40,7 @@ public sealed class VaultReadiness : IDisposable
     }
     public static VaultReadiness For(bool live) => live
         ? new VaultReadiness(new Uri(VaultServers.Live), VaultServers.Wake, u => VaultServers.LiveSocket(u, "/latency"))
-        : new VaultReadiness(new Uri(VaultLink.Loopback));
+        : new VaultReadiness(new Uri(VaultServers.Test));
     public string Site => origin.AbsoluteUri.TrimEnd('/');
     public void Dispose() { stop.Cancel(); }
 

@@ -7,7 +7,8 @@ using Newtonsoft.Json.Linq;
 // the signed-in account, as the web does.
 public partial class Encounter
 {
-    static readonly bool liveServers = VaultServers.PickLive(Environment.GetCommandLineArgs());
+    static readonly string[] launchArgs = Environment.GetCommandLineArgs();
+    static bool liveServers => VaultServers.PickLive(launchArgs); // not cached: Phone.cs sets a test build's server at start
     static VaultReadiness readiness; // kept across the scene reload a map switch does
 
     // The room link for this launch. Pilots never carry an account.
@@ -15,7 +16,7 @@ public partial class Encounter
 
     VaultReadiness Readiness()
     {
-        string site = link?.Site ?? (liveServers ? VaultServers.Live : VaultLink.Loopback);
+        string site = link?.Site ?? (liveServers ? VaultServers.Live : VaultServers.Test);
         if (readiness != null && readiness.Site == site) return readiness;
         readiness?.Dispose();
         return readiness = site == VaultServers.Live ? VaultReadiness.For(true) : new VaultReadiness(new Uri(site));
@@ -25,7 +26,7 @@ public partial class Encounter
 
     // Whether rooms join as the signed-in account: only on the account's own site.
     bool AccountRooms => automation == "" && (link != null ? VaultServers.Carries(link, Account)
-        : VaultServers.SameSite(new Uri(liveServers ? VaultServers.Live : VaultLink.Loopback), Account.site));
+        : VaultServers.SameSite(new Uri(liveServers ? VaultServers.Live : VaultServers.Test), Account.site));
 
     // A guest seat in this lobby that the signed-in account can take over, as the web's Use account does.
     bool CanLinkSeat => link != null && !link.failed && Account.SignedIn && AccountRooms &&

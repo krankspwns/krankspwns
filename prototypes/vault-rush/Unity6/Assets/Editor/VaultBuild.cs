@@ -21,6 +21,8 @@ using UnityEditor.Build.Reporting;
 //   VAULT_VERSION              default the project's bundle version
 //   VAULT_BUILD_NUMBER         default 1 (iOS build number and Android version code)
 //   VAULT_DEVELOPMENT=1        development player, for device logs and the profiler
+//   VAULT_TEST_HOST            the Mac's private Wi-Fi address (192.168.x.x, 10.x.x.x or 172.16-31.x.x). The build then
+//                              plays only on Tools/net/local.cjs --lan there. Without it the phone plays on the live servers.
 //   VAULT_IOS_TEAM_ID          Apple team ID; with it Xcode signs automatically. Without it, pick the team in Xcode.
 //   VAULT_ANDROID_BUNDLE=1     an .aab for Google Play instead of an .apk
 //   VAULT_ANDROID_KEYSTORE, VAULT_ANDROID_KEYSTORE_PASS, VAULT_ANDROID_KEY_ALIAS, VAULT_ANDROID_KEY_PASS
@@ -29,6 +31,7 @@ using UnityEditor.Build.Reporting;
 static class VaultBuild
 {
     const string Scene="Assets/Encounter.unity";
+    const string TestAsset="Assets/Resources/VaultTestHost.txt"; // ignored by Git, and removed after the build
     const string DefaultId="com.krankspwns.vaultrush";
 
     [MenuItem("Vault Rush/Build iPhone (Xcode project)")]
@@ -60,6 +63,10 @@ static class VaultBuild
             throw new Exception("Build output exists: choose a fresh path ("+output+")");
         Directory.CreateDirectory(Path.GetDirectoryName(output));
 
+        string testHost=Env("VAULT_TEST_HOST");
+        if(testHost!=null&&!VaultServers.PrivateHost(testHost))throw new Exception("VAULT_TEST_HOST must be a private IPv4 address");
+        if(File.Exists(TestAsset))AssetDatabase.DeleteAsset(TestAsset); // left by a build that was killed
+
         undo.Clear();
         var pipelineWas=GraphicsSettings.defaultRenderPipeline;
         var qualityWas=QualitySettings.renderPipeline;
@@ -72,6 +79,11 @@ static class VaultBuild
             if(!pipeline)throw new Exception("Missing Assets/EnhancedPipeline.asset and VaultPipeline.asset");
             GraphicsSettings.defaultRenderPipeline=pipeline;
             QualitySettings.renderPipeline=pipeline;
+
+            if(testHost!=null){
+                File.WriteAllText(TestAsset,testHost);
+                AssetDatabase.ImportAsset(TestAsset,ImportAssetOptions.ForceSynchronousImport);
+            }
 
             // Who the app is.
             Set(()=>PlayerSettings.productName,v=>PlayerSettings.productName=v,Env("VAULT_APP_NAME","Vault Rush"));
@@ -93,6 +105,8 @@ static class VaultBuild
                 Set(()=>PlayerSettings.iOS.buildNumber,v=>PlayerSettings.iOS.buildNumber=v,code.ToString());
                 Set(()=>PlayerSettings.iOS.targetDevice,v=>PlayerSettings.iOS.targetDevice=v,iOSTargetDevice.iPhoneAndiPad);
                 Set(()=>PlayerSettings.iOS.requiresFullScreen,v=>PlayerSettings.iOS.requiresFullScreen=v,true);
+                // Drags that start at an edge, such as the stick and slide, reach the game before iOS's own swipes.
+                Set(()=>PlayerSettings.iOS.deferSystemGesturesMode,v=>PlayerSettings.iOS.deferSystemGesturesMode=v,UnityEngine.iOS.SystemGestureDeferMode.All);
                 Set(()=>PlayerSettings.statusBarHidden,v=>PlayerSettings.statusBarHidden=v,true);
                 string team=Env("VAULT_IOS_TEAM_ID","");
                 if(team!=""&&!Regex.IsMatch(team,"^[A-Z0-9]{10}$"))throw new Exception("VAULT_IOS_TEAM_ID must be the 10-character Apple team ID");
@@ -125,11 +139,12 @@ static class VaultBuild
             }
 
             var options=Env("VAULT_DEVELOPMENT")=="1"?BuildOptions.Development:BuildOptions.None;
-            Debug.Log("Vault phone build: "+target+" "+id+" "+PlayerSettings.bundleVersion+" ("+code+") pipeline "+pipeline.name+" -> "+output);
+            Debug.Log("Vault phone build: "+target+" "+id+" "+PlayerSettings.bundleVersion+" ("+code+") pipeline "+pipeline.name+" servers "+(testHost==null?"LIVE":"test")+" -> "+output);
             report=BuildPipeline.BuildPlayer(new BuildPlayerOptions{scenes=new[]{Scene},locationPathName=output,target=target,targetGroup=group,options=options});
         }finally{
             for(int i=undo.Count-1;i>=0;i--)undo[i]();
             undo.Clear();
+            if(testHost!=null)AssetDatabase.DeleteAsset(TestAsset);
             PlayerSettings.Android.keystorePass="";PlayerSettings.Android.keyaliasPass="";
             GraphicsSettings.defaultRenderPipeline=pipelineWas;
             QualitySettings.renderPipeline=qualityWas;

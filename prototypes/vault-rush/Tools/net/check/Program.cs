@@ -113,6 +113,13 @@ class Check{
         Expect(l3.Site==VaultLink.Loopback&&!VaultServers.Carries(l3,signedLive),"Test link must not carry the live account");
         Expect(l4.Site==VaultLink.Loopback&&VaultServers.Carries(l4,signedTest),"Test link carries a test account");
     }
+    foreach(var bad in new[]{null,"","127.0.0.1","8.8.8.8","172.32.0.1","192.169.0.1","192.168.1","192.168.1.256","192.168.01.5","10.0.0.1:80","10.0.0.1.example.com"})
+        Expect(!VaultServers.UseTestHost(bad)&&VaultServers.TestHost=="127.0.0.1","Accepted test host "+bad);
+    Expect(VaultServers.UseTestHost("192.168.1.20\n")&&!VaultServers.PickLive(new string[0])&&!VaultServers.LiveSocket(new Uri("ws://192.168.1.20:3194/play"))&&
+        VaultServers.TestSocket(new Uri("ws://192.168.1.20:3194/play"))&&!VaultServers.TestSocket(new Uri("ws://192.168.1.21:3194/play")),"Phone test server rule");
+    using(var phone=VaultServers.Link(false,null))Expect(phone.Site=="http://192.168.1.20:3193","Phone test link");
+    bool other=false;try{new VaultLink(new Uri("http://192.168.1.21:3193"),new HttpClientHandler(),u=>true);}catch(ArgumentException){other=true;}
+    Expect(other,"Another private address was accepted");
     bool threw=false;try{new VaultLink(new Uri("http://example.com"),new HttpClientHandler(),u=>true);}catch(ArgumentException){threw=true;}
     Expect(threw,"A plain-http site was accepted");
     Expect(VaultReadiness.PreferBackup(100,50)&&!VaultReadiness.PreferBackup(80,10)&&!VaultReadiness.PreferBackup(100,70)&&
@@ -302,9 +309,11 @@ class Check{
     if(args.Contains("friends")){await FriendsCheck();return;}
     if(args.Contains("shop")){await ShopCheck();return;}
     if(!args.Contains("local"))return;
+    int wifi=Array.IndexOf(args,"--lan");
+    if(wifi>=0&&!VaultServers.UseTestHost(args[wifi+1]))throw new Exception("Bad --lan");
     var faults=new Faults();
-    using var a=new VaultLink(new Uri(VaultLink.Loopback),faults,u=>u.AbsoluteUri=="ws://127.0.0.1:3194/play");
-    using var b=new VaultLink{delay=50,jitter=20,loss=10};
+    using var a=new VaultLink(new Uri(VaultServers.Test),faults,VaultServers.TestSocket);
+    using var b=VaultServers.Link(false,null);b.delay=50;b.jitter=20;b.loss=10;
     var tasks=new List<Task>{a.Enter("","Amber")};
     await Until(()=>a.status=="Lobby"||tasks[0].IsCompleted);
     if(!a.ready)throw new Exception(a.status);

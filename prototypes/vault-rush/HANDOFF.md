@@ -254,7 +254,21 @@ For a release Android build keep the keystore outside the checkout (the script r
 
 The owner provides an Apple ID in Xcode (a free personal team installs on their own iPhone for seven days; TestFlight needs the paid Apple Developer Program), the team ID, an iPhone with Developer Mode on and the Mac trusted, an Android phone with USB debugging, and for Google Play a Play Console account and a backed-up upload keystore.
 
-Not verified: no Unity, Xcode or device has run any of this. Check that both players build without shader errors (Vulkan, with the GLES3 fallback, and Metal), that the app opens in landscape and never rotates to portrait, that the entry card sits inside the notch and home indicator on iPhone and the cutout on Android, that taps work on Create room, Map, Sign in and the name and room fields with the phone keyboard, the frame rate on the lobby, memory and load time on first play, and heat after ten minutes. **Rooms are blocked on a phone:** VaultLink only allows the loopback test gateway, so Create room on a phone shows "Gateway unavailable" and Back. A phone needs an approved https test gateway before the touch stick, aim and action buttons can be checked in a run. No URL scheme is registered, so the Expo app keeps `krankspwns`.
+Not verified: no Unity, Xcode or device has run any of this. Check that both players build without shader errors (Vulkan, with the GLES3 fallback, and Metal), that the app opens in landscape and never rotates to portrait, that the entry card sits inside the notch and home indicator on iPhone and the cutout on Android, that taps work on Create room, Map, Sign in and the name and room fields with the phone keyboard, the frame rate on the lobby, memory and load time on first play, and heat after ten minutes. **Choose the server when building:** without `VAULT_TEST_HOST` a phone plays on the live servers. For a test, use the Wi-Fi server below. No URL scheme is registered, so the Expo app keeps `krankspwns`.
+
+### Phone test on your own Wi-Fi
+
+`VAULT_TEST_HOST` bakes the Mac's private address into the build. That build can't reach the live game servers, shows "Test server" on the entry card, and refuses any public address. The phone and Mac must share a trusted Wi-Fi. Rooms live in memory only. Do not sign in: accounts still use the live site. Do not ship a test build.
+
+```bash
+ip=$(ipconfig getifaddr en0)   # or the interface that is on the Wi-Fi
+(cd ../../server/vault && npm ci)   # once per checkout
+node Tools/net/local.cjs --lan "$ip"   # keep running; allow incoming connections if macOS asks
+# In another shell, with the same ip:
+VAULT_TEST_HOST="$ip" bash Tools/phones/build.sh "phones-$(date +%Y%m%d-%H%M%S)" ios   # or android
+```
+
+On iPhone, allow Local Network when asked, then press Retry server. If the Mac's address changes, build again. Turn on the performance monitor in Settings to read FPS. Check: the log names the test server, a full match with one other player, stick, aim and two buttons held together, HUD clear of the notch, the slide and stick near the edges not triggering the home swipe, backgrounding for 20 seconds and returning, Classic and HD, FPS at the start and after ten minutes, heat, and memory. Checked without Unity: address rules and a two-player match over a private address. The editor build code has not run.
 
 ## Voice • LiveKit add-on
 

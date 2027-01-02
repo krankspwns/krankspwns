@@ -13,3 +13,4 @@
 /Unity6/[Bb]uild*/
 **/__pycache__/
 .DS_Store
+/Unity6/Assets/Resources/VaultTestHost.txt*
