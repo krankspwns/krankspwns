@@ -30,7 +30,7 @@ public abstract class BombScene {
         int mine=m.JokerOf(me);
         if(mine>=0){
             var j=m.jokers[mine];
-            if(j.from>=0&&t<j.passedAt+BombRules.NoTagBack)return "You have the Joker!   /   Pass it on, but not back to "+m.players[j.from].name;
+            if(j.from>=0&&j.Blocks(j.from,t))return "You have the Joker!   /   Pass it on, but not back to "+m.players[j.from].name;
             return "You have the Joker!   /   Touch someone to pass it on";
         }
         return "Round "+m.round+" of "+BombRules.Rounds+"   /   "+m.Alive+" left   /   Keep away from the Joker";
@@ -72,7 +72,7 @@ public static class BombStage {
                 Live();
                 var j=m.jokers[0];long t=play.Now;
                 if(j.holder!=0){int other=m.JokerOf(0);if(other>=0)m.jokers[other].holder=j.holder;j.holder=0;}
-                j.from=-1;j.passedAt=t-BombRules.NoTagBack;j.startAt=t-7000;j.explodeAt=t+5000;
+                j.from=-1;j.apart=true;j.passedAt=t-BombRules.NoTagBack;j.startAt=t-7000;j.explodeAt=t+5000;
                 play.Hold();
                 return play.Holding&&j.Heat(play.Now)>=.5;
             }

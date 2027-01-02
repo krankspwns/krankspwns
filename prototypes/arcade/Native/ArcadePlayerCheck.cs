@@ -833,7 +833,8 @@ public sealed partial class PartyTable {
                 SetLanguage(0,false);
             }
             if(key=="train-aisle"||key=="train-cabin"){
-                Expect(stage.PatrolVisible(state.activity as TrainPatrol,seats[0]),"Missing 3D patrol or leaked figures for "+key);
+                string patrolProblem=stage.PatrolProblem(state.activity as TrainPatrol,seats[0]);
+                Expect(patrolProblem==null,"Missing 3D patrol or leaked figures for "+key+": "+patrolProblem);
                 var display=Display();
                 int teal=0,linen=0,exposed=0;
                 for(int y=390;y<490;y+=2)for(int x=62;x<750;x+=2){
@@ -1333,23 +1334,31 @@ public sealed partial class PartyStage {
         return count==0;
     }
     internal bool PatrolClosed()=>lastDoor<0&&(!hallCamera||!hallCamera.isActiveAndEnabled);
-    internal bool PatrolVisible(TrainPatrol patrol,AvatarRig traveller){
-        if(patrol==null||!hallCamera||!hallCamera.isActiveAndEnabled||lastDoor!=patrol.door)return false;
+    internal bool PatrolVisible(TrainPatrol patrol,AvatarRig traveller)=>PatrolProblem(patrol,traveller)==null;
+    // Mac check 003 stopped here without saying which condition failed. Name it.
+    internal string PatrolProblem(TrainPatrol patrol,AvatarRig traveller){
+        if(patrol==null)return "no patrol activity";
+        if(!hallCamera)return "no hall camera";
+        if(!hallCamera.isActiveAndEnabled)return "hall camera inactive";
+        if(lastDoor!=patrol.door)return "hall camera at door "+lastDoor+", patrol at "+patrol.door;
         int count=0;
-        if(!footsteps||!footsteps.isActiveAndEnabled)return false;
+        if(!footsteps||!footsteps.isActiveAndEnabled)return "footsteps inactive";
         var sources=footsteps.GetComponents<AudioSource>();
-        if(sources.Length!=2||!UnityEngine.Object.FindAnyObjectByType<AudioListener>())return false;
+        if(sources.Length!=2)return sources.Length+" footstep sources";
+        if(!UnityEngine.Object.FindAnyObjectByType<AudioListener>())return "no audio listener";
         foreach(var source in sources){
-            if(!source.clip||source.clip.frequency!=TrainFootfalls.Rate||source.clip.samples!=2160)return false;
-            if(patrol.inside&&source.isPlaying)return false;
+            if(!source.clip)return "footstep source without a clip";
+            if(source.clip.frequency!=TrainFootfalls.Rate||source.clip.samples!=2160)return "footstep clip "+source.clip.frequency+" Hz, "+source.clip.samples+" samples";
+            if(patrol.inside&&source.isPlaying)return "footsteps playing inside a cabin";
         }
         foreach(var shadow in shadows)if(shadow.gameObject.activeInHierarchy)count++;
-        if(count!=(patrol.inside?0:patrol.figures.Length))return false;
+        int expected=patrol.inside?0:patrol.figures.Length;
+        if(count!=expected)return count+" figure shadows, expected "+expected;
         var point=hallCamera.WorldToViewportPoint(traveller.root.position+Vector3.up);
-        if(point.z<=0||point.x<0||point.x>1||point.y<0||point.y>1)return false;
+        if(point.z<=0||point.x<0||point.x>1||point.y<0||point.y>1)return "traveller outside the hall view at "+point;
         var scenery=patrol.inside?compartment:walls[3];
-        foreach(var panel in scenery.GetComponentsInChildren<Renderer>())if(panel.isVisible)return true;
-        return false;
+        foreach(var panel in scenery.GetComponentsInChildren<Renderer>())if(panel.isVisible)return null;
+        return (patrol.inside?"cabin":"corridor wall")+" scenery not visible";
     }
     internal bool DepartureVisible(int ms,bool calm){
         bool beyond=ms>=5750;

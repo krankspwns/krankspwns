@@ -293,7 +293,16 @@ public sealed partial class PartyTable {
             var (x,z)=bomb.Place(bomb.me);
             focus=ArenaPoint(x,z,1.1f+(float)bomb.Me.Height(now));
             view.localRotation=Quaternion.Euler(bombPitch,bombYaw,0);
-            view.localPosition=focus-view.localRotation*Vector3.forward*6.8f;
+            // Keep the camera inside the ring wall: near the rim, pull it in
+            // along its own line of sight instead of letting it sink into the stands.
+            var back=view.localRotation*Vector3.back;
+            float boom=6.8f,edge=(float)m.arena.ring-.6f;
+            for(int k=0;k<24;k++){
+                var at=focus+back*boom;
+                if(at.x*at.x+at.z*at.z<=edge*edge||boom<=1.6f)break;
+                boom-=.25f;
+            }
+            view.localPosition=focus+back*boom;
         }else{
             view.localRotation=Quaternion.Euler(44,bombYaw,0);
             view.localPosition=Vector3.zero-view.localRotation*Vector3.forward*24;
@@ -302,6 +311,19 @@ public sealed partial class PartyTable {
             bombShake=Mathf.Max(0,bombShake-dt);
             view.localPosition+=Random.insideUnitSphere*bombShake*.35f;
         }
+    }
+    // Whether a post or curtain stands between the camera and a point, seen from above.
+    bool Hidden(Vector3 from,Vector3 to){
+        float dx=to.x-from.x,dz=to.z-from.z,len=dx*dx+dz*dz;
+        if(len<1e-4f)return false;
+        foreach(var o in bomb.match.arena.posts){
+            float ox=(float)o.x-from.x,oz=(float)o.z-from.z;
+            float u=Mathf.Clamp01((ox*dx+oz*dz)/len);
+            float cx=from.x+dx*u-(float)o.x,cz=from.z+dz*u-(float)o.z;
+            float height=o.curtain?2.5f:2.6f;
+            if(u>.02f&&u<.98f&&cx*cx+cz*cz<(float)(o.r*o.r)&&Mathf.Lerp(from.y,to.y,u)<height)return true;
+        }
+        return false;
     }
     void BombSync(List<Transform> pool,int count,System.Func<Transform> make){
         while(pool.Count<count)pool.Add(make());
@@ -318,17 +340,32 @@ public sealed partial class PartyTable {
         if(bomb==null||runners==null)return;
         playing=true;
         var m=bomb.match;long now=bomb.Now;
-        // Name tags over heads.
+        // Name tags just over heads (over the Joker for a holder). Nearest first;
+        // a tag hidden behind a post or curtain, or that would cover another
+        // tag or the score list, is left out.
         var d=Display();
-        for(int i=0;i<runners.Length;i++){
+        var camLocal=bombRoot.InverseTransformPoint(bombCam.transform.position);
+        var drawn=new List<Rect>{new Rect(1050,74,230,112),new Rect(430,78,420,60)};
+        var order=new List<int>();
+        for(int i=0;i<runners.Length;i++)order.Add(i);
+        order.Sort((a,b)=>(runners[a].Position-camLocal).sqrMagnitude.CompareTo((runners[b].Position-camLocal).sqrMagnitude));
+        order.Remove(bomb.me);order.Insert(0,bomb.me);
+        foreach(int i in order){
             var p=m.players[i];
-            var sp=bombCam.WorldToScreenPoint(bombRoot.TransformPoint(runners[i].Position+Vector3.up*(p.alive?2.6f:2.2f)));
+            bool holder=m.JokerOf(i)>=0;
+            var head=runners[i].Position+Vector3.up*(holder?2.75f:1.75f);
+            if(p.alive&&i!=bomb.me&&Hidden(camLocal,head))continue;
+            var sp=bombCam.WorldToScreenPoint(bombRoot.TransformPoint(head));
             if(sp.z<0)continue;
             var g=new Vector2((sp.x-d.x)/d.scale,(Screen.height-sp.y-d.y)/d.scale);
             if(g.x<0||g.x>1280||g.y<80||g.y>800)continue;
-            bool holder=m.JokerOf(i)>=0;
             string tag=(i==bomb.me?"You":p.name)+(p.wins>0?"   "+p.wins+(p.wins==1?" win":" wins"):"");
-            Box(new Rect(g.x-70,g.y-14,140,28),new Color(0,0,0,.45f));
+            var box=new Rect(g.x-70,g.y-14,140,28);
+            bool clash=false;
+            foreach(var r in drawn)if(r.Overlaps(box)){clash=true;break;}
+            if(clash)continue;
+            drawn.Add(box);
+            Box(box,new Color(0,0,0,.45f));
             Label(new Rect(g.x-80,g.y-17,160,32),tag,16,holder?new Color(.75f,1,.45f):i==bomb.me?Gold:Color.white);
         }
         Box(new Rect(0,0,1280,72),Ink);
@@ -337,12 +374,12 @@ public sealed partial class PartyTable {
         Label(new Rect(290,4,760,36),bomb.Banner(),21,bomb.Holding?new Color(.75f,1,.45f):Gold);
         Label(new Rect(290,38,760,30),bomb.Me.alive?"WASD or arrows to run   ·   Drag or Q / E to turn":"Tap the arena to throw   ·   1 pie, 2 banana peel   ·   Space aims at the middle",15,Color.white);
         if(Button(new Rect(1160,12,108,48),Caption("Hide"))){CoverTable();return;}
-        // Scores: round wins so far.
-        float sx=1050;
-        var order=m.Standings();
-        for(int k=0;k<Mathf.Min(4,order.Length);k++){
-            int s=order[k];
-            Label(new Rect(sx-200,80+k*24,300,24),(s==bomb.me?"You":m.players[s].name)+"   "+m.players[s].wins+" / "+BombRules.WinAt,15,s==bomb.me?Gold:Color.white);
+        // Scores: round wins so far, in the top right under Hide.
+        var top=m.Standings();
+        Box(new Rect(1060,80,210,102),new Color(0,0,0,.4f));
+        for(int k=0;k<Mathf.Min(4,top.Length);k++){
+            int s=top[k];
+            Label(new Rect(1060,82+k*24,210,24),(s==bomb.me?"You":m.players[s].name)+"   "+m.players[s].wins+" / "+BombRules.WinAt,15,s==bomb.me?Gold:Color.white);
         }
         if(bomb.Holding){
             var j=m.jokers[m.JokerOf(bomb.me)];

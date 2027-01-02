@@ -13,7 +13,7 @@ using System.Linq;
 public static class BombRules {
     public const int Step=50;
     public const double Run=5.0,HolderRun=5.5,BotPace=.9,PieSlow=.55,SlipRun=6.0;
-    public const double Body=.45,Tag=1.25,TagSlack=.35,SpawnRing=8;
+    public const double Body=.45,Tag=1.25,TagSlack=.35,SpawnRing=8,Apart=.75;
     public const int Rewind=300,NoTagBack=2500,CatchFreeze=400;
     public const int FuseMin=8000,FuseMax=13000,Grace=250;
     public const int Ready=3000,RoundEnd=4000,Rounds=5,WinAt=3;
@@ -104,6 +104,10 @@ public sealed class BombPlayer {
 
 public sealed class BombJoker {
     public int holder,from=-1;
+    // The player who passed it on must move away before it can come back,
+    // so two runners standing together don't swap it back and forth.
+    public bool apart=true;
+    public bool Blocks(int seat,long t)=>seat==from&&(t<passedAt+BombRules.NoTagBack||!apart);
     public long startAt,explodeAt,passedAt;
     // What players see: the share of the fuse that has burned, in tenths. The
     // exact moment stays hidden so nobody can time it to the millisecond.
@@ -279,7 +283,7 @@ public sealed class BombMatch {
             for(int i=0;i<players.Length;i++){
                 var o=players[i];
                 if(i==seat||!o.alive||JokerOf(i)>=0||o.Airborne(t))continue;
-                if(i==j.from&&t<j.passedAt+BombRules.NoTagBack)continue;
+                if(j.Blocks(i,t))continue;
                 double ox=o.x-me.x,oz=o.z-me.z,d=ox*ox+oz*oz;
                 if(d<near){near=d;best=i;}
             }
@@ -339,6 +343,13 @@ public sealed class BombMatch {
     // to the player who just passed it to them.
     void Passes(long t){
         foreach(var j in jokers){
+            if(!j.apart&&j.from>=0){
+                var a=players[j.holder];var b=players[j.from];
+                double ax=a.x-b.x,az=a.z-b.z,far=BombRules.Tag+BombRules.Apart;
+                if(!b.alive||ax*ax+az*az>far*far)j.apart=true;
+            }
+        }
+        foreach(var j in jokers){
             if(t>=j.explodeAt||t<j.passedAt+BombRules.CatchFreeze)continue;
             var h=players[j.holder];
             if(h.Airborne(t))continue;
@@ -346,7 +357,7 @@ public sealed class BombMatch {
             for(int i=0;i<players.Length;i++){
                 var o=players[i];
                 if(i==j.holder||!o.alive||JokerOf(i)>=0||o.Airborne(t))continue;
-                if(i==j.from&&t<j.passedAt+BombRules.NoTagBack)continue;
+                if(j.Blocks(i,t))continue;
                 double dx=o.x-h.x,dz=o.z-h.z,d=dx*dx+dz*dz;
                 if(d<near){near=d;best=i;}
             }
@@ -355,7 +366,7 @@ public sealed class BombMatch {
     }
     public void Pass(BombJoker j,int to,long t){
         Note(t,"pass",j.holder,to);
-        j.from=j.holder;j.holder=to;j.passedAt=t;
+        j.from=j.holder;j.holder=to;j.passedAt=t;j.apart=false;
     }
     // The room waits a quarter second after the fuse ends before the blast
     // counts, so a touch that landed in time on a slow phone still passes it.

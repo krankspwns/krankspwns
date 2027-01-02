@@ -19,7 +19,7 @@ Record the tested SHA, Unity version, pass or fail, issues and up to 12 screensh
 
 # Arcade • Mac verification 003: Joker Bomb
 
-Status OPEN. First Unity build of Joker Bomb, the new Last Laugh (see prototypes/last-laugh/JOKER-BOMB.md). Functional and visual checks only, no performance measurements. Same setup as 002: a clean separate clone of the current prototypes/unity6-arcade tip on an idle Mac, Node 22.18+, Unity 6000.0.62f1.
+Status DONE. Report in Reports/003. First Unity build of Joker Bomb, the new Last Laugh (see prototypes/last-laugh/JOKER-BOMB.md). Functional and visual checks only, no performance measurements. Same setup as 002: a clean separate clone of the current prototypes/unity6-arcade tip on an idle Mac, Node 22.18+, Unity 6000.0.62f1.
 
 ```sh
 npm ci --ignore-scripts --no-audit --no-fund
@@ -36,3 +36,22 @@ WEB_ROOMS=1 LOCAL_SEATS=2 bash prototypes/shared-unity/play.sh arcade
 5. Note unreadable text, name tags that collide or float off, camera clipping through walls or stands, missing sounds (tick, laugh, blast, pass, pie, peel, trampoline), the Hide and Games buttons, and the Rules guide (F1) for Joker Bomb.
 
 Record the tested SHA, Unity version, pass or fail, issues and up to 12 screenshots under prototypes/arcade/Reports/003 on prototypes/unity6-arcade only. Keep BenchRuns, caches, players, full logs and credentials out of Git. Skip if a 003 report already exists.
+
+# Arcade • Mac verification 004: Joker Bomb fixes and the Last Train patrol check
+
+Status OPEN. Follows the 003 report. Same setup: a clean separate clone of the current prototypes/unity6-arcade tip on an idle Mac, Node 22.18+, Unity 6000.0.62f1. Functional and visual checks only.
+
+```sh
+npm ci --ignore-scripts --no-audit --no-fund
+dotnet run --project prototypes/last-laugh/BombTests/Bomb.csproj
+ARCADE_CHECK=1 bash prototypes/shared-unity/play.sh arcade
+bash prototypes/shared-unity/play.sh arcade
+```
+
+1. Functional check: record whether ARCADE_CHECK_PASS appears. If it stops at train-aisle or train-cabin again, the error now ends with the failing condition (for example "hall camera inactive" or "corridor wall scenery not visible"). Copy that exact line into the report. If it gets past Last Train, put the seven bomb-*.png frames in the report.
+2. Camera near the rim: in Joker Bomb practice (Last Laugh, then Joker Bomb (new), now the first option on the page), run along the ring wall on both arenas and turn the camera toward the wall. The view should stay inside the ring and never go blank.
+3. Name tags: tags now sit just above heads (above the Joker for a holder), nearest first. Check that they no longer overlap each other or the score box under Hide, and that runners behind a pillar or curtain show no tag.
+4. Standing together: get caught and stay pressed against the runner who passed you the Joker for more than three seconds. It must not go back to them until they have moved about two metres away.
+5. Note anything else that looks wrong.
+
+Record the tested SHA, Unity version, pass or fail, issues and up to 12 screenshots under prototypes/arcade/Reports/004 on prototypes/unity6-arcade only. Keep BenchRuns, caches, players, full logs and credentials out of Git. Skip if a 004 report already exists.

@@ -143,7 +143,8 @@ sealed class BombNet : BombScene {
         foreach(var o in bomb.List("jokers")??new List<object>()){
             double heat=D(o,"heat");
             m.jokers.Add(new BombJoker{holder=o.Int("holder"),from=o.Int("from",-1),startAt=now-(long)(heat*10000),explodeAt=now-(long)(heat*10000)+10000,
-                passedAt=now+Math.Max(o.Long("freeze")-BombRules.CatchFreeze,o.Long("back")-BombRules.NoTagBack)});
+                passedAt=now+Math.Max(o.Long("freeze")-BombRules.CatchFreeze,o.Long("back")-BombRules.NoTagBack),
+                apart=!(o is Dictionary<string,object> jm&&jm.TryGetValue("apart",out var ap)&&ap is bool b&&!b)});
         }
         m.peels.Clear();
         foreach(var o in bomb.List("peels")??new List<object>())m.peels.Add((D(o,"x"),D(o,"z"),now+o.Long("left")));
@@ -221,7 +222,7 @@ sealed class BombNet : BombScene {
         for(int i=0;i<match.players.Length;i++){
             var o=match.players[i];
             if(i==me||!o.alive||match.JokerOf(i)>=0||o.Airborne(t))continue;
-            if(i==j.from&&t<j.passedAt+BombRules.NoTagBack)continue;
+            if(j.Blocks(i,t))continue;
             var (x,z)=Place(i);
             double dx=x-Me.x,dz=z-Me.z,d=dx*dx+dz*dz;
             if(d<near){near=d;best=i;}

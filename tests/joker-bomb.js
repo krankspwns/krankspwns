@@ -38,6 +38,10 @@ function rules() {
   assert.ok(R.claimTag(m, h, o, t), 'touch seen within 300 ms counts');
   assert.equal(j.holder, o);
   assert.ok(!R.claimTag(m, o, h, t + 500), 'no tag straight back');
+  // Standing together never swaps it back, even after the 2.5 s: the passer must move away first.
+  m.players[h].x = m.players[o].x + 0.5; m.players[h].z = m.players[o].z; m.players[h].movedAt = t + 3000;
+  m.players[o].movedAt = t + 3000; m.players[o].trail = [[t + 3000, m.players[o].x, m.players[o].z]];
+  assert.ok(!R.claimTag(m, o, h, t + 3000), 'no swap back while still together');
   // A claim far from anything the target did in the last 300 ms fails.
   const third = [0, 1, 2, 3].find((i) => i !== h && i !== o);
   assert.ok(!R.claimTag(m, o, third, t + 600), 'out of reach');

@@ -193,12 +193,13 @@ public sealed class LastLaugh {
             view.activity=new JokerPage(seconds);
             view.phase="Pass the Joker   /   "+seconds+"s per turn";
             view.detail="Draw a hidden card from your neighbour. Matching ranks leave the table. Whoever holds the Joker at the end loses.";
+            // The new Last Laugh: a 3D tag game, first so it stays on the first page.
+            // The card game stays until it is retired.
+            Add("Joker Bomb (new)",()=>bomb=new BombPractice(chosen??actors[0],clock,()=>bomb=null));
             foreach(int n in Enumerable.Range(3,8))Add(n+" players",()=>{home=0;arrangeCount=n;});
             Add("Turn time: "+seconds+"s",()=>seconds=seconds==60?20:seconds+20);
             // Web rooms appear only when the player has a room service address.
             if(web!=null)Add("Online room",()=>online=new JokerRoom(web,RoomLink.SavedName(),chosen??actors[0],()=>online=null));
-            // The new Last Laugh: a 3D tag game. The card game stays until it is retired.
-            Add("Joker Bomb (new)",()=>bomb=new BombPractice(chosen??actors[0],clock,()=>bomb=null));
         }else if(showHistory){
             view.phase="Draw history   /   "+round.Turn+" turns";
             var log=new JokerPage(round.Turn,history.Reverse().ToArray());

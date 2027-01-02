@@ -120,6 +120,7 @@ static class BombChecks {
         // The new holder cannot pass for 400 ms and never straight back within 2.5 s.
         m.players[h].x=.5;m.Advance(t+=50);Need(j.holder==o,"catch freeze");
         m.Advance(t+=500);Need(j.holder==o,"no tag-back");
+        m.Advance(t+=2600);Need(j.holder==o&&!j.apart,"standing together never swaps it back");
         int third=(o+1)%4==h?(o+2)%4:(o+1)%4;
         m.players[third].x=m.players[o].x;m.players[third].z=m.players[o].z+1;
         m.Advance(t+=50);Need(j.holder==third,"passes to someone else");
@@ -141,6 +142,6 @@ static class BombChecks {
         Need(m.Throw(third,"peel",runner.x,runner.z,t),"out players drop peels");
         m.Steer(Array.IndexOf(m.players,runner),1,0);
         m.Advance(t+50);Need(runner.slipUntil>t,"a peel makes the runner slide");
-        Console.WriteLine("Tag reach, catch freeze, no tag-back, fuse grace, new Joker, pies, peels and cooldowns passed");
+        Console.WriteLine("Tag reach, catch freeze, no tag-back until apart, fuse grace, new Joker, pies, peels and cooldowns passed");
     }
 }

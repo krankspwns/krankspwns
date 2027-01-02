@@ -1,11 +1,11 @@
 # Joker Bomb: the new Last Laugh
 
-Status: first playable build, not yet run in a Unity player. Chosen by the owner on 2 January 2027 from the Private games proposal to replace the Old Maid rules. The card game stays in place until the owner decides to retire it.
+Status: builds and plays on the Mac (Mac check 003, 2 January 2027). Fixes from that check are waiting on Mac check 004. Chosen by the owner on 2 January 2027 from the Private games proposal to replace the Old Maid rules. The card game stays in place until the owner decides to retire it.
 
 **Goal:** don't be holding the Joker when it explodes.
 
 1. Everyone runs around a 3D arena. One player holds a ticking Joker, shown over their head.
-2. Touch someone to pass it on. You can't pass it straight back to whoever passed it to you for 2.5 seconds. A new holder can't pass for 0.4 seconds.
+2. Touch someone to pass it on. You can't pass it straight back to whoever passed it to you for 2.5 seconds, and not until they have moved away (2 m apart), so two runners standing together don't swap it back and forth. A new holder can't pass for 0.4 seconds.
 3. It ticks faster and laughs louder as the fuse burns. Nobody sees the exact second. When it goes off, the holder is out.
 4. A new Joker starts at once. Six or more players left get two.
 5. The last player standing wins the round. First to three round wins, or the most after five rounds. Ties go to whoever outlasted more players.
@@ -50,7 +50,7 @@ dotnet run --project prototypes/arcade/Tests/Arcade.csproj                # incl
 
 ## Not done yet
 
-- Never compiled or run in Unity. BombTable.cs needs the Mac check in [HANDOFF.md](../arcade/HANDOFF.md).
+- Mac check 003 found the camera sinking into the ring wall, crowded name tags and swaps back and forth between runners standing together. Fixed in code; Mac check 004 in [HANDOFF.md](../arcade/HANDOFF.md) confirms.
 - No web client. Rooms are playable from the Unity player only.
 - Pie and peel aim is a tap or the middle of the view. No emotes, gifts or room translations yet. Only the guide and its hints are translated.
 - The functional check (`ARCADE_CHECK=1`) saves seven Joker Bomb screenshots (bomb-*.png), staged with [BombStage](Native/BombPractice.cs), but has not run on the Mac yet.
