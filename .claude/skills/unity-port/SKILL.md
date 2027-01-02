@@ -17,6 +17,8 @@ The web version is the floor: match it or look better, never worse.
 - `Awake` does not run on an inactive object. Code called from outside must not rely on it.
 - Three to Unity flips z: (x, y, z) becomes (x, y, -z), and a yaw changes sign.
 - Flat art on a floor needs the web's own height, or the carpet covers it.
+- `float3(x)` with a single number fails on Metal. Write `x.xxx`.
+- Last Train and Crown Clash also build without voice chat. Keep voice code inside `#if PARTY_VOICE`.
 - Tinting a dark picture cannot make it bright. Use a white piece.
 
 **Before pushing**

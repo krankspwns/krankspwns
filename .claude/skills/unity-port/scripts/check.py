@@ -35,6 +35,10 @@ for f in sorted(x for c in code for x in c.rglob('*') if x.suffix in ('.shader',
     for name in sorted(set(re.findall(r'\b(?:UNITY|SAMPLE|TEXTURE|SAMPLER|TRANSFORM)_\w+(?=\s*\()', text)) - known):
         bad.append(f'shader: {f.name} uses {name}, which has not been seen to compile')
 
+    # float3(x) with one number is an error on Metal, though other compilers accept it. Write x.xxx.
+    for hit in sorted(set(re.findall(r'\b(?:float|half|fixed)[234]\(\s*[\w.]+\s*\)', text))):
+        bad.append(f'shader: {f.name} has {hit}, which fails on Metal unless it is already that size')
+
 # 3. Scenes only practice creates are often missing online. These are questions, not failures.
 if not vault:
     files = list((p / game / 'Native').glob('*.cs'))

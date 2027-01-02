@@ -9,6 +9,8 @@ Keep a skill only if it catches or prevents something real. Add one line each ti
 | unity-port | Rebuilding the Crown Clash row opening | The "list every moment" step added practice, ties and reduced motion to the plan. Checking sizes by number found one overlap. The check script was clean. Waiting for the Mac. |
 | safe-release | Pushing those fixes | Followed. No problem found. |
 | unity-port | Live creatures in the Crown Clash attacks | Reading the web's numbers found the shark attacking from the wrong side and attacks running off the screen, both there before. Clean check script. Waiting for the Mac. |
+| unity-port | Mac result for the live creatures (WebTable04, 05) | Poses and paint match. Two misses: a shader line Metal rejects, and art brightened once too often, which is one of our own listed traps. The script now catches the first. |
+| unity-port | Check script on the Mac's own newest code | Caught Last Train not compiling without voice chat. It also gave false alarms on Vault Rush until its stand-ins were updated. |
 | game-art | Same job | Kept the chosen paint, the old dragon texture and the baby kraken without asking again. No new art was judged, so taste is still untested. |
 
 The known traps in `unity-port` were written from those same Mac reports, so fixing those reports does not prove the traps help. The next report will.
