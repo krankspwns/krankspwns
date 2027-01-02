@@ -28,9 +28,16 @@ public sealed class RoomWeb : IRoomTransport {
     internal static string Game {get;private set;}
     public static string Address(){
 #if UNITY_WEBGL && !UNITY_EDITOR
-        // Serve local browser tests and their API from one loopback origin.
-        if(Uri.TryCreate(Application.absoluteURL,UriKind.Absolute,out var page)&&page.IsLoopback)
-            return RoomService.Origin(page.GetLeftPart(UriPartial.Authority),true);
+        // Keep LAN play on this page's own private test origin.
+        if(Uri.TryCreate(Application.absoluteURL,UriKind.Absolute,out var page)){
+            if(page.IsLoopback)return RoomService.Origin(page.GetLeftPart(UriPartial.Authority),true);
+            if(page.Scheme=="http"&&page.Port==3193&&page.UserInfo.Length==0&&
+               System.Net.IPAddress.TryParse(page.Host,out var ip)){
+                byte[] b=ip.GetAddressBytes();
+                if(b.Length==4&&(b[0]==10||b[0]==192&&b[1]==168||b[0]==172&&b[1]>=16&&b[1]<=31))
+                    return page.GetLeftPart(UriPartial.Authority);
+            }
+        }
 #endif
         if(!Application.isMobilePlatform){
             string url=Environment.GetEnvironmentVariable("PARTY_ROOMS_URL");

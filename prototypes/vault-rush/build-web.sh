@@ -11,7 +11,19 @@ while pgrep -x 'Unity|VaultRush|crown-clash|last-train|bridge|joker-bomb|museum-
 p="$VAULT_WEB_LAB"
 [[ "$p" = /* && "$VAULT_BUILD" = /* && ! -e "$p" && ! -e "$VAULT_BUILD" ]] || exit 1
 cp -cR Unity6 "$p"
-mkdir -p "$p/Assets/WebLighting"
+mkdir -p "$p/Assets/WebLighting" "$p/Assets/StreamingAssets"
+# Move only staged data. Keep starter actors, shared clothing and equipment resident.
+for file in "$p"/Assets/Resources/Roster/*.bytes; do
+  name=$(basename "$file" .bytes)
+  case "$name" in fox|panda|rabbit|cloth|*-finish|worn-*) continue;; esac
+  echo "$name" >>"$p/Assets/Resources/WebRoster.txt"
+  mv "$file" "$file.meta" "$p/Assets/StreamingAssets/"
+done
+for area in court vault verdant astral glacier inferno; do
+  for file in "$p"/Assets/Resources/HD/"$area"*.bytes; do
+    mv "$file" "$file.meta" "$p/Assets/StreamingAssets/"
+  done
+done
 mv "$p"/Assets/Resources/HD/*-{a,b,l}.jpg{,.meta} "$p/Assets/WebLighting/"
 "$editor" -batchmode -quit -projectPath "$p" -buildTarget WebGL -executeMethod VaultSetup.BuildWeb -logFile "$p/build.log"
 sed -i '' -e '/<head>/r ../shared-unity/Web/viewport.html' -e 's/arguments: \[\]/arguments: ["-room","-local"]/' "$VAULT_BUILD/index.html"

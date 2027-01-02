@@ -18,6 +18,9 @@ static class Equipment {
         }
         if(string.IsNullOrEmpty(id)||id.Length>32)return "fox";
         foreach(char c in id)if(!(c>='a'&&c<='z'||c>='0'&&c<='9'||c=='_'))return "fox";
+#if UNITY_WEBGL && !UNITY_EDITOR
+        if(VaultBrowser.Files.ContainsKey("Roster/"+id))return "Roster/"+id;
+#endif
         if(Resources.Load<TextAsset>("Roster/"+id))return "Roster/"+id;
         if(ready.Contains(id))return id;
         return "fox";

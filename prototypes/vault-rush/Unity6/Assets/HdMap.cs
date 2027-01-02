@@ -41,16 +41,17 @@ public sealed class HdMap : IDisposable
     internal Material Make(string shader){var m=new Material(Look(shader)){enableInstancing=false};owned.Add(m);return m;}
     internal Texture2D Picture(string name){
 #if UNITY_WEBGL && !UNITY_EDITOR
-        if(Encounter.WebLighting && (name.EndsWith("-a")||name.EndsWith("-b")||name.EndsWith("-l"))){
-            if(!pictures.TryGetValue(name,out var tile))
-                pictures[name]=tile=Encounter.WebLighting.LoadAsset<Texture2D>("Assets/WebLighting/"+name+".jpg");
-            if(tile)return tile;
-        }
+        if(Encounter.WebTiles.TryGetValue(name,out var tile))return tile;
 #endif
         if(!pictures.TryGetValue(name,out var t))pictures[name]=t=Resources.Load<Texture2D>("HD/"+name)??throw new InvalidOperationException("Missing picture "+name);
         return t;
     }
-    internal static byte[] File(string name)=>(Resources.Load<TextAsset>("HD/"+name)??throw new InvalidOperationException("Missing file "+name)).bytes;
+    internal static byte[] File(string name){
+#if UNITY_WEBGL && !UNITY_EDITOR
+        if(VaultBrowser.Files.TryGetValue("HD/"+name,out var bytes))return bytes;
+#endif
+        return (Resources.Load<TextAsset>("HD/"+name)??throw new InvalidOperationException("Missing file "+name)).bytes;
+    }
     internal static Vector4 Linear(int hex)=>(Vector4)((Color)new Color32((byte)(hex>>16),(byte)(hex>>8),(byte)hex,255)).linear;
     static int Glow(string area)=>area switch{"court"=>0xff9d45,"vault"=>0xffa548,"verdant"=>0x7dffac,"astral"=>0xff8fd6,"glacier"=>0x86dcff,_=>0xff6a26};
 
@@ -63,13 +64,23 @@ public sealed class HdMap : IDisposable
             SetMood(0,0);
             return;
         }
+        foreach(var step in PrepareAreas()){}
+    }
+
+    // Native builds consume all steps immediately. WebGL yields between sections.
+    internal IEnumerable<int> PrepareAreas(){
+        moods=Moods;
         Shader.SetGlobalTexture("_HdSky",Picture("sky"));Shader.SetGlobalTexture("_HdMoss",Picture("moss"));
         Sky=Make("HdSky");
-        ReadExtras();
-        Area("court",-1,false);Area("vault",-1,false);
-        for(int i=0;i<4;i++){Area(Gardens[i],i,false);Area(Gardens[i]+"-mark",i,true);}
+        ReadExtras();yield return 1;
+        Area("court",-1,false);yield return 2;
+        Area("vault",-1,false);yield return 3;
+        for(int i=0;i<4;i++){
+            Area(Gardens[i],i,false);yield return 4+i*2;
+            Area(Gardens[i]+"-mark",i,true);yield return 5+i*2;
+        }
         Water();Mist();Dust();Lights();Motes();
-        Deal(null);SetMood(0,0);
+        Deal(null);Relight();SetMood(0,0);
     }
 
     void Area(string name,int garden,bool mark)

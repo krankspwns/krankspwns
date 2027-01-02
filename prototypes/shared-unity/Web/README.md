@@ -17,4 +17,19 @@ bash prototypes/vault-rush/build-web.sh
 UNITY_WEB_DIR="$VAULT_BUILD" node prototypes/vault-rush/Tools/net/local.cjs
 ```
 
-Open http://127.0.0.1:3193/unity/ and http://127.0.0.1:3193/vault.html in separate browser contexts. Create on Unity, join by code from legacy, then start on Unity. The helper binds to loopback with an in-memory room service and a local socket on port 3194. No live credentials are needed. The HD lighting bundle must be served alongside index.html. Do not set --lan for this test.
+Open http://127.0.0.1:3193/unity/ and http://127.0.0.1:3193/vault.html in separate browser contexts. Create on Unity, join by code from legacy, then start on Unity. The helper binds to loopback with an in-memory room service and a local socket on port 3194. No live credentials are needed. Serve the complete StreamingAssets folder, including HD tiles, geometry and additional roster files. Do not set --lan for this test.
+
+## Trusted Wi-Fi playtest
+
+The LAN mode is temporary, unauthenticated and for guest names only. Use an isolated test network. Do not forward ports. Start with a clean shell without credentials or database variables. Build in new scratch directories outside the checkout with Unity 6000.0.62f1. Export `UNITY_WEB_LAN=1` **before** building all six WebGL players so that these lab builds can fetch their assets and room state over local HTTP. The default builds retain the editor's normal network policy.
+
+Place the contents of `Web/Arcade` directly in an external directory. Inside it place each complete browser player directory (containing index.html) under its name, or symlink the directories. Use vault, crown-clash, last-train, bridge, joker-bomb and museum-hide. The menu maps vault to /vault-rush/ to leave the legacy assets available on loopback.
+
+From the repository root run the following with the actual directory and private IPv4 address. Install the locked Node dependencies at root and in server/vault as for the loopback check.
+
+```bash
+env -i PATH="$PATH" HOME="$HOME" UNITY_ARCADE_DIR="$lab/web" \
+  node prototypes/vault-rush/Tools/net/local.cjs --lan "$LAN_IP"
+```
+
+Open the printed LAN address in Safari. The game gateway and launcher use port 3193. The local Vault simulation accepts room sockets on port 3194. Use the browser back button between games. Stop this process when finished to discard the test rooms.

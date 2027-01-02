@@ -47,6 +47,10 @@ public static class BuildParty {
         path=target==BuildTarget.iOS?"Output/"+game+"-Xcode":"Output/"+game+".apk";
     }else if(target==BuildTarget.WebGL){
         path="Output/"+game;
+        if(System.Environment.GetEnvironmentVariable("UNITY_WEB_LAN")=="1"){
+            PlayerSettings.insecureHttpOption=InsecureHttpOption.AlwaysAllowed;
+            PlayerSettings.WebGL.dataCaching=false;
+        }
         PlayerSettings.WebGL.compressionFormat=WebGLCompressionFormat.Gzip;
     }else if(target!=BuildTarget.StandaloneOSX)throw new System.Exception("Unsupported build target");
 #if PARTY_VOICE

@@ -17,21 +17,59 @@ public partial class Encounter
     static bool? hdChoice;
     static bool HdWanted=>MapFlag!=null?MapFlag=="hd":automation!=""||LabMode||(hdChoice??=PlayerPrefs.GetString("vr-map","classic")=="hd");
 #if UNITY_WEBGL && !UNITY_EDITOR
-    public static AssetBundle WebLighting;
+    internal static readonly Dictionary<string,Texture2D> WebTiles=new();
+    static readonly string[] zones={"court","vault","verdant","verdant-mark","glacier","glacier-mark","astral","astral-mark","inferno","inferno-mark"};
+    static bool prepared;
     bool downloading;
-    string loadError;
-    public static bool HdOn=>Refined&&HdWanted&&WebLighting;
+    string loadError,progress;
+    public static bool HdOn=>Refined&&HdWanted&&prepared;
     System.Collections.IEnumerator GetLighting(){
-        downloading=true;
-        var location=new Uri(new Uri(Application.absoluteURL),"lighting");
-        using var req=UnityEngine.Networking.UnityWebRequestAssetBundle.GetAssetBundle(location);
-        req.timeout=90;
-        yield return req.SendWebRequest();
-        if(req.result==UnityEngine.Networking.UnityWebRequest.Result.Success)
-            WebLighting=UnityEngine.Networking.DownloadHandlerAssetBundle.GetContent(req);
-        downloading=false;
-        if(WebLighting)SwitchMap(true);
-        else loadError="HD unavailable. Tap to retry";
+        downloading=true;loadError=null;progress="Loading HD…";
+        var root=Application.streamingAssetsPath+"/";
+        int n=0;
+        foreach(string zone in zones){
+            foreach(string suffix in new[]{"","-far"}){
+                string key=zone+suffix;
+                if(VaultBrowser.Files.ContainsKey("HD/"+key))continue;
+                using var req=UnityEngine.Networking.UnityWebRequest.Get(root+key+".bytes");
+                req.timeout=30;
+                yield return req.SendWebRequest();
+                if(req.result!=UnityEngine.Networking.UnityWebRequest.Result.Success){Failed();yield break;}
+                VaultBrowser.Files["HD/"+key]=req.downloadHandler.data;
+            }
+            foreach(string suffix in new[]{"-a","-l","-b"}){
+                if(suffix=="-b"&&(zone=="court"||zone=="vault"))continue;
+                string key=zone+suffix;
+                progress="HD lighting "+(++n)+"/28";
+                if(WebTiles.ContainsKey(key))continue;
+                using var req=UnityEngine.Networking.UnityWebRequestAssetBundle.GetAssetBundle(root+"tile-"+key);
+                req.timeout=30;
+                yield return req.SendWebRequest();
+                if(req.result!=UnityEngine.Networking.UnityWebRequest.Result.Success){Failed();yield break;}
+                var bundle=UnityEngine.Networking.DownloadHandlerAssetBundle.GetContent(req);
+                if(!bundle){Failed();yield break;}
+                var load=bundle.LoadAssetAsync<Texture2D>("Assets/WebLighting/"+key+".jpg");
+                yield return load;
+                var tex=load.asset as Texture2D;
+                bundle.Unload(false);
+                if(!tex){Failed();yield break;}
+                WebTiles[key]=tex;
+                yield return null;
+            }
+        }
+        var staged=new HdMap(presentationOnly:true);
+        foreach(int step in staged.PrepareAreas()){
+            progress="Building HD "+step+"/11";
+            yield return null;
+        }
+        // Keep the current camera, room connection, controllers and colliders alive.
+        foreach(var part in classicMap.root.GetComponentsInChildren<Renderer>(true))part.enabled=false;
+        hd=staged;prepared=true;hdChoice=true;downloading=false;
+        PlayerPrefs.SetString("vr-map","hd");PlayerPrefs.Save();
+        RenderSettings.skybox=hd.Sky;
+        HdDaylight(RenderSettings.sun);
+        hd.Relight();dealtFrom=dealtSolids=null;
+        void Failed(){downloading=false;loadError="HD unavailable. Tap to retry";}
     }
 #else
     public static bool HdOn=>Refined&&HdWanted;
@@ -42,7 +80,7 @@ public partial class Encounter
     // Each look is built once, so switching reloads the scene. A seat in a room is kept, as on the web.
     void SwitchMap(bool toHd){
 #if UNITY_WEBGL && !UNITY_EDITOR
-        if(toHd&&!WebLighting){
+        if(toHd&&hd==null){
             if(!downloading)StartCoroutine(GetLighting());
             return;
         }
@@ -58,7 +96,7 @@ public partial class Encounter
         bool fixedMap=MapForced||!Refined;
 #if UNITY_WEBGL && !UNITY_EDITOR
         if(downloading||loadError!=null){
-            if(Press("glass",downloading?"HD loading…":loadError,x,y,w,h,size,downloading)&&!downloading)SwitchMap(true);
+            if(Press("glass",downloading?progress:loadError,x,y,w,h,size,downloading)&&!downloading)SwitchMap(true);
             return false;
         }
 #endif

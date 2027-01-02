@@ -86,6 +86,9 @@ public partial class Encounter {
         FriendFrame();
         if(link==null){LobbyStage(null);return;}
         if(Input.GetKeyDown(KeyCode.F2))Configure(!high);
+#if UNITY_WEBGL && !UNITY_EDITOR
+        if(!VaultBrowser.Ready(link.LatestRoom))return;
+#endif
         bool fresh=false;
         while(link.frames.TryDequeue(out var data)){Accept(data);fresh=true;}
         lobby=link.LatestRoom??lobby;

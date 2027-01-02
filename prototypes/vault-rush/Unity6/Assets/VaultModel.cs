@@ -97,7 +97,11 @@ public partial class VaultModel
         bool classic = id == "classic";
         // Exported models are single-member gzip files. Use the bounded
         // uncompressed size hint to avoid oversized or repeated buffer growth.
+#if UNITY_WEBGL && !UNITY_EDITOR
+        var packed=VaultBrowser.Files.TryGetValue(id,out var bytes)?bytes:Resources.Load<TextAsset>(id).bytes;
+#else
         var packed=Resources.Load<TextAsset>(id).bytes;
+#endif
         int size=packed.Length>=18?BitConverter.ToInt32(packed,packed.Length-4):0;
         using var data=new MemoryStream(size>0&&size<=128*1024*1024?size:0);
         using var source=new MemoryStream(packed);

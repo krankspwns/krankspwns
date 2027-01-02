@@ -19,15 +19,22 @@ static class VaultSetup
         var textures=System.IO.Directory.GetFiles(source,"*.jpg");
         const string bundles="Temp/WebLighting";
         System.IO.Directory.CreateDirectory(bundles);
-        var manifest=BuildPipeline.BuildAssetBundles(bundles,new[]{new AssetBundleBuild{assetBundleName="lighting",assetNames=textures}},
+        var jobs=System.Array.ConvertAll(textures,t=>new AssetBundleBuild{
+            assetBundleName="tile-"+System.IO.Path.GetFileNameWithoutExtension(t),assetNames=new[]{t}});
+        var manifest=BuildPipeline.BuildAssetBundles(bundles,jobs,
             BuildAssetBundleOptions.ChunkBasedCompression,BuildTarget.WebGL);
         if(!manifest)throw new System.Exception("Lighting bundle failed");
+        if(System.Environment.GetEnvironmentVariable("UNITY_WEB_LAN")=="1"){
+            PlayerSettings.insecureHttpOption=InsecureHttpOption.AlwaysAllowed;
+            PlayerSettings.WebGL.dataCaching=false;
+        }
         PlayerSettings.WebGL.compressionFormat=WebGLCompressionFormat.Gzip;
         var report=BuildPipeline.BuildPlayer(new[]{Scene},System.Environment.GetEnvironmentVariable("VAULT_BUILD"),BuildTarget.WebGL,BuildOptions.None);
         if(report.summary.result!=UnityEditor.Build.Reporting.BuildResult.Succeeded)
             throw new System.Exception("Vault WebGL build failed");
         var output=System.Environment.GetEnvironmentVariable("VAULT_BUILD");
-        System.IO.File.Copy(bundles+"/lighting",output+"/lighting",true);
+        foreach(var job in jobs)
+            System.IO.File.Copy(bundles+"/"+job.assetBundleName,output+"/StreamingAssets/"+job.assetBundleName,true);
     }
 
     public static void Build()

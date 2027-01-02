@@ -11,6 +11,31 @@ using UnityEngine.Networking;
 // WebAssembly has no managed thread pool or native sockets. Keep continuations
 // on the Unity player loop, including reconnection and input sampling.
 internal static class VaultBrowser {
+    internal static readonly System.Collections.Generic.Dictionary<string,byte[]> Files=new();
+    static readonly System.Collections.Generic.HashSet<string> roster=new(
+        UnityEngine.Resources.Load<UnityEngine.TextAsset>("WebRoster").text.Split(new[]{'\r','\n'},StringSplitOptions.RemoveEmptyEntries));
+    static readonly System.Collections.Generic.HashSet<string> loading=new();
+    internal static bool Ready(Newtonsoft.Json.Linq.JObject room){
+        if(!(room?["players"] is Newtonsoft.Json.Linq.JArray players))return true;
+        bool ready=true;
+        foreach(var p in players){
+            string id=(string)p["av"];
+            if(!roster.Contains(id)||Files.ContainsKey("Roster/"+id))continue;
+            ready=false;
+            if(loading.Add(id))_ = Fetch(id);
+        }
+        return ready;
+    }
+    static async Task Fetch(string id){
+        try{
+            using var req=UnityWebRequest.Get(UnityEngine.Application.streamingAssetsPath+"/"+id+".bytes");
+            req.timeout=15;
+            var op=req.SendWebRequest();
+            while(!op.isDone)await Task.Yield();
+            if(req.result==UnityWebRequest.Result.Success)Files["Roster/"+id]=req.downloadHandler.data;
+            else await Delay(2000,CancellationToken.None);
+        }finally{loading.Remove(id);}
+    }
     internal static Task Run(Func<Task> work)=>work();
     internal static Task<T> Run<T>(Func<Task<T>> work)=>work();
     internal static async Task Delay(int ms,CancellationToken stop){
@@ -20,7 +45,8 @@ internal static class VaultBrowser {
     }
     internal static async Task<HttpResponseMessage> Request(Uri endpoint,string json,CancellationToken token){
         var host=new Uri(UnityEngine.Application.absoluteURL);
-        if(!host.IsLoopback||!endpoint.IsLoopback||endpoint.AbsolutePath!="/api/vault")
+        bool lab=host.Port==3193&&VaultServers.PrivateHost(host.Host)&&host.Host==VaultServers.TestHost;
+        if((!host.IsLoopback&&!lab)||endpoint.Host!=VaultServers.TestHost||endpoint.AbsolutePath!="/api/vault")
             throw new HttpRequestException("Web comparison requires the local Vault API.");
         var sameOrigin=new Uri(host,endpoint.PathAndQuery);
         using var req=UnityWebRequest.Get(sameOrigin);
@@ -49,7 +75,7 @@ internal static class VaultBrowser {
         [DllImport("__Internal")] static extern void VaultClose(int id);
         readonly int id;
         public Socket(Uri uri){
-            if(!uri.IsLoopback||!VaultServers.TestSocket(uri))throw new IOException("Local play socket required");
+            if(!VaultServers.TestSocket(uri)||uri.Host!=new Uri(UnityEngine.Application.absoluteURL).Host)throw new IOException("Local play socket required");
             id=VaultOpen(uri.AbsoluteUri);
         }
         public async Task Connect(CancellationToken token){

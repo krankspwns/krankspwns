@@ -28,8 +28,15 @@ public partial class VaultModel
 
     static MemoryStream Unzip(string name)
     {
-        var asset=Resources.Load<TextAsset>(name);if(!asset)return null;
-        var packed=asset.bytes;var data=new MemoryStream(Max(0,BitConverter.ToInt32(packed,packed.Length-4)));
+        byte[] packed;
+#if UNITY_WEBGL && !UNITY_EDITOR
+        if(!VaultBrowser.Files.TryGetValue(name,out packed))
+#endif
+        {
+            var asset=Resources.Load<TextAsset>(name);if(!asset)return null;
+            packed=asset.bytes;
+        }
+        var data=new MemoryStream(Max(0,BitConverter.ToInt32(packed,packed.Length-4)));
         using(var zip=new GZipStream(new MemoryStream(packed),CompressionMode.Decompress))zip.CopyTo(data);
         return data;
     }
