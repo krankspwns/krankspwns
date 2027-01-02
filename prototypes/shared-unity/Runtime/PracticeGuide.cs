@@ -26,8 +26,8 @@ internal sealed class PracticeGuide {
             ("Play a trick","Follow the first suit if possible. The highest trump wins, otherwise the highest card of the first suit wins. The winner leads next.")),
         ["joker-bomb"]=new Page("Joker Bomb","Don't be holding the Joker when it explodes. The last player standing wins the round.",
             ("Run","Drag the joystick at the bottom left to run. Drag anywhere else to turn the camera."),
-            ("Pass the Joker","When the Joker is over your head, run into someone to pass it on, or get close and press Pass when it lights up. You can't pass it straight back to whoever gave it to you."),
-            ("Throw from the stands","Once you're out, pick Pie to slow runners or Peel to make them slide. Aim with the joystick, then press Throw. Best of five rounds.")),
+            ("Pass the Joker","When the Joker is over your head, get close to someone and press Pass when it lights up. Running into them does nothing. You can't pass it straight back to whoever gave it to you."),
+            ("Throw from the stands","Once you're out, pick Pie to slow runners or Peel to make them slide. Drag Throw to aim, then let go to throw. Best of five rounds.")),
         ["museum-hide"]=new Page("Museum Hide and Seek","Steal treasure while disguised as part of the museum. Teams swap, and the most treasure wins.",
             ("Hide as an exhibit","Thieves press the gold button or Space near a statue, vase or painting to become one. You can creep while hidden. Stand by a gold plinth for two seconds, out of disguise, to take its treasure."),
             ("Search with a torch","Guards run into a thief to catch them, or check an exhibit that looks wrong. A real one rings the alarm and freezes you, longer each time."),
@@ -88,8 +88,8 @@ internal sealed class PracticeGuide {
             case "joker-bomb":
                 if(Starts("Joker Bomb practice")||Starts("Room "))return "Add bots or pick an arena, then start.";
                 if(Has("Play again"))return "Check the standings or play again.";
-                if(phase!=null&&phase.Contains("You have the Joker"))return "Touch someone or press Pass.";
-                if(phase!=null&&phase.Contains("You're out"))return "Aim with the joystick, then press Throw.";
+                if(phase!=null&&phase.Contains("You have the Joker"))return "Get close and press Pass.";
+                if(phase!=null&&phase.Contains("You're out"))return "Drag Throw to aim, then let go.";
                 if(Has("End match")||Has("Leave room"))return "Keep away from whoever has the Joker.";
                 break;
             case "museum-hide":
@@ -179,9 +179,9 @@ internal sealed class PracticeGuide {
         },
         ["joker-bomb"]=new Example[]{
             new("The Joker is over your head and ticking faster. What should you do?",
-                "Stand still","Touch another runner","Stay behind a pillar",1,
-                "Touching someone passes the Joker. Whoever holds it when it explodes is out."),
-            new("Mei just passed you the Joker. Can you tag Mei straight back?",
+                "Stand still","Get close and press Pass","Stay behind a pillar",1,
+                "Pass sends the Joker to the nearest runner. Whoever holds it when it explodes is out."),
+            new("Mei just passed you the Joker. Can you pass it straight back?",
                 "Yes, at once","No, find someone else","Only from a trampoline",1,
                 "You can't pass it straight back. Chase another runner instead."),
             new("You're out this round. How can you still change it?",

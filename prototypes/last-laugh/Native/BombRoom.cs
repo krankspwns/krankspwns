@@ -102,7 +102,6 @@ sealed class BombNet : BombScene {
     readonly List<(long at,double x,double z)> sent=new();
     const int Remember=4000;
     string tag,toss;
-    bool press;
     double tx,tz;
     public BombNet(RoomLink link,Func<long> clock){
         this.link=link;this.clock=clock;online=true;
@@ -220,26 +219,24 @@ sealed class BombNet : BombScene {
                 m.arena.carousel=carousel;
             }
             if(m.phase=="live")m.Bounce(p,me,t);
-            Touch(t);
         }else if(p.hop!=null&&t<p.hop.end){
             double u=Math.Max(0,Math.Min(1,(t-p.hop.start)/(double)BombRules.Flight));
             p.x=p.hop.fx+(p.hop.tx-p.hop.fx)*u;p.z=p.hop.fz+(p.hop.tz-p.hop.fz)*u;p.vx=p.vz=0;
         }
         if(wall-lastReport>=ReportEvery&&!link.busy&&(m.phase=="ready"||m.phase=="live"||toss!=null))Report(wall,t);
     }
-    // A holder's touch, as this phone sees it. The room checks it against where
+    // Passes to whoever is nearest on this phone. The room checks it against where
     // the target really was since the reply on screen.
-    void Touch(long t)=>Claim(match.Near(me,t,BombRules.Tag,Place),false);
-    public override bool Pass()=>Claim(PassTo,true);
-    bool Claim(int to,bool pressed){
+    public override bool Pass(){
+        int to=PassTo;
         if(to<0)return false;
-        tag=ids[to];press=pressed;tagUntil=clock()+BombRules.MaxRewind;tagSeen=link.state.Long("now");
+        tag=ids[to];tagUntil=clock()+BombRules.MaxRewind;tagSeen=link.state.Long("now");
         return true;
     }
     void Report(long wall,long t){
         var p=Me;
         var body=new Dictionary<string,object>{["x"]=Math.Round(p.x,3),["z"]=Math.Round(p.z,3),["vx"]=Math.Round(p.vx,3),["vz"]=Math.Round(p.vz,3)};
-        if(tag!=null&&wall<=tagUntil){body["tag"]=tag;body["seen"]=tagSeen;if(press)body["press"]=true;}
+        if(tag!=null&&wall<=tagUntil){body["tag"]=tag;body["seen"]=tagSeen;body["press"]=true;}
         if(toss!=null){body["toss"]=toss;body["tx"]=Math.Round(tx,3);body["tz"]=Math.Round(tz,3);}
         if(link.Act("move",body)){
             lastReport=wall;tag=null;toss=null;

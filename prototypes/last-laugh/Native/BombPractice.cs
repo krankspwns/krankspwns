@@ -36,7 +36,7 @@ public abstract class BombScene {
         if(mine>=0){
             var j=m.jokers[mine];
             if(j.from>=0&&j.Blocks(j.from,t))return "You have the Joker!   /   Pass it on, but not back to "+m.players[j.from].name;
-            return "You have the Joker!   /   Touch someone or press Pass";
+            return "You have the Joker!   /   Get close and press Pass";
         }
         return "Round "+m.round+" of "+BombRules.Rounds+"   /   "+m.Alive+" left   /   Keep away from the Joker";
     }
@@ -174,7 +174,7 @@ public sealed class BombPractice {
         lastNames=names;
     }
     int Add(List<string> labels,string label,Action fn){labels.Add(label);actions.Add(fn);return actions.Count-1;}
-    public const string About="Don't be holding the Joker when it explodes. Touch someone to pass it on, or get close and press Pass, but never straight back. "+
+    public const string About="Don't be holding the Joker when it explodes. Get close to someone and press Pass, but never straight back. "+
         "The last one standing wins the round. Best of five. Players who are out throw pies and peels from the stands.";
     public PartyTable.View Step(int index){
         if(online!=null)return online.Step(index);

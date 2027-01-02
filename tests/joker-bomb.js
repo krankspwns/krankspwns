@@ -34,15 +34,15 @@ function rules() {
   t += 100; at(o, 3.0, 0.2);
   t += 100; at(o, 5.0, 0.2);
   R.advance(m, t);
-  assert.equal(j.holder, h, 'far away now, so no touch on the room clock');
-  assert.ok(R.claimTag(m, h, o, t), 'touch seen within 300 ms counts');
+  assert.equal(j.holder, h, 'running into each other never passes it');
+  assert.ok(R.claimTag(m, h, o, t), 'a press seen within 300 ms counts');
   assert.equal(j.holder, o);
   assert.ok(!R.claimTag(m, o, h, t + 500), 'no tag straight back');
   // Standing together never swaps it back, even after the 2.5 s: the passer must move away first.
   m.players[h].x = m.players[o].x + 0.5; m.players[h].z = m.players[o].z; m.players[h].movedAt = t + 3000;
   m.players[o].movedAt = t + 3000; m.players[o].trail = [[t + 3000, m.players[o].x, m.players[o].z]];
   assert.ok(!R.claimTag(m, o, h, t + 3000), 'no swap back while still together');
-  // The Pass button reaches 2.2 m and its slack, a plain touch 1.25 m, and neither passes straight back.
+  // Pass reaches 2.2 m and its slack, and never goes straight back. Only bots pass by getting close.
   {
     const q = R.create({ names: ['A', 'B', 'C', 'D'], bots: Array(4).fill(false), seed: 3, start: 0 }), at0 = R.C.READY + R.C.STEP;
     R.advance(q, at0);
@@ -50,11 +50,17 @@ function rules() {
       Object.assign(jj, { holder: 0, from: -1, apart: true, passedAt: at0 - 1000, explodeAt: at0 + 9000 });
       q.players.forEach((p, i) => Object.assign(p, { x: i === 1 ? gap : i ? -9 : 0, z: -4, hop: null, trail: [] }));
     };
-    stand(2.4); assert.ok(!R.claimTag(q, 0, 1, at0, at0), 'a touch does not reach 2.4 m');
-    stand(2.4); assert.ok(!R.claimTag(q, 0, 1, at0, at0, 1), 'only a real press reaches further');
-    stand(2.4); assert.ok(R.claimTag(q, 0, 1, at0, at0, true) && jj.holder === 1, 'a press does');
-    assert.ok(!R.claimTag(q, 1, 0, at0 + 1000, at0 + 1000, true), 'no press straight back');
-    stand(2.6); assert.ok(!R.claimTag(q, 0, 1, at0, at0, true), 'too far even for a press');
+    for (const bot of [false, true]) {
+      const b = R.create({ names: ['A', 'B', 'C', 'D'], bots: [bot, false, false, false], seed: 3, start: 0 });
+      R.advance(b, at0);
+      Object.assign(b.jokers[0], { holder: 0, from: -1, passedAt: at0 - 1000, explodeAt: at0 + 9000 });
+      b.players.forEach((p, i) => Object.assign(p, { x: i < 2 ? i * 0.6 : -9, z: i < 2 ? -4 : i, hop: null, trail: [] }));
+      R.advance(b, at0 + 500);
+      assert.equal(b.jokers[0].holder === 0, !bot, bot ? 'a bot passes when it gets close' : 'a person standing against someone keeps it');
+    }
+    stand(2.4); assert.ok(R.claimTag(q, 0, 1, at0, at0) && jj.holder === 1, 'a press reaches 2.4 m');
+    assert.ok(!R.claimTag(q, 1, 0, at0 + 1000, at0 + 1000), 'no press straight back');
+    stand(2.6); assert.ok(!R.claimTag(q, 0, 1, at0, at0), 'too far for a press');
   }
   // A peel flies for as long as a pie, and trips nobody until it lands.
   {
@@ -134,7 +140,7 @@ async function room() {
   assert.equal(s.phase, 'playing'); assert.equal(s.bomb.arena, 'circus'); assert.equal(s.bomb.players.length, 6);
   // Both phones report every 100 ms while the bots play, until the match ends.
   const seats = [me, you].map((p) => ({ ...p, seat: s.bomb.ids.indexOf(p.pid) }));
-  let reports = 0, refused = 0, passes = 0, pressed = 0, rounds = new Set();
+  let reports = 0, refused = 0, passes = 0, pressed = 0, bumped = 0, rounds = new Set();
   for (let k = 0; k < 6000 && s.phase === 'playing'; k++) {
     now += 100;
     for (const p of seats) {
@@ -144,12 +150,12 @@ async function room() {
       const holder = s.bomb.jokers.find((j) => j.holder === p.seat);
       if (holder) {
         const gap = (o) => Math.hypot(o.x - me2.x, o.z - me2.z);
-        // Chase the nearest runner who can take it. Past a touch, the phone says that Pass was pressed.
+        // Chase the nearest runner who can take it, and press Pass in reach. Every third time, only bump.
         const near = s.bomb.players.map((o, i) => i).filter((i) => i !== p.seat && i !== holder.from && s.bomb.players[i].alive && !s.bomb.jokers.some((j) => j.holder === i)).sort((a, b) => gap(s.bomb.players[a]) - gap(s.bomb.players[b]))[0];
         if (near !== undefined) {
           const o = s.bomb.players[near], d = gap(o) || 1;
           Object.assign(body, { x: me2.x + (o.x - me2.x) / d * 0.5, z: me2.z + (o.z - me2.z) / d * 0.5, vx: (o.x - me2.x) / d * 5, vz: (o.z - me2.z) / d * 5 });
-          if (d < 2.2) { body.tag = s.bomb.ids[near]; if (d > 1.4) body.press = true; }
+          if (d < 2.2) { body.tag = s.bomb.ids[near]; if (k % 3) body.press = true; }
         }
       }
       if (!me2.alive && me2.cool === 0) Object.assign(body, { toss: 'pie', tx: 0, tz: 0 });
@@ -157,7 +163,9 @@ async function room() {
       if (r.s !== 200) refused++;
       else {
         s = r.j; reports++;
-        if (body.press && s.bomb.jokers.some((j) => j.holder === s.bomb.ids.indexOf(body.tag) && j.from === p.seat)) pressed++;
+        const gave = body.tag && s.bomb.jokers.some((j) => j.holder === s.bomb.ids.indexOf(body.tag) && j.from === p.seat);
+        if (gave && body.press) pressed++;
+        if (body.tag && !body.press) { bumped++; assert.ok(!gave, 'bumping without a press never passes it'); }
       }
     }
     rounds.add(s.bomb.round);
@@ -165,7 +173,7 @@ async function room() {
   }
   assert.equal(refused, 0, 'a moving phone never sees an error');
   assert.equal(s.phase, 'finished', 'the match ends');
-  assert.ok(pressed > 0, 'the Pass button passes it in a room');
+  assert.ok(pressed > 0 && bumped > 0, 'the Pass button passes it in a room, and nothing else does');
   assert.ok(s.bomb.standings.length === 6 && rounds.size >= 3, 'standings after at least three rounds');
   assert.ok(s.bomb.events.some((e) => e.kind === 'finished'));
   // Late reports after the end are ignored without an error, and the host can play again.
@@ -180,7 +188,7 @@ async function room() {
   console.log(`Joker Bomb room passed: ${reports} reports from two phones, ${rounds.size} rounds, ${pressed} Pass presses, fair tags, speed checks, hidden fuses and a rematch`);
 }
 
-// A slow phone draws older replies, so its touches are checked against the moment it was looking at.
+// A slow phone draws older replies, so its presses are checked against the moment it was looking at.
 function slowPhones() {
   const set = () => {
     const m = R.create({ names: ['A', 'B', 'C', 'D'], bots: [false, false, false, false], seed: 5, start: 0 });
@@ -197,7 +205,7 @@ function slowPhones() {
   };
   const claim = (late, seen) => { const { m, h, o, t0 } = set(); R.advance(m, t0 + late); return R.claimTag(m, h, o, t0 + late, seen === undefined ? undefined : t0 + seen); };
   assert.ok(claim(300), 'a quick phone keeps the 300 ms window');
-  assert.ok(!claim(600), 'older touches need the moment the phone saw');
+  assert.ok(!claim(600), 'older presses need the moment the phone saw');
   assert.ok(claim(600, 50), 'a slow phone is checked against what it saw');
   assert.ok(claim(600, 75), 'the spot still standing at that moment counts');
   assert.ok(!claim(600, 300), 'but not spots the target had already left');

@@ -90,7 +90,7 @@ static class BombChecks {
         for(int k=0;k<20000&&v.activity!=null;k++){
             fake+=50;
             var m=scene.match;var me=scene.Me;double dx=0,dz=0;
-            if(scene.Holding){foreach(var p in m.players)if(p!=me&&p.alive){dx=p.x-me.x;dz=p.z-me.z;break;}held++;}
+            if(scene.Holding){foreach(var p in m.players)if(p!=me&&p.alive){dx=p.x-me.x;dz=p.z-me.z;break;}held++;scene.Pass();}
             else foreach(var j in m.jokers){var h=m.players[j.holder];dx+=me.x-h.x;dz+=me.z-h.z;}
             scene.Frame(dx,dz);
             if(!me.alive&&m.phase=="live"&&scene.ThrowCooldown==0)scene.Throw("pie",0,0);
@@ -108,7 +108,7 @@ static class BombChecks {
         Need(tick.Length>0&&boom.Length>0&&BombSounds.Laugh().Max(Math.Abs)<=1&&BombSounds.TickGap(1)<BombSounds.TickGap(0),"sounds");
         Console.WriteLine("Practice match from the local seat, result, play again, end match, card game and sounds passed");
     }
-    // Pass reaches past a touch, but not across the ring, through the catch pause or straight back.
+    // Pass reaches the nearest runner, but not across the ring, through the catch pause or straight back.
     static void PassChecks(){
         long fake=0;
         var m=new BombMatch(BombArena.Named("ring",4),new[]{"You","A","B","C"},new[]{"cat","fox","owl","dog"},new bool[4],7,0);
@@ -221,29 +221,35 @@ static class BombChecks {
         Frame(true,(1,pad.right-BombTouch.PassX,BombTouch.PassY,true,false));
         Need(!pad.passed&&pad.looking,"without the Joker that corner looks around");
         Frame(true);
-        // In the stands the joystick aims, and the other thumb throws and chooses.
-        pad.canPass=true;
-        Frame(false,(1,BombTouch.X+110,BombTouch.Y,true,false));
-        Frame(false,(1,BombTouch.X+110,BombTouch.Y,false,false),(2,pad.right-BombTouch.PassX,BombTouch.PassY,true,false));
-        Need(pad.x==1&&pad.passed&&pad.picked==0&&!pad.looking,"aim and throw with two thumbs");
-        Frame(false,(1,BombTouch.X+110,BombTouch.Y,false,false),(2,pad.right-BombTouch.PickX,BombTouch.PieY,true,false));
-        Need(pad.picked==1&&!pad.passed&&pad.x==1,"Pie only chooses");
-        Frame(false,(2,pad.right-BombTouch.PickX,BombTouch.PeelY,true,false));
-        Need(pad.picked==2&&!pad.passed&&!pad.looking,"Peel only chooses");
+        // In the stands the Throw pad takes the joystick's place: drag to aim, let go to throw.
+        void Drag(double x,double y,bool end=false)=>Frame(false,(1,BombTouch.X+x,BombTouch.Y-y,false,end));
+        void Press()=>Frame(false,(1,BombTouch.X,BombTouch.Y,true,false));
+        Press();Need(pad.running&&!pad.aiming&&!pad.thrown,"a press alone does not aim");
+        Drag(0,0,true);Need(!pad.thrown,"a tap never throws");Frame(false);
+        Press();Drag(75,75);Need(pad.aiming&&pad.aimX==.5&&pad.aimY==.5&&!pad.thrown&&pad.x==0&&pad.y==0,"dragging aims, and moves nobody");
+        Frame(false,(1,BombTouch.X-60,BombTouch.Y-90,false,false),(2,pad.right-BombTouch.PickX,BombTouch.PeelY,true,false));
+        Need(pad.picked==2&&pad.aiming&&Math.Abs(pad.aimX+.4)<1e-9&&Math.Abs(pad.aimY-.6)<1e-9,"choose Peel while aiming");
+        Drag(0,400,true);Need(pad.thrown&&pad.aimX==0&&pad.aimY==1&&!pad.running,"letting go throws at the last aim, inside the ring");
+        Frame(false);Need(!pad.thrown&&!pad.aiming&&pad.knobY==0,"once");
+        Press();Drag(0,90);Drag(5,5);Need(pad.cancelling&&!pad.aiming,"back to the middle");
+        Drag(5,5,true);Need(!pad.thrown,"cancels");Frame(false);
+        Press();Drag(0,90);Frame(false);Need(!pad.thrown&&!pad.running,"a lost touch never throws");
+        Press();Drag(0,90);pad.Clear();Need(!pad.thrown,"nor does opening a menu");
+        Press();Drag(0,90);Frame(true,(1,BombTouch.X,BombTouch.Y-90,false,true));Need(!pad.thrown,"nor does a new round");Frame(true);
+        Frame(false,(1,BombTouch.X+110,BombTouch.Y-60,true,false));Frame(false,(1,BombTouch.X+110,BombTouch.Y-60,false,true));
+        Need(!pad.thrown,"a tap beside the button never throws");Frame(false);
+        Frame(false,(2,pad.right-BombTouch.PickX,BombTouch.PieY,true,false));Need(pad.picked==1&&!pad.looking,"Pie only chooses");
         Frame(false);Need(pad.picked==0,"one choice each press");
-        Frame(false,(1,640,300,true,false));Need(pad.looking&&pad.lookBegan&&pad.lastX==640&&pad.lastY==300,"a finger on the arena aims there");
-        Frame(false,(1,660,310,false,false));Need(pad.looking&&!pad.lookBegan&&pad.lastX==660&&pad.turn==20,"and drags");
-        Frame(false);Need(!pad.looking,"until it lifts");
-        pad.canPass=false;Frame(false,(1,pad.right-BombTouch.PassX,BombTouch.PassY,true,false));Need(!pad.passed,"no throws between rounds");
-        Frame(false);
-        Frame(true,(1,pad.right-BombTouch.PickX,BombTouch.PeelY,true,false));Need(pad.picked==0&&pad.looking,"runners have no pies");
+        pad.canPass=true;Frame(false,(1,pad.right-BombTouch.PassX-60,BombTouch.PassY,true,false));Need(!pad.passed,"no Pass in the stands");Frame(false);pad.canPass=false;
+        Frame(true,(1,pad.right-BombTouch.PickX,BombTouch.PieY,true,false));Need(pad.picked==0&&pad.looking,"runners have no pies");
         Frame(true);
         Frame(true,(1,BombTouch.X+110,BombTouch.Y,true,false));Need(pad.x==1,"stick held");
-        Frame(false,(1,BombTouch.X+110,BombTouch.Y,false,false));Need(pad.x==0&&!pad.running,"the stick lets go when you are out");
+        Frame(false,(1,BombTouch.X+110,BombTouch.Y,false,false));Need(pad.x==0&&!pad.running&&!pad.aiming,"the stick lets go when you are out");
+        Frame(false,(1,BombTouch.X+110,BombTouch.Y,false,true));Need(!pad.thrown,"and never turns into a throw");
         Frame(false);
         Frame(true,(1,600,40,true,false));Frame(true,(1,600,300,false,false));Need(pad.turn==0&&pad.tilt==0,"the top bar never turns the view");
         Frame(true,(1,BombTouch.X+110,BombTouch.Y,true,false));pad.Clear();Need(pad.x==0,"opening a menu lets go");
-        Console.WriteLine("Joystick dead zone, floating and wide screens, two-thumb run and look, sliding off the joystick, Pass, aiming, Throw, Pie and Peel passed");
+        Console.WriteLine("Joystick dead zone, floating and wide screens, two-thumb run and look, sliding off the joystick, Pass, the Throw pad, Pie and Peel passed");
     }
     // Small groups get a small ring, and a full stand throws slowly.
     static void SizeChecks(){
@@ -272,15 +278,20 @@ static class BombChecks {
         for(int i=0;i<4;i++){m.players[i].x=-9+i*6;m.players[i].z=-9;}
         m.players[h].x=0;m.players[h].z=0;m.players[o].x=1.3;m.players[o].z=0;
         long t=m.simAt;
-        m.Advance(t+=50);Need(j.holder==h,"1.3 m is out of reach");
-        m.players[o].x=1.2;m.Advance(t+=50);Need(j.holder==o&&j.from==h,"1.2 m passes the Joker");
+        // A person never passes by running into someone. A press does.
+        m.players[o].x=.5;m.Advance(t+=500);Need(j.holder==h,"bumping never passes the Joker");
+        int To(int seat)=>m.Near(seat,t,BombRules.Reach,i=>(m.players[i].x,m.players[i].z));
+        Need(To(h)==o,"but they are in reach");m.Pass(j,o,t);Need(j.holder==o&&j.from==h,"a press passes it");
         // The new holder cannot pass for 400 ms and never straight back within 2.5 s.
-        m.players[h].x=.5;m.Advance(t+=50);Need(j.holder==o,"catch freeze");
-        m.Advance(t+=500);Need(j.holder==o,"no tag-back");
-        m.Advance(t+=2600);Need(j.holder==o&&!j.apart,"standing together never swaps it back");
         int third=(o+1)%4==h?(o+2)%4:(o+1)%4;
-        m.players[third].x=m.players[o].x;m.players[third].z=m.players[o].z+1;
-        m.Advance(t+=50);Need(j.holder==third,"passes to someone else");
+        m.players[third].x=m.players[o].x;m.players[third].z=m.players[o].z+1.5;
+        Need(To(o)==-1,"catch freeze");
+        m.Advance(t+=500);Need(To(o)==third,"no pass straight back");
+        m.players[third].z=-9;m.Advance(t+=2600);Need(To(o)==-1&&!j.apart,"standing together never swaps it back");
+        // Bots have no button: they pass when they get close.
+        m.players[third].x=m.players[o].x;m.players[third].z=m.players[o].z+1;m.players[o].bot=true;
+        m.Advance(t+=50);Need(j.holder==third,"a bot passes to someone close");
+        m.players[o].bot=false;
         // The blast counts a quarter second after the fuse ends.
         foreach(var p in m.players){p.x=-11+Array.IndexOf(m.players,p)*7;p.z=8;}
         long boom=j.explodeAt;
@@ -299,6 +310,6 @@ static class BombChecks {
         Need(m.Throw(third,"peel",runner.x,runner.z,t),"out players drop peels");
         m.Advance(t+50);Need(runner.slipUntil<=t,"a peel in the air trips nobody");
         m.Advance(t+BombRules.PieFlight+50);Need(runner.slipUntil>t,"a peel makes the runner slide");
-        Console.WriteLine("Tag reach, catch freeze, no tag-back until apart, fuse grace, new Joker, pies, peels and cooldowns passed");
+        Console.WriteLine("Passing only on a press, catch freeze, no tag-back until apart, fuse grace, new Joker, pies, peels and cooldowns passed");
     }
 }

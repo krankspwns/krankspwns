@@ -153,25 +153,24 @@ public sealed partial class PartyTable {
         }else if(Input.GetMouseButton(0)||Input.GetMouseButtonUp(0))
             Read(-1,Input.mousePosition,Input.GetMouseButtonDown(0),Input.GetMouseButtonUp(0));
     }
-    // The arena floor under a point on the screen.
-    bool BombGround(double x,double y,out Vector3 spot){
-        var d=Display();spot=Vector3.zero;
-        var ray=bombCam.ScreenPointToRay(new Vector3((float)x*d.scale+d.x,Screen.height-(float)y*d.scale-d.y));
-        if(!new Plane(Vector3.up,bombRoot.position).Raycast(ray,out float hit))return false;
-        spot=ray.GetPoint(hit)-bombRoot.position;return true;
-    }
-    // Aiming from the stands. The joystick slides the target across the ring, or a
-    // finger drags it there. A finger that starts outside the ring turns the view.
+    // Aiming from the stands. The Throw pad is a small map of the ring as you see it:
+    // sideways is the direction, and up is further and higher. Letting go throws.
     Vector3 bombAim;
+    Vector2? bombKeys;
     bool bombAiming;
     void AimBomb(float dt){
-        float edge=(float)(bomb.match.arena.ring-BombRules.Body);
-        if(bombTouch.lookBegan)bombAiming=BombGround(bombTouch.lastX,bombTouch.lastY,out var at)&&at.magnitude<edge+1;
-        if(bombTouch.looking&&bombAiming&&BombGround(bombTouch.lastX,bombTouch.lastY,out var spot))bombAim=spot;
-        // Gentle near the middle of the stick, so small corrections are easy.
-        var push=Vector2.ClampMagnitude(bombStick,1);push*=push.magnitude;
-        bombAim+=Quaternion.Euler(0,bombYaw,0)*new Vector3(push.x,0,push.y)*(dt*11);
-        bombAim=Vector3.ClampMagnitude(new Vector3(bombAim.x,0,bombAim.z),edge);
+        var aim=new Vector2((float)bombTouch.aimX,(float)bombTouch.aimY);
+        bool go=bombTouch.thrown;
+        bombAiming=bombTouch.aiming;
+        // At a desk: hold Space, steer with the same keys, and let go.
+        if(Input.GetKeyDown(KeyCode.Space))bombKeys=new Vector2(0,-.5f);
+        if(bombKeys!=null&&!bombTouch.running){
+            bombKeys=aim=Vector2.ClampMagnitude(bombKeys.Value+bombStick*(dt*1.2f),1);
+            bombAiming=Input.GetKey(KeyCode.Space);
+            if(!bombAiming){bombKeys=null;go=true;}
+        }
+        if(bombAiming||go)bombAim=Quaternion.Euler(0,bombYaw,0)*new Vector3(aim.x,0,aim.y)*(float)(bomb.match.arena.ring-BombRules.Body);
+        if(go)bombPassAsk=Time.unscaledTime+.3f;
     }
     void BombThrow(double x,double z){
         if(!bomb.Throw(bombToss,x,z))return;
@@ -192,14 +191,12 @@ public sealed partial class PartyTable {
         else{
             // Keep the joystick by the real edge of a wide screen, clear of any notch.
             {var d=Display();bombTouch.left=(Screen.safeArea.x-d.x)/d.scale;bombTouch.right=(Screen.safeArea.xMax-d.x)/d.scale;}
-            bombTouch.canPass=me.alive?bomb.Holding:bomb.match.phase=="live";
+            bombTouch.canPass=me.alive&&bomb.Holding;
             bombTouch.BeginFrame();
             ReadBombPointers(me.alive);
             bombTouch.EndFrame();
-            if(me.alive||bombTouch.looking&&!bombTouch.lookBegan&&!bombAiming){
-                bombYaw+=(float)bombTouch.turn*.18f;
-                if(me.alive)bombPitch=Mathf.Clamp(bombPitch+(float)bombTouch.tilt*.1f,8,60);
-            }
+            bombYaw+=(float)bombTouch.turn*.18f;
+            if(me.alive)bombPitch=Mathf.Clamp(bombPitch+(float)bombTouch.tilt*.1f,8,60);
             if(bombTouch.picked>0){bombToss=bombTouch.picked==1?"pie":"peel";Tap();}
             if(bombTouch.passed||bombTouch.canPass&&Input.GetKeyDown(KeyCode.Space)){bombPassAsk=Time.unscaledTime+.3f;bombPassHit=Time.unscaledTime;}
             // Keys still work at a desk, but the game is played with the joystick.
@@ -220,8 +217,9 @@ public sealed partial class PartyTable {
         var stick=Vector3.ClampMagnitude(new Vector3(bombStick.x,0,bombStick.y),1);
         var motion=Quaternion.Euler(0,bombYaw,0)*stick;
         bomb.Frame(motion.x,motion.z);
-        if(!me.alive&&interactive)AimBomb(dt);
-        // A press a moment too early still counts when they come within reach, or the arm is ready.
+        if(!me.alive&&interactive&&bomb.match.phase=="live")AimBomb(dt);
+        else{bombAiming=false;bombKeys=null;}
+        // A press a moment too early still counts when they come within reach, and so does letting go just before the arm is ready.
         if(!me.alive){if(Time.unscaledTime<bombPassAsk&&bomb.ThrowCooldown==0){bombPassAsk=0;BombThrow(bombAim.x,bombAim.z);}}
         else if(!bomb.Holding)bombPassAsk=0;
         else if(Time.unscaledTime<bombPassAsk&&bomb.Pass()){bombPassAsk=0;Tap();}
@@ -383,7 +381,7 @@ public sealed partial class PartyTable {
         if(state.arcade&&Button(new Rect(12,12,110,48),Caption(menu!=null&&menu.game!="arcade"?"Back":"Games"))&&!waiting){Send(-3);return;}
         if(state.leavePlusOne>0&&Button(new Rect(130,12,150,48),state.options[state.leavePlusOne-1])){Send(state.leavePlusOne-1);return;}
         Label(new Rect(290,4,760,36),bomb.Banner(),21,bomb.Holding?new Color(.75f,1,.45f):Gold);
-        Label(new Rect(290,38,760,30),bomb.Holding?"The Pass button lights up when someone is close":bomb.Me.alive?"Joystick to run   ·   Drag anywhere else to turn":"Aim with the joystick, or drag on the arena   ·   Press Throw",15,Color.white);
+        Label(new Rect(290,38,760,30),bomb.Holding?"The Pass button lights up when someone is close":bomb.Me.alive?"Joystick to run   ·   Drag anywhere else to turn":"Drag Throw to aim, let go to throw   ·   Back to the middle cancels",15,Color.white);
         if(Button(new Rect(1160,12,108,48),Caption("Hide"))){CoverTable();return;}
         // Scores: round wins so far, in the top right under Hide.
         var top=m.Standings();
@@ -395,7 +393,7 @@ public sealed partial class PartyTable {
         if(bomb.Holding)DrawBombMood(m.jokers[m.JokerOf(bomb.me)],now);
         else DrawBombDanger();
         if(bomb.Me.alive){DrawBombStick();if(bomb.Holding&&m.phase=="live")DrawBombPass();}
-        else if(m.phase=="live"){DrawBombStick();DrawBombThrow();}
+        else if(m.phase=="live")DrawBombThrow();
     }
 }
 #endif

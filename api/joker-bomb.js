@@ -49,16 +49,17 @@ const api = createRoomApi({
     return order.map((seat, place) => ({ id: room.bomb.ids[seat], place: place + 1 }));
   },
   actions: {
-    // One request carries a runner's position, a touch it saw and anything
+    // One request carries a runner's position, a press of Pass and anything
     // thrown from the stands. It never fails for being late: a stale report is
     // simply ignored, so a slow phone never shows an error mid-chase.
     move(room, p, body) {
       const m = room.bomb, seat = seatOf(room, p.id), now = Date.now();
       if (room.phase !== "playing" || !m || seat < 0) return;
       R.report(m, seat, body, now);
-      if (typeof body.tag === "string") {
+      // Only a press passes the Joker. Running into someone never does.
+      if (typeof body.tag === "string" && body.press === true) {
         const target = seatOf(room, body.tag);
-        if (target >= 0) R.claimTag(m, seat, target, now, body.seen, body.press === true);
+        if (target >= 0) R.claimTag(m, seat, target, now, body.seen);
       }
       if ((body.toss === "pie" || body.toss === "peel") && Number.isFinite(body.tx) && Number.isFinite(body.tz))
         R.throwAt(m, seat, body.toss, body.tx, body.tz, now);

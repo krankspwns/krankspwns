@@ -73,7 +73,7 @@ static class BombRoomChecks {
         double l=Math.Sqrt(dx*dx+dz*dz);
         return l<1e-6?(0,0):(dx/l,dz/l);
     }
-    // Two phones 400 ms from the room: their own runners never jump back, and touches still pass the Joker.
+    // Two phones 400 ms from the room: their own runners never jump back, and Pass still passes the Joker.
     public static void Slow(){
         using var host=new RoomHost(RoomHost.Root(),testClock:true);
         var nets=new[]{new SlowRooms(),new SlowRooms()};
@@ -99,7 +99,7 @@ static class BombRoomChecks {
                 var (dx,dz)=Steer(s);
                 var me=s.Me;double x=me.x,z=me.z;int round=s.match.round;
                 bool running=s.match.phase=="live"&&me.alive;
-                s.Frame(dx,dz);
+                s.Frame(dx,dz);if(s.Holding)s.Pass();
                 if(running&&s.match.phase=="live"&&me.alive&&s.match.round==round){
                     frames++;
                     double step=Math.Sqrt((me.x-x)*(me.x-x)+(me.z-z)*(me.z-z));
@@ -111,7 +111,7 @@ static class BombRoomChecks {
             if(clients.All(c=>c.view.activity==null))break;
         }
         Need(frames>300,"both slow phones ran ("+frames+" frames)");
-        Need(passes>0,"a slow phone's touch passes the Joker");
+        Need(passes>0,"a slow phone's press passes the Joker");
         Need(string.IsNullOrEmpty(a.link.error)&&string.IsNullOrEmpty(b.link.error),"no errors: "+a.link.error+" "+b.link.error);
         Console.WriteLine("Joker Bomb on a 400 ms connection passed: "+frames+" frames without a jump, "+passes+" passes by the two phones");
     }
@@ -153,7 +153,7 @@ static class BombRoomChecks {
                 if(!(c.view.activity is BombScene s))continue;
                 var (dx,dz)=Steer(s);
                 int before=c.link.version;
-                s.Frame(dx,dz);
+                s.Frame(dx,dz);if(s.Holding)s.Pass();
                 if(c.link.busy)reports++;
                 if(!s.Me.alive&&s.match.phase=="live"&&s.ThrowCooldown==0){
                     var target=s.match.players.FirstOrDefault(p=>p.alive);

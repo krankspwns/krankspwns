@@ -356,8 +356,8 @@ public sealed class BombMatch {
             }
         }
     }
-    // A holder passes the Joker by touching someone, but never straight back
-    // to the player who just passed it to them.
+    // People pass the Joker by pressing Pass. Only bots pass by getting close.
+    // It never goes straight back to the player who just passed it.
     void Passes(long t){
         foreach(var j in jokers){
             if(!j.apart&&j.from>=0){
@@ -369,7 +369,7 @@ public sealed class BombMatch {
         foreach(var j in jokers){
             if(t>=j.explodeAt||t<j.passedAt+BombRules.CatchFreeze)continue;
             var h=players[j.holder];
-            if(h.Airborne(t))continue;
+            if(!h.bot||h.Airborne(t))continue;
             int best=-1;double near=BombRules.Tag*BombRules.Tag;
             for(int i=0;i<players.Length;i++){
                 var o=players[i];
@@ -400,7 +400,7 @@ public sealed class BombMatch {
         j.from=j.holder;j.holder=to;j.passedAt=t;j.apart=false;
     }
     // The room waits a quarter second after the fuse ends before the blast
-    // counts, so a touch that landed in time on a slow phone still passes it.
+    // counts, so a press made in time on a slow phone still passes it.
     void Explosions(long t){
         for(int k=0;k<jokers.Count;k++){
             var j=jokers[k];

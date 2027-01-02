@@ -152,11 +152,7 @@ public sealed partial class PartyTable {
         bool mine=seat==bomb.me;
         runners[seat].Launch(at);
         // Look from where your own place in the stands is in view, so you see yourself throw.
-        if(mine){
-            bombOut=0;
-            // Aim a little in front of your own place to begin with.
-            float place=OutSeat(bomb.me,runners.Length);bombAim=ArenaPoint(Mathf.Cos(place),Mathf.Sin(place))*(float)(bomb.match.arena.ring*.5);
-            bombYaw=90-OutSeat(bomb.me,runners.Length)*Mathf.Rad2Deg-OutView;}
+        if(mine){bombOut=0;bombYaw=90-OutSeat(bomb.me,runners.Length)*Mathf.Rad2Deg-OutView;}
         BombSound(bombBoom,1);
         float d=mine?0:(at-bombCam.transform.localPosition).magnitude;
         if(!reduce)bombShake=Mathf.Lerp(.85f,.25f,Mathf.Clamp01((d-4)/18));
@@ -341,19 +337,23 @@ public sealed partial class PartyTable {
         bool on=bomb.PassTo>=0;
         BombButton((float)bombTouch.right-BombTouch.PassX,BombTouch.PassY,BombHit(BombTouch.PassR),on,true,"Pass",on?34:27);
     }
-    // Throw, with the seconds left until the next one, and the choice of pie or peel above it.
+    // The Throw pad, in the joystick's place, and the choice of pie or peel under the other thumb.
     void DrawBombThrow(){
-        int cool=bomb.ThrowCooldown;bool on=cool==0;float right=(float)bombTouch.right;
-        BombButton(right-BombTouch.PassX,BombTouch.PassY,BombHit(BombTouch.PassR),on,true,"Throw",on?34:26,on?null:(cool+999)/1000+" s");
-        BombButton(right-BombTouch.PickX,BombTouch.PieY,BombTouch.PickR,bombToss=="pie",false,"Pie",23);
-        BombButton(right-BombTouch.PickX,BombTouch.PeelY,BombTouch.PickR,bombToss=="peel",false,"Peel",23);
+        int cool=bomb.ThrowCooldown;bool on=cool==0&&!bombTouch.cancelling;
+        const float ring=BombTouch.ThrowR;
+        float right=(float)bombTouch.right,x=(float)bombTouch.baseX,y=(float)bombTouch.baseY;
+        GUI.color=new Color(1,1,1,bombTouch.running?1:.78f);
+        GUI.DrawTexture(new Rect(x-ring,y-ring,ring*2,ring*2),bombStickRing);
+        BombButton(x+(float)bombTouch.knobX*(ring-30),y-(float)bombTouch.knobY*(ring-30),68,on,!bombTouch.running,bombTouch.cancelling?"Cancel":"Throw",on?32:24,cool==0?null:(cool+999)/1000+" s");
+        BombButton(right-BombTouch.PickX,BombTouch.PieY,BombTouch.PickR,bombToss=="pie",false,"Pie",24);
+        BombButton(right-BombTouch.PickX,BombTouch.PeelY,BombTouch.PickR,bombToss=="peel",false,"Peel",24);
     }
     // The path of a throw: higher the further it goes.
     static Vector3 BombArc(Vector3 from,Vector3 to,float u){
         var flat=to-from;flat.y=0;
         return Vector3.Lerp(from,to,u)+Vector3.up*(Mathf.Sin(u*Mathf.PI)*(1.2f+.15f*flat.magnitude));
     }
-    // Before you throw: a dotted path from your hand to a ring as wide as what it will hit.
+    // While you aim: a dotted path from your hand to a ring as wide as what it will hit.
     const int AimDots=18,DotSides=12,DotPoints=DotSides+1;
     Material bombAimPaint;
     Transform bombAimRing;
@@ -362,7 +362,7 @@ public sealed partial class PartyTable {
     Vector3[] bombAimAt;
     void DrawAim(){
         var me=runners[bomb.me];
-        bool on=!bomb.Me.alive&&bomb.match.phase=="live"&&!me.Flying&&bombOut>=OutFlight;
+        bool on=bombAiming&&!me.Flying&&bombOut>=OutFlight;
         me.Look=on?bombAim:(Vector3?)null;
         if(on&&!bombAimRing)BuildAim();
         if(!bombAimRing)return;
