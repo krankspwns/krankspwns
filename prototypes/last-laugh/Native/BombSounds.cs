@@ -44,6 +44,8 @@ public static class BombSounds {
         return Make(.32,(t,i)=>{double n=rng.Next()*2-1,u=t/.32;lp+=(n-lp)*(.05+.3*Math.Sin(Math.PI*u));return lp*Math.Sin(Math.PI*u)*1.1;});
     }
     public static float[] Thump()=>Make(.28,(t,i)=>Math.Sin(2*Math.PI*(150-210*t)*t)*Math.Exp(-t*13)*.8);
+    // The countdown's beeps.
+    public static float[] Beep(double pitch,double long_)=>Make(long_,(t,i)=>(Math.Sin(2*Math.PI*pitch*t)+.3*Math.Sin(4*Math.PI*pitch*t))*Math.Min(1,t*200)*Math.Exp(-t*9/long_*.4)*Math.Min(1,(long_-t)*60)*.3);
     // A trampoline boing.
     public static float[] Boing()=>Make(.45,(t,i)=>Math.Sin(2*Math.PI*(180+260*t)*t+Math.Sin(2*Math.PI*9*t)*2)*Math.Exp(-t*5)*.45);
     // How often the Joker ticks in each mood: slow at first, frantic near the end.

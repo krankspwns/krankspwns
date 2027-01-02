@@ -150,13 +150,14 @@ static class BombChecks {
         // The four tracks carry a runner, and only while the round is on.
         {
             var m=new BombMatch(BombArena.Named("circus",5),new string[5],new string[5],new bool[5],1,0){twist="tracks"};var p=m.players[0];
-            Need(m.Carried(0,6.5,0)==(0,0),"tracks wait for the round");
-            m.Advance(BombRules.Ready);p.x=-5;p.z=6.5;m.Advance(BombRules.Ready+1000);
-            Need(Math.Abs(p.x-1)<.01&&p.z==6.5,"a track carries you 6 m a second: "+p.x+", "+p.z);
+            Need(m.Carried(0,7,0)==(0,0),"tracks wait for the round");
+            m.Advance(BombRules.Ready);p.x=-5;p.z=7;m.Advance(BombRules.Ready+1000);
+            Need(Math.Abs(p.x-1)<.01&&p.z==7,"a track carries you 6 m a second: "+p.x+", "+p.z);
             Need(m.TrackWay(3,m.deadline+1900)==1&&m.TrackWay(3,m.deadline+2000)==-1&&m.TrackWay(2,m.deadline+2000)==1&&m.TrackWay(0,m.deadline+8000)==-1,"they turn round one after another");
             foreach(string id in new[]{"ring","circus"})foreach(int n in new[]{4,5}){
                 var a=new BombMatch(BombArena.Named(id,n),new string[n],new string[n],new bool[n],1,0){twist="tracks"};a.Advance(BombRules.Ready);
-                foreach(var pad in a.arena.pads)Need(a.Carried(pad.x,pad.z,a.simAt)==(0,0),"no track under a trampoline");
+                for(double x=-12.5;x<=12.5;x+=.25)for(double z=-12.5;z<=12.5;z+=.25){var (cx,cz)=a.Carried(x,z,a.simAt);Need(cx==0||cz==0,"no two tracks cross");}
+                foreach(var pad in a.arena.pads){var q=a.players[0];q.x=pad.x;q.z=pad.z;Need(!a.Bounce(q,0,a.simAt),"no trampolines on a track round");}
                 foreach(var o in a.arena.posts)Need(a.Carried(o.x,o.z,a.simAt)==(0,0),"no track through a pillar");
             }
         }

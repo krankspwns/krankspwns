@@ -6,7 +6,7 @@ using System.Collections.Generic;
 // Joker, the stands and the pies. Included in the Last Laugh and arcade players.
 public sealed partial class PartyTable {
     BombScene bomb;
-    Transform bombRoot,bombCarousel,bombRoof,bombClosing;
+    Transform bombRoot,bombCarousel,bombRoof,bombClosing,bombPads;
     Camera bombCam;
     readonly Dictionary<Color,Material> bombPaint=new();
     BombRunner[] runners;
@@ -21,7 +21,7 @@ public sealed partial class PartyTable {
     int bombSeen;
     string bombToss="pie";
     AudioSource bombAudio;
-    AudioClip bombTick,bombLaugh,bombBoom,bombPass,bombSplat,bombSlide,bombBoing,bombWhoosh,bombThump;
+    AudioClip bombTick,bombLaugh,bombBoom,bombPass,bombSplat,bombSlide,bombBoing,bombWhoosh,bombThump,bombBeep,bombGo;
     static readonly Color Tent1=new Color(.72f,.08f,.14f),Tent2=new Color(.96f,.92f,.82f),Sand=new Color(.82f,.66f,.42f),
         Slate=new Color(.36f,.4f,.48f),Chalk=new Color(.86f,.88f,.9f),JokerPurple=new Color(.45f,.16f,.62f),JokerGreen=new Color(.32f,.82f,.32f);
 
@@ -84,9 +84,11 @@ public sealed partial class PartyTable {
             BombShape(bombCarousel,new Vector3(0,2.7f,0),new Vector3(.5f,2.7f,.5f),new Color(.9f,.72f,.25f),PrimitiveType.Cylinder);
             bombRoof=BombShape(bombRoot,new Vector3(0,5.4f,0),new Vector3(cr*2.1f,.5f,cr*2.1f),Tent1,PrimitiveType.Sphere);
         }
+        // Apart from the rest: they are put away while the speed tracks run.
+        bombPads=BombGroup("Trampolines",bombRoot);
         foreach(var pad in a.pads){
-            BombShape(set,ArenaPoint(pad.x,pad.z,.12f),new Vector3(2.2f,.12f,2.2f),Color.black,PrimitiveType.Cylinder);
-            BombShape(set,ArenaPoint(pad.x,pad.z,.2f),new Vector3(1.8f,.05f,1.8f),new Color(.15f,.6f,.95f),PrimitiveType.Cylinder);
+            BombShape(bombPads,ArenaPoint(pad.x,pad.z,.12f),new Vector3(2.2f,.12f,2.2f),Color.black,PrimitiveType.Cylinder);
+            BombShape(bombPads,ArenaPoint(pad.x,pad.z,.2f),new Vector3(1.8f,.05f,1.8f),new Color(.15f,.6f,.95f),PrimitiveType.Cylinder);
         }
         // The stands, where players who are out cheer and throw.
         for(int row=0;row<3;row++){
@@ -104,7 +106,7 @@ public sealed partial class PartyTable {
                 BombShape(set,new Vector3(Mathf.Cos(ang)*r,6,Mathf.Sin(ang)*r),new Vector3(.5f,6,.5f),new Color(.9f,.72f,.25f),PrimitiveType.Cylinder);
             }
         }
-        BombMerge(set);
+        BombMerge(set);BombMerge(bombPads);
         if(bombCarousel)BombMerge(bombCarousel);
         if(circus){BuildCrowd(ring,bomb.match.players.Length);BuildDrapes();}
         // The arena covers the whole screen, so the table behind it need not be drawn.
@@ -124,6 +126,7 @@ public sealed partial class PartyTable {
             bombBoom=BombClip("Joker blast",BombSounds.Boom());bombPass=BombClip("Joker pass",BombSounds.Pass());
             bombSplat=BombClip("Pie",BombSounds.Splat());bombSlide=BombClip("Peel",BombSounds.Slide());bombBoing=BombClip("Trampoline",BombSounds.Boing());
             bombWhoosh=BombClip("Dodge",BombSounds.Whoosh());bombThump=BombClip("Missed",BombSounds.Thump());
+            bombBeep=BombClip("Count",BombSounds.Beep(660,.16));bombGo=BombClip("Go",BombSounds.Beep(1320,.4));
         }
     }
     void ClearBomb(){
@@ -319,7 +322,7 @@ public sealed partial class PartyTable {
         for(int k=0;k<m.peels.Count;k++)BombToss(bombPeels[k],m.peels[k].by,ArenaPoint(m.peels[k].x,m.peels[k].z,BombFloor(m.peels[k].x,m.peels[k].z)+.02f),m.peels[k].land,now);
         BombSync(bombPies,m.pies.Count,BombPie);
         for(int k=0;k<m.pies.Count;k++)BombToss(bombPies[k],m.pies[k].by,ArenaPoint(m.pies[k].x,m.pies[k].z,.1f),m.pies[k].land,now);
-        HoldThrow();DrawAim();CloseRing();DrawTwist(dt);
+        HoldThrow();DrawAim();CloseRing();DrawTwist(dt);CountDown();
         TickBombFx(dt);
         // Camera: behind your runner, or high over the ring from the stands.
         var view=bombCam.transform;
@@ -426,7 +429,7 @@ public sealed partial class PartyTable {
         else DrawBombDanger();
         if(bomb.Me.alive){DrawBombStick();if(m.phase=="live"){if(bomb.Holding)DrawBombPass();else DrawBombDodge();}}
         else if(m.phase=="live")DrawBombThrow();
-        DrawBombSay();DrawTwistCard();
+        DrawBombSay();DrawTwistCard();DrawCount();
     }
 }
 #endif

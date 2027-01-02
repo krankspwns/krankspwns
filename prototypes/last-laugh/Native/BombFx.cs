@@ -487,7 +487,7 @@ public sealed partial class PartyTable {
     // The height of whatever stands at this spot: a trampoline, the carousel's deck or the sand.
     float BombFloor(double x,double z){
         var a=bomb.match.arena;
-        foreach(var pad in a.pads)if((x-pad.x)*(x-pad.x)+(z-pad.z)*(z-pad.z)<1)return .25f;
+        if(bomb.match.twist!="tracks")foreach(var pad in a.pads)if((x-pad.x)*(x-pad.x)+(z-pad.z)*(z-pad.z)<1)return .25f;
         return a.carousel&&x*x+z*z<a.carouselRadius*a.carouselRadius?.18f:0;
     }
     static Texture2D ArrowTexture(){

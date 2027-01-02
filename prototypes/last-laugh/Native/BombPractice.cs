@@ -32,7 +32,7 @@ public abstract class BombScene {
     public string Banner(){
         var m=match;long t=Now;
         switch(m.phase){
-            case "ready":return "Round "+m.round+" of "+BombRules.Rounds+"   /   Get ready   "+Math.Max(1,(m.deadline-t+999)/1000);
+            case "ready":return "Round "+m.round+" of "+BombRules.Rounds+"   /   Get ready";
             case "roundEnd":return m.winner>=0?(m.winner==me?"You win the round":m.players[m.winner].name+" wins the round"):"Round over";
             case "finished":return "Match over";
         }
@@ -182,7 +182,7 @@ public sealed class BombPractice {
     }
     int Add(List<string> labels,string label,Action fn){labels.Add(label);actions.Add(fn);return actions.Count-1;}
     public const string About="Don't be holding the Joker when it explodes. Get close to someone and press Pass, but never straight back. Without it, press Dodge to roll clear. "+
-        "The last one standing wins the round. Best of five, with a surprise in every round after the first. Players who are out throw pies and peels from the stands.";
+        "The last one standing wins the round. Best of five, with a different twist in every round after the first. Players who are out throw pies and peels from the stands.";
     public PartyTable.View Step(int index){
         if(online!=null)return online.Step(index);
         if(index>=0&&index<actions.Count)actions[index]();

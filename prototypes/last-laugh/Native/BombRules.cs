@@ -36,14 +36,14 @@ public static class BombRules {
     // Surprises, one a round from the second on. A quick fuse, a faster pace, how much speed ice keeps each
     // step, how far bots see in the dark (squared), and how often and how long pies fall from the roof.
     public static readonly string[] Twists={"dark","quick","turbo","ice","rain","tracks"};
-    public const int TwistRead=1500,QuickMin=6000,QuickMax=9000,RainGap=100,RainSmall=200,RainFall=1200;
-    public const double Turbo=1.25,IceKeep=.94,IceBounce=.5,DarkSight=16;
+    public const int TwistRead=2000,QuickMin=6000,QuickMax=9000,RainGap=100,RainSmall=200,RainFall=1200;
+    public const double Turbo=1.25,IceRun=1.45,IceKeep=.92,IceBounce=.5,DarkSight=16;
     // A runner a roof pie has tripped gets this long on their feet before the next one can.
     public const int RainRest=1000;
     // Speed tracks: how fast they carry you, where they lie, and how often each turns round, one after another.
-    public const double Track=6,TrackOut=6.5,TrackLong=9.5,TrackHalf=1;
+    public const double Track=6,TrackOut=7,TrackMid=1.9,TrackLong=7.3,TrackHalf=1.1;
     public const int TrackTurn=8000,TrackStagger=2000;
-    // Four in a square round the middle: a point on each and the way it first runs.
+    // Four round the middle, each ending short of the next, so none cross: a side for each and the way it first runs.
     public static readonly (int x,int z,int dx,int dz)[] Tracks={(0,1,1,0),(1,0,0,-1),(0,-1,-1,0),(-1,0,0,1)};
     // One carousel step of .03 rad (0.6 rad/s), written out so every runtime agrees.
     public const double SpinCos=0.9995500337489875,SpinSin=0.02999550020249566;
@@ -227,7 +227,7 @@ public sealed class BombMatch {
     }
     public double Pace(BombPlayer p,int seat,long t){
         double pace=JokerOf(seat)>=0?BombRules.HolderRun:BombRules.Run;
-        if(twist=="turbo")pace*=BombRules.Turbo;
+        pace*=twist=="turbo"?BombRules.Turbo:twist=="ice"?BombRules.IceRun:1;
         if(p.bot)pace*=BombRules.BotPace;
         if(t<p.piedUntil)pace*=BombRules.PieSlow;
         if(t<p.missUntil)pace*=BombRules.MissSlow;
@@ -257,7 +257,7 @@ public sealed class BombMatch {
         for(int i=0;i<BombRules.Tracks.Length;i++){
             var (ox,oz,dx,dz)=BombRules.Tracks[i];
             double rx=x-ox*BombRules.TrackOut*k,rz=z-oz*BombRules.TrackOut*k;
-            if(Math.Abs(rx*dx+rz*dz)>BombRules.TrackLong*k||Math.Abs(rx*dz-rz*dx)>BombRules.TrackHalf*k)continue;
+            if(Math.Abs(rx*dx+rz*dz-BombRules.TrackMid*k)>BombRules.TrackLong*k||Math.Abs(rx*dz-rz*dx)>BombRules.TrackHalf*k)continue;
             double v=BombRules.Track*TrackWay(i,t);bx+=dx*v;bz+=dz*v;
         }
         return (bx,bz);
@@ -393,7 +393,8 @@ public sealed class BombMatch {
     }
     // Trampolines throw a player across the ring. Nobody can tag or be tagged in the air.
     public bool Bounce(BombPlayer p,int seat,long t){
-        if(p.hop!=null||t<p.padReady)return false;
+        // The speed tracks take the trampolines' place.
+        if(p.hop!=null||t<p.padReady||twist=="tracks")return false;
         foreach(var pad in arena.pads){
             // The closing wall covers a trampoline as it reaches it.
             if(Math.Sqrt(pad.x*pad.x+pad.z*pad.z)+BombRules.PadRadius>edge)continue;
@@ -448,7 +449,7 @@ public sealed class BombMatch {
         if(len<1e-6)return (0,0);
         if(twist!="ice")return (dx/len,dz/len);
         // On ice, steer against the slide as well.
-        dx=dx/len*BombRules.Run-me.vx*.7;dz=dz/len*BombRules.Run-me.vz*.7;len=Math.Sqrt(dx*dx+dz*dz);
+        dx=dx/len*BombRules.Run*BombRules.IceRun-me.vx*.7;dz=dz/len*BombRules.Run*BombRules.IceRun-me.vz*.7;len=Math.Sqrt(dx*dx+dz*dz);
         return len<1e-6?(0,0):(dx/len,dz/len);
     }
     void Hazards(long t){

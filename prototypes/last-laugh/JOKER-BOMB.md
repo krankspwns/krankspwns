@@ -20,16 +20,18 @@ Status: builds and plays on the Mac (Mac check 003, 2 January 2027). Fixes from 
 
 In bot matches rounds last as long as before. Passes drop by about a quarter with ten players, with 17 dodges a round, and the last two take about 11 s.
 
-**Surprises.** The first round is plain. Each later round draws one of six at random, and none comes twice in a match. A card names it for 4.5 s before the round, and a small label stays in the top left corner.
+**Modes.** The first round is plain. Each later round draws one of six modes at random, and none comes twice in a match. A card says what it is called and how it works, and a small label stays in the top left corner.
 
-| Surprise | What changes |
+**Countdown.** A big number counts down over your runner before every round, 3 s for the first and 5 s for the others, then "GO!". The last three seconds beep.
+
+| Mode | What changes |
 | --- | --- |
 | Lights out | You see about 4.2 m around you, and the rest is as good as black. Out there the Joker is invisible too, with no name tag or danger arrow for its holder. You can still hear it tick from its side. Bots see less far too. The stands see the whole ring, dimly |
 | Quick fuse | Fuses run 6–9 s |
 | Turbo | Everyone runs 25% faster, with a wider view |
-| Ice rink | Runners speed up, turn and stop slowly, sliding about 3 m from a run, and bounce off the wall |
+| Ice rink | Everyone runs 1.45 times faster, but speeds up, turns and stops slowly. They slide about 4 m from a run and bounce off the wall |
 | Pie rain | A pie falls from the roof every 0.1 s, or 0.2 s in the small ring. Half are aimed near someone. Each shows a growing shadow for 1.2 s. A hit covers you in cream and makes you stumble for 0.7 s, though not again for a second after that, and a dodge rolls clear. Nobody scores for them |
-| Speed tracks | Four tracks in a square round the middle carry anyone on them 6 m a second along their arrows, on top of their own running. Every 8 s each one turns round, 2 s after the last, and glows yellow for the second before |
+| Speed tracks | Four tracks round the middle, none crossing another, take the place of the trampolines. They carry anyone on them 6 m a second along their arrows, on top of their own running. Every 8 s each one turns round, 2 s after the last, and glows yellow for the second before |
 
 **Vibration.** Phones buzz for what happens to you: hardest when you catch the Joker, blow up or win, medium for a stumble, a pie, a peel, someone else's blast or the last two, and lightly for a pass, a dodge, a trampoline, a throw or an assist. While you hold the Joker you feel it tick, harder when it is about to blow. **Vibration on / off** is next to the sound setting, on phones only. iPads and some Android tablets have no motor. [PartyBuzz](../shared-unity/Runtime/PartyBuzz.cs) sends them, with a small [iPhone plug-in](../shared-unity/Runtime/Plugins/iOS/PartyBuzz.mm). Nobody has felt them on a real phone yet.
 
@@ -71,7 +73,7 @@ The web room protocol polls over HTTP, and every report saves the room. That is 
 - [Native/BombFx.cs](Native/BombFx.cs): the Joker's three faces, the blast and the flight into the stands, the danger arrow and the fuse lamps. Unity only.
 - [Native/BombRunner.cs](Native/BombRunner.cs): one runner. The run is made from the character's own walk clip, with longer strides, a lean and steps timed to the ground speed, so every roster character can run. Unity only.
 - [Native/BombCrowd.cs](Native/BombCrowd.cs): the audience, string lights and cloth curtains. The crowd is one mesh that its shader bounces. Unity only.
-- [Native/BombResults.cs](Native/BombResults.cs): the results table, the winner's celebration and confetti. Unity only.
+- [Native/BombResults.cs](Native/BombResults.cs): the results screen: the top three on a podium, everyone else standing beside it with their scores, and confetti. Unity only.
 - [Native/Resources/BombGlow.shader](Native/Resources/BombGlow.shader): soft fire, flash, shock ring and scorch marks. BombCrowd, BombCurtain and BombConfetti sit beside it.
 - [Native/BombLook.cs](Native/BombLook.cs): the fuse moods and where the danger is. No Unity calls, so the checks cover it.
 - [Native/BombTouch.cs](Native/BombTouch.cs): which finger runs, looks, taps or presses a button. No Unity calls, so the checks cover it.

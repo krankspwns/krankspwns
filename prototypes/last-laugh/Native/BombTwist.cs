@@ -33,7 +33,7 @@ public sealed partial class PartyTable {
         if(bombIce)bombIce.gameObject.SetActive(ice);
         bool riding=DrawTracks(twist=="tracks",dt);
         // A wider view makes speed feel faster.
-        float wide=(riding||twist=="turbo")&&m.phase=="live"&&bomb.Me.alive&&!reduce?68:60;
+        float wide=(riding||twist=="turbo"||twist=="ice")&&m.phase=="live"&&bomb.Me.alive&&!reduce?68:60;
         bombCam.fieldOfView=Mathf.MoveTowards(bombCam.fieldOfView,wide,dt*20);
         // A shadow grows where each pie from the roof will land.
         int n=0;long now=bomb.Now;
@@ -55,6 +55,7 @@ public sealed partial class PartyTable {
     bool bombRiding;
     bool DrawTracks(bool on,float dt){
         var m=bomb.match;long now=bomb.Now;
+        if(bombPads)bombPads.gameObject.SetActive(!on);
         if(on&&bombTracks.Count==0)BuildTracks();
         bool live=m.phase=="live",riding=false;
         for(int k=0;k<bombTracks.Count;k++){
@@ -75,7 +76,7 @@ public sealed partial class PartyTable {
         return riding;
     }
     void BuildTracks(){
-        float k=(float)bomb.match.TrackScale,half=(float)BombRules.TrackHalf*k,far=(float)BombRules.TrackLong*k,off=(float)BombRules.TrackOut*k;
+        float k=(float)bomb.match.TrackScale,half=(float)BombRules.TrackHalf*k,far=(float)BombRules.TrackLong*k,off=(float)BombRules.TrackOut*k,mid=(float)BombRules.TrackMid*k;
         var mesh=new Mesh{name="Speed track",
             vertices=new[]{new Vector3(-half,0,-far),new Vector3(half,0,-far),new Vector3(-half,0,far),new Vector3(half,0,far)},
             uv=new[]{new Vector2(-1,-far),new Vector2(1,-far),new Vector2(-1,far),new Vector2(1,far)},triangles=new[]{0,2,1,1,2,3}};
@@ -86,7 +87,7 @@ public sealed partial class PartyTable {
         for(int i=0;i<BombRules.Tracks.Length;i++){
             var (ox,oz,dx,dz)=BombRules.Tracks[i];
             var t=BombGroup("Speed track",bombRoot);
-            t.localPosition=new Vector3(ox*off,.016f+.002f*i,oz*off);t.localRotation=Quaternion.LookRotation(new Vector3(dx,0,dz));
+            t.localPosition=new Vector3(ox*off+dx*mid,.016f,oz*off+dz*mid);t.localRotation=Quaternion.LookRotation(new Vector3(dx,0,dz));
             t.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
             var r=t.gameObject.AddComponent<MeshRenderer>();r.sharedMaterial=bombTrackPaint;r.sortingOrder=i;bombTracks.Add(r);
         }
@@ -122,7 +123,7 @@ public sealed partial class PartyTable {
     bool Unlit(int seat)=>InDark(runners[seat].Position,.7f);
     void ClearTwist(){
         Shader.DisableKeyword("PARTY_NIGHT");
-        bombNight=0;bombIce=null;bombShadows.Clear();bombTracks.Clear();bombRiding=false;
+        bombNight=0;bombIce=null;bombShadows.Clear();bombTracks.Clear();bombRiding=false;bombPads=null;bombLeft=0;
         if(bombTrackPaint)Destroy(bombTrackPaint);bombTrackPaint=null;
         if(bombIcePaint)Destroy(bombIcePaint);bombIcePaint=null;
     }
@@ -130,6 +131,33 @@ public sealed partial class PartyTable {
         "dark"=>new Color(.72f,.66f,1),"quick"=>new Color(1,.55f,.4f),"tracks"=>new Color(.35f,.9f,1),
         "turbo"=>new Color(1,.85f,.35f),"ice"=>new Color(.62f,.9f,1),_=>new Color(1,.82f,.9f)};
     // A card before the round, then a small reminder in the corner while it lasts.
+    // Seconds left before the round, as last beeped.
+    int bombLeft;
+    void CountDown(){
+        var m=bomb.match;
+        int left=m.phase=="ready"?Mathf.Max(1,(int)((m.deadline-bomb.Now+999)/1000)):0;
+        if(left==bombLeft)return;
+        if(left>0&&left<=3)BombSound(bombBeep,.8f);
+        else if(left==0&&m.phase=="live"&&bomb.Now-m.deadline<800){BombSound(bombGo,.9f);Buzz(1);}
+        bombLeft=left;
+    }
+    // A big number over your runner's head, then "GO!".
+    void DrawCount(){
+        var m=bomb.match;float left=(m.deadline-bomb.Now)/1000f;
+        bool go=m.phase=="live"&&left>-.8f;
+        if(m.phase!="ready"&&!go)return;
+        // Each number lands big and settles.
+        float age=go?-left:1-Mathf.Repeat(left,1),pop=reduce?0:Mathf.Pow(1-Mathf.Clamp01(age/.22f),2),show=go?Mathf.Clamp01((.8f+left)/.25f):1;
+        string text=go?"GO!":Mathf.Max(1,Mathf.CeilToInt(left)).ToString();
+        int size=(int)((go?76:92)*(1+.5f*pop));
+        var box=new Rect(440,204,400,136);
+        // A dark dial keeps it clear of the carousel.
+        float wide=go?220:136;
+        GUI.DrawTexture(new Rect(640-wide/2,box.y,wide,136),Texture2D.whiteTexture,ScaleMode.StretchToFill,true,0,new Color(.05f,.03f,.1f,.72f*show),0,68);
+        Label(new Rect(box.x+4,box.y+5,box.width,box.height),text,size,new Color(0,0,0,.6f*show));
+        var tint=go?JokerGreen:left<=3?Gold:Color.white;
+        Label(box,text,size,new Color(tint.r,tint.g,tint.b,show));
+    }
     void DrawTwistCard(){
         var m=bomb.match;var (name,line)=BombLook.Twist(m.twist);
         if(name==null)return;
@@ -143,12 +171,11 @@ public sealed partial class PartyTable {
         if(m.phase!="ready")return;
         float age=(BombRules.Ready+BombRules.TwistRead-(m.deadline-bomb.Now))/1000f;
         float show=Mathf.Clamp01(age/.18f),pop=reduce?0:Mathf.Sin(Mathf.Clamp01(age/.35f)*Mathf.PI)*12;
-        var box=new Rect(350-pop,170-pop/2,580+pop*2,158+pop);
+        var box=new Rect(350-pop,84-pop/2,580+pop*2,112+pop);
         Box(box,new Color(.05f,.03f,.1f,.86f*show));
         Box(new Rect(box.x,box.y,box.width,5),new Color(tint.r,tint.g,tint.b,show));
-        Label(new Rect(350,182,580,28),"Surprise round",17,new Color(1,1,1,.75f*show));
-        Label(new Rect(350,208,580,62),name,44,new Color(tint.r,tint.g,tint.b,show));
-        Label(new Rect(350,276,580,36),line,21,new Color(1,1,1,show));
+        Label(new Rect(350,90,580,60),name,42,new Color(tint.r,tint.g,tint.b,show));
+        Label(new Rect(350,150,580,36),line,21,new Color(1,1,1,show));
     }
 }
 #endif

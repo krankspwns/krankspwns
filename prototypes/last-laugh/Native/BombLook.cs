@@ -15,12 +15,12 @@ public static class BombLook {
         bearing-=360*Math.Floor((bearing+180)/360);
         return (bearing,Math.Max(0,Math.Min(1,(Far-d)/(Far-Touching))));
     }
-    // What each surprise is called, and what to do about it.
+    // What each round's mode is called, and what to do about it.
     public static (string name,string line) Twist(string id)=>id switch{
         "dark"=>("Lights out","You only see what is near you. Listen for the Joker."),
         "quick"=>("Quick fuse","Every Joker blows much sooner."),
         "turbo"=>("Turbo","Everyone runs faster."),
-        "ice"=>("Ice rink","You can hardly stop. Turn early and mind the wall."),
+        "ice"=>("Ice rink","Everyone is faster but can hardly stop. Turn early."),
         "rain"=>("Pie rain","It is pouring pies! Keep off the shadows or you stumble."),
         "tracks"=>("Speed tracks","Ride the arrows across the ring. Watch them flip!"),
         _=>(null,null)};

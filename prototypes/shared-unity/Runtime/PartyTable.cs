@@ -379,9 +379,9 @@ public sealed partial class PartyTable : MonoBehaviour {
     AnimateTrain();
     UpdateMuseumView();
  }
- // Joker Bomb's results: the winner celebrates and the places line up (last-laugh/Native/BombResults.cs).
+ // Joker Bomb's results: a podium, and the other places beside it (last-laugh/Native/BombResults.cs).
  partial void CheerStandings();
- partial void DrawStandings(ref bool drawn);
+ partial void DrawResults(ref bool drawn);
  partial void AnimateTrain();
  // A game drawing its own scene behind the seats can hide the portrait name plates.
  partial void SeatPlates(ref bool show);
@@ -502,6 +502,7 @@ public sealed partial class PartyTable : MonoBehaviour {
     if(CanGuide&&Button(new Rect(766,10,106,42),Caption("Rules"))){OpenGuide();return;}
     if(Button(new Rect(880,10,108,42),Caption("Hide"))){CoverTable();return;}
     if(state.fitting>0){DrawFitting();return;}
+    bool results=false;DrawResults(ref results);if(results)return;
     bool plates=true;SeatPlates(ref plates);
     if(plates)for(int i=0;i<seats.Length;i++){
        float x=640+(i-(seats.Length-1)*.5f)*1.95f*SeatScale*800/7.1f;
@@ -541,7 +542,7 @@ public sealed partial class PartyTable : MonoBehaviour {
     // A Bridge hand can empty before the last trick finishes animating.
     else if(state.cards!=null&&(state.cards.Length>0||state.game=="bridge"&&state.activity!=null))DrawHand();
     else {
-    bool briefingDrawn=false;DrawBriefing(ref briefingDrawn);if(!briefingDrawn)DrawStandings(ref briefingDrawn);if(!briefingDrawn){
+    bool briefingDrawn=false;DrawBriefing(ref briefingDrawn);if(!briefingDrawn){
     float inset=0;DrawIllustration(ref inset);DrawTrainBallot(ref inset);
     var layout=new GUIStyle(GUI.skin.label){fontSize=21,wordWrap=true,richText=false};
     string detail=HomeScreen&&offline!=null?offline.HomeCopy(language,state.detail,socketPath!=null):LocalCopy?.Detail(language.index,state.detail)??state.detail;

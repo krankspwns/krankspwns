@@ -21,11 +21,14 @@ Shader "Party/BombTrack" {
     float soft=clamp(fwidth(run),.001,.3);
     float f=frac(run);
     float arrow=smoothstep(0,soft,f)*(1-smoothstep(.42,.42+soft,f))*step(side,.86);
-    float rim=smoothstep(.9,.93,side);
+    // One bright edge all the way round, ends too.
+    float end=_Flow.w-abs(i.at.y);
+    arrow*=step(.22,end);
+    float rim=max(smoothstep(.9,.93,side),1-smoothstep(.08,.11,end));
     half3 glow=_Flow.y>0?half3(.06,.8,1):half3(1,.16,.55);
     glow=lerp(glow,half3(1,.85,.1),_Flow.z);
     half3 c=lerp(half3(.035,.02,.09),glow,max(arrow,rim));
-    return half4(c,(1-smoothstep(_Flow.w-.5,_Flow.w,abs(i.at.y))));
+    return half4(c,1);
  }
  ENDCG
  } }

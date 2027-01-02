@@ -183,10 +183,10 @@ function surprises() {
   };
   assert.ok(!R.TWISTS.includes('extra'));
   for (const j of live('quick').m.jokers) assert.ok(j.explodeAt - j.startAt >= 6000 && j.explodeAt - j.startAt <= 9000, 'a quick fuse');
-  for (const [twist, far, ms] of [['', 7.4, 1000], ['turbo', 9.05, 1000], ['tracks', 7.1, 500]]) {
+  for (const [twist, far, ms] of [['', 7.4, 1000], ['turbo', 9.05, 1000], ['tracks', 7.1, 500], ['ice', 10.37, 1000]]) {
     const { m, t } = live(twist); R.report(m, 1, { x: 0, z: -12, vx: 0, vz: -9 }, t + ms);
     assert.ok(Math.abs(Math.hypot(m.players[1].x, m.players[1].z) - far) < 1e-9, 'how far a phone may report: ' + m.players[1].z);
-    assert.ok(Math.abs(m.players[1].vz + (twist === 'turbo' ? 6.875 : 5.5)) < 1e-9);
+    assert.ok(Math.abs(m.players[1].vz + ({ turbo: 6.875, ice: 7.975 }[twist] || 5.5)) < 1e-9);
   }
   {
     const { m, t } = live('ice'), p = m.players[1]; p.remote = false; p.z = -6; p.ix = 1;
@@ -206,9 +206,13 @@ function surprises() {
     assert.equal(R.publicView(m, t + 3000).events[0].kind, 'pass', 'splats never push out a pass');
   }
   {
-    const { m, t } = live('tracks'), p = m.players[1], from = m.deadline; p.remote = false; p.x = -5; p.z = 6.5;
-    R.advance(m, t + 1000); assert.ok(Math.abs(p.x - 1) < 0.01 && p.z === 6.5, 'a track carries whoever stands on it 6 m a second: ' + p.x);
+    const { m, t } = live('tracks'), p = m.players[1], from = m.deadline; p.remote = false; p.x = -5; p.z = 7;
+    R.advance(m, t + 1000); assert.ok(Math.abs(p.x - 1) < 0.01 && p.z === 7, 'a track carries whoever stands on it 6 m a second: ' + p.x);
     assert.deepEqual(R.carried(m, 0, 0, t), [0, 0], 'only there');
+    let on = 0;
+    for (let x = -12.5; x <= 12.5; x += 0.25) for (let z = -12.5; z <= 12.5; z += 0.25) { const [a, b] = R.carried(m, x, z, t); assert.ok(!a || !b, 'no two tracks cross: ' + x + ', ' + z); if (a || b) on++; }
+    assert.ok(on > 1500, 'tracks cover part of the ring: ' + on);
+    p.x = 9.5; p.z = 0; R.advance(m, t + 1100); assert.ok(!p.hop && !m.events.some((e) => e.kind === 'jump'), 'no trampolines on a track round');
     assert.deepEqual([0, 1, 2, 3].map((k) => R.trackWay(m, k, from)), [1, 1, 1, 1]);
     assert.deepEqual([0, 1, 2, 3].map((k) => R.trackWay(m, k, from + 4100)), [1, 1, -1, -1], 'they turn round one after another');
   }
