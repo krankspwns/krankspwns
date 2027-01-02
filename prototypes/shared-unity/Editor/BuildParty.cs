@@ -31,7 +31,14 @@ public static class BuildParty {
         PlayerSettings.allowedAutorotateToLandscapeRight=true;
         PlayerSettings.SetScriptingBackend(platform,ScriptingImplementation.IL2CPP);
         // Xcode 27 rejects Unity 6.0’s default iOS 13 deployment target.
-        if(target==BuildTarget.iOS)PlayerSettings.iOS.targetOSVersionString="15.0";
+        if(target==BuildTarget.iOS){
+            PlayerSettings.iOS.targetOSVersionString="15.0";
+            PlayerSettings.iOS.applicationDisplayName=game=="crown-clash"?"Crown Clash":"Last Train";
+            PlayerSettings.iOS.requiresFullScreen=true;
+            PlayerSettings.statusBarHidden=true;
+            // Cards dragged from the bottom edge reach the game before the swipe home.
+            PlayerSettings.iOS.deferSystemGesturesMode=UnityEngine.iOS.SystemGestureDeferMode.All;
+        }
         if(target==BuildTarget.Android){
             PlayerSettings.Android.targetArchitectures=AndroidArchitecture.ARM64;
             PlayerSettings.Android.useCustomKeystore=false;

@@ -29,6 +29,15 @@ See [paired captures and test scope](Reports/Visual8/README.md). Keep the shared
 
 [Button-level coverage and screenshots](Reports/Controls10/README.md) describe the new landscape screens. Preserve this branch’s shared runtime and control artwork together. Verify physical touch, translated views and untested actions before release.
 
+## Phone test · Mac check
+
+Build without voice and without a room address, so the phone plays practice only and contacts nothing. From `prototypes/shared-unity`, one platform at a time:
+
+    bash build-client.sh last-train iOS       # then open Output/last-train-Xcode, choose your team, and Run
+    bash build-client.sh last-train Android   # then adb install -r Output/last-train.apk
+
+The phone now stays awake during a game, hides the status bar, and lets drags from the bottom edge reach the game before the iPhone home swipe. None of this has run on a phone. Check on the device: opens in landscape and turns both ways, nothing under the notch or home bar, smallest text readable and buttons easy to hit, a whole practice game, sound with the silent switch on and off, backgrounding for 20 seconds (the table is covered, then returns), and frame rate and heat after ten minutes. Also check walking by touch in the cabin, corridor and morning hall, tapping a traveller to vote, and the cannon and ending scenes. Report the phone model, system version, tested commit, app size and any errors.
+
 ## Build without voice · Mac check
 
 Since Online14 or so the player only compiled with voice chat switched on (`LIVEKIT_UNITY` set). `TrainSound.cs` and `TrainJourneyOverlay.cs` used voice code unconditionally. Fixed. Build once with `LIVEKIT_UNITY` unset and once with it set, and open the lounge in each: without voice there is no Voice button and the hint text starts where the button was.
