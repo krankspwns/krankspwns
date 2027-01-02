@@ -62,7 +62,9 @@ The two Bomb.csproj runs matter here: the finger checks, the danger arrow checks
 9. Setup opens on Circus, and only Start or Play again is gold.
 10. Curtains and crowd: run through each circus curtain from both sides. It should push out, swing back, hide runners behind it and turn see-through when it hangs between you and the camera. The crowd should hop, and leap at a blast. Nothing should stutter with ten players.
 11. Results: finish a match with ten players and one with four. Every place should fit without scrolling, the winner should jump with raised paws under confetti that stops after about nine seconds, and the next match should start cleanly.
-12. Note anything else that looks wrong.
+12. Small ring: with four players the setup line says "Small ring" and with five it does not. Play both arenas with four. Trampolines should land inside the ring, runners should stop at the wall, and the view from the stands should sit closer.
+13. Stands: get out early in a ten-player match and keep throwing. "Next throw in" should start at 4 to 5 s and grow to about 9 s as more players go out.
+14. Note anything else that looks wrong.
 
 Record the tested SHA, Unity version, pass or fail, issues and up to 12 screenshots under prototypes/arcade/Reports/004 on prototypes/unity6-arcade only. Keep BenchRuns, caches, players, full logs and credentials out of Git. Skip if a 004 report already exists.
 

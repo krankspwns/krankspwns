@@ -201,7 +201,8 @@ public sealed partial class PartyTable {
     // From your own blast: hold still and watch yourself fly, then rise to the stands view.
     void BombStandsView(Transform view){
         var turn=Quaternion.Euler(44,bombYaw,0);
-        var eye=Vector3.zero-turn*Vector3.forward*24;
+        // High enough to see the whole ring, closer when the ring is small.
+        var eye=Vector3.zero-turn*Vector3.forward*(float)(bomb.match.arena.ring*24/13);
         if(reduce||bombOut>=OutFlight+OutTurn){view.localRotation=turn;view.localPosition=eye;return;}
         if(bombOut<OutFlight){
             var watch=runners[bomb.me].Position+Vector3.up-bombEye;

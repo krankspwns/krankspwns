@@ -19,16 +19,19 @@ public static class BombRules {
     public const int Ready=3000,RoundEnd=4000,Rounds=5,WinAt=3;
     public const int Flight=1100,PadCool=800;
     public const double PadRadius=1.0;
-    public const int PieFlight=700,Pied=1500,PeelLife=9000,Slip=900,ThrowCool=3500,MaxPeels=6;
+    public const int PieFlight=700,Pied=1500,PeelLife=9000,Slip=900,ThrowCool=3500,ThrowMore=750,MaxPeels=6;
     public const double PieRadius=1.4,PeelRadius=.7;
+    // Three or four players get a ring three quarters the size, so the chase stays close.
+    public const int SmallSeats=4;
+    public const double SmallScale=.75;
     // One carousel step of .03 rad (0.6 rad/s), written out so every runtime agrees.
     public const double SpinCos=0.9995500337489875,SpinSin=0.02999550020249566;
     // Ten spawn points, 36 degrees apart.
     static readonly double[] Cos={1,0.80901699437494745,0.30901699437494745,-0.30901699437494745,-0.80901699437494745,-1,-0.80901699437494745,-0.30901699437494745,0.30901699437494745,0.80901699437494745};
     static readonly double[] Sin={0,0.58778525229247314,0.95105651629515353,0.95105651629515353,0.58778525229247314,0,-0.58778525229247314,-0.95105651629515353,-0.95105651629515353,-0.58778525229247314};
-    public static (double x,double z) Spawn(int slot,int count){
+    public static (double x,double z) Spawn(int slot,int count,double ring=SpawnRing){
         int k=slot*10/count;
-        return (Cos[k]*SpawnRing,Sin[k]*SpawnRing);
+        return (Cos[k]*ring,Sin[k]*ring);
     }
     public static int JokersFor(int alive)=>Math.Max(0,Math.Min(alive>=6?2:1,alive-1));
 }
@@ -54,7 +57,7 @@ public sealed class BombArena {
     public sealed class Pad {public double x,z,tx,tz;}
     public sealed class Curtain {public double x,z,dx,dz;}
     public string id,name;
-    public double ring=13;
+    public double ring=13,spawn=BombRules.SpawnRing;
     public bool carousel;
     public double carouselRadius=3.2;
     public Post[] posts=Array.Empty<Post>();
@@ -78,7 +81,20 @@ public sealed class BombArena {
         a.posts=new[]{new Post{x=0,z=0,r=.35}};
         return a;
     }
-    public static BombArena Named(string id)=>id=="circus"?Circus():Plain();
+    // Everything moves in with the wall. Pillars, pads and curtains keep their own size.
+    public static BombArena Named(string id,int seats){
+        var a=id=="circus"?Circus():Plain();
+        const double k=BombRules.SmallScale;
+        if(seats>BombRules.SmallSeats)return a;
+        a.ring*=k;a.spawn*=k;a.carouselRadius*=k;
+        foreach(var o in a.posts){o.x*=k;o.z*=k;}
+        foreach(var o in a.curtains){o.x*=k;o.z*=k;}
+        foreach(var o in a.pads){o.x*=k;o.z*=k;o.tx*=k;o.tz*=k;}
+        return a;
+    }
+    // What the setup screens call it.
+    public static string Title(string id)=>id=="circus"?"Circus":"Test ring";
+    public static string Title(string id,int seats)=>(seats>BombRules.SmallSeats?"":"Small ring   /   ")+Title(id);
 }
 
 public sealed class BombPlayer {
@@ -150,7 +166,7 @@ public sealed class BombMatch {
         jokers.Clear();peels.Clear();pies.Clear();
         for(int i=0;i<players.Length;i++){
             var p=players[i];
-            (p.x,p.z)=BombRules.Spawn(i,players.Length);
+            (p.x,p.z)=BombRules.Spawn(i,players.Length,arena.spawn);
             p.alive=true;p.vx=p.vz=0;p.hop=null;p.piedUntil=p.slipUntil=0;p.padReady=0;p.wanderUntil=0;
             p.throwReady=t;p.trail.Clear();
         }
@@ -178,13 +194,15 @@ public sealed class BombMatch {
         if(t<p.piedUntil)pace*=BombRules.PieSlow;
         return pace;
     }
+    // Each extra player in the stands makes everyone there wait longer between throws.
+    public int ThrowWait=>BombRules.ThrowCool+BombRules.ThrowMore*Math.Max(0,players.Length-Alive-1);
     // A pie or banana peel from the stands. Only players who are out may throw.
     public bool Throw(int seat,string kind,double x,double z,long t){
         var p=players[seat];
         if(phase!="live"||p.alive||t<p.throwReady||!(kind=="pie"||kind=="peel"))return false;
         double r=Math.Sqrt(x*x+z*z),edge=arena.ring-BombRules.Body;
         if(r>edge){x=x/r*edge;z=z/r*edge;}
-        p.throwReady=t+BombRules.ThrowCool;
+        p.throwReady=t+ThrowWait;
         if(kind=="pie"){pies.Add((x,z,t,t+BombRules.PieFlight,seat));Note(t,"pie",seat,-1,x,z);}
         else{
             if(peels.Count>=BombRules.MaxPeels)peels.RemoveAt(0);

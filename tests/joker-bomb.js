@@ -22,7 +22,7 @@ function rules() {
   R.advance(m, R.C.READY);
   assert.equal(m.phase, 'live');
   const j = m.jokers[0], h = j.holder, o = (h + 1) % 4;
-  m.players.forEach((p, i) => { p.x = -9 + i * 6; p.z = -9; p.movedAt = m.simAt; p.trail = []; });
+  m.players.forEach((p, i) => { p.x = -6 + i * 4; p.z = -6; p.movedAt = m.simAt; p.trail = []; });
   let t = m.simAt;
   const at = (seat, x, z) => R.report(m, seat, { x, z, vx: 0, vz: 0 }, t);
   m.players[h].x = 0; m.players[h].z = 0;
@@ -62,7 +62,7 @@ function rules() {
   // Curtains hide a runner but never stop one; the carousel's pole still does.
   const tent = R.create({ names: ['A', 'B', 'C'], bots: [false, false, false], seed: 5, start: 0, arena: 'circus' });
   R.advance(tent, R.C.READY);
-  const c = R.arenaNamed('circus').curtains[2], p = tent.players[0];
+  const c = R.arenaNamed('circus', 3).curtains[2], p = tent.players[0];
   p.x = c.x; p.z = c.z - 1; p.movedAt = tent.simAt;
   for (let i = 1, now = tent.simAt; i <= 10; i++) {
     now += 100; R.report(tent, 0, { x: c.x, z: c.z - 1 + i * 0.2, vx: 0, vz: 2 }, now);
@@ -70,6 +70,30 @@ function rules() {
   }
   p.x = 0; p.z = -1; R.report(tent, 0, { x: 0, z: -0.1, vx: 0, vz: 0 }, p.movedAt + 200);
   assert.ok(p.z < -0.5, 'stopped by the pole');
+}
+
+// Three or four players share a smaller ring, and a full stand throws slowly.
+function sizes() {
+  const match = (n, arena) => R.create({ names: Array.from({ length: n }, (_, i) => 'P' + i), bots: Array(n).fill(false), seed: 5, start: 0, arena });
+  const far = (m, seat) => { const p = m.players[seat]; p.x = 0; p.z = 0; p.movedAt = -5000; R.report(m, seat, { x: 0, z: 2, vx: 0, vz: 0 }, 0); for (let t = 100; t <= 3000; t += 100) R.report(m, seat, { x: 0, z: 40, vx: 0, vz: 0 }, t); return Math.hypot(p.x, p.z); };
+  for (const arena of ['ring', 'circus']) {
+    for (const [n, edge, start] of [[3, 9.3, 6], [4, 9.3, 6], [5, 12.55, 8], [10, 12.55, 8]]) {
+      const m = match(n, arena);
+      for (const p of m.players) assert.ok(Math.abs(Math.hypot(p.x, p.z) - start) < 1e-9, `${n} players start ${start} m out`);
+      assert.ok(Math.abs(far(m, 0) - edge) < 1e-9, `${n} players are held inside ${edge} m`);
+    }
+  }
+  const small = R.arenaNamed('circus', 4);
+  for (const p of small.pads) assert.ok(Math.hypot(p.x, p.z) + R.C.PAD_RADIUS < small.ring - R.C.BODY && Math.hypot(p.x - p.tx, p.z - p.tz) > small.ring, 'trampolines still cross the small ring');
+  const m = match(10, 'circus'), waits = [];
+  R.advance(m, R.C.READY);
+  for (let i = 0; i < 8; i++) {
+    m.players[i].alive = false; m.players[i].throwReady = 0;
+    assert.ok(R.throwAt(m, i, 'pie', 0, 30, m.simAt), 'out players throw');
+    assert.ok(Math.abs(m.pies.at(-1).z - 12.55) < 1e-9, 'throws land inside the ring');
+    waits.push(m.players[i].throwReady - m.simAt);
+  }
+  assert.deepEqual(waits, [3500, 4250, 5000, 5750, 6500, 7250, 8000, 8750], 'each extra player out makes the stands wait longer');
 }
 
 async function room() {
@@ -127,7 +151,7 @@ function slowPhones() {
     const m = R.create({ names: ['A', 'B', 'C', 'D'], bots: [false, false, false, false], seed: 5, start: 0 });
     R.advance(m, R.C.READY);
     const h = m.jokers[0].holder, o = (h + 1) % 4, t0 = m.simAt;
-    m.players.forEach((p, i) => { p.x = -9 + i * 6; p.z = -9; p.trail = []; p.movedAt = t0; });
+    m.players.forEach((p, i) => { p.x = -6 + i * 4; p.z = -6; p.trail = []; p.movedAt = t0; });
     Object.assign(m.players[h], { x: 0, z: 0 });
     // The target stands beside the holder until 50 ms after t0, then runs off.
     Object.assign(m.players[o], { x: 1, z: 0 });
@@ -147,5 +171,6 @@ function slowPhones() {
 }
 
 rules();
+sizes();
 slowPhones();
 room().then(() => { Date.now = real; }).catch((e) => { console.error(e); process.exit(1); });

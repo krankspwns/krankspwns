@@ -130,7 +130,7 @@ public sealed class BombPractice {
     void Start(){
         var names=Names(count);
         var bots=names.Select((_,i)=>i>0).ToArray();
-        var match=new BombMatch(BombArena.Named(arena),names,actors.Take(count).ToArray(),bots,(uint)random.Next(),clock());
+        var match=new BombMatch(BombArena.Named(arena,count),names,actors.Take(count).ToArray(),bots,(uint)random.Next(),clock());
         play=new BombPlay(match,clock);
         lastNames=names;
     }
@@ -170,12 +170,12 @@ public sealed class BombPractice {
         }
         var seats=Names(count);
         view.names=seats;view.actors=actors.Take(count).ToArray();
-        view.phase="Joker Bomb practice   /   "+count+" players   /   "+BombArena.Named(arena).name;
+        view.phase="Joker Bomb practice   /   "+count+" players   /   "+BombArena.Title(arena,count);
         view.detail=About+"\nMove with WASD or the arrow keys, or drag on the left of the screen. Drag on the right or use Q and E to turn.";
         view.goldPlusOne=Add(labels,"Start",Start)+1;
         if(count<10)Add(labels,"Add bot",()=>count++);
         if(count>3)Add(labels,"Remove bot",()=>count--);
-        Add(labels,"Arena: "+BombArena.Named(arena).name,()=>arena=arena=="ring"?"circus":"ring");
+        Add(labels,"Arena: "+BombArena.Title(arena),()=>arena=arena=="ring"?"circus":"ring");
         if(web!=null)Add(labels,"Online room",()=>online=new BombRoom(web,RoomLink.SavedName(),chosen??actors[0],()=>online=null));
         if(exit!=null)Add(labels,"Card game",exit);
         view.options=labels.ToArray();

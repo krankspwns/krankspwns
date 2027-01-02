@@ -6,7 +6,7 @@ static class BombChecks {
     static void Need(bool ok,string what){if(!ok)throw new Exception("Check failed: "+what);}
     static BombMatch Bots(int n,string arena,uint seed){
         var names=Enumerable.Range(0,n).Select(i=>"P"+i).ToArray();
-        return new BombMatch(BombArena.Named(arena),names,names.Select(_=>"cat").ToArray(),names.Select(_=>true).ToArray(),seed,0);
+        return new BombMatch(BombArena.Named(arena,n),names,names.Select(_=>"cat").ToArray(),names.Select(_=>true).ToArray(),seed,0);
     }
     // One line per event, the same text bomb-parity.cjs builds from the room's rules.
     static string Trace(BombMatch m){
@@ -66,6 +66,7 @@ static class BombChecks {
         Need(passes>20,"bots pass the Joker");Need(pies>0,"the stands throw pies");Need(jumps>0,"trampolines launch players");
         Need(two>0,"big groups get two Jokers");
         RuleChecks();
+        SizeChecks();
         PracticeChecks();
         TouchChecks();
         LookChecks();
@@ -120,10 +121,10 @@ static class BombChecks {
         j.from=o;j.passedAt=t;j.apart=false;
         Need(!BombLook.Threatens(m,j,o,t),"no alarm from someone who cannot tag you back");
         // Curtains hide runners but never stop them.
-        var tent=BombArena.Circus();var runner=new BombPlayer();var one=Bots(3,"circus",1);
-        foreach(var c in tent.curtains)for(double u=-1.5;u<=1.5;u+=.1){
+        var runner=new BombPlayer();
+        foreach(var one in new[]{Bots(3,"circus",1),Bots(5,"circus",1)})foreach(var c in one.arena.curtains)for(double u=-1.5;u<=1.5;u+=.1){
             runner.x=c.x-c.dz*u;runner.z=c.z+c.dx*u;double x=runner.x,z=runner.z;
-            if(x*x+z*z<12||x*x+z*z>140)continue;
+            if(Math.Sqrt(x*x+z*z)<one.arena.carouselRadius+.1)continue;
             one.Settle(runner,0);Need(runner.x==x&&runner.z==z,"slip through a curtain");
         }
         Console.WriteLine("Danger bearings, nearness, fuse moods, who threatens whom and open curtains passed");
@@ -165,6 +166,22 @@ static class BombChecks {
         Frame(true,(1,600,40,true,false));Frame(true,(1,600,300,false,false));Need(pad.turn==0&&pad.tilt==0,"the top bar never turns the view");
         Frame(true,(1,BombTouch.X+86,BombTouch.Y,true,false));pad.Clear();Need(pad.x==0,"opening a menu lets go");
         Console.WriteLine("Two-thumb run and look, sliding off the stick, stand buttons, taps and cancelled touches passed");
+    }
+    // Small groups get a small ring, and a full stand throws slowly.
+    static void SizeChecks(){
+        foreach(string id in new[]{"ring","circus"}){
+            var four=BombArena.Named(id,4);var five=BombArena.Named(id,5);
+            Need(four.ring==9.75&&five.ring==13&&four.posts.Length==five.posts.Length&&four.pads.Length==five.pads.Length,"three or four players share a smaller ring");
+            foreach(var p in four.pads)Need(Math.Sqrt(p.x*p.x+p.z*p.z)+BombRules.PadRadius<four.ring-BombRules.Body&&Math.Sqrt((p.x-p.tx)*(p.x-p.tx)+(p.z-p.tz)*(p.z-p.tz))>four.ring,"trampolines still cross the small ring");
+            var m=Bots(4,id,1);
+            foreach(var p in m.players)Need(Math.Abs(Math.Sqrt(p.x*p.x+p.z*p.z)-6)<1e-9,"runners start inside the small ring");
+        }
+        var ten=Bots(10,"circus",1);
+        int[] waits=new int[9];
+        for(int k=0;k<9;k++){ten.players[k].alive=false;waits[k]=ten.ThrowWait;}
+        Need(waits[0]==3500&&waits[1]==4250&&waits[7]==8750,"throws slow down as the stands fill: "+string.Join(",",waits));
+        Need(BombArena.Title("circus",4)=="Small ring   /   Circus"&&BombArena.Title("circus",5)=="Circus","setup names a small ring");
+        Console.WriteLine("Small ring for three or four players and slower throws from a full stand passed");
     }
     // Hand-built moments: tag range, no tag-back, catch freeze, grace, pies, peels.
     static void RuleChecks(){

@@ -14,6 +14,10 @@ While you don't hold the Joker, an arrow at the edge of the screen points to a h
 
 Players who are out stand in the stands and throw pies (slow a runner for 1.5 s) and banana peels (a 0.9 s slide). The circus adds a spinning carousel, four trampolines that throw you across the ring (nobody can tag or be tagged in the air) and three curtains. Runners slip straight through a curtain, and it hides whoever is behind it. One that hangs between you and your camera turns see-through.
 
+The ring is 13 m from the middle to the wall. Matches with three or four seats use one three quarters that size, with the trampolines, curtains and pillars moved in to fit, and the setup screen says "Small ring". In bot matches that gives about 35% more passes. The size is set by the seats at the start and never changes during a match.
+
+After a throw, a player in the stands waits 3.5 s, plus 0.75 s for every other player who is out, up to 8.75 s. In ten-player bot matches pies land about 17 times a round instead of 28, and the last three runners spend 25% of their time slowed or sliding instead of 41%.
+
 Fuses run 8–13 s. In bot matches a round lasts about 20 s with three players and 50–80 s with ten.
 
 ## Where to play
@@ -52,10 +56,10 @@ The web room protocol polls over HTTP, and every report saves the room. That is 
 ## Checks
 
 ```sh
-dotnet run --project prototypes/last-laugh/BombTests/Bomb.csproj          # rules, 192 bot matches, a practice match from your seat, fingers, danger arrow, sounds
+dotnet run --project prototypes/last-laugh/BombTests/Bomb.csproj          # rules, 192 bot matches, a practice match from your seat, fingers, ring sizes, throw waits, danger arrow, sounds
 dotnet run --project prototypes/last-laugh/BombTests/Bomb.csproj -- room  # two C# phones and two bots play a whole circus match through the room, then a match with 400 ms of delay
 node prototypes/last-laugh/bomb-parity.cjs                                # room and Unity rules agree event for event on 24 bot matches
-node tests/joker-bomb.js                                                  # room API: fair tags, speed checks, hidden fuses, a full match, rematch, leaving
+node tests/joker-bomb.js                                                  # room API: fair tags, speed checks, hidden fuses, ring sizes, throw waits, a full match, rematch, leaving
 dotnet run --project prototypes/arcade/Tests/Arcade.csproj                # includes opening Joker Bomb from Last Laugh and returning
 ```
 
@@ -67,4 +71,4 @@ dotnet run --project prototypes/arcade/Tests/Arcade.csproj                # incl
 - No web client. Rooms are playable from the Unity player only.
 - Pie and peel aim is a tap or the middle of the view. No emotes, gifts or room translations yet. Only the guide and its hints are translated.
 - The functional check (`ARCADE_CHECK=1`) saves seven Joker Bomb screenshots (bomb-*.png), staged with [BombStage](Native/BombPractice.cs), but has not run on the Mac yet.
-- Human playtests: whether tagging feels fair at real latencies, whether 8–13 s fuses and two Jokers at six players keep rounds near a minute, and whether the stands stay fun.
+- Human playtests: whether tagging feels fair at real latencies, whether 8–13 s fuses and two Jokers at six players keep rounds near a minute, and whether the stands stay fun when a throw can take almost nine seconds to come back.

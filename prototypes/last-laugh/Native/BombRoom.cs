@@ -70,7 +70,7 @@ public sealed class BombRoom {
             // The winner lights up; your own row is marked in the list.
             if(view.standings.Length>0)view.active=view.standings[0].seat;
         }else{
-            view.phase="Room "+S.Text("code")+"   /   "+present.Count+" of 10 seats   /   "+BombArena.Named(arena).name;
+            view.phase="Room "+S.Text("code")+"   /   "+present.Count+" of 10 seats   /   "+BombArena.Title(arena,present.Count);
             view.detail=(host?"You are the host. Start when at least three players are seated.":"The host starts the game.")+
                 "\nShare room code "+S.Text("code")+". Your rejoin code is "+S.Text("recoveryCode")+".\n"+BombPractice.About;
         }
@@ -79,7 +79,7 @@ public sealed class BombRoom {
             if(present.Count>=3)view.goldPlusOne=Add(labels,phase=="finished"?"Play again":"Start",()=>link.Act("start"))+1;
             if(present.Count<10)Add(labels,"Add bot",()=>link.Act("addBot"));
             if(present.Any(p=>p.Flag("bot")))Add(labels,"Remove bot",()=>link.Act("removeBot"));
-            Add(labels,"Arena: "+BombArena.Named(arena).name,()=>link.Act("settings",new Dictionary<string,object>{["arena"]=arena=="ring"?"circus":"ring"}));
+            Add(labels,"Arena: "+BombArena.Title(arena),()=>link.Act("settings",new Dictionary<string,object>{["arena"]=arena=="ring"?"circus":"ring"}));
         }
         view.leavePlusOne=Add(labels,"Leave room",entry.Leave)+1;
     }
@@ -109,7 +109,7 @@ sealed class BombNet : BombScene {
         ids=bomb.Strings("ids");
         Match=link.state.Int("match");
         var players=ids.Select((id,i)=>new BombPlayer{id=id,name=link.NameOf(id),actor=link.Look(id,i,new[]{"cat","fox","rabbit","owl","bear","panda","frog","dog","lion","koala"}),remote=true}).ToArray();
-        match=new BombMatch(BombArena.Named(bomb.Text("arena")),players);
+        match=new BombMatch(BombArena.Named(bomb.Text("arena"),ids.Length),players);
         me=Array.IndexOf(ids,link.seat.pid);
         rx=new double[ids.Length];rz=new double[ids.Length];placed=new bool[ids.Length];
         lastFrame=clock();
@@ -258,7 +258,7 @@ sealed class BombNet : BombScene {
     public override bool Throw(string kind,double x,double z){
         if(Me.alive||match.phase!="live"||Now<Me.throwReady||toss!=null)return false;
         toss=kind;tx=x;tz=z;
-        Me.throwReady=Now+BombRules.ThrowCool;
+        Me.throwReady=Now+match.ThrowWait;
         return true;
     }
 }
