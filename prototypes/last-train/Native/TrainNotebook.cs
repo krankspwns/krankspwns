@@ -155,7 +155,7 @@ public sealed partial class PartyTable {
         selectedPerson=book.Person(bookSeat);
         Fill(new Rect(-4096,-4096,9472,8992),0x0e192c);
         var key=state.journal?.cardRole??state.personalRole;
-        if(language.index==0&&bookPage==0&&Screen.safeArea.width>Screen.safeArea.height*1.7f&&Array.IndexOf(rolesArt,key)>=0){
+        if(WebNotebook&&bookPage==0&&Array.IndexOf(rolesArt,key)>=0){
             DrawWideRole(key);return;
         }
         if(WebNotebook&&bookPage!=0){DrawWebBook(book,team);return;}

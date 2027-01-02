@@ -11,6 +11,8 @@ public sealed partial class PartyTable {
     readonly List<int> savedLayers=new();
     AvatarRig[] cachedSeats;
     partial void TrainFrame(){
+        if(state?.game=="last-train"){ReadLook();inkScheme=scheme;}
+        if(state?.game=="last-train"&&!privacy.Hidden)ShowTraveller();
         if(state==null||state.game!="last-train"||state.arcade||seats==null||seats.Length==0||privacy.Hidden||
             (!(privateOpen&&bookPage==0&&state.notebook!=null)&&state.phase!="lobby"&&state.phase!="boarding"&&state.phase!="Departing"&&state.briefing==null&&Time.frameCount-seatedFrame>2)||openTools==LegacyKey||guide.Open||leave.Open)return;
         if(!platformCamera){
@@ -69,6 +71,13 @@ public sealed partial class PartyTable {
     bool liveStation;
     partial void DrawTrainLegacy(ref bool used){
         liveStation=false;
+        TrainScreen(ref used);
+        if(!used&&state.phase!="Choose your role")used=TrainPanel();
+        var s=Room;if(used&&s!=null){ShowSocial(s);WatchResults(s);Notes(s);}
+    }
+    void TrainScreen(ref bool used){
+        if(openTools==LegacyKey){used=TrainPanel();return;}
+        if(PausedPage()){used=true;return;}
         if(JourneyOverlay()){used=true;return;}
         if(PracticePage()){used=true;return;}
         if(state.phase=="lobby"&&state.localRoom||state.phase=="boarding"||state.phase=="Departing"||state.briefing!=null)trainLegacyFrame=Time.frameCount;
@@ -76,7 +85,7 @@ public sealed partial class PartyTable {
             used=true;StationView("Board");
             for(int i=0;i<14;i++)Fill(new Rect(0,0,844,78-i*4),0x060c1d,0,.09f);
             for(int i=0;i<12;i++)Fill(new Rect(0,270+i*10,844,120-i*10),0x060c1d,0,.13f);
-            if(RailMenu(new Rect(12,17,46,46)))openTools=LegacyKey;
+            if(RailMenu(new Rect(12,17,46,46)))ShowSheet(state.localRoom?MenuSheet:"Settings");
             Portrait(95,33,44,0);PlayersButton(149,29);
             Bold(new Rect(183,20,380,18),"ALL ABOARD",11,Cream,TextAnchor.MiddleLeft);
             Bold(new Rect(183,35,390,32),"Next stop: the unknown.",21,0xfff3d6,TextAnchor.MiddleLeft,true);
@@ -139,7 +148,7 @@ public sealed partial class PartyTable {
         var link=RoomWeb.Current;int n=state.names.Length;
         string code=link?.seat?.code??"";
         Tile(new Rect(151,10,284,64),0x0c1629,0xdaa74d,9);
-        if(RailMenu(new Rect(158,18,48,48))){ShowSheet("Settings");return;}
+        if(RailMenu(new Rect(158,18,48,48))){ShowSheet(MenuSheet);return;}
         Bold(new Rect(214,17,218,20),"PLATFORM 07 · LAST DEPARTURE",11,Cream,TextAnchor.MiddleLeft);
         for(int i=0;i<code.Length&&i<4;i++){
             Tile(new Rect(218+i*29,38,26,27),0x23314b,0x43506a,4);
@@ -148,6 +157,7 @@ public sealed partial class PartyTable {
         Bold(new Rect(338,38,92,27),n+"/12 IN ROOM",12,Mint);
         if(Press(new Rect(444,11,46,46)))ShowSheet("Profile");
         Portrait(467,35,44,0);
+        CrownChip(new Rect(443,59,48,16),Purse);if(Press(new Rect(438,58,58,22))){OpenTrainShop("frame");return;}
         if(PlayersButton(520,31)){ShowSheet("Players");return;}
         // The names follow the travellers: the front row's below their feet, the back row's over their heads.
         int perRow=(n+1)/2;float last=0;

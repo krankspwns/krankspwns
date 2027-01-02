@@ -26,11 +26,11 @@ public sealed partial class PartyTable {
     // Bold text in exactly the web's colours.
     void Inked(Rect r,string text,int size,int ink=0xffffff,TextAnchor align=TextAnchor.MiddleCenter){
         if(Event.current.type!=EventType.Repaint||string.IsNullOrEmpty(text))return;
-        float w=BoldWidth(text,size);var s=BoldStyle(text);
+        float w=BoldWidth(text,size);TextTweak(ref text,ref size);var s=BoldStyle(text);
         s.fontSize=w>r.width?Mathf.Max(8,Mathf.FloorToInt(size*r.width/w)):size;s.alignment=align;s.normal.textColor=TextInk(ink);
         GUI.Label(r,text,s);
     }
-    bool WebNotebook=>language.index==0&&Screen.safeArea.width>Screen.safeArea.height*1.7f;
+    bool WebNotebook=>Screen.width>=Screen.height;
     void DrawWebBook(TrainNotebook book,bool team){
         var area=Screen.safeArea;
         float scale=Mathf.Min(area.width/844,area.height/390);

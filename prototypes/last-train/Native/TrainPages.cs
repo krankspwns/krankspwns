@@ -14,19 +14,6 @@ public sealed partial class PartyTable {
     Vector2 pageScroll,endScroll;
     string openRule;
     int seatedFrame=-10;
-    // Everything that scrolls also follows a finger.
-    float dragFrom=-1,dragStart;
-    bool dragging;
-    Vector2 Dragged(Rect view,Vector2 scroll,float tall){
-        var e=Event.current;float most=Mathf.Max(0,tall-view.height);
-        if(e.type==EventType.ScrollWheel&&view.Contains(e.mousePosition)){scroll.y+=e.delta.y*14;e.Use();}
-        else if(e.type==EventType.MouseDown&&view.Contains(e.mousePosition)){dragFrom=e.mousePosition.y;dragStart=scroll.y;dragging=false;}
-        else if(e.type==EventType.MouseDrag&&dragFrom>=0){
-            if(!dragging&&Mathf.Abs(e.mousePosition.y-dragFrom)>6){dragging=true;GUIUtility.hotControl=0;}
-            if(dragging){scroll.y=dragStart+dragFrom-e.mousePosition.y;e.Use();}
-        }else if(e.rawType==EventType.MouseUp){dragFrom=-1;if(dragging){dragging=false;if(e.type==EventType.MouseUp)e.Use();}}
-        scroll.y=Mathf.Clamp(scroll.y,0,most);return scroll;
-    }
 #if PARTY_VOICE
     partial void VoiceIcon(Rect r)=>Icon(r,MIC);
 #endif
@@ -52,6 +39,7 @@ public sealed partial class PartyTable {
 
     partial void DrawTrainPage(string current,ref bool drawn){
         if(current==PowerSheet){drawn=true;DrawPowers();return;}
+        if(MenuSheets(current)||TalkSheets(current)||ReadingSheets(current)||ResultSheets(current)||ShopSheets(current)){drawn=true;return;}
         if(current!=MapSheet&&current!=RolesSheet)return;
         drawn=true;
         var s=RoomWeb.Current?.state;
@@ -102,6 +90,7 @@ public sealed partial class PartyTable {
         Words(new Rect(at,box.yMax-26,box.xMax-at-20,20),"Tap a cabin to change your mark. Only you see this.",10,0xa9b8c8,TextAnchor.MiddleLeft);
     }
     string Fit(string text,float width,int size){
+        text=Say(text);
         if(string.IsNullOrEmpty(text)||BoldWidth(text,size)<=width)return text;
         while(text.Length>1&&BoldWidth(text+"…",size)>width)text=text.Substring(0,text.Length-1).TrimEnd();
         return text+"…";
@@ -149,14 +138,6 @@ public sealed partial class PartyTable {
             }
         }
         GUI.EndGroup();
-    }
-    GUIStyle passage;
-    void Passage(Rect r,string text,int size,int ink){
-        if(Event.current.type!=EventType.Repaint||string.IsNullOrEmpty(text))return;
-        if(!inter)inter=Resources.Load<Font>("Legacy/Inter");
-        passage??=new GUIStyle{wordWrap=true,alignment=TextAnchor.UpperLeft,clipping=TextClipping.Overflow};
-        passage.font=inter;passage.fontSize=size;passage.normal.textColor=TextInk(ink);
-        GUI.Label(r,text,passage);
     }
 
     // ---- the vote page's lounge: armchair pairs in rows, as loungeSeats() places them ----
@@ -240,6 +221,7 @@ public sealed partial class PartyTable {
             }
         }
         y+=178;
+        y=EarnedPages(s,L,y,W,paint);y=StoryPages(s,L,y,W,paint);
         // Side quests.
         var quests=s.Map("quests")?.Where(q=>q.Value!=null&&people.Any(p=>p.Text("id")==q.Key)).OrderByDescending(q=>q.Value.Flag("done")).ToArray();
         if(quests?.Length>0){
@@ -277,14 +259,23 @@ public sealed partial class PartyTable {
                 string signal=n.Map("signal").Text("by");if(signal!=null)lines.Add((BOLT,Who(signal)+(n.Map("signal").Flag("stopped")?" tried to call a Signal Stop, but was stopped.":" called a Signal Stop."),signal,null));
                 var gone=n.List("outs")??new List<object>();
                 lines.Add(gone.Count>0?(TICKET,string.Join(" and ",gone.Select(o=>Who(o.Text("id"))))+(gone.Count>1?" were":" was")+" out by morning.",gone[0].Text("id"),gone.Count>1?gone[1].Text("id"):null):(HOME,"Everyone woke up.",null,null));
-                return (round:n.Int("round"),lines);
+                // Who walked past whose cabin, and the words ghosts sent at dawn.
+                foreach(var step in n.List("footsteps")??(n.Map("footsteps")!=null?new List<object>{n.Map("footsteps")}:new List<object>())){
+                    if(!step.Has("route"))continue;
+                    string walker=step.Text("kind") switch{"brave"=>" (Brave)","porter"=>" (Night Porter)","guard"=>" (Guard)","steward"=>" (Steward)",_=>""};
+                    lines.Add((LEAVE,Who(step.Text("by"))+walker+" walked from cabin "+step.Int("from").ToString("00")+" to cabin "+step.Int("to").ToString("00")+(step.Text("heardBy")!=null?". "+Who(step.Text("heardBy"))+" heard the footsteps.":". Nobody heard them."),step.Text("by"),step.Text("heardBy")));
+                }
+                foreach(var kv in s.Map("ghostWhispers")??new J())if(kv.Value.Int("delivered",-1)==n.Int("round"))
+                    lines.Add((MAIL,Who(kv.Key)+"’s ghost whispered “"+kv.Value.Text("word")+"”"+(kv.Value.Text("aboutId")!=null?" about "+Who(kv.Value.Text("aboutId")):"")+" to "+Who(kv.Value.Text("to"))+" at dawn.",kv.Key,kv.Value.Text("to")));
+                return (round:n.Int("round"),lines,happening:n.Text("event"));
             }).ToArray();
             float h=66;foreach(var n in nights)h+=30+n.lines.Count*27;
             Panel(h,"WHAT REALLY HAPPENED","Night Replay");
             if(paint){
                 float at=y+60;
-                foreach(var(round,lines)in nights){
-                    Fill(new Rect(L+16,at+3,74,20),0x3a3560,10);Bold(new Rect(L+16,at+3,74,20),"Night "+round,11,0xcfc8ff);at+=28;
+                foreach(var(round,lines,happening)in nights){
+                    Fill(new Rect(L+16,at+3,74,20),0x3a3560,10);Bold(new Rect(L+16,at+3,74,20),"Night "+round,11,0xcfc8ff);
+                    if(happening!=null)Bold(new Rect(L+98,at+3,300,20),EventTitle(happening),12,0xf0c878,TextAnchor.MiddleLeft);at+=28;
                     foreach(var line in lines){
                         Icon(new Rect(L+20,at+1,22,22),line.icon);Words(new Rect(L+50,at,600,24),line.text,12,0xe2e8f0,TextAnchor.MiddleLeft);
                         if(line.a!=null)Face(L+W-54,at+12,23,line.a);if(line.b!=null)Face(L+W-28,at+12,23,line.b);at+=27;
@@ -294,6 +285,7 @@ public sealed partial class PartyTable {
             }
             y+=h+10;
         }
+        y=GhostPages(s,L,y,W,paint);y=SaidPages(s,L,y,W,paint);y=LogPages(s,L,y,W,paint);
         if(paint)Choice(new Rect(L,y,W,42),"Leave","Leave the room",0x172a3b,Cream,14);
         return y+48;
     }

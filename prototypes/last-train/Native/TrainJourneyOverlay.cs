@@ -70,9 +70,9 @@ public sealed partial class PartyTable {
         if(!night&&!plain){
             if(!end&&!string.IsNullOrEmpty(state.secret)&&RoundButton(new Rect(741,9,40,40),BOOK))Secret(1);
             var x=new Rect(789,9,40,40);
-            if(cabin){if(RailMenu(x))ShowSheet("Settings");}
-            else if(!end){Glass(x,2);Icon(new Rect(797,17,24,24),CROSS);if(Press(x))openTools=LegacyKey;}
-        }
+            if(!end&&RailMenu(x))ShowSheet(MenuSheet);
+            if(!end&&!cabin){SideIcons(57,false);EventChip(652,15);}
+        }else if(plain){if(RailMenu(new Rect(800,3,34,34)))ShowSheet(MenuSheet);EventChip(736,5);SideIcons(50);}
         if(end){
             bool bad=state.trainWinner=="bad";
             Icon(new Rect(20,6,58,58),bad?MASK:SHIELD);
@@ -106,11 +106,11 @@ public sealed partial class PartyTable {
                 if(RoleTile(new Rect(581,ry,88,221-ry),2,"Choose"))OpenRoles();
                 if(RoleTile(new Rect(673,ry,88,221-ry),27,"Shuffle")&&!waiting&&FindChoice("Shuffle roles")>=0){Send(FindChoice("Shuffle roles"));GUI.EndGroup();GUI.EndGroup();return true;}
             }
-            Choice(new Rect(581,226,180,37),"Journey summary","Final Vote");
+            if(FindChoice("Journey summary")>=0&&WebButton(new Rect(581,226,180,37),"Final Vote",0x162b3e,Cream,14)){GUI.EndGroup();GUI.EndGroup();ShowSheet(LogSheet);menuFor=LogSheet;menuScroll=new Vector2(0,99999);return true;}
             if(FindChoice("Journey summary")>=0)Icon(new Rect(590,230,29,29),BALLOT);
             GUI.EndGroup();GUI.EndGroup();
             if(endScroll.y<4&&!reduce)Bold(new Rect(330,366+3*Mathf.Sin(Time.unscaledTime*3),130,20),"▾  The Full Cast",11,0xffe3a0,TextAnchor.MiddleCenter,true);
-            if(RailMenu(new Rect(789,9,40,40)))ShowSheet("Settings");
+            if(RailMenu(new Rect(789,9,40,40)))ShowSheet(MenuSheet);
             SideIcons(57);
             return true;
         }
@@ -118,6 +118,7 @@ public sealed partial class PartyTable {
             if(cabin){
                 Tile(new Rect(12,10,713,48),0x14263b);
                 Words(new Rect(32,14,240,40),s.Text("code"),19,Cream,TextAnchor.MiddleLeft);
+                EventChip(506,20);
                 if(WebButton(new Rect(517,15,97,38),"Players"))ShowSheet("Players");
                 Choice(new Rect(621,15,86,38),"Pause");
                 Tile(new Rect(18,77,277,75),0x101725,0x765528,10,.78f);
@@ -151,6 +152,10 @@ public sealed partial class PartyTable {
                     Fill(new Rect(16,60,w,h),0x081423,10,.86f);Bold(new Rect(20,60,w-8,26),team,12,0xffe3a8);
                     if(more!=null){Bold(new Rect(20,77,w-8,22),more,12,0xffe3a8);under=108;}
                 }
+                // The menu and tonight's event stay in reach all night.
+                if(RailMenu(new Rect(697,12,38,38))){ShowSheet(MenuSheet);return true;}
+                EventChip(690,16);Watcher(s,300);
+                if(s.Map("me").Flag("observer"))Bold(new Rect(122,256,600,36),"The train is dark. Everyone is in their cabin.",19,0xffffff,TextAnchor.MiddleCenter,true);
                 Choice(new Rect(16,under,90,30),"Skip attack",null,0x162b3e,Cream,12);
                 Choice(new Rect(111,under,82,30),"Smuggle",null,0x162b3e,Cream,12);
                 string line=(s.List("players")?.Find(q=>q.Text("id")==s.Text("meId")).Int("seat")??1).ToString("00")+" · "+state.names[0].Replace(" OUT",""),hint="";
@@ -206,9 +211,12 @@ public sealed partial class PartyTable {
             return true;
         }
         Bold(plain?new Rect(16,4,585,31):new Rect(16,7,585,41),title,plain?16:18,0xfff0c4,TextAnchor.MiddleLeft);
-        Bold(plain?new Rect(745,4,83,31):new Rect(660,7,73,41),time,19,sec<=5?0xff9182:0xffe2a0,TextAnchor.MiddleRight);
+        Bold(plain?new Rect(738,4,54,31):new Rect(660,7,73,41),time,19,sec<=5?0xff9182:0xffe2a0,TextAnchor.MiddleRight);
         string Who(int i)=>state.names[i].Replace(" OUT","");
-        if(p=="morning"){
+        Watcher(s,plain?42:58);
+        if(p is "morning" or "voting" or "revoteInfo"&&!(p=="revoteInfo"&&false))BetSpot(s,16,p=="revoteInfo"?334:p=="voting"?326:296);
+        if(p=="morning"&&!s.Flag("openFloor")){ThinkStage(s);}
+        else if(p=="morning"){
             int[] tints={0xffbe54,0x57f1d0,0x63b6ff,0xe68ffd};
             var spots=state.trainSpots;
             var zones=s.Map("timeZones");
@@ -260,7 +268,7 @@ public sealed partial class PartyTable {
             }
             if(p=="revoteInfo"){
                 Fill(new Rect(280,331,284,35),0x140f1a,17,.86f);
-                Bold(new Rect(280,331,284,35),"Only tied players enter the runoff",15,0xfff0c4);
+                Bold(new Rect(280,331,284,35),s.Flag("signalStop")?"Signal Stop: nobody leaves on this tie":"Only tied players enter the runoff",15,0xfff0c4);
             }else if(open){
                 int pick=ballotPick==null?-1:FindChoice(ballotPick),twice=ballotPick==null?-1:FindChoice("Double "+ballotPick);
                 if(Choice(new Rect(twice>=0?165:220,324,58,44),"Skip",null,0x101c2c,0xffffff,14))ballotPick=null;
@@ -287,9 +295,12 @@ public sealed partial class PartyTable {
             if(messages!=null)for(int i=0;i<state.names.Length;i++){
                 if(state.trainIds==null||i>=state.trainIds.Length||!Standing(i,out var feet,out float tall))continue;
                 var said=messages.FindLast(q=>q.Text("id")==state.trainIds[i]);
-                if(said!=null&&(!said.Has("at")||now-said.Long("at")<6500)&&!string.IsNullOrEmpty(said.Text("text")))Speech(new Vector2(feet.x,feet.y-tall-5),said.Text("text"));
+                if(!s.Flag("openFloor")&&said!=null&&said!=messages[messages.Count-1]&&state.trainIds[i]!=s.Text("speakerId"))continue;
+                if(said!=null&&(!said.Has("at")||now-said.Long("at")<6500)&&!string.IsNullOrEmpty(said.Text("text")))Speech(new Vector2(feet.x,feet.y-tall-5),said.Text("text"),who:i==0?"You":Who(i));
             }
-            if(WholeButton(new Rect(10,343,38,38),0))openTools=LegacyKey;
+            BetSpot(s,16,296);
+            if(!s.Flag("openFloor")){SpeechBar(s,10);return true;}
+            if(WholeButton(new Rect(10,343,38,38),0)){phrase=null;ShowSheet(ChatSheet);}
             float pins=56;
 #if PARTY_VOICE
             if(VoicePill(new Rect(56,343,voiceOpen?172:130,38)))pins=voiceOpen?234:192;

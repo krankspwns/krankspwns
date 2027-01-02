@@ -85,7 +85,7 @@ public sealed partial class PartyTable {
                 int sec=Mathf.CeilToInt(left);
                 // Ticks only for the person who still has to act.
                 bool act=phase=="discussion"&&speaker==s.Text("meId")||phase=="voting"&&s.Map("me").Flag("alive")&&s.Map("me").Text("vote")==null;
-                if(act&&sec>0&&sec<=5&&sec!=cueTick)TrainPlay("tick");
+                if(act&&sec>0&&sec<=5&&sec!=cueTick){TrainPlay("tick");if(sec==5)Buzz(40);}
                 cueTick=sec;
                 if(phase=="discussion"){
                     foreach(int n in new[]{90,60,30})if(cueLeft>n&&sec<=n)TrainPlay("chime");

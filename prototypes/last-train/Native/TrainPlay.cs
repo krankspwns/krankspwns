@@ -9,7 +9,7 @@ public sealed partial class PartyTable {
     Texture2D arcadeArt,glassArt;
     readonly Dictionary<string,Texture2D> shapes=new();
     Rect trainArea=new Rect(0,0,844,390);
-    GUIStyle bold,bubble;
+    GUIStyle bubble;
     // Cells of the icon sheet, four across and twelve down.
     const int CHART=-1,FACE=20,MAIL=0,ROLE=2,BOOK=4,MIC=5,LEAVE=6,LENS=7,BRUSH=8,BOMB=9,DAGGER=10,SHIELD=11,SCOPE=12,MASK=13,KIT=14,HOME=19,BOLT=24,TICKET=35,FIST=32,CROSS=44,BALLOT=47;
     void Icon(Rect r,int cell){
@@ -52,24 +52,6 @@ public sealed partial class PartyTable {
         int index=FindChoice(action);
         if(index<0||!Signal(x,y,size,icon,text,brass,!waiting))return false;
         Send(index);return true;
-    }
-    GUIStyle BoldStyle(string text){
-        if(!inter)inter=Resources.Load<Font>("Legacy/Inter");
-        bold??=new GUIStyle{wordWrap=false,clipping=TextClipping.Clip,richText=false};
-        bold.font=inter;
-        for(int j=0;j<text.Length;j++)if(text[j]>0x2fff){bold.font=tableFont;break;}
-        return bold;
-    }
-    float BoldWidth(string text,int size){if(string.IsNullOrEmpty(text))return 0;var s=BoldStyle(text);s.fontSize=size;return s.CalcSize(new GUIContent(text)).x;}
-    void Bold(Rect r,string text,int size,int ink=0xffffff,TextAnchor align=TextAnchor.MiddleCenter,bool shade=false){
-        if(Event.current.type!=EventType.Repaint||string.IsNullOrEmpty(text))return;
-        float w=BoldWidth(text,size);
-        var s=BoldStyle(text);
-        s.fontSize=w>r.width?Mathf.Max(8,Mathf.FloorToInt(size*r.width/w)):size;
-        s.alignment=align;
-        if(shade){s.normal.textColor=new Color(0,0,0,.8f);GUI.Label(new Rect(r.x,r.y+1.5f,r.width,r.height),text,s);}
-        s.normal.textColor=Paint(ink);
-        GUI.Label(r,text,s);
     }
     Texture2D ringArt;
     // A gold ring on the floor under your own traveller.
@@ -118,18 +100,35 @@ public sealed partial class PartyTable {
         tall=h*trainArea.height;
         return true;
     }
-    void Speech(Vector2 head,string text,int letters=64,float wide=166,float high=52,float top=4){
+    readonly List<Rect> talkSpots=new();int spokenFrame=-1;
+    // Where a bubble covers the least of the ones already drawn, staying near its speaker.
+    Rect FreeSpot(Rect r,float top){
+        if(spokenFrame!=Time.frameCount){spokenFrame=Time.frameCount;talkSpots.Clear();}
+        var best=r;float least=float.MaxValue;
+        foreach(float dy in new[]{0f,-.5f,.5f,-1,1,-1.6f,1.6f,2.2f,-2.2f})foreach(float dx in new[]{0f,-.35f,.35f,-.7f,.7f,-1.05f,1.05f}){
+            var at=new Rect(Mathf.Clamp(r.x+dx*r.width,trainArea.x+4,trainArea.xMax-r.width-4),Mathf.Clamp(r.y+dy*(r.height+3),trainArea.y+top,trainArea.yMax-r.height-4),r.width,r.height);
+            float cost=Mathf.Abs(at.x-r.x)+1.3f*Mathf.Abs(at.y-r.y);
+            foreach(var o in talkSpots)cost+=3*Mathf.Max(0,Mathf.Min(at.xMax,o.xMax)+2-Mathf.Max(at.x,o.x))*Mathf.Max(0,Mathf.Min(at.yMax,o.yMax)+2-Mathf.Max(at.y,o.y));
+            if(cost<least){least=cost;best=at;}
+        }
+        talkSpots.Add(best);return best;
+    }
+    void Speech(Vector2 head,string text,int letters=64,float wide=166,float high=60,float top=4,string who=null){
         if(string.IsNullOrEmpty(text))return;
         if(Event.current.type!=EventType.Repaint)return;
         if(!inter)inter=Resources.Load<Font>("Legacy/Inter");
         bubble??=new GUIStyle{wordWrap=true,clipping=TextClipping.Clip,alignment=TextAnchor.UpperCenter,fontSize=12};
+        text=Say(text);
         bubble.font=inter;foreach(char c in text)if(c>0x2fff){bubble.font=tableFont;break;}
         bubble.normal.textColor=Paint(0x21192b);
         text=Short(text,letters);
         float w=Mathf.Min(wide,BoldWidth(text,12)+24),h=Mathf.Min(high,bubble.CalcHeight(new GUIContent(text),w-18)+12);
         var r=new Rect(Mathf.Clamp(head.x-w/2,trainArea.x+4,trainArea.xMax-w-4),Mathf.Max(trainArea.y+top,head.y-h),w,h);
-        Fill(new Rect(r.x,r.y+3,r.width,r.height),0x000000,14,.35f);
-        Fill(r,0xfff6db,13);
+        var home=r;r=FreeSpot(r,top);
+        if(who!=null&&(r.position-home.position).magnitude>24){ // moved aside, so it says who is talking
+            float nw=Mathf.Min(r.width,BoldWidth(who,10)+14);var tag=new Rect(r.center.x-nw/2,r.y-9,nw,14);
+            Fill(new Rect(r.x,r.y+3,r.width,r.height),0x000000,14,.35f);Fill(r,0xfff6db,13);Fill(tag,0x0d1727,7);verbatim=true;Bold(tag,who,10,0xffe3a0);verbatim=false;
+        }else{Fill(new Rect(r.x,r.y+3,r.width,r.height),0x000000,14,.35f);Fill(r,0xfff6db,13);}
         GUI.Label(new Rect(r.x+9,r.y+6,r.width-18,r.height-10),text,bubble);
     }
     // The ring of cabins, with you as the bright marker.

@@ -44,6 +44,8 @@ public sealed partial class PartyTable {
     bool NightExtras(){
         float x=45;
         if(state.options.Any(PowerChoice)){if(Signal(x,150,58,BOLT,"Use power")){ShowSheet(PowerSheet);return true;}x+=96;}
+        var s=Room;
+        if(s!=null&&s.Int("nightPhase")==2&&s.Map("me").Flag("alive")&&s.Map("me").Text("group")=="saboteur"){if(Signal(x,150,58,MASK,"Story",false)){ShowSheet(StorySheet);return true;}x+=84;}
         foreach(var (action,label,icon) in Pastimes)if(FindChoice(action)>=0){if(SignalChoice(action,x,150,58,icon,label,false))return true;x+=84;}
         return false;
     }
@@ -115,7 +117,7 @@ public sealed partial class PartyTable {
             var parts=state.options[rub].Split(' ');float done=float.Parse(parts[1]),need=float.Parse(parts[3]);
             Fill(new Rect(x,box.y+122,300,22),0x10162a,11);if(done>0)Fill(new Rect(x,box.y+122,Mathf.Max(22,300*done/need),22),0xe9b84a,11);
             Bold(new Rect(x,box.y+122,300,22),parts[1]+" / "+parts[3],12,0xffffff);
-            if(Press(new Rect(c.x-44,c.y-44,88,88))&&!waiting){Send(rub);return;}
+            if(Press(new Rect(c.x-44,c.y-44,88,88))&&!waiting){Buzz(8);Send(rub);return;}
         }else if(FindChoice("Flip")>=0&&WebButton(new Rect(x,box.y+114,210,42),bonus>0&&thrown>=2?"Flip your lucky coin":thrown>0?"Flip again (1 left)":"Flip the coin",0xe3b04b,Navy,15)&&!waiting){TrainPlay("coin");Send(FindChoice("Flip"));}
     }
     partial void SoundFace(Rect r,ref bool drawn,ref bool hit){

@@ -43,6 +43,8 @@ public sealed partial class PartyTable {
             at+=20;
             if(last.Text("reason")=="random"){Words(new Rect(438,at,284,18),"The re-vote tied. One tied player was chosen at random.",10,0xc7d3de);at+=20;}
         }
+        var final=last.Map("lastWords");
+        if(final!=null){Fill(new Rect(438,at,284,36),0x2a2f22,8);Bold(new Rect(446,at+2,268,13),"LAST WORDS · "+Who(final.Text("id")),9,0xf2ce86,TextAnchor.MiddleLeft);Words(new Rect(446,at+14,268,20),"“"+final.Text("text")+"”",12,0xffffff,TextAnchor.MiddleLeft);at+=42;}
         // The event of this round, when it changes what the page may show.
         string happening=s.Map("event").Text("key");
         if(happening=="sealed"){Words(new Rect(438,at,284,18),"Sealed ballots: who voted for whom is revealed at the end.",10,0xffe3a0);at+=20;}
@@ -64,22 +66,25 @@ public sealed partial class PartyTable {
         GUI.EndScrollView();
         Fill(new Rect(0,338,844,52),0x1d3048);
         if(!state.localRoom){PracticeResultTools();return true;}
-        if(!string.IsNullOrEmpty(state.secret)){Bold(new Rect(322,346,200,34),"Show Role",15,0xffe3a0);if(Press(new Rect(0,338,844,52))){BookPage(0);privateScroll=Vector2.zero;privateOpen=true;BookPage(0);return true;}}
+        if(!string.IsNullOrEmpty(state.secret)){Bold(new Rect(322,346,200,34),"Show Role",15,0xffe3a0);if(Press(new Rect(236,338,450,52))){BookPage(0);privateScroll=Vector2.zero;privateOpen=true;BookPage(0);return true;}}
         SideIcons(62);
+        if(RailMenu(new Rect(789,12,40,40)))ShowSheet(MenuSheet);
+        int go=FindChoice("Continue");if(go>=0&&WebButton(new Rect(700,344,132,40),"Continue",0x8a6420,Ice,14,0xffdf9c)&&!waiting)Send(go);
+        if(MayLastWords(s)&&WebButton(new Rect(12,344,210,40),"Say your last words",0x8a6420,Ice,14,0xffdf9c))ShowSheet(WordsSheet);
         return true;
     }
     // The web's round buttons down the right edge: map, roles, journal, letters and reactions.
-    void SideIcons(float y){
+    void SideIcons(float y,bool book=true){
         int mail=System.Array.FindIndex(state.options,o=>o.StartsWith("Letters")),react=FindChoice("Reactions");
         var s=RoomWeb.Current?.state;const float step=46;
         if(s?.List("players")?.Any(p=>p.Int("seat")>0)==true){if(RoundButton(new Rect(789,y,40,40),CHART)){ShowSheet(MapSheet);return;}y+=step;}
         if(s?.List("mix")?.Count>0){if(RoundButton(new Rect(789,y,40,40),ROLE)){pageScroll=Vector2.zero;openRule=null;ShowSheet(RolesSheet);return;}y+=step;}
-        if(!string.IsNullOrEmpty(state.secret)||state.notebook!=null){
+        if(book&&(!string.IsNullOrEmpty(state.secret)||state.notebook!=null)){
             if(RoundButton(new Rect(789,y,40,40),BOOK)){privateScroll=Vector2.zero;privateOpen=true;BookPage(1);}
             y+=step;
         }
         if(mail>=0){if(RoundButton(new Rect(789,y,40,40),MAIL))Send(mail);y+=step;}
-        if(react>=0&&RoundButton(new Rect(789,y,40,40),FACE))Send(react);
+        if(react>=0&&RoundButton(new Rect(789,y,40,40),FACE)){if(state.localRoom)ShowSheet(TraySheet);else Send(react);}
     }
 }
 #endif
