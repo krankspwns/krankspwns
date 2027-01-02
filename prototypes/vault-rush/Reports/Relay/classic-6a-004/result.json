@@ -1,0 +1,9 @@
+{
+  "id": "classic-6a-004",
+  "request_sha": "bffa15570e2bce92ccb3af0e1dbaa82b95aaba0d",
+  "tested_sha": "bffa15570e2bce92ccb3af0e1dbaa82b95aaba0d",
+  "mode": "full",
+  "run": "relay-classic-6a-004",
+  "status": "passed",
+  "exit_code": 0
+}

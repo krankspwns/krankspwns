@@ -1,0 +1,39 @@
+# Mac audit-6a-001 · quick verification
+
+Tested 4b2cba462fc7a20cc86e4354ac0ea62d8c6361d2 on Apple M5 Ultra, 256 GiB, macOS 27.2.1, Unity 6000.0.62f1 Plus player with Metal. The runner's status covers automated checks. Live Unity window access was unavailable. Visual judgments use saved frames only.
+
+## Match coverage
+
+- **F01 · Partial.** The browser guest sent 35 inputs and received 453 frames. Its screenshot shows a 4:55 clock, bank distance, HP, gold, minimap, slide prompt and first-person hands. The native pilots stop after 11 seconds. Separate in-memory server play with one scripted runner and 11 bots reached results after 300 simulated seconds with 12 scores, shots, blasts and Guardian attacks. The web decoder accepted results. RoomHUD.cs has scores, HP, timer, KO, hit, charge and cooldown cues. RoomPlay.cs draws players, nearby treasure, hits and guards. I found no corresponding online presentation there for crate and chest state, missiles, blasts, seal progress, spring ownership or the bank objective. Native end-to-end results and those cues remain unverified.
+- **F04 · Server zones verified, online poses unverified.** In that separate match I observed rise, hunt, wind, rest and dead states and all ten current skills. Titan, rocket, judgment, crystal, gravity, blink and dimension had one zone each, barrage three. Rush and beam each used six centers. Sampled rectangles measured 9.16 × 3.50 and 12.90 × 2.90 world units respectively. Both accepted a point 0.01 inside the corner and rejected points 0.01 beyond either edge. RoomPlay.Warn extends each end by one radius as simulation.js does. It drives both arms and helmet with common timing. Both slots appear to use golden art. All ten native cast poses, terrain alignment and sweep timing still need live inspection.
+- **F05 · Pass within local scope.** VaultWire.cs defaults to HTTP on 127.0.0.1 port 3193 with redirects disabled and restricts the live socket to port 3194 at /play on that same address. The local gateway binds both listeners there and the browser harness restricts requests to the local origin. Real devices, account login and WAN untested.
+- **F11 · Pass.** Program.cs injected a canceled checkpoint request to simulate timeout, then 503 and 429. The host remained live and advanced after injection with 698 packets and zero retries. The forced guest disconnect recovered with 683 packets and one retry. Both peers acknowledged inputs. This tests simulated cancellation, not elapsed timeout duration.
+
+## Motion and network
+
+- **F02 · Pass at sampled ticks.** The .NET verifier accepted 1,000 seeded pairs and 12 named traces with a 0.002 component tolerance every fifth tick. Steps.json shows punchSlide matching punch alone at ticks 20 and 25 (x −5.59538 and −5.19856, horizontal speed 4.66786 and 4.76160). No slide boost or mismatch appeared. These fixtures measure trajectory agreement. Live corrections below are from separate pilots.
+- **F07 · Unmeasured.** No attached allocation profiler or allocation trace for the 12-seat run. VaultWire.cs parses JSON and RoomHUD.cs formats labels, but neither allocation rates nor attribution can be inferred from RSS.
+- **F08 · All five correction files checked.** Each row summarizes recorded updates in metres. A snap requires more than 2.5 m. The last column comes from a different series sampled every 60 rendered frames.
+
+| Pilot | Updates | p95 | p99 | Max | Snaps | Locked resets | Sampled max |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| crowdGuest | 487 | 0.16035 | 0.25718 | 1.44093 | 0 | 0 | 1.4409 |
+| crowdHost | 660 | 0.14894 | 0.18462 | 0.24149 | 0 | 0 | 0.1737 |
+| dualGuest | 493 | 0.13499 | 0.19990 | 1.60756 | 0 | 0 | 0.1413 |
+| dualHost | 661 | 0.21500 | 0.29845 | 0.32536 | 0 | 0 | 0.3014 |
+| webHost | 660 | 0.21714 | 0.36905 | 0.41810 | 0 | 0 | 0.2166 |
+
+- **F15 · Recovered with outliers.** Timestamps and packet counts increased across every sampled interval (249–459 ms between samples). Guests used 45 ms queued delay, ±14 ms jitter, 6% loss and a forced drop near four seconds. Hosts recorded zero retries. Both guests recorded one. The crowd guest moved from 0.0472 m at the first retry sample to 1.4409 m 249 ms later and 0.0489 m at the next sample. Dual guest telemetry missed the 1.60756 m maximum. Add timestamped correction events in RoomMotion.cs to locate that spike. No proof of monotonicity between samples or coverage of independently controlled asymmetric link delays.
+
+## Capture review
+
+- **F06 · Pass for the scripted orbit.** Review.cs selects Panda and turns toward 135°. In High frames 121–145 Fox is distinct beyond the arm. At 154 a small orange part remains above the forearm, but the opening through the shoulder seen in 004 is gone. At 219 the torso hides Fox. Panda stays legible as a cyan outline and fill through solid armour in both frames, although facial detail is lost. Previous uses a higher camera and stippled cutaway. No manual free orbit.
+- **F10 · Mixed visual changes.** Compared fixed High lenses against 004 High and current Previous. Gold banners now read teal with clear crown edges, closer to Previous than the grey-gold 004. Forge has a stronger orange seam across the right dark rock and much brighter lava than Previous. Ice has more vertical contrast than 004 but still forms a broad opaque curtain over the scenery visible through Previous. Water, leaves and Verdant landing are byte-identical to 004 High. Dense leaf clumps persist, and the landing retains a dark disc with a thin pale rim where Previous shows a brighter teal ring. In the journey at frame 185 the High bridge also loses the teal lane contrast visible in Previous.
+- **F12 · Incomplete online evidence.** Local and remote actors both call AnimateRunner with separate stride state. Motion.cs offsets left and right by half a cycle, samples tread height per leg and uses opposite jump angles. RoomPlay.cs sets slide legs to +78° and −38°. I compared offline journey frames 35–56, 185, 367, 733 and 1320. The rear view and tail obscure some foot contact. The guest screenshot is first person and the pilots have no native video, so bilateral planting, stair clipping, slide and jump parity online remain unverified.
+- **F13 · Pass.** Previous passed action, crossings, vault height and walk checks. All 360 action and 1,440 journey JPEGs matched the local 004 Previous files byte for byte. Of 19 inspect PNGs only overview differed (94.19 dB RGB PSNR). Web full, compact, missing-base and results fixtures, C# checks and the native High protocol pass succeeded. No separate Previous protocol run.
+
+## Measurement limits
+
+- **F03 · Context only.** On AC before submission, one GPU reading showed 0% device, renderer and tiler utilization. After launch the OS reported no recorded thermal or performance warning and no CPU power status. No temperature or wattage measurement. Quick mode skipped the full 001 comparison. All raw samples and stalls retained locally.
+- **F09 · No comparative timing.** Unity rendered scripted views into offscreen targets with readback. Action capture advances at a fixed 60 Hz and saves alternate frames. The interactive browser guest and browser gallery are separate workloads. No full scene timings, GPU distributions or browser sync runs in quick mode. Pilot intervals and movie playback rates cannot rank engines or predict phone performance.
+- **F14 · Sampled memory only.** The highest observed individual player RSS was 549,968 KiB (537 MiB), sampling approximately every half second during pilots and captures. This is a lower bound on peak residency and excludes editor, aggregate process and GPU memory. Brief load spikes may be missed. Phone memory is unknown. No mesh, texture or shader failures found in build-plus.log or player logs. Unity logged a licensing warning before resolving entitlement and completing the build.

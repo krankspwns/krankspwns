@@ -1,0 +1,9 @@
+{
+  "id": "audit-6a-001",
+  "request_sha": "4b2cba462fc7a20cc86e4354ac0ea62d8c6361d2",
+  "tested_sha": "4b2cba462fc7a20cc86e4354ac0ea62d8c6361d2",
+  "mode": "quick",
+  "run": "relay-audit-6a-001",
+  "status": "passed",
+  "exit_code": 0
+}

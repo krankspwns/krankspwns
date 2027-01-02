@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vault Rush • Guardian comparison</title>
+<style>
+body{margin:4vw;background:#0c1424;color:#eef5ff;font:16px/1.45 system-ui}header{color:#ffcc66;font-weight:700;letter-spacing:.18em}
+h1{font-size:clamp(24px,3.5vw,52px);margin:4px 0 18px}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));gap:18px}
+article{padding:14px;background:#182840;border-radius:20px}h2{font-size:18px;margin:0 0 12px}img{display:block;width:100%;border-radius:10px}p{color:#b8cbe4}
+button{background:#82f4df;border:0;border-radius:20px;padding:10px 18px;font-weight:700;color:#102432;cursor:pointer}
+</style>
+<header>VAULT RUSH</header>
+<h1>The Golden Guardian</h1>
+<main>
+<article><h2>Web Classic · Titan Smash</h2><img src="web.png" alt="Web replay in the full arena"><p>Captured in Chromium with the original web renderer.</p></article>
+<article><h2 id="label">Blender · exported meshes</h2><img id="preview" src="assets.png" alt="Guardian and three avatars"><p id="note">Press Play in Unity, then refresh this capture. Until then this panel shows the Blender asset check.</p><button onclick="loadCapture()">Refresh Unity capture</button></article>
+</main>
+<p>WASD to move · Space to jump · Left Shift to dash · F or click to punch · 1–3 to switch · R to reset · P to capture</p>
+<script>
+function loadCapture(){
+ const shot=new Image();
+ shot.onload=()=>{
+   document.querySelector('#preview').src=shot.src;
+   document.querySelector('#label').textContent='Unity 6 · Mac Game view';
+   document.querySelector('#note').textContent='Captured in Play mode. Press P in the game to replace the frame.';
+ };
+ shot.src='Unity.png?t='+Date.now();
+}
+loadCapture();
+</script>
+</html>

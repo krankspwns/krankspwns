@@ -1,0 +1,9 @@
+{
+  "id": "audit-6a-002",
+  "request_sha": "89e7c1603da667356410c100c662d3646238ca18",
+  "tested_sha": "89e7c1603da667356410c100c662d3646238ca18",
+  "mode": "full",
+  "run": "relay-audit-6a-002",
+  "status": "passed",
+  "exit_code": 0
+}

@@ -1,0 +1,24 @@
+<!doctype html><body style="margin:0"><canvas id=c width=960 height=540></canvas>
+<script src="/vault/map.js"></script><script src="/vault/simulation.js"></script>
+<script type=module>
+import * as T from '/vendor/three-0.170.0.module.min.js';
+import {scenery} from '/vault/scenery.js';
+import {props} from '/vault/props.js';
+import {guardian} from '/vault/guardian.js';
+import {netLauncher} from '/vault/nets.js';
+import * as summons from '/vault/summons.js';
+import * as island from '/vault/island-fx.js';
+import * as healing from '/vault/healing.js';
+import * as dives from '/vault/dive-impact.js';
+const r=new T.WebGLRenderer({canvas:c,antialias:true,preserveDrawingBuffer:true});r.setSize(960,540,false);
+r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.02;r.shadowMap.enabled=false;
+const scene=new T.Scene(),cam=new T.PerspectiveCamera(42,960/540,.08,260);scene.add(cam);
+const kit=scenery(scene,r,false,false,false,false,true);kit.setTier(2);
+const make=props(scene,kit,false);Object.assign(window,{T,kit,scene,r,cam,make,guardian,netLauncher,summons,island,healing,dives});
+window.step=(eye,aim,fov,t=1)=>{cam.position.set(...eye);cam.fov=fov;cam.updateProjectionMatrix();cam.lookAt(...aim);cam.updateMatrixWorld();
+ kit.update({t,dt:.03,eye:cam.position,aim:cam.position,focus:new T.Vector3(0,0,0),tricks:[0,1,2,3],run:false,gentle:false,people:[]});kit.follow(new T.Vector3());kit.optimize(cam,null)};
+const gu=['golden','obsidian'].map(k=>guardian(scene,make,k,false));window.gu=gu;
+await Promise.all([kit.maps.ready(),make.armouryReady(),make.treasureReady,...gu.map(g=>g.ready),kit.fine?.ready]);
+await new Promise(f=>setTimeout(f,2500));
+document.title='ready';
+</script>

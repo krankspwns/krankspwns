@@ -1,0 +1,16 @@
+/WebClassic/game/
+/WebClassic/web.*/
+/Unity6/[Ll]ibrary/
+/Unity6/[Tt]emp/
+/Unity6/[Ll]ogs/
+/Unity6/obj/
+/Unity6/UserSettings/
+/Unity6/*.csproj
+/Unity6/*.sln
+/Comparison/Unity.png
+
+/BenchRuns/
+/Unity6/[Bb]uild*/
+**/__pycache__/
+.DS_Store
+/Unity6/Assets/Resources/VaultTestHost.txt*
