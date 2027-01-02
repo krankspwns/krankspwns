@@ -67,6 +67,8 @@ Two versions of the row opening were written at the same time. Both were built a
 
 ## Live creatures · Mac check
 
+Status: seen on Metal and matched to the web in WebTable04 and WebTable05. Still open: strengths 1 to 3 of every creature, several losers at once, and first-frame time. The .NET room tests pass on Linux against `2cc06b5c`.
+
 The wolf, fox, dragon, eagle, kraken, shark and ninja are now the web's own sculpts, joints and card-style paint, moved live (`CrownBeast*.cs`, `Resources/CrownBeast*.shader`, `Resources/Crown/Beasts`). The old sheets still draw the moon, gate, fireballs, waves and stars, and draw the creature too if the live one cannot load. Checked without Unity: joints equal the web's for every creature and strength, and the translated shader matches the web picture. **Not yet seen on Metal.**
 
 Capture web and Unity at the same size and moment, in practice and in an online room:
