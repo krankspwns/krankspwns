@@ -61,6 +61,7 @@ public partial class Encounter
     }
     static string Thousands(int n)=>n.ToString("N0",System.Globalization.CultureInfo.InvariantCulture);
 
+    Texture2D coinArt;
     void Results(){
         drawn=0;sound.Mood(-1,0,Time.unscaledDeltaTime);
         var ranks=Ranking(lobby);bool team=Yes(lobby,"team");var first=ranks[0];var me=((JArray)lobby["players"]).FirstOrDefault(q=>Name(q,"id")==link.id);
@@ -74,12 +75,12 @@ public partial class Encounter
         paint.Text("HALL OF FAME",mid,s.y+4.8f*c,brand,Hex(0xffdf8c));
         foreach(int k in new[]{-1,1})paint.Put("white",mid+k*(wide/2+2*c+5*c)-5*c,s.y+4.8f*c-.5f,10*c,1,Hex(0xffdf8c,.6f));
         string lead=team?margin==0?"DRAW":first.side==0?"JADE":"CORAL":alone?"SOLO":margin==0?"DRAW":Name(first.members[0],"name").ToUpperInvariant(),end=margin==0&&!alone?"":alone?"RUN":"WINS!";
-        float title=8.4f*c,gap=2*c,tail=end==""?0:paint.Width(end,title)+gap;lead=Fit(lead,s.width*.94f-tail,title);float lw=paint.Width(lead,title),x=mid-(lw+tail)/2;
+        float title=8.4f*c,gap=2*c,tail=end==""?0:paint.Width(end,title,3)+gap;lead=Fit(lead,s.width*.94f-tail,title,3);float lw=paint.Width(lead,title,3),x=mid-(lw+tail)/2;
         foreach(var (dy,shade) in new[]{(.55f*c,Hex(0x57311c)),(0f,Color.white)}){
-            bool top=dy==0;paint.Text(lead,x,s.y+11.6f*c+dy,title,top?tint:shade,0);if(end!="")paint.Text(end,x+lw+gap,s.y+11.6f*c+dy,title,top?Hex(0xffd766):shade,0);
+            bool top=dy==0;paint.Text(lead,x,s.y+11.6f*c+dy,title,top?tint:shade,0,3);if(end!="")paint.Text(end,x+lw+gap,s.y+11.6f*c+dy,title,top?Hex(0xffd766):shade,0,3);
         }
-        string total=Thousands(first.total)+" gold",how=alone?rating:margin>0?"Won by "+Thousands(margin):"Joint first";float small=Max(9,2.25f*c),tw=paint.Width(total,small),hw=paint.Width(how,small),pw=tw+hw+small*3.4f;
-        paint.Pill("note",mid-pw/2,s.y+18*c,pw,small*2);float px=mid-(tw+hw+small*1.1f)/2;paint.Text(total,px,s.y+18*c+small,small,gold,0);paint.Text(how,px+tw+small*1.1f,s.y+18*c+small,small,White,0);
+        string total=Thousands(first.total)+" gold",how=alone?rating:margin>0?"Won by "+Thousands(margin):"Joint first";float small=Max(9,2.25f*c),coin=small*1.45f,tw=paint.Width(total,small)+coin,hw=paint.Width(how,small),pw=tw+hw+small*3.4f;
+        paint.Pill("note",mid-pw/2,s.y+18*c,pw,small*2);float px=mid-(tw+hw+small*1.1f)/2;if(coinArt==null)coinArt=Resources.Load<Texture2D>("HUD/coin");paint.Picture(coinArt,new Rect(0,0,1,1),px,s.y+18*c+small*.4f,small*1.2f,small*1.2f);paint.Text(total,px+coin,s.y+18*c+small,small,gold,0);paint.Text(how,px+tw+small*1.1f,s.y+18*c+small,small,White,0);
 
         // Names on the plinths
         if(stage!=null)foreach(var q in stage.seats){
@@ -91,14 +92,17 @@ public partial class Encounter
         float X=10+(paint.W-30)*54/97+10,W=paint.W-X-10,foot=paint.H-46;bool host=link.id==(string)lobby["hostId"];
         if(awards)Awards(X,10,W,foot-34);
         else{
-            int rows=ranks.Sum(t=>t.members.Count);float room=foot-34,head=27,line=Clamp((room-ranks.Count*(head+16+9))/Max(1,rows),14,26),height=ranks.Count*(head+16+9)-9+rows*line,y=Max(6,10+(room-height)/2),font=Min(12.5f,line*.62f);
+            int rows=ranks.Sum(t=>t.members.Count);float room=foot-34,k=Clamp(room/(ranks.Count*56f+rows*26f),1,Max(1,paint.H/390)),head=29*k,sub=16*k,line=Clamp((room-ranks.Count*(head+sub+9))/Max(1,rows),14,25.5f*k),height=ranks.Count*(head+sub+9)-9+rows*line,y=Max(6,10+(room-height)/2),font=Min(12.5f*k,line*.56f),tiny=8*k;
             foreach(var t in ranks){
-                float tall=head+16+t.members.Count*line;paint.Sheet("panel",X-5,y-5,W+10,tall+12,20);var mine=team?t.side==0?Hex(0x5ff0c8):Hex(0xff8d9b):Hex(0x6ff5cf);
-                paint.Put("white",X+12,y-3.5f,W-24,1.5f,mine);
+                float tall=head+sub+t.members.Count*line;var mine=team?t.side==0?Hex(0x5ff0c8):Hex(0xff8d9b):Hex(0x6ff5cf);
+                // The web's card: a thin teal edge, a lit heading and a deep blue body.
+                paint.Shade(X,y,W,tall+2,9*k,Color.Lerp(Hex(0x3a6f8f),mine,.35f));
+                paint.Shade(X+1,y+1,W-2,tall,8*k,Hex(0x122650),Hex(0x0e1e42));
+                paint.Shade(X+1,y+1,W-2,head,8*k,Color.Lerp(Hex(0x12375a),mine,.2f),Hex(0x133256));
                 string word=alone?rating+(stars==3?" Master thief":stars>0?" Clean getaway":" Try again"):!team?"Final standings":(t.side==0?"Jade":"Coral")+(me!=null&&(int)Num(me,"side")==t.side?" · Your team":"");
-                paint.Text(word,X+12,y+head/2+1,14,mine,0);paint.Text(Thousands(t.total),X+W-12,y+head/2+1,15,gold,2);
+                paint.Text(word,X+12,y+head/2+1,13.5f*k,mine,0);string sum=Thousands(t.total);paint.Text(sum,X+W-12,y+head/2+1,15*k,gold,2);paint.Picture(coinArt,new Rect(0,0,1,1),X+W-12-paint.Width(sum,15*k)-24*k,y+head/2-9*k,19*k,19*k);
                 float share=X+W*.72f,kos=X+W*.82f;y+=head;
-                paint.Text("PLAYER",X+10,y+8,8,pale,0,0);paint.Text(team?"SHARE":"RANK",share,y+8,8,pale,2,0);paint.Text("KOS",kos,y+8,8,pale,2,0);paint.Text("GOLD",X+W-12,y+8,8,pale,2,0);y+=16;
+                paint.Text("PLAYER",X+10,y+sub/2,tiny,pale,0,0);paint.Text(team?"SHARE":"RANK",share,y+sub/2,tiny,pale,2,0);paint.Text("KOS",kos,y+sub/2,tiny,pale,2,0);paint.Text("GOLD",X+W-12,y+sub/2,tiny,pale,2,0);y+=sub;
                 foreach(var q in t.members){
                     bool own=Name(q,"id")==link.id;float cy=y+line/2,part=t.total>0?Num(q,"score")/t.total:0;var note=new Color(mine.r,mine.g,mine.b,1);
                     paint.Put("white",X+3,y,W-6,.7f,Hex(0x91adcc,.22f));
@@ -116,7 +120,7 @@ public partial class Encounter
         }
         paint.Text(alone?stars==3?"Master thief":"Next star at "+Thousands(Stars[stars])+" gold":"Gold includes KO bonuses",X+W/2,foot-13,10,Hex(0xd8e5f4),1,0);
         float half=(W-10)/2;
-        if(Press("lob_invite",awards?team?"Team scores":"Standings":"Match awards",X,foot,half,36,13))awards=!awards;
+        if(Press("slate",awards?team?"Team scores":"Standings":"Match awards",X,foot,half,36,13,false,default))awards=!awards;
         if(link.failed||!host){if(Press("lob_start","Leave room",X+half+10,foot,half,36,14))Leave();}
         else if(Press("lob_start",link.again?"Opening…":"Back to lobby",X+half+10,foot,half,36,14,link.again))link.again=true;
         if(host&&!link.failed&&Press("lob_invite","Leave",10,10,64,28,11))Leave();

@@ -600,6 +600,7 @@ public partial class Encounter {
     bool Press(string art,string word,float x,float y,float w,float h=41,float size=14,bool off=false,Color tint=default){
         int me=drawn++;var shade=tint==default?Color.white:tint;shade.a=off?.5f:1;
         if(art=="glass"){float line=Max(1,paint.Css*1.5f);Color low=Hex(0x0c2242),high=Hex(0x24507c),edge=Hex(0x7fb9dc);low.a=high.a=edge.a=shade.a;paint.Shade(x,y,w,h,h/2,edge);paint.Shade(x+line,y+line,w-2*line,h-2*line,h/2,high,low);}
+        else if(art=="slate"){paint.Shade(x,y,w,h,9,Hex(0x6f8fc0));paint.Shade(x+1,y+1,w-2,h-2,8,Hex(0x3c5a8c),Hex(0x22386a));}
         else paint.Pill(art,x-3,y-3,w+6,h+6,shade,.5f,art=="lob_roomCode");paint.Text(word,x+w/2,y+h/2,size,new Color(1,.96f,.84f,off?.5f:1),1,art=="lob_start"&&tint==default?2:1); // Lilita has no arrows
         // Under an open sheet the panel still shows, but only the sheet takes presses.
         bool over=!off&&!inert&&!(accountOpen&&me<500)&&new Rect(x,y,w,h).Contains(ScreenUI(Input.mousePosition));
