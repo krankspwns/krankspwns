@@ -105,9 +105,9 @@ public sealed partial class PartyTable : MonoBehaviour {
     if(!waiting&&leave.Confirm(state,out int index))SubmitAction(index);
  }
  void DrawLeave(){
-    Box(new Rect(0,0,1280,720),new Color(.01f,.02f,.05f,.76f));
-    Box(new Rect(236,193,808,334),Ink);
-    Box(new Rect(236,193,808,4),Gold);
+    if(panelLayout)Box(new Rect(0,0,1280,720),new Color(.01f,.02f,.05f,.76f));else Fill(new Rect(-900,-400,3080,1600),0x080915,0,.76f);
+    Pane(new Rect(236,193,808,334));
+    if(panelLayout)Box(new Rect(236,193,808,4),Gold);
     bool practice=!state.localRoom;
     Label(new Rect(260,225,760,70),practice?
        language.Pick("End this practice?","结束本次练习？","結束本次練習？"):
@@ -202,7 +202,7 @@ public sealed partial class PartyTable : MonoBehaviour {
  }
  void DrawGuide(){
     var page=guide.Current;
-    Box(new Rect(0,0,1280,800),Ink);
+    if(panelLayout)Box(new Rect(0,0,1280,800),Ink);else Fill(new Rect(-900,-400,3080,1600),0x101122);
     DrawLanguage();
     Label(new Rect(290,34,700,56),language.Guide(page.title),36,Gold);
     if(guide.Active!=null)DrawExample();
@@ -218,8 +218,8 @@ public sealed partial class PartyTable : MonoBehaviour {
     for(int i=0;i<page.steps.Length;i++){
        var step=page.steps[i];
        float y=186+146*i;
-       Box(new Rect(80,y,1120,132),new Color(.09f,.17f,.27f));
-       Box(new Rect(80,y,5,132),Gold);
+       if(panelLayout)Box(new Rect(80,y,1120,132),new Color(.09f,.17f,.27f));else Tile(new Rect(80,y,1120,132),Plum,Rim,16);
+       if(panelLayout)Box(new Rect(80,y,5,132),Gold);else Fill(new Rect(80,y+18,5,96),Champagne,2.5f);
        Label(new Rect(100,y+8,306,116),(i+1)+"   "+language.Guide(step.heading),22,Gold);
        Label(new Rect(420,y+6,750,120),language.Guide(step.text),21,Color.white);
     }
@@ -387,10 +387,12 @@ public sealed partial class PartyTable : MonoBehaviour {
  static void Box(Rect r, Color c){GUI.color=c;GUI.DrawTexture(r,Texture2D.whiteTexture);GUI.color=Color.white;}
  static void Label(Rect rect,string text,int size,Color c){
     var s=new GUIStyle(GUI.skin.label){fontSize=size,alignment=TextAnchor.MiddleCenter,wordWrap=true,richText=false};
-    if(tableFont)s.font=tableFont;
+    if(tableFont)s.font=tableFont;else if(!panelLayout)s.font=inter?inter:inter=Resources.Load<Font>("Legacy/Inter");
     s.normal.textColor=c;GUI.Label(rect,text,s);
  }
  bool Button(Rect rect,string text,bool accent=false){
+    if(!panelLayout&&state?.game!="crown-clash"&&state?.game!="last-train")
+        return WebButton(rect,text,accent?Champagne:0x2a2c4a,accent?0x2b2008:Ice,19,accent?0xffe7b0:Rim);
     if(state!=null&&(state.game=="crown-clash"||state.game=="last-train"))
         return WebButton(rect,text,accent?0xf7d78c:0x213451,accent?Navy:Ice,20,accent?0xffefbd:0x52688a);
     var fill=accent?Gold:new Color(.13f,.26f,.39f);
@@ -480,7 +482,7 @@ public sealed partial class PartyTable : MonoBehaviour {
     DrawHunt(ref playing);if(playing)return;
     if(LegacyScreen())return;
     FrameTable();
-    Box(new Rect(0,0,1280,63),Ink);
+    TopBar(63);
     if(openTools!=null&&Button(new Rect(284,10,108,42),"Back",true)){openTools=null;return;}
 #if PARTY_VOICE
     if(VoiceControls)DrawVoice();

@@ -170,11 +170,11 @@ public sealed class BridgeRoom {
         if(finished){
             Add("New match",()=>lobby=true);
             if(host)Add("Rematch",()=>link.Act("start"));
-            else Add("Leave room",entry.Leave);
+            else v.leavePlusOne=Add("Leave room",entry.Leave)+1;
         }else if(host)Add(lastBoard?"Final standings":"Next deal",()=>link.Act("next"));
         else Add("Waiting for the host",()=>{});
         for(int i=0;i<history.Length;i++){int k=i;Add("Review deal "+(i+1),()=>review=k);}
-        if(!finished)v.leavePlusOne=Add("Leave room",entry.Leave)+1;
+        if(!finished||host)v.leavePlusOne=Add("Leave room",entry.Leave)+1;
     }
     static string PrivateRole(BridgeDeal deal,int seat){
         if(seat==deal.Declarer)return seat==deal.Partner?

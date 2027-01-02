@@ -32,7 +32,8 @@ public sealed partial class PartyTable {
         if(!legacyArt.TryGetValue(key,out var t))legacyArt[key]=t=Resources.Load<Texture2D>("Legacy/"+key);
         return t;
     }
-    Font inter,displayFace;
+    static Font inter;
+    Font displayFace;
     GUIStyle webText;
     void Words(Rect r,string text,int size=13,int ink=Ice,TextAnchor align=TextAnchor.MiddleCenter,bool title=false){
         if(Event.current.type!=EventType.Repaint||string.IsNullOrEmpty(text))return;
@@ -124,6 +125,7 @@ public sealed partial class PartyTable {
     string LegacyKey=>state.game+"/"+state.phase;
     bool Toolbar()=>HeaderTools();
     void Logo(){
+        if(Club){Title(new Rect(26,71,330,38),ClubTitle,ClubTitle.Length>15?23:28);return;}
         string a=state.train?"LAST":"CROWN",b=state.train?"TRAIN":"CLASH";
         float w=state.train?59:91;
         Words(new Rect(26,71,w,38),a,28,Ice,TextAnchor.MiddleLeft,true);
@@ -167,9 +169,9 @@ public sealed partial class PartyTable {
     partial void DrawTrainLegacy(ref bool used);
     // Crown Clash and Last Train look the same in the arcade as in their own players. Only the Mac's older local
     // rooms, which another process deals, still need the panel layout.
-    bool panelLayout;
+    static bool panelLayout;
     int webFrame=-100;
-    bool WebScreens=>(state.train||state.game=="crown-clash")&&seat==null&&!panelLayout;
+    bool WebScreens=>(state.train||state.game=="crown-clash"||Club)&&seat==null&&!panelLayout;
     // The arcade's way back, in the empty margin around the screen. On phones without one, Settings and Leave lead there.
     void GamesButton(float scale){
         float high=(Screen.height/scale-390)*.5f,wide=(Screen.width/scale-844)*.5f;
@@ -183,8 +185,9 @@ public sealed partial class PartyTable {
     bool LegacyScreen(){
         bool ours=WebScreens;
         if(ours&&Screen.height>Screen.width){RotatePage();return true;}
-        if(language.index!=0&&!ours||state.arcade&&!ours||state.fitting>0||privateOpen||state.options==null){sheet=null;return false;}
+        if(language.index!=0&&!ours||state.arcade&&!ours||state.fitting>0||privateOpen&&!Club||state.options==null){sheet=null;return false;}
         if(openTools!=LegacyKey)openTools=null;
+        if(Club&&!WebScreens)return false;
         if(openTools!=null&&!state.train)return false;
         Rect area=Screen.safeArea;if(area.width<1||area.height<1)area=new Rect(0,0,Screen.width,Screen.height);
         if(sheetKey!=MenuScope&&strayMove==null)sheet=null;
@@ -197,13 +200,14 @@ public sealed partial class PartyTable {
         try{
             GUI.matrix=Matrix4x4.TRS(new Vector3(area.center.x-422*scale,Screen.height-area.center.y-195*scale,0),Quaternion.identity,Vector3.one*scale);
             if(state.draft!=null&&!(state.train&&(state.localRoom?state.phase=="discussion":state.editor==null))){
-                bool entry=state.editor!=null&&(state.editor.StartsWith("crown-")||state.editor.StartsWith("train-"));
+                bool entry=state.editor!=null&&(state.editor.StartsWith("crown-")||state.editor.StartsWith("train-")||Club);
                 if(!entry&&!state.train)return false;
                 if(entry){sheet=null;EntryForm();return true;}
             }
             if(modal&&Event.current.type!=EventType.Repaint){ShowControls();return true;}
             if(modal)GUI.enabled=false;
-            if(FindChoice("Create room")>=0&&FindChoice("Join room")>=0&&FindChoice("Enter rejoin code")<0){RoomPicker();used=true;}
+            if(FindChoice("Create room")>=0&&FindChoice("Join room")>=0&&FindChoice("Enter rejoin code")<0&&!Club){RoomPicker();used=true;}
+            else if(Club)DrawClub(ref used);
             else if(state.game=="crown-clash")DrawCrownLegacy(ref used);
             else if(state.game=="last-train")DrawTrainLegacy(ref used);
             GUI.enabled=enabled;
@@ -211,9 +215,9 @@ public sealed partial class PartyTable {
             if(used){
                 webFrame=Time.frameCount;
                 float w=Screen.width/scale,h=Screen.height/scale;
-                if(w>844){Fill(new Rect(-w,-h,w,2*h),0x080c17);Fill(new Rect(844,-h,w,2*h),0x080c17);}
-                if(h>390){Fill(new Rect(-w,-h,2*w,h),0x080c17);Fill(new Rect(-w,390,2*w,h),0x080c17);}
-                if(state.arcade&&!modal&&sheet==null)GamesButton(scale);
+                if(w>844&&!(Club&&clubStage)){Fill(new Rect(-w,-h,w,2*h),0x080c17);Fill(new Rect(844,-h,w,2*h),0x080c17);}
+                if(h>390){if(!(Club&&clubStage))Fill(new Rect(-w,-h,2*w,h),0x080c17);Fill(new Rect(-w,390,2*w,h),0x080c17);}
+                if(state.arcade&&!Club&&!modal&&sheet==null)GamesButton(scale);
             }
             return used;
         }finally{GUI.enabled=enabled;GUI.matrix=old;}

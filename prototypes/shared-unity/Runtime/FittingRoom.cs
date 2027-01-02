@@ -35,7 +35,7 @@ partial class PartyTable {
         bool paired=look!=null&&compareLooks;
         var frame=new Rect(20,130,866,paired?470:415);
         if(paired){
-            Box(frame,Ink);
+            Pane(frame);
             Photo(0,id);Photo(1,id);
         }else{
             ReadRotation();
@@ -45,9 +45,9 @@ partial class PartyTable {
                     previewClip=i;previewAge=0;
                 }
         }
-        Box(new Rect(18,65,870,63),Ink);
+        Pane(new Rect(18,65,870,63));
         Label(new Rect(25,71,855,49),(offline?.CollectionHeading(language,state.phase)??state.phase)+(look==null?"":"    /    "+look),23,Gold);
-        Box(new Rect(18,603,870,185),Ink);
+        Pane(new Rect(18,603,870,185));
         Label(new Rect(35,608,836,63),offline?.CollectionCopy(language,state.detail)??state.detail,19,Color.white);
         if(look!=null&&Button(new Rect(35,674,270,44),Caption(paired?"View in 3D":"Compare outfits"))){
             compareLooks=!compareLooks;CancelRotation();
@@ -60,7 +60,7 @@ partial class PartyTable {
         float w=844f/first;
         for(int i=0;i<first;i++)
             if(Button(new Rect(35+i*w,730,w-9,46),Caption(state.options[i]),state.options[i]=="Equip")&&!waiting)Send(i);
-        Box(new Rect(898,65,364,723),Ink);
+        Pane(new Rect(898,65,364,723));
         Label(new Rect(906,77,348,42),Caption("Choose a character"),22,Gold);
         for(int i=first;i<state.options.Length;i++){
             int cell=i-first;

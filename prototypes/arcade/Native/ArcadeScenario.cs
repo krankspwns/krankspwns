@@ -205,6 +205,9 @@ public sealed partial class PartyTable {
         }
         var first=Read();
         Expect(first.game=="arcade"&&first.routes?.Length==5,"Missing arcade");
+                    pose("screen-home");
+                    for(int i=0;i<4;i++)yield return FrameOnly;
+                    capture("screen-home");
         foreach(string key in new[]{"language-zh","language-zht"}){
             pose(key);
             yield return FrameOnly;
@@ -468,6 +471,9 @@ public sealed partial class PartyTable {
                     yield return -2;
                     Expect(((BridgeTable)Read().activity).choice==bidDraft&&bidDraft.index==Choose("7NT"),"Bridge bid draft");
                     capture("bridge-bid");
+                    pose("screen-bridge-bid");
+                    for(int i=0;i<4;i++)yield return FrameOnly;
+                    capture("screen-bridge-bid");
                     yield return bidDraft.index;
                     Expect(((BridgeTable)Read().activity).auction.SequenceEqual(new[]{"7NT","Pass","Pass","Pass"}),"Closing bids");
                     var callTable=(BridgeTable)Read().activity;
@@ -477,6 +483,9 @@ public sealed partial class PartyTable {
                     yield return -2;
                     Expect(((BridgeTable)Read().activity).choice==callTable.choice&&callTable.choice.index==Choose(Read().cards[0]),"Solo preview");
                     capture("bridge-call");
+                    pose("screen-bridge-call");
+                    for(int i=0;i<4;i++)yield return FrameOnly;
+                    capture("screen-bridge-call");
                     yield return callTable.choice.index;
                     Expect(Read().activity is BridgeTable play&&play.auction==null&&play.tricks.Sum()==0&&
                         play.scores.Sum()==0&&Read().handActions.Length==13,"Bridge opening lead");
@@ -488,6 +497,9 @@ public sealed partial class PartyTable {
                         leadTable.defendersWon==null&&Read().secret.Contains("You called your own card"),"Solo totals disclosed");
                     var liveLead=Read();
                     capture("bridge-lead");
+                    pose("screen-bridge-play");
+                    for(int i=0;i<4;i++)yield return FrameOnly;
+                    capture("screen-bridge-play");
                     foreach(string sample in new[]{"bridge-flight","bridge-calm","bridge-progress"}){
                         pose(sample);
                         yield return FrameOnly;
@@ -503,6 +515,9 @@ public sealed partial class PartyTable {
                         result.deal.roles[0]=="Solo declarer"&&result.deal.number==1&&
                         result.ReviewAction(1)==Choose("Review deal 1"),"Missing solo result");
                     capture("bridge-result");
+                    pose("screen-bridge-result");
+                    for(int i=0;i<4;i++)yield return FrameOnly;
+                    capture("screen-bridge-result");
                     yield return Choose("Review deal 1");
                     Expect(Read().activity is BridgeReview book&&book.Current.roles[0]=="Solo declarer"&&
                         book.Current.hands.SelectMany(h=>h).Distinct().Count()==52,"Missing review hands");
@@ -510,6 +525,9 @@ public sealed partial class PartyTable {
                     pose("bridge-history");
                     yield return FrameOnly;
                     capture("bridge-history");
+                    pose("screen-bridge-history");
+                    for(int i=0;i<4;i++)yield return FrameOnly;
+                    capture("screen-bridge-history");
                     yield return Choose("Back");
                     yield return Choose("Next deal");
                     Expect(Read().activity is BridgeTable nextBridge&&nextBridge.choice?.past?.Count==1&&
@@ -521,6 +539,9 @@ public sealed partial class PartyTable {
                     yield return Choose("Remove bot");
                     yield return Choose("Remove bot");
                     capture("bomb-setup");
+                    pose("screen-bomb-setup");
+                    for(int i=0;i<4;i++)yield return FrameOnly;
+                    capture("screen-bomb-setup");
                     yield return Choose("Arena: Circus");
                     yield return Choose("Start");
                     Expect(Read().activity is BombScene ring&&ring.match.arena.id=="ring"&&ring.match.players.Length==4,"Missing test ring");
@@ -530,6 +551,9 @@ public sealed partial class PartyTable {
                         capture(sample=="bomb-finish"?"bomb-result":sample);
                     }
                     Expect(Read().activity==null&&Read().detail.Split('\n').Length==4,"Missing Joker Bomb standings");
+                    pose("screen-bomb-result");
+                    for(int i=0;i<4;i++)yield return FrameOnly;
+                    capture("screen-bomb-result");
                     yield return Choose("Change setup");
                     yield return Choose("Arena: Test ring");
                     foreach(int extra in Enumerable.Range(0,6))yield return Choose("Add bot");
@@ -551,6 +575,9 @@ public sealed partial class PartyTable {
                     Expect(Read().game=="museum-hide"&&Read().actors[0]==avatar,"Missing Museum Hide and Seek setup");
                     yield return Choose("Two fewer players");
                     capture("hunt-setup");
+                    pose("screen-hunt-setup");
+                    for(int i=0;i<4;i++)yield return FrameOnly;
+                    capture("screen-hunt-setup");
                     yield return Choose("Start");
                     Expect(Read().activity is HuntScene rooms&&rooms.match.museum.id=="plain"&&rooms.match.players.Length==4,"Missing test rooms");
                     foreach(string sample in new[]{"hunt-rooms","hunt-hidden","hunt-steal","hunt-torch","hunt-alarm","hunt-finish"}){
@@ -559,6 +586,9 @@ public sealed partial class PartyTable {
                         capture(sample=="hunt-finish"?"hunt-result":sample);
                     }
                     Expect(Read().activity==null&&Read().detail.Split('\n').Length==4,"Missing Museum Hide and Seek tally");
+                    pose("screen-hunt-result");
+                    for(int i=0;i<4;i++)yield return FrameOnly;
+                    capture("screen-hunt-result");
                     yield return Choose("Change setup");
                     yield return Choose("Museum: Test rooms");
                     foreach(int extra in Enumerable.Range(0,2))yield return Choose("Two more players");

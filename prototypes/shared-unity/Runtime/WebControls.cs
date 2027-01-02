@@ -11,7 +11,7 @@ public sealed partial class PartyTable {
     float copiedUntil;
     string heldFace;
     readonly Dictionary<string,float> overFace=new();
-    string MenuScope=>LegacyKey+"/"+RoomWeb.Current?.seat?.code;
+    string MenuScope=>(Club?state.game:LegacyKey)+"/"+RoomWeb.Current?.seat?.code;
     void ShowSheet(string next){
         sheet=next;sheetKey=MenuScope;viewedSeat=0;copiedUntil=0;
         GUI.FocusControl(null);
@@ -73,7 +73,7 @@ public sealed partial class PartyTable {
         state.draft=GUI.TextField(new Rect(211,160,422,38),state.draft,state.draftLimit*2,style);
         state.draft=PartyText.Limit(state.draft,state.draftLimit,out _);
         Words(new Rect(202,202,435,32),create?"Your display name in this room":state.editorLabel,13,Soft,TextAnchor.MiddleLeft);
-        bool guarded=false;if(create||code)PasswordLine(new Rect(183,302,478,58),create,ref guarded);
+        bool guarded=false;if((create||code)&&!Club)PasswordLine(new Rect(183,302,478,58),create,ref guarded);
         int k=state.submitPlusOne-1;
         if(k<0||k>=state.options.Length)return;
         bool valid=!string.IsNullOrWhiteSpace(state.draft)&&(!code||state.draft.Trim().Length==4);
@@ -82,6 +82,7 @@ public sealed partial class PartyTable {
         }
     }
     bool HeaderTools(){
+        if(Club)return ClubBar();
         bool train=state.train;
         if(WebButton(new Rect(train?10:14,train?12:13,41,42),"←",0x1b2236,Cream,20,0x8a7244)){
             if(FindChoice("Practice")>=0)Send(FindChoice("Practice"));
@@ -114,6 +115,7 @@ public sealed partial class PartyTable {
         bool drawn=false;
         if(current==SwitchSheet){DrawSwitch();return;}
         if(state.train)DrawTrainPage(current,ref drawn);
+        if(!drawn&&ClubSheet(current))return;
         if(!drawn)DrawOwnSheet(current,ref drawn);
         if(drawn)return;
         Fill(new Rect(0,0,844,390),0x030711,0,.78f);

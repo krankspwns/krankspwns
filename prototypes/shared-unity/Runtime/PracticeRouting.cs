@@ -62,6 +62,7 @@ public sealed partial class PartyTable {
     public bool Begin(View v,int index){
        if(Open||v?.arcade!=true||string.IsNullOrEmpty(v.game)||v.game=="arcade")return false;
        if(index!=-3&&(index<0||!HasLeave(v)||index!=v.leavePlusOne-1))return false;
+       if(index>=0&&v.options[index]=="Practice")return false;
        game=v.game;phase=v.phase;roomAction=index!=-3;
        return true;
     }

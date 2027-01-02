@@ -55,7 +55,7 @@ A licensed Unity 6000.0.62f1 Mac editor with macOS build support is required for
 
 ```sh
 bash prototypes/shared-unity/play.sh arcade
-# Optional offline functional run with 260 local captures
+# Optional offline functional run with 270 local captures
 ARCADE_CHECK=1 bash prototypes/shared-unity/play.sh arcade
 # Optional functional session with two windows from one build
 LOCAL_SEATS=2 bash prototypes/shared-unity/play.sh arcade

@@ -94,7 +94,7 @@ public sealed partial class PartyTable {
         float W=w/u,H=h/u;
         Fill(new Rect(-W/2,-H/2,W,H),0x080f22);
         for(int i=0;i<9;i++)Fill(new Rect(-250+i*24,-290+i*24,500-i*48,500-i*48),0x2065ab,250-i*24,.05f);
-        string game=state.train?"LAST TRAIN":"CROWN CLASH";
+        string game=Club?ClubTitle.ToUpperInvariant():state.train?"LAST TRAIN":"CROWN CLASH";
         Words(new Rect(-180,-250,360,50),game,34,0xffda82,TextAnchor.MiddleCenter,true);
         float turn=reduce?90:Mathf.SmoothStep(0,90,Mathf.Clamp01(Mathf.PingPong(Time.unscaledTime*.8f,1.8f)-.4f));
         var here=GUI.matrix;

@@ -495,19 +495,20 @@ public sealed partial class PartyTable {
         huntPanels.Add((HuntButton.x,HuntButton.y,HuntButton.width,HuntButton.height));huntPanels.Add((390,76,500,70));
         bool blind=hunt.Blind;
         if(blind){
-            Box(new Rect(0,0,1280,800),new Color(.01f,.015f,.04f,1));
+            // Past the edges too, or a wide window lets a guard peek.
+            Box(new Rect(-2000,-1000,5280,2800),new Color(.01f,.015f,.04f,1));
             Label(new Rect(240,300,800,70),"Eyes shut. The thieves are hiding",36,Gold);
             Label(new Rect(240,370,800,90),System.Math.Max(0,(m.deadline-now+999)/1000).ToString(),60,Color.white);
             Label(new Rect(240,470,800,80),"Run into a thief to catch them. Check an exhibit if it looks wrong, but a real one rings the alarm and freezes you.",20,Color.white);
         }else HuntNames(d,now);
-        Box(new Rect(0,0,1280,72),Ink);
+        TopBar(72);
         if(state.arcade&&Button(new Rect(12,12,110,48),Caption(menu!=null&&menu.game!="arcade"?"Back":"Games"))&&!waiting){Send(-3);return;}
         if(state.leavePlusOne>0&&Button(new Rect(130,12,150,48),state.options[state.leavePlusOne-1])){Send(state.leavePlusOne-1);return;}
         Label(new Rect(290,4,760,36),hunt.Banner(),21,me.thief?new Color(.85f,.72f,1):new Color(.6f,.85f,1));
         Label(new Rect(290,38,760,30),"WASD or arrows to move   ·   Drag or Q / E to look   ·   Space for the gold button",15,Color.white);
         if(Button(new Rect(1160,12,108,48),Caption("Hide"))){CoverTable();return;}
         // Treasure so far.
-        Box(new Rect(12,78,250,92),new Color(.02f,.04f,.1f,.72f));
+        Shade(new Rect(12,78,250,92),new Color(.02f,.04f,.1f,.72f));
         Label(new Rect(12,80,250,26),"Half "+m.half+" of 2",15,Color.white);
         for(int k=0;k<2;k++){
             int team=k==0?me.team:1-me.team;
@@ -515,7 +516,7 @@ public sealed partial class PartyTable {
         }
         HuntMap(now);
         if(huntNews!=null&&Time.time-huntNewsAt<3.2f&&!blind){
-            Box(new Rect(390,80,500,34),new Color(.02f,.04f,.1f,.72f));
+            Shade(new Rect(390,80,500,34),new Color(.02f,.04f,.1f,.72f));
             Label(new Rect(390,80,500,34),huntNews,18,Color.white);
         }
         if(me.grab>0&&me.thief){
@@ -527,17 +528,16 @@ public sealed partial class PartyTable {
             Box(new Rect(0,72,1280,8),HuntGuard);Box(new Rect(0,792,1280,8),HuntGuard);
         }
         if(m.Over){
-            Box(new Rect(290,300,700,150),new Color(.02f,.04f,.1f,.86f));
+            Shade(new Rect(290,300,700,150),new Color(.02f,.04f,.1f,.86f));
             Label(new Rect(300,312,680,56),m.Thieves==0?"Every thief was caught":"The thieves held out",32,Gold);
             Label(new Rect(300,372,680,60),hunt.TeamName(me.team)+" "+m.score[me.team]+"   /   "+hunt.TeamName(1-me.team)+" "+m.score[1-me.team],26,Color.white);
             return;
         }
-        Box(new Rect(66,549,178,178),new Color(.02f,.06f,.14f,.55f));
-        Box(new Rect(132+huntStick.x*62,615-huntStick.y*62,46,46),Gold);
+        StickPad(huntStick);
         var (label,ready)=hunt.Action();
         if(label.Length==0)return;
         if(ready){if(Button(HuntButton,label,true))HuntAct();}
-        else{Box(HuntButton,new Color(.02f,.06f,.14f,.7f));Label(HuntButton,label,18,Color.white);}
+        else{Shade(HuntButton,new Color(.02f,.06f,.14f,.7f));Label(HuntButton,label,18,Color.white);}
     }
     // Names over the players you can see, and over a hidden friend's exhibit.
     void HuntNames(TableDisplay d,long now){
@@ -559,14 +559,14 @@ public sealed partial class PartyTable {
         foreach(var t in huntTags){
             if(!t.shown)continue;
             var p=m.players[t.seat];
-            Box(new Rect(t.x-t.width/2,t.y-13,t.width,26),new Color(.01f,.02f,.06f,.62f));
+            Shade(new Rect(t.x-t.width/2,t.y-13,t.width,26),new Color(.01f,.02f,.06f,.62f));
             Label(new Rect(t.x-t.width/2,t.y-15,t.width,30),t.seat==hunt.me?"You":p.name,15,now<p.litUntil?HuntRed:p.thief?new Color(.85f,.72f,1):new Color(.6f,.85f,1));
         }
     }
     // The floor plan. Thieves see treasures and torches; guards see only what their side can see.
     void HuntMap(long now){
         var m=hunt.match;var mu=m.museum;
-        Box(new Rect(1020,78,248,178),new Color(.02f,.04f,.1f,.72f));
+        Shade(new Rect(1020,78,248,178),new Color(.02f,.04f,.1f,.72f));
         double x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;
         foreach(var a in mu.areas){x0=System.Math.Min(x0,a.x0);x1=System.Math.Max(x1,a.x1);z0=System.Math.Min(z0,a.z0);z1=System.Math.Max(z1,a.z1);}
         float k=Mathf.Min(228/(float)(x1-x0),158/(float)(z1-z0));

@@ -352,10 +352,10 @@ public sealed partial class PartyTable {
             foreach(var r in drawn)if(r.Overlaps(box)){clash=true;break;}
             if(clash)continue;
             drawn.Add(box);
-            Box(box,new Color(0,0,0,.45f));
+            Shade(box,new Color(0,0,0,.45f));
             Label(new Rect(g.x-80,g.y-17,160,32),tag,16,holder?new Color(.75f,1,.45f):i==bomb.me?Gold:Color.white);
         }
-        Box(new Rect(0,0,1280,72),Ink);
+        TopBar(72);
         if(state.arcade&&Button(new Rect(12,12,110,48),Caption(menu!=null&&menu.game!="arcade"?"Back":"Games"))&&!waiting){Send(-3);return;}
         if(state.leavePlusOne>0&&Button(new Rect(130,12,150,48),state.options[state.leavePlusOne-1])){Send(state.leavePlusOne-1);return;}
         Label(new Rect(290,4,760,36),bomb.Banner(),21,bomb.Holding?new Color(.75f,1,.45f):Gold);
@@ -364,7 +364,7 @@ public sealed partial class PartyTable {
         if(Button(new Rect(1160,12,108,48),Caption("Hide"))){CoverTable();return;}
         // Scores: round wins so far, in the top right under Hide.
         var top=m.Standings();
-        Box(new Rect(1060,80,210,102),new Color(0,0,0,.4f));
+        Shade(new Rect(1060,80,210,102),new Color(0,0,0,.4f));
         for(int k=0;k<Mathf.Min(4,top.Length);k++){
             int s=top[k];
             Label(new Rect(1060,82+k*24,210,24),(s==bomb.me?"You":m.players[s].name)+"   "+m.players[s].wins+" / "+BombRules.WinAt,15,s==bomb.me?Gold:Color.white);
@@ -372,8 +372,7 @@ public sealed partial class PartyTable {
         if(bomb.Holding)DrawBombMood(m.jokers[m.JokerOf(bomb.me)],now);
         else DrawBombDanger();
         if(bomb.Me.alive){
-            Box(new Rect(66,549,178,178),new Color(.02f,.06f,.14f,.55f));
-            Box(new Rect(132+Mathf.Clamp(bombStick.x,-1,1)*62,615-Mathf.Clamp(bombStick.y,-1,1)*62,46,46),Gold);
+            StickPad(new Vector2(Mathf.Clamp(bombStick.x,-1,1),Mathf.Clamp(bombStick.y,-1,1)));
         }else if(m.phase=="live"){
             int cool=bomb.ThrowCooldown;
             if(Button(new Rect(BombTouch.PieX,BombTouch.ButtonY,BombTouch.PieW,BombTouch.ButtonH),bombFingers?"Pie":"1   Pie",bombToss=="pie"))bombToss="pie";

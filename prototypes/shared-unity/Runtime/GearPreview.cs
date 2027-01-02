@@ -35,11 +35,11 @@ partial class PartyTable {
     void DrawGear(){
         string T(string en,string zh,string tw)=>language.Pick(en,zh,tw);
         ReadRotation();
-        Box(new Rect(18,65,870,63),Ink);
+        Pane(new Rect(18,65,870,63));
         var item=GearCatalog.Items[gearIndex];
         string cost=item.price+" "+(item.royal?T("Royals","皇家币","皇家幣"):T("Crowns","皇冠","皇冠"));
         Label(new Rect(25,71,855,49),item.name+"    /    "+cost+"    /    "+(gearIndex+1)+" of "+GearCatalog.Items.Length,24,Gold);
-        Box(new Rect(18,551,870,237),Ink);
+        Pane(new Rect(18,551,870,237));
         if(offline?.OwnsAccessory(gearIndex)==true&&state.actors[0]==offline.SelectedAvatar){
             bool worn=offline.Accessory==gearIndex;
             if(Button(new Rect(38,560,520,56),worn?T("Remove for practice","练习时取下","練習時取下"):
@@ -57,7 +57,7 @@ partial class PartyTable {
         if(Button(new Rect(38,709,204,56),Caption("Previous")))InspectGear(gearIndex-1);
         if(Button(new Rect(253,709,204,56),Caption("Next")))InspectGear(gearIndex+1);
         if(Button(new Rect(468,709,394,56),Caption("Back")+"    /    "+state.names[0],true)){CloseGear();return;}
-        Box(new Rect(898,65,364,723),Ink);
+        Pane(new Rect(898,65,364,723));
         Label(new Rect(906,77,348,42),Caption("Accessories"),22,Gold);
         for(int i=0;i<GearCatalog.Items.Length;i++){
             var rect=new Rect(910+172*(i%2),132+(tryingOn?72:90)*(i/2),165,tryingOn?62:78);

@@ -56,6 +56,7 @@ public sealed partial class PartyTable {
 #endif
     }
     partial void TextTweak(ref string text,ref int size){
+        if(state!=null&&Club){text=ClubWords.Say(text,language);return;}
         if(state==null||!state.train&&state.game!="crown-clash")return;
         ReadLook();
         if(textStep>0)size=Mathf.RoundToInt(size*TextSizes[textStep]);
