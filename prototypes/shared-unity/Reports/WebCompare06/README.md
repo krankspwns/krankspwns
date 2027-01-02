@@ -11,7 +11,7 @@ Found by playing the Unity browser build on a phone. Pictures: legacy left, Unit
 
 Also fixed:
 - Two-player attacks use the web's colours and show the small creatures joining.
-- Practice stopped with "Value cannot be null" in the browser, because nothing had been dealt. It now opens on the practice settings.
+- Practice stopped with "Value cannot be null" in the browser, because nothing had been dealt. Codex fixed the same fault in WebCompare05; that version is the one kept.
 
 ## Checked in Chrome on a Mac, 844x390 at 3x
 - Seven quick, slightly sliding taps in 1.3 s with 120 ms added delay: all seven placed.
@@ -32,4 +32,3 @@ A real phone and sound by ear. Only the ninja attack was compared closely; the o
 ![Table](table.jpg)
 ![Attack in Unity](attack-unity.jpg)
 ![Hall of Fame, desktop](hall.jpg)
-![Practice](practice.jpg)
