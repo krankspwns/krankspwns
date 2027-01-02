@@ -62,10 +62,48 @@ public sealed partial class PartyTable {
     }
     void Portrait(float x,float y,float size,int seat){
         var r=new Rect(x-size/2,y-size/2,size,size);
-        Tile(r,0x232d46,seat==0?0xe2bd6c:0x48516a,size/2);
         var keys=state.actors;
-        var image=Art("People/"+(keys!=null&&seat<keys.Length?keys[seat]:"cat"))??Art("People/cat");
-        if(image)GUI.DrawTexture(new Rect(r.x+2,r.y+2,size-4,size-4),image,ScaleMode.ScaleToFit,true,0,Color.white,0,size/2);
+        string who=keys!=null&&seat>=0&&seat<keys.Length?keys[seat]:"cat",border=null,worn=null;
+        PortraitLook(seat,r,ref border,ref worn);
+        Likeness(r,who,border,worn,seat==0);
+    }
+    // What a player bought and wears, where the game has a shop.
+    partial void PortraitLook(int seat,Rect r,ref string border,ref string worn);
+    void Likeness(Rect r,string who,string border,string worn,bool mine=false){
+        float size=r.width;
+        var ring=string.IsNullOrEmpty(border)?null:Art("Shop/bd-"+border);
+        if(ring)GUI.DrawTexture(new Rect(r.x-size/6,r.y-size/6,size*4/3,size*4/3),ring);
+        else Tile(r,0x232d46,mine?0xe2bd6c:0x48516a,size/2);
+        float inset=ring?size*.076f:2;
+        var face=new Rect(r.x+inset,r.y+inset,size-2*inset,size-2*inset);
+        // Sculpted gear belongs to the picture. Drawn gear is laid over it.
+        var image=string.IsNullOrEmpty(worn)?null:Art("Shop/worn-"+who+"-"+worn);
+        bool dressed=image;
+        if(!image)image=Art("People/"+who)??Art("People/cat");
+        if(image)GUI.DrawTexture(face,image,ScaleMode.ScaleToFit,true,0,Color.white,0,face.width/2);
+        if(!dressed&&!string.IsNullOrEmpty(worn))Gear(face,who,worn);
+    }
+    Dictionary<string,float[]> gearFit;
+    void Gear(Rect face,string who,string key){
+        var art=Art("Shop/acc-"+key);
+        if(!art)return;
+        if(gearFit==null){
+            gearFit=new();
+            foreach(var line in (Resources.Load<TextAsset>("Legacy/Shop/fit")?.text??"").Split('\n')){
+                var p=line.Split(' ');if(p.Length<4)continue;
+                float N(int i)=>float.Parse(p[i],System.Globalization.CultureInfo.InvariantCulture);
+                gearFit[p[0]]=new[]{N(1),N(2),N(3)};
+            }
+        }
+        if(!gearFit.TryGetValue(who,out var fit))fit=new[]{24f,6f,1f};
+        // The web's accFit, on its 48-unit portrait.
+        bool top=key=="hat"||key=="crown"||key=="halo"||key=="horns"||key=="flower",frog=who=="frog";
+        float scale=top?frog?.73f:.95f:key=="headphones"?1.13f:fit[2];
+        float unit=face.width/48,x=face.x+(24+(top?0:fit[1]*.18f))*unit,y=face.y+(top?frog?20:26:fit[0])*unit,s=face.width*scale;
+        var old=GUI.matrix;
+        GUI.matrix=old*Matrix4x4.TRS(new Vector3(x,y,0),Quaternion.Euler(0,0,fit[1]),Vector3.one);
+        GUI.DrawTexture(new Rect(-s*.5f,-s*26/48f,s,s),art);
+        GUI.matrix=old;
     }
     void Backdrop(string asset=null){
         var t=asset==null?null:Art(asset);
@@ -129,7 +167,7 @@ public sealed partial class PartyTable {
         if(openTools!=null)return false;
         Rect area=Screen.safeArea;if(area.width<1||area.height<1)area=new Rect(0,0,Screen.width,Screen.height);
         if(area.width/area.height<1.48f){sheet=null;return false;}
-        if(sheetKey!=MenuScope)sheet=null;
+        if(sheetKey!=MenuScope&&strayMove==null)sheet=null;
         bool modal=sheet!=null;
         var enabled=GUI.enabled;
         var old=GUI.matrix;

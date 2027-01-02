@@ -237,9 +237,12 @@ sealed class TrainNightScene : TrainScene {
         var me=Traveller(f,0);
         if(me!=null){
             bool behind=!visit&&f.landscapeTable;
+            var own=behind?f.cabin:null;
             me.Place(visit?-.93f:behind?.148f:0,.02f,behind?-3.844f:-2.1f,visit?.82f:behind?Mathf.PI:0);
             me.shadow.gameObject.SetActive(!f.landscapeTable);
-            me.Pose(TrainActor.Idle,dt,f.calm);
+            if(own!=null)me.Place((float)own.x*K,.02f,-((float)own.z*K+DEPTH),(float)own.face);
+            me.Visible=own==null||own.dist>.5;
+            me.Pose(own!=null&&own.pace>.2?TrainActor.Walk:TrainActor.Idle,dt,f.calm);
         }
         if(visit&&!p.empty&&(p.door>0||f.view.platformOrder!=null)){
             int who=f.view.platformOrder!=null?System.Array.IndexOf(f.view.platformOrder,p.door+1):p.door;
@@ -248,9 +251,12 @@ sealed class TrainNightScene : TrainScene {
         }
         float sway=f.calm?0:Mathf.Sin(clock*.3f)*.06f,bob=f.calm?0:Mathf.Sin(clock*7.1f)*.003f;
         // Over your shoulder, as the web version stands when you wake in your own cabin.
-        if(f.landscapeTable&&!visit)world.Look(new Vector3(.533f+sway*.3f,2.277f+bob,6.507f),new Vector3(.533f,2.028f+bob,5.539f),58);
+        if(f.landscapeTable&&!visit&&f.cabin!=null){
+            var c=f.cabin;
+            world.Look(new Vector3((float)c.eye.x*K,(float)c.eye.y*K+bob,(float)c.eye.z*K+DEPTH),new Vector3((float)c.aim.x*K,(float)c.aim.y*K+bob,(float)c.aim.z*K+DEPTH),58);
+        }else if(f.landscapeTable&&!visit)world.Look(new Vector3(.533f+sway*.3f,2.277f+bob,6.507f),new Vector3(.533f,2.028f+bob,5.539f),58);
         else world.Look(new Vector3(sway,2.02f+bob,6.58f),new Vector3(sway*.3f,1.14f,1.65f),f.landscapeTable?48:34);
-        Light(true,visit?new Vector3(0,.02f,2.1f):new Vector3(.148f,.02f,3.844f));
+        Light(true,visit?new Vector3(0,.02f,2.1f):f.cabin!=null&&f.landscapeTable?new Vector3((float)f.cabin.x*K,.02f,(float)f.cabin.z*K+DEPTH):new Vector3(.148f,.02f,3.844f));
         if(!f.calm)foreach(var (m,rate) in scenery){
             var o=m.mainTextureOffset;
             m.mainTextureOffset=new Vector2(Mathf.Repeat(o.x+rate*dt,1),o.y);

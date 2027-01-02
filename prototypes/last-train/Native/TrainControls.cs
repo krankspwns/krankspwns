@@ -16,7 +16,7 @@ public sealed partial class PartyTable {
         if(!roleGroups[0].Any(pickedRoles.Contains))pickedRoles.Add("inspector");
         ShowSheet("Choose Roles");
     }
-    partial void DrawGameSheet(string current){
+    partial void DrawTrainSheet(string current){
         var link=RoomWeb.Current;
         if(link?.state==null)return;
         if(current=="Journey"){

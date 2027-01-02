@@ -90,7 +90,7 @@ sealed class TrainSketch {
 #if UNITY_5_3_OR_NEWER
 public sealed partial class PartyTable {
     Texture2D bookPaper;
-    void OnDisable()=>CloseBook();
+    partial void TrainOff(){CloseBook();}
     int paperVersion;
     void ReleasePaper(){
         openBook?.FinishSketch();

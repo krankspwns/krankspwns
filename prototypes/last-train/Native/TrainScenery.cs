@@ -130,6 +130,7 @@ sealed class TrainFrame {
     public bool calm;        // motion off: hold still poses
     public float aspect;
     public bool landscapeTable;
+    public TrainCabinWalk cabin; // your own cabin, which you walk around in an online room
     public TrainWalk walk;   // the corridor walk the night controls drive (PartyTable.hallWalk)
     public bool Waiting=>TrainScenes.Waiting(phase);
 }
@@ -406,7 +407,7 @@ public sealed partial class PartyTable {
             var f=new TrainFrame{view=state,phase=phase,dt=Time.deltaTime,time=reduce?0:Time.time,calm=reduce,
                 aspect=aspect,landscapeTable=legacy,
                 phaseAge=state.trainPhaseStart>0?Mathf.Max(0,(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()-state.trainPhaseStart)*.001f):Time.time-trainPhaseSince,
-                phaseLength=state.trainPhaseLength,walk=hallWalk};
+                phaseLength=state.trainPhaseLength,walk=hallWalk,cabin=state.localRoom?cabinWalk:null};
             try{trainWorld.Show(key,f);}
             catch(Exception e){
                 Debug.LogException(e);

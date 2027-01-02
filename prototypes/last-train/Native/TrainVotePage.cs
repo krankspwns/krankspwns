@@ -16,29 +16,20 @@ public sealed partial class PartyTable {
         void Head(float x,float y,float size,string id){int seat=Seat(id);if(seat>=0)Portrait(x,y,size,seat);else{Fill(new Rect(x-size/2,y-size/2,size,size),0x33465c,size/2);Words(new Rect(x-size/2,y-size/2,size,size),"—",11);}}
         Fill(new Rect(0,0,844,390),0x0b1420);
         Bold(new Rect(20,8,560,32),outs.Count>0?"One player leaves the train.":"No one leaves this time.",23,0xffffff,TextAnchor.MiddleLeft);
-        Words(new Rect(20,39,560,20),"Their team is revealed. Their role stays secret until the end.",12,0xd6dfe8,TextAnchor.MiddleLeft);
+        Bold(new Rect(21,3,400,11),"ROUND "+s.Int("round")+" · THE GATHERING LOUNGE",8,0xf2ce86,TextAnchor.MiddleLeft);Words(new Rect(20,39,560,20),"Their team is revealed. Their role stays secret until the end.",12,0xd6dfe8,TextAnchor.MiddleLeft);
         var ring=new Rect(722,8,48,48);Fill(ring,0xff7288,24);Fill(new Rect(724,10,44,44),0x1a1a26,22);
         Bold(new Rect(722,12,48,26),seconds.ToString("00"),16,0xff9aa8);Words(new Rect(722,33,48,12),"SECONDS",7,0xffc2cb);
         // The lounge with everyone's place in it.
         var room=new Rect(16,70,402,212);
         Fill(new Rect(15,69,404,214),0x775735,12);
         var art=Art("lounge-room");if(art)GUI.DrawTexture(room,art,ScaleMode.ScaleAndCrop,true,0,Color.white,0,11);
-        int n=state.names.Length,across=n>8?6:4;
-        for(int i=0;i<n;i++){
-            var p=people.Find(q=>q.Text("id")==state.trainIds[i]);bool gone=!p.Flag("alive");
-            int rows=(n+across-1)/across,row=i/across;
-            float x=16+402f*(i%across+.5f)/across,y=70+212f*(row+.5f)/rows-8;
-            Portrait(x,y,38,i);
-            if(gone)Fill(new Rect(x-19,y-19,38,38),0x0b1420,19,.55f);
-            Fill(new Rect(x-35,y+20,70,26),0x0b1526,7,.86f);
-            Bold(new Rect(x-34,y+20,68,15),state.names[i].Replace(" OUT",""),11);
-            Words(new Rect(x-34,y+33,68,12),gone?"OUT":"ON BOARD",8,gone?0xff9aa8:0xb9c6d4);
-            if(gone){var old=GUI.matrix;GUI.matrix=old*Matrix4x4.TRS(new Vector3(x,y),Quaternion.Euler(0,0,-9),Vector3.one);Fill(new Rect(-21,-9,42,18),0xff7288,4);Fill(new Rect(-20,-8,40,16),0x3a1420,3);Bold(new Rect(-21,-9,42,18),"OUT",11,0xffc2cb);GUI.matrix=old;}
-        }
+        LoungeSeats(s,room);
         // Who is out.
         Tile(new Rect(428,70,304,254),0x1b3144,0x3f5f78,12);
         float at=80;
-        if(outs.Count==0){Bold(new Rect(442,at+8,276,24),"Everyone is still aboard.",16);Words(new Rect(442,at+32,276,18),"Nobody left the train this time.",12,0xd6dfe8);at+=66;}
+        if(outs.Count==0){
+            Tile(new Rect(438,at,284,66),0x1d4643,0x3c9a76,12);Fill(new Rect(454,at+14,38,38),0x45cd8f,19);Bold(new Rect(454,at+14,38,38),"✓",22,0x0d2a22);
+            Bold(new Rect(502,at+12,216,24),"Everyone is still aboard.",15,0xb9f5d8,TextAnchor.MiddleLeft);Words(new Rect(502,at+34,216,18),"Nobody left the train this time.",12,0x9fd9c0,TextAnchor.MiddleLeft);at+=76;}
         foreach(var o in outs.Take(1)){
             bool bad=o.Text("alignment")=="bad";
             Tile(new Rect(438,at,284,70),0x1f4256,bad?0xff7288:0x57d9a0,10);
@@ -51,6 +42,9 @@ public sealed partial class PartyTable {
             at+=20;
             if(last.Text("reason")=="random"){Words(new Rect(438,at,284,18),"The re-vote tied. One tied player was chosen at random.",10,0xc7d3de);at+=20;}
         }
+        // The event of this round, when it changes what the page may show.
+        string happening=s.Map("event").Text("key");
+        if(happening=="sealed"){Words(new Rect(438,at,284,18),"Sealed ballots: who voted for whom is revealed at the end.",10,0xffe3a0);at+=20;}
         var groups=(last.List("votes")??new List<object>()).GroupBy(v=>v.Text("targetId")??"")
             .Select(g=>(id:g.Key,votes:g.ToList(),total:g.Sum(v=>Mathf.Max(1,v.Int("weight"))))).OrderByDescending(g=>g.id.Length>0?g.total:-1).ToArray();
         var view=new Rect(438,at,288,320-at);
@@ -72,20 +66,18 @@ public sealed partial class PartyTable {
         SideIcons(62);
         return true;
     }
-    // The web's round buttons down the right edge: journal, letters and reactions.
+    // The web's round buttons down the right edge: map, roles, journal, letters and reactions.
     void SideIcons(float y){
         int mail=System.Array.FindIndex(state.options,o=>o.StartsWith("Letters")),react=FindChoice("Reactions");
+        var s=RoomWeb.Current?.state;const float step=46;
+        if(s?.List("players")?.Any(p=>p.Int("seat")>0)==true){if(ControlButton(new Rect(789,y,40,40),MAP)){ShowSheet(MapSheet);return;}y+=step;}
+        if(s?.List("mix")?.Count>0){if(ControlButton(new Rect(789,y,40,40),MASKS)){pageScroll=Vector2.zero;openRule=null;ShowSheet(RolesSheet);return;}y+=step;}
         if(!string.IsNullOrEmpty(state.secret)){
-            if(RoundButton(new Rect(789,y,40,40),BOOK)){privateScroll=Vector2.zero;privateOpen=true;BookPage(1);}
-            y+=48;
+            if(ControlButton(new Rect(789,y,40,40),NOTES)){privateScroll=Vector2.zero;privateOpen=true;BookPage(1);}
+            y+=step;
         }
-        if(mail>=0){if(RoundButton(new Rect(789,y,40,40),MAIL))Send(mail);y+=48;}
-        if(react>=0){
-            var r=new Rect(789,y,40,40);Glass(r,2);
-            Fill(new Rect(r.x+8,r.y+8,24,24),0xffc83d,12);Fill(new Rect(r.x+14,r.y+15,3,5),0x4a2b0a,1.5f);Fill(new Rect(r.x+23,r.y+15,3,5),0x4a2b0a,1.5f);
-            Fill(new Rect(r.x+13,r.y+22,14,6),0x7a2f12,3);Fill(new Rect(r.x+14,r.y+22,12,2),0xffffff,1);
-            if(Press(r))Send(react);
-        }
+        if(mail>=0){if(ControlButton(new Rect(789,y,40,40),LETTERS))Send(mail);y+=step;}
+        if(react>=0&&ControlButton(new Rect(789,y,40,40),SMILE))Send(react);
     }
 }
 #endif

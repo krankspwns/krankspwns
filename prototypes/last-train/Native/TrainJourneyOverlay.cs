@@ -23,6 +23,7 @@ public sealed partial class PartyTable {
         return lines.Count>0?string.Join("   /   ",lines):state.journal.Status(0);
     }
     // Keep secondary actions and special role panels in the full controls view.
+    string endKey;
     bool JourneyOverlay(){
         string p=state.trainPhase;
         var link=RoomWeb.Current;var s=link?.state;
@@ -32,7 +33,7 @@ public sealed partial class PartyTable {
             "gathering"=>"To the observation lounge","morning"=>"Walk to choose discussion time",
             "discussion"=>"Observation lounge","voting"=>s.Int("voteAttempt")==2?"Runoff vote":"Who leaves the train?",
             "revoteInfo"=>"Tied vote","voteResult"=>"Ballot results","finished"=>"The Full Cast",
-            "settling"=>"Close your eyes.","night"=>"Night "+s.Int("round")+" / "+(state.activity is TrainPatrol?"Corridor":FindChoice("Skip attack")>=0?"Attack":"Your cabin"),_=>null};
+            "settling"=>"Close your eyes.","night"=>"Night "+s.Int("round")+" / "+(state.activity is TrainPatrol?"Corridor":FindChoice("Skip attack")>=0?"Attack":state.options.Any(o=>o.StartsWith("Poison ")||o.StartsWith("Heal "))?"Medic":"Your cabin"),_=>null};
         if(title==null)return false;
         trainLegacyFrame=Time.frameCount;
         bool end=p=="finished",night=p=="night",cabin=p=="settling";
@@ -50,6 +51,13 @@ public sealed partial class PartyTable {
         var live=TrainLive(area);
         if(!live)return false;
         Fill(new Rect(0,0,844,390),0x0b1420);
+        if(end){
+            var page=new Rect(0,0,784,390);
+            if(endKey!=LegacyKey){endKey=LegacyKey;endScroll=Vector2.zero;}
+            endScroll=Dragged(page,endScroll,EndingPages(s,293,false)+4);
+            GUI.BeginGroup(new Rect(0,0,784,390));GUI.BeginGroup(new Rect(0,-endScroll.y,784,4000));
+            EndingPages(s,293,true);
+        }
         GUI.DrawTexture(area,live,ScaleMode.StretchToFill);
         int sec=(int)System.Math.Max(0,(s.Long("remainingMs")-link.ServerNow()+s.Long("now")+999)/1000);
         string time=(sec/60)+":"+(sec%60).ToString("00");
@@ -58,9 +66,9 @@ public sealed partial class PartyTable {
         int mail=System.Array.FindIndex(state.options,o=>o.StartsWith("Letters"));
         if(!night&&!plain){
             if(!end&&!string.IsNullOrEmpty(state.secret)&&RoundButton(new Rect(741,9,40,40),BOOK))Secret(1);
-            var x=new Rect(789,9,40,40);Glass(x,2);
-            if(end||cabin)Words(x,"•••",14,Cream);else Icon(new Rect(797,17,24,24),CROSS);
-            if(Press(x))openTools=LegacyKey;
+            var x=new Rect(789,9,40,40);if(!end)Glass(x,2);
+            if(cabin)Words(x,"•••",14,Cream);else if(!end)Icon(new Rect(797,17,24,24),CROSS);
+            if(!end&&Press(x))openTools=LegacyKey;
         }
         if(end){
             bool bad=state.trainWinner=="bad";
@@ -91,19 +99,16 @@ public sealed partial class PartyTable {
             if(FindChoice("Add bot")>=0)GUI.DrawTexture(new Rect(592,67,28,28),Art("People/robot"),ScaleMode.ScaleToFit);
             Choice(new Rect(581,106,180,40),"Remove bot","− Remove a bot");
             if(link.IsHost){
-                if(RoleTile(new Rect(581,151,88,70),2,"Choose"))OpenRoles();
-                if(RoleTile(new Rect(673,151,88,70),27,"Shuffle")&&!waiting&&FindChoice("Shuffle roles")>=0){Send(FindChoice("Shuffle roles"));return true;}
+                float ry=FindChoice("Remove bot")>=0?151:108;
+                if(RoleTile(new Rect(581,ry,88,221-ry),2,"Choose"))OpenRoles();
+                if(RoleTile(new Rect(673,ry,88,221-ry),27,"Shuffle")&&!waiting&&FindChoice("Shuffle roles")>=0){Send(FindChoice("Shuffle roles"));GUI.EndGroup();GUI.EndGroup();return true;}
             }
             Choice(new Rect(581,226,180,37),"Journey summary","Final Vote");
             if(FindChoice("Journey summary")>=0)Icon(new Rect(590,230,29,29),BALLOT);
-            Tile(new Rect(10,285,774,100),0x172a3b);
-            Bold(new Rect(26,295,184,42),title,21,0xffffff,TextAnchor.MiddleLeft);
-            Choice(new Rect(22,340,155,34),"Leave");
-            for(int i=0;i<state.names.Length&&i<12;i++){
-                float x=210+i%6*94,y=292+i/6*45;Portrait(x+42,y+13,28,i);
-                Words(new Rect(x,y+27,84,16),state.names[i],11);
-            }
-            SideIcons(60);
+            GUI.EndGroup();GUI.EndGroup();
+            if(endScroll.y<4&&!reduce)Bold(new Rect(330,366+3*Mathf.Sin(Time.unscaledTime*3),130,20),"▾  The Full Cast",11,0xffe3a0,TextAnchor.MiddleCenter,true);
+            var more=new Rect(789,9,40,40);Glass(more,2);Words(more,"•••",14,Cream);if(Press(more))openTools=LegacyKey;
+            SideIcons(57);
             return true;
         }
         if(night||cabin){
@@ -184,7 +189,9 @@ public sealed partial class PartyTable {
                     Tile(new Rect(352,11,140,38),0x0d1c2b,0x715c38,13,.92f);
                     Bold(new Rect(352,11,140,38),title,15,0xffffff);
                     if(SignalChoice("Enter hall",764,184,76,LEAVE,"Leave"))return true;
-                    hint=FindChoice("Enter hall")>=0?"Leave to visit another cabin":s.Int("round")==1?"Night 1 · Stay inside":"";
+                    hint=FindChoice("Enter hall")>=0?"Leave to visit another cabin":"Look around while you wait";
+                    if(FindChoice("Enter hall")<0)line="Cabin "+line.Split(' ')[0];
+                    hint=CabinControls()??hint;
                 }
                 if(patrol!=null&&!patrol.inside&&state.platformOrder[0]==patrol.door+1)hint="Your cabin";
                 Bold(new Rect(222,336,400,24),line,18,0xffffff,TextAnchor.MiddleCenter,true);
@@ -192,10 +199,12 @@ public sealed partial class PartyTable {
             }
             for(int i=0;!(state.activity is TrainPatrol)&&i<state.options.Length;i++){
                 var a=state.options[i];
+                if(a.StartsWith("Search "))continue;
                 if(a!="Pause"&&a!="Team chat"&&a!="Smuggle"&&a!="Skip attack"&&a!="Enter hall"&&!a.StartsWith("Letters")){
-                    if(Signal(45,250,58,ROLE,"More",false))openTools=LegacyKey;break;
+                    if(Signal(45,Input.touchSupported?150:250,58,ROLE,"More",false))openTools=LegacyKey;break;
                 }
             }
+            if(InCabin)CabinLook();
             return true;
         }
         Bold(plain?new Rect(16,4,585,31):new Rect(16,7,585,41),title,plain?16:18,0xfff0c4,TextAnchor.MiddleLeft);
@@ -283,8 +292,13 @@ public sealed partial class PartyTable {
                 if(said!=null&&(!said.Has("at")||now-said.Long("at")<6500)&&!string.IsNullOrEmpty(said.Text("text")))Speech(new Vector2(feet.x,feet.y-tall-5),said.Text("text"));
             }
             if(WholeButton(new Rect(10,343,38,38),0))openTools=LegacyKey;
-            Choice(new Rect(56,343,132,38),"Suspicion pins",null,0x173e46,0xffffff,14);
-            Bold(new Rect(230,343,384,38),floorHere!=null?"Drag to walk · Tap a player to pin":"Watching the lounge",13,0xe7d9b4);
+            bool voice=false;
+#if PARTY_VOICE
+            voice=VoicePill(new Rect(56,343,voiceOpen?172:130,38));
+#endif
+            float pins=voice?voiceOpen?234:192:56;
+            Choice(new Rect(pins,343,118,38),"Suspicion pins",null,0x173e46,0xffffff,13);
+            Bold(new Rect(pins+124,343,664-pins-124,38),floorHere!=null?"Drag to walk · Tap a player to pin":"Watching the lounge",13,0xe7d9b4);
             if(FindChoice("End discussion")>=0){
                 Choice(new Rect(670,343,164,38),"End discussion","       End discussion",0x6b2b38,0xffffff,14);
                 Icon(new Rect(675,346,32,32),BALLOT);

@@ -141,6 +141,13 @@ public sealed partial class PartyTable : MonoBehaviour {
  partial void TickSpeech();
  partial void ReleaseStation();
  partial void ResetSpeech();
+ // Both tables can be in one player, so each has its own frame and clean-up step.
+ partial void CrownFrame();
+ partial void TrainFrame();
+ partial void CrownOff();
+ partial void TrainOff();
+ void LateUpdate(){CrownFrame();TrainFrame();}
+ void OnDisable(){CrownOff();TrainOff();}
  void OnDestroy(){
     ReleaseStation();
     ResetSpeech();StopVoice();
@@ -286,7 +293,7 @@ public sealed partial class PartyTable : MonoBehaviour {
  partial void ReadTaskKeys(ref bool handled);
  partial void ReadFloorKeys(ref bool ownsArrows);
  void Update(){
-    TickSpeech();PollVoice();
+    FollowRoom();TickSpeech();PollVoice();
     if(error!=null)return;
     if(cam)FitCamera();
     bool escape=Input.GetKeyDown(KeyCode.Escape);

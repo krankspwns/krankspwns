@@ -10,9 +10,9 @@ public sealed partial class PartyTable {
     readonly List<Transform> layerNodes=new();
     readonly List<int> savedLayers=new();
     AvatarRig[] cachedSeats;
-    void LateUpdate(){
+    partial void TrainFrame(){
         if(state==null||state.game!="last-train"||state.arcade||seats==null||seats.Length==0||privacy.Hidden||
-            (!(privateOpen&&bookPage==0&&state.notebook!=null)&&state.phase!="lobby"&&state.phase!="boarding"&&state.phase!="Departing"&&state.briefing==null)||openTools==LegacyKey||guide.Open||leave.Open)return;
+            (!(privateOpen&&bookPage==0&&state.notebook!=null)&&state.phase!="lobby"&&state.phase!="boarding"&&state.phase!="Departing"&&state.briefing==null&&Time.frameCount-seatedFrame>2)||openTools==LegacyKey||guide.Open||leave.Open)return;
         if(!platformCamera){
             platformCamera=new GameObject("Station travellers").AddComponent<Camera>();
             platformCamera.transform.SetParent(transform,false);platformCamera.enabled=false;
@@ -328,7 +328,7 @@ public sealed partial class PartyTable {
         for(int j=0;j<2;j++){
             bool bad=j==1;float x=bad?boundary+10:10,w=bad?824-boundary:boundary-10;
             Tile(new Rect(x,78,w,176),bad?0x3a1830:0x0a2c30,bad?0x9a5468:0x3b7f76,13,.97f);
-            Badge(new Rect(x+8,86,34,34),bad?7:11,!bad);
+            var badge=Resources.Load<Texture2D>("TrainArt/verdict-"+(bad?"bad":"good"));if(badge)GUI.DrawTexture(new Rect(x+6,85,40,34),badge,ScaleMode.ScaleToFit);
             Bold(new Rect(x+52,bad?82:86,w-60,20),bad?"BAD TEAM":"GOOD TEAM",14,bad?0xff8aa5:0x6ff0bd,TextAnchor.MiddleLeft);
             if(bad){
                 Bold(new Rect(x+52,99,w-58,15),"Get all Passengers OR all Crew",11,Ice,TextAnchor.MiddleLeft);
@@ -336,12 +336,16 @@ public sealed partial class PartyTable {
             }else Bold(new Rect(x+52,103,w-60,17),"Find every Saboteur. Keep both good groups alive.",11,Ice,TextAnchor.MiddleLeft);
             var list=kinds.Where(g=>Bad(g)==bad).ToArray();
             if(list.Length==0)continue;
-            float pitch=Mathf.Min((w-12)/list.Length,bad?125:112),from=x+w/2-pitch*list.Length/2+2;
+            // Each group keeps its own share of the board, with its cards centred in it.
+            int riders=bad?0:list.Count(g=>System.Array.IndexOf(rolesArt,g)<5);
+            float share=(w-12)/list.Length,pitch=Mathf.Min(share,126);
             for(int i=0;i<list.Length;i++){
-                string role=list[i];float left=from+i*pitch;
+                string role=list[i];
                 int k=System.Array.IndexOf(rolesArt,role),many=groups.Count(g=>g==role);
-                string type=bad?"Saboteurs":k<5?"Passengers":"Crew";
-                if(i==0||(!bad&&k>=5&&System.Array.IndexOf(rolesArt,list[i-1])<5))Bold(new Rect(i==0?x+7:left,124,90,15),type,10,bad?0xffb0bd:k<5?0xffe3a0:0x9fd4ff,TextAnchor.MiddleLeft);
+                bool crew=!bad&&k>=5;int first=crew?riders:0,size0=bad?list.Length:crew?list.Length-riders:riders;
+                float start=x+6+first*share,left=start+size0*share/2-size0*pitch/2+(i-first)*pitch+2;
+                string type=bad?"Saboteurs":crew?"Crew":"Passengers";
+                if(i==first)Bold(new Rect(start+2,124,90,15),type,10,bad?0xffb0bd:crew?0x9fd4ff:0xffe3a0,TextAnchor.MiddleLeft);
                 var card=new Rect(left,141,pitch-5,106);
                 Tile(card,0x101326,bad?0xff9fae:0xf5c86c,9);
                 float size=Mathf.Min(pitch-9,102);

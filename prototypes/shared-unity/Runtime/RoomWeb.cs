@@ -53,10 +53,16 @@ public sealed class RoomWeb : IRoomTransport {
                 link.remember=seat=>Save(key,seat);
                 link.Resume(Load(key));
             }
+            if(handedGame==game&&handed!=null){link.Resume(handed);link.remember?.Invoke(handed);}
+            handed=null;handedGame=null;
             Current=link; Game=game;
             return link;
         };
     }
+    // A seat that moved here with its room. The next table opened for this game takes it.
+    static RoomLink.Seat handed;
+    static string handedGame;
+    internal static void Hand(string game,RoomLink.Seat seat){handedGame=game;handed=seat;}
     static RoomLink.Seat Load(string key){
         string raw=PlayerPrefs.GetString(key,"");
         var parts=raw.Split('\n');

@@ -31,6 +31,7 @@ public sealed partial class PartyTable {
     Vector2 patrolStart;
     partial void AnimateTrain(){
         if(state.game!="last-train"){
+            TrainQuiet();
             hallWalk.Clear();
             if(trainWorld!=null){DisposeTrainWorld();stage?.ShowScenery(true);}
             return;
@@ -77,6 +78,8 @@ public sealed partial class PartyTable {
         }
         stage.Patrol(patrol,seats,SeatScale,reduce,area,cam.depth,turn,hallWalk,confirmed,mutePatrol);
         stage.Departure(state.activity as TrainBallot,seats,SeatScale,reduce);
+        WalkCabin(Time.unscaledDeltaTime);
+        TrainSounds(Time.unscaledDeltaTime);
         UpdateTrainWorld();
     }
 }
