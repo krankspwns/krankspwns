@@ -7,7 +7,7 @@ description: Use before committing, pushing or releasing anything in this reposi
 | Work | Goes to |
 | --- | --- |
 | Web games | Your session branch, then master once every GitHub check passes. One batched push, because each one deploys. |
-| Unity versions | That game's `prototypes/unity6-*` branch only. Never master. |
+| Unity versions | That game's `prototypes/unity6-*` branch. To master only when the owner asks for it, as on 2 January 2027. |
 
 1. Fetch first. If the branch moved, merge it. Never force-push or rebase shared work.
 2. Look at `git status` and the diff. Nothing unexpected, no keys, no personal details.
