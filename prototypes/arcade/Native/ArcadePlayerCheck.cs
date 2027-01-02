@@ -18,6 +18,8 @@ public sealed partial class PartyTable {
         // The functional player must exercise animated samples even when motion is off locally.
         checkingOptions=true;
         checkDirectory=args[flag+1];
+        int only=Array.IndexOf(args,"-arcadeOnly");
+        onlyRoute=only>=0&&only+1<args.Length?args[only+1]:null;
         Application.logMessageReceived+=CheckLog;
         StartCoroutine(CheckPlayer());
     }
@@ -121,6 +123,12 @@ public sealed partial class PartyTable {
     View savedBridge;
     OfflineRoom guestBeforeOutfit;
     void StagePose(string sample){
+        if(sample.StartsWith("hunt-")){
+            var scene=state.activity as HuntScene;
+            Expect(HuntStage.Apply(scene,sample),"Museum Hide and Seek stage "+sample);
+            huntYaw=Mathf.Atan2((float)scene.Me.fx,(float)scene.Me.fz)*Mathf.Rad2Deg;huntBack=5.4f;huntNews=null;
+            return;
+        }
         if(sample.StartsWith("bomb-")){
             Expect(BombStage.Apply(state.activity as BombScene,sample),"Joker Bomb stage "+sample);
             return;
@@ -494,6 +502,15 @@ public sealed partial class PartyTable {
                 Expect(scene!=null&&bomb==scene&&bombCam&&bombCam.isActiveAndEnabled&&runners?.Length==scene.match.players.Length,"Missing Joker Bomb arena in "+key);
                 Expect((key=="bomb-stands")!=scene.Me.alive&&(key!="bomb-holding"||scene.Holding)&&(key!="bomb-jump"||scene.Me.Airborne(scene.Now)),"Wrong Joker Bomb moment in "+key);
             }
+            if(IsHuntSample(key)){
+                var scene=state.activity as HuntScene;
+                Expect(scene!=null&&hunt==scene&&huntCam&&huntCam.isActiveAndEnabled&&guests?.Length==scene.match.players.Length,"Missing museum in "+key);
+                foreach(string name in new[]{"HuntStone","HuntVisitor","HuntBeam"})Expect(Resources.Load<Shader>("Museum/"+name)?.isSupported==true,"Unsupported shader "+name);
+                Expect((key!="hunt-hidden"||scene.Me.prop!=0)&&(key!="hunt-steal"||scene.Me.grab>0)&&(key!="hunt-torch"||!scene.Me.thief)&&
+                    (key!="hunt-alarm"||scene.Me.frozenUntil>scene.Now),"Wrong Museum Hide and Seek moment in "+key);
+                Expect(huntBack>1.5f,"Camera pressed against a wall in "+key);
+            }
+            if(key=="hunt-result")Expect(hunt==null&&!huntRoot,"Museum left behind after the match");
             if(key=="bomb-result")Expect(bomb==null&&!bombRoot,"Arena left behind after the match");
             if(key.StartsWith("leave-")){
                 Expect(leave.Valid(state)&&key=="leave-"+state.game,"Missing leave confirmation");
@@ -1279,7 +1296,7 @@ public sealed partial class PartyTable {
                 Expect(error==null&&checkFailure==null,error??checkFailure);
                 Expect(!privacy.Hidden,"Functional check interrupted by a hidden table");
                 if(!optionsChecked){CheckOptions();optionsChecked=true;}
-                Expect(Time.realtimeSinceStartup-start<150,"Functional check timeout");
+                Expect(Time.realtimeSinceStartup-start<180,"Functional check timeout");
                 if(waiting||pending!=null||state==null||Time.time-changed<.9f)continue;
                 if(!steps.MoveNext()){
                     Expect(!portrait.enabled&&PlayerPrefs.GetString(PortraitKey,"")==savedPortrait,

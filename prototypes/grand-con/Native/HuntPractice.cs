@@ -103,13 +103,16 @@ public static class HuntStage {
         void Live(){if(m.phase=="hide")play.Skip(Math.Max(0,m.deadline-play.Now)+HuntRules.Step*2);}
         void Put(HuntPlayer p,double x,double z,double fx,double fz){p.x=x;p.z=z;p.vx=p.vz=0;(p.fx,p.fz)=HuntRules.Unit(fx,fz);}
         HuntPlayer Guard()=>m.players.First(p=>!p.thief&&p!=me);
-        // Stand the local player beside the first exhibit of a room, on its open side.
-        HuntProp Beside(int room,HuntPlayer p,double gap){
+        // Stand a player in front of a room's exhibit that is away from the corners, so the
+        // camera has space. Also returns the way into the room and along the wall.
+        (HuntProp o,double ix,double iz,double ax,double az) Beside(int room,HuntPlayer p,double gap){
             var a=m.museum.areas[room];
-            var o=m.props.Where(q=>q.seat<0&&m.museum.AreaOf(q.x,q.z)==room).OrderBy(q=>q.id).First();
-            var (ux,uz)=HuntRules.Unit(a.x-o.x,a.z-o.z);
-            Put(p,o.x+ux*gap,o.z+uz*gap,-ux,-uz);
-            return o;
+            double Side(HuntProp q)=>Math.Min(Math.Abs(q.x-a.x),Math.Abs(q.z-a.z));
+            var o=m.props.Where(q=>q.seat<0&&m.museum.AreaOf(q.x,q.z)==room).OrderBy(Side).ThenBy(q=>q.id).First();
+            bool end=Math.Abs(o.x-a.x)>Math.Abs(o.z-a.z);
+            double ix=end?(o.x<a.x?1:-1):0,iz=end?0:(o.z<a.z?1:-1),ax=end?0:(o.x<a.x?-1:1),az=end?(o.z<a.z?-1:1):0;
+            Put(p,o.x+ix*gap,o.z+iz*gap,-ix,-iz);
+            return (o,ix,iz,ax,az);
         }
         void Side(bool thief){
             // The fixture chooses whose eyes the camera borrows, whichever half is running.
@@ -123,15 +126,19 @@ public static class HuntStage {
             case "hunt-rooms":
             case "hunt-museum":
                 Side(true);
-                {var a=m.museum.areas[sample=="hunt-museum"?m.museum.hall:1];Put(me,a.x-1.5,a.z-(sample=="hunt-museum"?0:3),.3,1);}
+                if(sample=="hunt-museum"){var a=m.museum.areas[m.museum.hall];Put(me,a.x-7,a.z-.4,1,.1);}else{var a=m.museum.areas[1];Put(me,a.x-1.7,a.z+.9,.3,1);}
                 play.Hold();
                 return m.phase=="live"&&me.thief&&(sample=="hunt-museum")==(m.museum.id=="museum");
             case "hunt-hidden":{
                 Side(true);
                 if(me.prop!=0)m.Reveal(0,play.Now);
-                me.propReady=0;Beside(0,me,1.1);
+                me.propReady=0;
+                var at=Beside(0,me,1.05);
                 bool ok=m.Disguise(0,play.Now);
-                var g=Guard();var a=m.museum.areas[0];Put(g,a.x+2.4,a.z+1.4,me.x-a.x-2.4,me.z-a.z-1.4);
+                // A guard shines a torch straight at the thief, who hopes for the best.
+                me.fx=at.ax;me.fz=at.az;
+                var g=Guard();g.frozenUntil=g.caughtUntil=0;
+                Put(g,me.x+at.ax*2.1+at.ix*.9,me.z+at.az*2.1+at.iz*.9,-at.ax*2.1-at.ix*.9,-at.az*2.1-at.iz*.9);
                 play.Hold();
                 return ok&&me.prop!=0;
             }
@@ -148,17 +155,17 @@ public static class HuntStage {
                 Side(false);
                 me.frozenUntil=me.caughtUntil=0;
                 var a=m.museum.areas[2];
-                Put(me,a.x-3.6,a.z+1.9,1,-.12);
+                Put(me,a.x-.6,a.z+1.9,1,-.05);
                 var p=m.players.First(q=>q.thief);
                 if(p.prop!=0)m.Reveal(p.seat,play.Now);
-                Put(p,a.x+1.2,a.z+1.7,1,0);p.vx=3;
+                Put(p,a.x+2.9,a.z+1.7,.6,.8);p.vx=3;
                 play.Hold();
                 return !me.thief&&play.Shown(p.seat);
             }
             case "hunt-alarm":{
                 Side(false);
                 me.frozenUntil=me.caughtUntil=me.touchReady=0;
-                var o=Beside(1,me,1.3);
+                var o=Beside(1,me,1.3).o;
                 play.Hold();
                 return m.Touch(0,o.id,play.Now)&&me.frozenUntil>play.Now;
             }

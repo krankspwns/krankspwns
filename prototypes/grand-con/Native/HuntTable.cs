@@ -240,7 +240,8 @@ public sealed partial class PartyTable {
                 var frame=new GameObject("Picture").transform;frame.SetParent(t,false);
                 frame.localPosition=new Vector3(0,1.14f,.02f);frame.localRotation=Quaternion.Euler(-8,0,0);
                 HuntBlock(frame,Vector3.zero,new Vector3(1.06f,1.02f,.08f),HuntGold,.8f);
-                HuntPart(frame,PrimitiveType.Quad,new Vector3(0,0,.045f),new Vector3(.88f,.84f,1),HuntPrint(look*2%8)).localRotation=Quaternion.Euler(0,180,0);
+                HuntPart(frame,PrimitiveType.Quad,new Vector3(0,0,.056f),new Vector3(.88f,.84f,1),HuntPrint(look*2%8)).localRotation=Quaternion.Euler(0,180,0);
+                HuntBlock(frame,new Vector3(0,0,.041f),new Vector3(.9f,.86f,.02f),new[]{new Color(.13f,.2f,.3f),new Color(.28f,.11f,.15f),new Color(.1f,.24f,.2f),new Color(.24f,.18f,.3f)}[look%4]);
                 break;}
             case 3:{ // A suit of armour with a plume.
                 var steel=look%2==0?new Color(.62f,.66f,.74f):new Color(.45f,.44f,.5f);
@@ -276,7 +277,6 @@ public sealed partial class PartyTable {
             var art=Resources.Load<Texture2D>("Museum/loot");
             if(art)paint.mainTexture=art;
             paint.mainTextureScale=new Vector2(.25f,.5f);paint.mainTextureOffset=new Vector2(kind%4*.25f,kind<4?.5f:0);
-            // A painting's canvas needs a backing colour behind the cut-out.
             huntPrints[kind]=paint;huntMade.Add(paint);
         }
         return huntPrints[kind];

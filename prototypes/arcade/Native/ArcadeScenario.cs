@@ -164,6 +164,9 @@ public sealed partial class PartyTable {
             options=new[]{"Continue","React","Write letter"}};
     }
     static bool IsJokerPrivateSample(string key)=>key=="joker-slide"||key=="joker-landing"||key=="joker-watch"||key=="joker-got"||key=="joker-lost"||key=="joker-flip"||key=="joker-calm";
+    static bool IsHuntSample(string key)=>key.StartsWith("hunt-")&&key!="hunt-setup"&&key!="hunt-result";
+    // The player check can visit one game on its own: ARCADE_ONLY=grand-con.
+    static string onlyRoute;
     static bool IsBombSample(string key)=>key=="bomb-ring"||key=="bomb-holding"||key=="bomb-stands"||key=="bomb-circus"||key=="bomb-jump";
     static bool IsJokerSample(string key)=>key=="joker-final"||key=="joker-pairs"||key=="joker-recent"||IsJokerPrivateSample(key);
     // Only simulated deals can populate the private screenshot fixtures.
@@ -520,6 +523,7 @@ public sealed partial class PartyTable {
         Expect(Read().actors[0]==avatar,"Preview changed equipment");
         capture("arcade");
         foreach(string route in new[]{"crown-clash","last-train","bridge","last-laugh","grand-con","gallery"}){
+            if(onlyRoute!=null&&route!=onlyRoute)continue;
             var home=Read();
             int slot=Array.IndexOf(home.routes,route);
             Expect(slot>=0,"No route for "+route);
@@ -851,6 +855,33 @@ public sealed partial class PartyTable {
                     yield return -2;
                     break;
                 case "grand-con":
+                    // Museum Hide and Seek, the new Grand Con: three test rooms with four players, then the museum with eight.
+                    yield return Choose("Museum Hide and Seek (new)");
+                    Expect(Read().game=="museum-hide"&&Read().actors[0]==avatar,"Missing Museum Hide and Seek setup");
+                    yield return Choose("Two fewer players");
+                    capture("hunt-setup");
+                    yield return Choose("Start");
+                    Expect(Read().activity is HuntScene rooms&&rooms.match.museum.id=="plain"&&rooms.match.players.Length==4,"Missing test rooms");
+                    foreach(string sample in new[]{"hunt-rooms","hunt-hidden","hunt-steal","hunt-torch","hunt-alarm","hunt-finish"}){
+                        pose(sample);
+                        yield return sample=="hunt-finish"?-2:FrameOnly;
+                        capture(sample=="hunt-finish"?"hunt-result":sample);
+                    }
+                    Expect(Read().activity==null&&Read().detail.Split('\n').Length==4,"Missing Museum Hide and Seek tally");
+                    yield return Choose("Change setup");
+                    yield return Choose("Museum: Test rooms");
+                    foreach(int extra in Enumerable.Range(0,2))yield return Choose("Two more players");
+                    yield return Choose("Start");
+                    Expect(Read().activity is HuntScene night&&night.match.museum.id=="museum"&&night.match.players.Length==8,"Missing museum at night");
+                    foreach(string sample in new[]{"hunt-museum","hunt-laser"}){
+                        pose(sample);
+                        yield return FrameOnly;
+                        capture(sample);
+                    }
+                    pose("hunt-finish");
+                    yield return -2;
+                    yield return Choose("The Grand Con");
+                    Expect(Read().game==route&&Read().phase=="Museum briefing    /    6 players","Museum Hide and Seek did not return to the briefing");
                     foreach(string task in new[]{"Wires","Memory","Scan","Circuit"}){
                         yield return Choose("Practice tasks");
                         yield return Choose(task);

@@ -28,6 +28,10 @@ internal sealed class PracticeGuide {
             ("Run","Move with WASD, the arrow keys or the stick at the bottom left. Drag or use Q and E to turn the camera."),
             ("Pass the Joker","When the Joker is over your head, touch another runner to pass it on. You can't pass it straight back to whoever gave it to you."),
             ("Throw from the stands","Once you're out, tap the arena to throw a pie that slows runners, or press 2 for a banana peel that makes them slide. Best of five rounds.")),
+        ["museum-hide"]=new Page("Museum Hide and Seek","Steal treasure while disguised as part of the museum. Teams swap, and the most treasure wins.",
+            ("Hide as an exhibit","Thieves press the gold button or Space near a statue, vase or painting to become one. You can creep while hidden. Stand by a gold plinth for two seconds, out of disguise, to take its treasure."),
+            ("Search with a torch","Guards run into a thief to catch them, or check an exhibit that looks wrong. A real one rings the alarm and freezes you, longer each time."),
+            ("Swap sides","A caught thief joins the guards, so nobody sits out. After three minutes the teams swap. Most treasure stolen wins, then fewest thieves caught.")),
         ["last-laugh"]=new Page("Last Laugh","Get rid of all your cards. The last player holding the Joker loses.",
             ("Draw blind","On your turn, choose a numbered card back from your neighbour. Its face is hidden until the draw."),
             ("Shed pairs","Two cards of the same rank leave your hand automatically. Suits do not matter. The Joker has no match."),
@@ -87,6 +91,14 @@ internal sealed class PracticeGuide {
                 if(phase!=null&&phase.Contains("You have the Joker"))return "Touch someone to pass the Joker.";
                 if(phase!=null&&phase.Contains("You're out"))return "Tap the arena to throw from the stands.";
                 if(Has("End match")||Has("Leave room"))return "Keep away from whoever has the Joker.";
+                break;
+            case "museum-hide":
+                if(Starts("Museum Hide and Seek practice")||Starts("Room "))return "Set the teams and the museum, then start.";
+                if(Has("Play again"))return "Check who stole the most, or play again.";
+                if(Starts("You're a guard"))return "Wait here while the thieves hide.";
+                if(Starts("You're a thief"))return "Stand near an exhibit and hide as one.";
+                if(phase!=null&&(phase.Contains(" left ")||phase.Contains("False alarm")))return "Run into thieves and check odd exhibits.";
+                if(Has("End match")||Has("Leave room"))return "Steal from the gold plinths, then hide.";
                 break;
             case "last-laugh":
                 if(Has("Deal"))return "Arrange seats, then deal the cards.";
@@ -175,6 +187,17 @@ internal sealed class PracticeGuide {
             new("You're out this round. How can you still change it?",
                 "Throw pies and peels from the stands","Wait for the next round","Vote for the winner",0,
                 "Pies slow runners down and peels make them slide, so the stands can decide who gets caught.")
+        },
+        ["museum-hide"]=new Example[]{
+            new("You are a thief and a torch is coming your way. What is the safest move?",
+                "Run past the guard","Hide as a nearby exhibit","Wait by the treasure",1,
+                "A disguised thief looks like any other exhibit. Stay still until the guard leaves."),
+            new("You are a guard and one vase just moved. What should you do?",
+                "Check the vase","Check every exhibit in the room","Turn off your torch",0,
+                "Real exhibits never move. Checking them all would freeze you again and again."),
+            new("A guard catches you in the first half. What happens next?",
+                "You sit out","You start again as a thief","You join the guards",2,
+                "Caught thieves help the guards until the teams swap, so nobody sits out.")
         },
         ["last-laugh"]=new Example[]{
             new("It is your turn to draw. What can you choose?",

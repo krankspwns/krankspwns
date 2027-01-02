@@ -55,3 +55,26 @@ bash prototypes/shared-unity/play.sh arcade
 5. Note anything else that looks wrong.
 
 Record the tested SHA, Unity version, pass or fail, issues and up to 12 screenshots under prototypes/arcade/Reports/004 on prototypes/unity6-arcade only. Keep BenchRuns, caches, players, full logs and credentials out of Git. Skip if a 004 report already exists.
+
+# Arcade • Mac verification 005: Museum Hide and Seek
+
+Status OPEN. First Unity build of Museum Hide and Seek, the new Grand Con (see prototypes/grand-con/MUSEUM-HIDE-AND-SEEK.md). Independent of 004. Same setup: a clean separate clone of the current prototypes/unity6-arcade tip on an idle Mac, Node 22.18+, Unity 6000.0.62f1. Functional and visual checks only.
+
+```sh
+npm ci --ignore-scripts --no-audit --no-fund
+dotnet run --project prototypes/grand-con/HuntTests/Hunt.csproj
+ARCADE_ONLY=grand-con ARCADE_CHECK=1 bash prototypes/shared-unity/play.sh arcade
+bash prototypes/shared-unity/play.sh arcade
+WEB_ROOMS=1 LOCAL_SEATS=2 bash prototypes/shared-unity/play.sh arcade
+```
+
+ARCADE_ONLY=grand-con runs the automatic check for The Grand Con alone, so it does not depend on Last Train.
+
+1. Build and automatic check: copy any compile error exactly, above all from grand-con/Native/HuntTable.cs (Unity has never compiled it), and any shader error or warning naming HuntStone, HuntVisitor or HuntBeam. Record whether ARCADE_CHECK_PASS appears, and the exact error if not. The check saves hunt-setup, hunt-rooms, hunt-hidden, hunt-steal, hunt-torch, hunt-alarm, hunt-result, hunt-museum and hunt-laser. Put all nine in the report; they count toward its 12 screenshots.
+2. Practice, test rooms: open The Grand Con and choose Museum Hide and Seek (new). The button should fit beside Practice tasks. Start as a thief. Hide beside each kind of exhibit, creep, step out, and steal a treasure. Get caught once and play on as a guard. After the teams swap, catch a thief by running into them, and check a real exhibit so the alarm freezes you. Play to the result, then Play again and End match.
+3. Practice, museum: choose Museum: Museum at night with 12 players. Walk every room and the Grand Hall, and cross a doorway while its laser is on.
+4. Look for: the camera going through walls or blank when you back into one, torch beams shining through walls, name tags overlapping each other or a panel, exhibits or players floating or sinking, a picture, plinth or treasure drawn as a solid square, magenta surfaces, missing sounds, unreadable text, and the Hide and Games buttons. Open the Rules guide (F1) from a running match.
+5. Web room, two windows: choose Online room, create a room in one window and join with its code in the other, then Start. Hide in the thief's window while the guard's window looks at the same spot after the 12 seconds. The guard must see only an ordinary exhibit, with no name tag or mark, and must not see unlit thieves on the map. Then check it from the guard's window to catch the thief.
+6. Say in a line or two whether hiding and searching feel fair, and how long each half lasted.
+
+Record the tested SHA, Unity version, pass or fail, issues and up to 12 screenshots under prototypes/arcade/Reports/005 on prototypes/unity6-arcade only. Keep BenchRuns, caches, players, full logs and credentials out of Git. Skip if a 005 report already exists.

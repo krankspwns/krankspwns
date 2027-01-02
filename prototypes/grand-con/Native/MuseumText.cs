@@ -33,6 +33,7 @@ readonly partial struct MuseumText {
             "60s discussion" => t?"討論 60 秒":"讨论 60 秒",
             "90s discussion" => t?"討論 90 秒":"讨论 90 秒",
             "Your secret card" => "查看身份卡",
+            "Museum Hide and Seek (new)" => t?"博物館捉迷藏（新）":"博物馆捉迷藏（新）",
             "Enter museum" => t?"進入博物館":"进入博物馆",
             "Museum practice" => t?"博物館練習":"博物馆练习",
             "Choose a task. You have 90 seconds per attempt." => t?"選擇一項任務。每次限時 90 秒。":"选择一项任务。每次限时 90 秒。",

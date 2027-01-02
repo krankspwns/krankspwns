@@ -107,7 +107,8 @@ partial class PartyTable {
         BotButton(false,79);
         BotButton(true,336);
         Label(new Rect(64,613,1152,36),MuseumLabel("Read your private card before entering. Changing the roster or Medic setting deals new roles."),18,Color.white);
-        DrawTaskOption("Practice tasks",new Rect(872,482,330,53));
+        DrawTaskOption("Practice tasks",new Rect(892,482,310,53));
+        DrawTaskOption("Museum Hide and Seek (new)",new Rect(594,482,280,53),true);
         Label(new Rect(79,554,240,55),MuseumLabel("Discussion"),20,Gold);
         for(int i=0;i<3;i++){
             int seconds=i==0?45:i==1?60:90;

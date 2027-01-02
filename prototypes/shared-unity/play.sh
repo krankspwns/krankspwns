@@ -46,13 +46,15 @@ if [[ "${ARCADE_CHECK:-0}" == 1 ]]; then
 const [player,out]=process.argv.slice(2);
 const run=require('node:child_process').spawnSync(player,[
   '-screen-fullscreen','0','-screen-width','1280','-screen-height','800',
-  '-logFile',out+'/player.log','-arcadeCheck',out
-],{stdio:'inherit',timeout:180000,killSignal:'SIGKILL'});
+  '-logFile',out+'/player.log','-arcadeCheck',out,
+  ...(process.env.ARCADE_ONLY?['-arcadeOnly',process.env.ARCADE_ONLY]:[])
+],{stdio:'inherit',timeout:210000,killSignal:'SIGKILL'});
 if(run.error)throw run.error;
 process.exitCode=run.status??1;
 JS
   grep -Fq 'ARCADE_CHECK_PASS' "$out/player.log"
-  for game_id in arcade crown-clash last-train bridge last-laugh grand-con gallery; do
+  checked=${ARCADE_ONLY:-crown-clash last-train bridge last-laugh grand-con gallery}
+  for game_id in arcade $checked; do
     test -s "$out/$game_id.png"
   done
   exit 0
