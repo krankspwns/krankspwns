@@ -2,10 +2,9 @@
 using UnityEngine;
 using System.Collections.Generic;
 
-// The Joker's head, its blast and the danger arrow in the Joker Bomb arena.
+// The Joker's blast, the danger arrow and the throws in the Joker Bomb arena. BombJoker.cs makes the Joker.
 public sealed partial class PartyTable {
-    static readonly Color JokerSkin=new Color(.97f,.94f,.88f),JokerAngry=new Color(1,.72f,.6f),JokerBlow=new Color(1,.36f,.26f),
-        JokerInk=new Color(.1f,.05f,.12f),JokerRed=new Color(.86f,.1f,.14f),JokerGold=new Color(1,.8f,.25f);
+    static readonly Color JokerRed=new Color(.86f,.1f,.14f),JokerGold=new Color(1,.8f,.25f);
     // Meshes made here, released with the arena.
     readonly List<Mesh> bombMeshes=new();
     readonly List<(Transform t,Renderer r,Color tint,float born,float life,float from,float to,Vector3 v)> bombFlashes=new();
@@ -18,11 +17,7 @@ public sealed partial class PartyTable {
     float bombOut=99;
     const float OutFlight=1.45f,OutTurn=.7f;
 
-    sealed class JokerHead {
-        public Transform root,hat,spark;
-        public readonly Transform[] faces=new Transform[3];
-    }
-    // Join a head's pieces by colour, so each one costs a few draws and not fifty.
+    // Join a group's pieces by colour, so each one costs a few draws and not fifty.
     void BombMerge(Transform root){
         var groups=new Dictionary<Material,List<CombineInstance>>();
         var old=new List<GameObject>();
@@ -34,7 +29,7 @@ public sealed partial class PartyTable {
         }
         foreach(var o in old){o.SetActive(false);Destroy(o);}
         foreach(var g in groups){
-            var mesh=new Mesh{name="Joker part",indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};
+            var mesh=new Mesh{name="Merged",indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};
             mesh.CombineMeshes(g.Value.ToArray());bombMeshes.Add(mesh);
             var part=new GameObject("Part");part.transform.SetParent(root,false);
             part.AddComponent<MeshFilter>().sharedMesh=mesh;
@@ -44,76 +39,6 @@ public sealed partial class PartyTable {
     Transform BombGroup(string name,Transform parent){
         var g=new GameObject(name).transform;g.SetParent(parent,false);return g;
     }
-    // A jester: the face looks along -z, towards the camera. Calm, angry and
-    // about to blow each have their own face under one hat.
-    JokerHead BuildJoker(Transform under=null){
-        var j=new JokerHead{root=BombGroup("Joker",under?under:bombRoot)};
-        const PrimitiveType Ball=PrimitiveType.Sphere;
-        for(int mood=0;mood<3;mood++){
-            var f=j.faces[mood]=BombGroup("Face "+BombLook.Moods[mood],j.root);
-            BombShape(f,Vector3.zero,new Vector3(.74f,.72f,.68f),mood==0?JokerSkin:mood==1?JokerAngry:JokerBlow,Ball);
-            foreach(int side in new[]{-1,1}){
-                float eye=mood==2?1.25f:1;
-                BombShape(f,new Vector3(side*.145f,.07f,-.285f),new Vector3(.19f,.25f,.1f)*eye,mood==2?JokerGold:JokerGreen,Ball);
-                BombShape(f,new Vector3(side*.14f,.065f,-.33f),new Vector3(.12f,.16f,.08f)*eye,Color.white,Ball);
-                BombShape(f,new Vector3(side*.125f,.055f,-.37f),Vector3.one*(mood==2?.045f:.07f),JokerInk,Ball);
-                // Brows: raised when calm, pulled down hard when angry.
-                BombShape(f,new Vector3(side*.15f,mood==0?.235f:.2f,-.33f),new Vector3(.18f,.04f,.05f),JokerInk)
-                    .localRotation=Quaternion.Euler(0,0,side*(mood==0?-12:mood==1?24:34));
-                BombShape(f,new Vector3(side*.26f,-.08f,-.23f),new Vector3(.13f,.11f,.06f),JokerRed,Ball);
-            }
-            BombShape(f,new Vector3(0,-.03f,-.38f),Vector3.one*.13f,JokerRed,Ball);
-            if(mood<2){
-                // A grin that widens with its temper.
-                int n=mood==0?9:11;float wide=mood==0?.17f:.22f;
-                for(int i=0;i<n;i++){
-                    float u=i/(n-1f)*2-1;
-                    float x=u*wide,y=-.2f+u*u*.09f;
-                    float z=-Mathf.Sqrt(Mathf.Max(.01f,.125f-x*x-y*y));
-                    BombShape(f,new Vector3(x,y,z),new Vector3(.065f,.07f+.03f*mood*(1-u*u),.05f),JokerInk,Ball);
-                    if(mood==1&&i>1&&i<n-2)BombShape(f,new Vector3(x,y+.012f,z-.025f),new Vector3(.036f,.045f,.02f),Color.white);
-                }
-            }else{
-                // Roaring with laughter.
-                BombShape(f,new Vector3(0,-.18f,-.27f),new Vector3(.38f,.27f,.16f),JokerInk,Ball);
-                BombShape(f,new Vector3(0,-.25f,-.32f),new Vector3(.2f,.09f,.08f),JokerRed,Ball);
-                for(int i=-2;i<=2;i++)BombShape(f,new Vector3(i*.058f,-.095f-.006f*i*i,-.335f+.008f*i*i),new Vector3(.046f,.055f,.03f),Color.white);
-            }
-            BombMerge(f);f.gameObject.SetActive(mood==0);
-        }
-        j.hat=BombGroup("Hat",j.root);
-        foreach(int side in new[]{-1,1}){
-            var tint=side<0?JokerPurple:JokerGreen;
-            BombShape(j.hat,new Vector3(side*.12f,.24f,.05f),new Vector3(.54f,.4f,.68f),tint,Ball);
-            // A floppy horn on each side, drooping to a gold bell.
-            for(int i=0;i<9;i++){
-                float u=i/8f,a=u*2.5f;
-                BombShape(j.hat,new Vector3(side*(.2f+.3f*Mathf.Sin(a*.75f)+.1f*u),.36f+.26f*Mathf.Sin(a)-.06f*u,.06f),Vector3.one*(.3f-.19f*u),tint,Ball);
-            }
-            BombShape(j.hat,new Vector3(side*.59f,.4f,.06f),Vector3.one*.14f,JokerGold,Ball);
-        }
-        for(int i=0;i<11;i++){
-            float ang=Mathf.PI*(i/10f);
-            BombShape(j.hat,new Vector3(-Mathf.Cos(ang)*.35f,.19f+.03f*Mathf.Sin(ang),-.02f-Mathf.Sin(ang)*.29f),Vector3.one*.095f,JokerGold,Ball);
-        }
-        BombShape(j.hat,new Vector3(0,.52f,.04f),new Vector3(.05f,.14f,.05f),JokerInk,PrimitiveType.Cylinder);
-        BombMerge(j.hat);
-        j.spark=BombShape(j.root,new Vector3(0,.72f,.04f),Vector3.one*.16f,new Color(1,.9f,.45f),Ball);
-        return j;
-    }
-    void PoseJoker(JokerHead j,Vector3 at,int mood,float t){
-        for(int i=0;i<3;i++)j.faces[i].gameObject.SetActive(i==mood);
-        // Always face the camera, so the mood reads from anywhere in the ring.
-        var away=at-bombCam.transform.localPosition;away.y=0;
-        var face=away.sqrMagnitude>.01f?Quaternion.LookRotation(away):Quaternion.identity;
-        float temper=mood==0?.2f:mood==1?.6f:1;
-        float rock=reduce?0:Mathf.Sin(t*(4+temper*16))*(3+temper*9);
-        j.root.localPosition=at;
-        j.root.localRotation=face*Quaternion.Euler(0,0,rock);
-        j.root.localScale=Vector3.one*((1+.3f*temper)*(reduce?1:1+.1f*temper*Mathf.Sin(t*(6+temper*18))));
-        j.spark.localScale=Vector3.one*(.13f+.1f*temper)*(reduce?1:.8f+.4f*Mathf.PerlinNoise(t*14,at.x));
-    }
-
     // A flat mark with a radius of one metre: bright at one edge, gone at the other.
     Mesh BombFlat(string name,float inner,float atInner,float atOuter){
         const int n=48;
@@ -523,10 +448,11 @@ public sealed partial class PartyTable {
         int mood=BombLook.Mood(j.Heat(now));
         bool caught=now<j.passedAt+BombRules.CatchFreeze;
         Color[] lamp={JokerGreen,new Color(1,.68f,.2f),new Color(1,.25f,.15f)};
-        bool blink=mood==2&&!reduce&&Mathf.Repeat(Time.time*5,1)>.55f;
-        Box(new Rect(446,80,388,58),new Color(0,0,0,.5f));
-        for(int i=0;i<3;i++)Box(new Rect(454+i*126,86,120,16),i<=mood?blink?Color.white:lamp[mood]:new Color(1,1,1,.16f));
-        Label(new Rect(446,104,388,32),caught?"Caught! Hold on…":BombLook.Moods[mood],20,caught?Color.white:lamp[mood]);
+        // About to blow, the lamps throb with the Joker.
+        var on=mood==2&&!reduce?Color.Lerp(lamp[2],Color.white,.7f*Beat(Time.time)):lamp[mood];
+        Box(new Rect(446,80,388,58),new Color(0,0,0,mood==2?.72f:.5f));
+        for(int i=0;i<3;i++)Box(new Rect(454+i*126,86,120,16),i<=mood?on:new Color(1,1,1,.16f));
+        Label(new Rect(446,104,388,32),caught?"Caught! Hold on…":BombLook.Moods[mood],20,caught||mood==2?Color.white:lamp[mood]);
     }
 }
 #endif

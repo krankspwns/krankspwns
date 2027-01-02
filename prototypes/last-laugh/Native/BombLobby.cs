@@ -77,7 +77,7 @@ public sealed partial class PartyTable {
             bombMascot.root.localPosition=TablePoint(HomeSpot.x+160,300+(reduce?0:Mathf.Sin(t*1.7f)*9),-.5f);
             bombMascot.root.localRotation=Quaternion.Euler(0,reduce?-10:-10+Mathf.Sin(t*.9f)*12,reduce?6:Mathf.Sin(t*2.3f)*7);
             bombMascot.root.localScale=Vector3.one*1.85f;
-            bombMascot.spark.localScale=Vector3.one*(.16f*(reduce?1:.8f+.4f*Mathf.PerlinNoise(t*14,0)));
+            PoseSpark(bombMascot,1,t);
         }
     }
     void BuildHome(){

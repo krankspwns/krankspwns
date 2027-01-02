@@ -253,7 +253,7 @@ public sealed partial class PartyTable {
             float leap=j.from<0||reduce?1:Mathf.Clamp01((now-j.passedAt)/240f);
             if(leap<1)over=Vector3.Lerp(runners[j.from].Position,over,leap)+Vector3.up*(.7f*Mathf.Sin(leap*Mathf.PI));
             bombJokers[k].root.gameObject.SetActive(!InDark(over));
-            PoseJoker(bombJokers[k],over+Vector3.up*(2.05f+(reduce?0:.08f*Mathf.Sin(t*5))),mood,t);
+            PoseJoker(bombJokers[k],over+Vector3.up*(2.05f+(reduce?0:.08f*Mathf.Sin(t*5))),mood,t,BombFloor(over.x,over.z),j.holder==bomb.me);
         }
         // Tick faster and laugh louder as the fuse burns, from the side the danger is on.
         if(m.phase=="live"&&m.jokers.Count>0){
@@ -262,7 +262,9 @@ public sealed partial class PartyTable {
             else if(NearestThreat(out double bearing,out double near)){close=.25f+.75f*(float)near;side=.85f*Mathf.Sin((float)bearing*Mathf.Deg2Rad);}
             void Joke(AudioClip clip,float volume){if(bombTickAudio&&clip&&!muted&&!privacy.Hidden){bombTickAudio.panStereo=side;bombTickAudio.PlayOneShot(clip,volume);}}
             if(Time.time>=bombTickAt){Joke(bombTick,close);bombTickAt=Time.time+BombSounds.TickGap(wildest);
-                if(bomb.Holding&&Time.time>=bombPulseAt){Buzz(BombLook.Pulse(BombLook.Mood(m.jokers[m.JokerOf(bomb.me)].Heat(now))));bombPulseAt=Time.time+BombLook.PulseGap;}}
+                // About to blow, it throbs on every second tick, and so does the phone in your hand.
+                bool beat=wildest<2||(bombOffBeat=!bombOffBeat);if(beat)bombBeatAt=Time.time;
+                if(bomb.Holding&&beat&&Time.time>=bombPulseAt){Buzz(BombLook.Pulse(BombLook.Mood(m.jokers[m.JokerOf(bomb.me)].Heat(now))));bombPulseAt=Time.time+BombLook.PulseGap;}}
             if(wildest>0&&Time.time>=bombLaughAt){Joke(bombLaugh,close*(wildest==1?.6f:1));bombLaughAt=Time.time+(wildest==1?1.9f:1.15f);}
         }
         // Peels, pies in the air and splats.

@@ -83,6 +83,7 @@ The web room protocol polls over HTTP, and every report saves the room. That is 
 - [Native/BombResults.cs](Native/BombResults.cs): the results screen: the top three on a podium, everyone else standing beside it with their scores, and confetti. Unity only.
 - [Native/BombPodium.cs](Native/BombPodium.cs): the curtains, round stage and fluted podium behind the setup and the results, turned in code and merged by colour. Unity only.
 - [Native/Resources/BombGlow.shader](Native/Resources/BombGlow.shader): soft fire, flash, shock ring and scorch marks. BombCrowd, BombCard and BombConfetti sit beside it.
+- [Native/BombJoker.cs](Native/BombJoker.cs): the Jester Bomb, swept in code into one mesh for each mood and drawn by its own shader, BombJoker. About to blow, the shell burns red and throbs on every second tick (2.5 times a second, steady with reduced motion). Unity only.
 - [Native/BombLook.cs](Native/BombLook.cs): the fuse moods and where the danger is. No Unity calls, so the checks cover it.
 - [Native/BombTouch.cs](Native/BombTouch.cs): which finger runs, looks, taps or presses a button. No Unity calls, so the checks cover it.
 - [Native/BombSounds.cs](Native/BombSounds.cs): tick, laugh, blast, pass, pie, peel and trampoline sounds, made in code.
