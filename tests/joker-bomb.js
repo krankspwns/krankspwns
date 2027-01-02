@@ -108,5 +108,31 @@ async function room() {
   console.log(`Joker Bomb room passed: ${reports} reports from two phones, ${rounds.size} rounds, fair tags, speed checks, hidden fuses and a rematch`);
 }
 
+// A slow phone draws older replies, so its touches are checked against the moment it was looking at.
+function slowPhones() {
+  const set = () => {
+    const m = R.create({ names: ['A', 'B', 'C', 'D'], bots: [false, false, false, false], seed: 5, start: 0 });
+    R.advance(m, R.C.READY);
+    const h = m.jokers[0].holder, o = (h + 1) % 4, t0 = m.simAt;
+    m.players.forEach((p, i) => { p.x = -9 + i * 6; p.z = -9; p.trail = []; p.movedAt = t0; });
+    Object.assign(m.players[h], { x: 0, z: 0 });
+    // The target stands beside the holder until 50 ms after t0, then runs off.
+    Object.assign(m.players[o], { x: 1, z: 0 });
+    R.advance(m, t0 + 50);
+    Object.assign(m.jokers[0], { holder: h, from: -1, passedAt: 0 });
+    m.players[o].x = 6;
+    return { m, h, o, t0 };
+  };
+  const claim = (late, seen) => { const { m, h, o, t0 } = set(); R.advance(m, t0 + late); return R.claimTag(m, h, o, t0 + late, seen === undefined ? undefined : t0 + seen); };
+  assert.ok(claim(300), 'a quick phone keeps the 300 ms window');
+  assert.ok(!claim(600), 'older touches need the moment the phone saw');
+  assert.ok(claim(600, 50), 'a slow phone is checked against what it saw');
+  assert.ok(claim(600, 75), 'the spot still standing at that moment counts');
+  assert.ok(!claim(600, 300), 'but not spots the target had already left');
+  assert.ok(!claim(1000, 50), 'never further back than 800 ms');
+  assert.ok(!claim(600, 5000) && !claim(600, NaN) && !claim(600, -Infinity), 'odd times fall back to 300 ms');
+}
+
 rules();
+slowPhones();
 room().then(() => { Date.now = real; }).catch((e) => { console.error(e); process.exit(1); });

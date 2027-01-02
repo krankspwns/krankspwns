@@ -20,7 +20,7 @@ static class BombChecks {
         return b.ToString();
     }
     static int Main(string[] args){
-        if(args.Length==1&&args[0]=="room"){BombRoomChecks.Run();return 0;}
+        if(args.Length==1&&args[0]=="room"){BombRoomChecks.Run();BombRoomChecks.Slow();return 0;}
         if(args.Length==4&&args[0]=="trace"){
             Console.Write(Trace(Bots(int.Parse(args[1]),args[2],uint.Parse(args[3]))));
             return 0;
@@ -67,6 +67,7 @@ static class BombChecks {
         Need(two>0,"big groups get two Jokers");
         RuleChecks();
         PracticeChecks();
+        TouchChecks();
         Console.WriteLine(matches+" bot matches finished across both arenas and 3–10 seats ("+rounds+" rounds, longest round "+maxLen/1000+" s)");
         Console.WriteLine("10-seat matches: "+passes+" passes, "+booms+" blasts, "+pies+" pies, "+slips+" slips, "+jumps+" trampoline jumps");
         return 0;
@@ -103,6 +104,44 @@ static class BombChecks {
         var tick=BombSounds.Tick();var boom=BombSounds.Boom();
         Need(tick.Length>0&&boom.Length>0&&BombSounds.Laugh().Max(Math.Abs)<=1&&BombSounds.TickGap(1)<BombSounds.TickGap(0),"sounds");
         Console.WriteLine("Practice match from the local seat, result, play again, end match, card game and sounds passed");
+    }
+    // Fingers keep the job they started with.
+    static void TouchChecks(){
+        var pad=new BombTouch();
+        void Frame(bool alive,params (int id,double x,double y,bool began,bool ended)[] fingers){
+            pad.BeginFrame();
+            foreach(var f in fingers)pad.Pointer(f.id,f.x,f.y,f.began,f.ended,alive);
+            pad.EndFrame();
+        }
+        Frame(true,(1,BombTouch.X,BombTouch.Y-43,true,false));
+        Need(pad.x==0&&Math.Abs(pad.y-.5)<1e-9,"half stick forward");
+        Frame(true,(1,700,BombTouch.Y,false,false));
+        Need(pad.x==1&&pad.y==0&&pad.turn==0,"the stick keeps working when the thumb slides off it");
+        Frame(true,(1,700,BombTouch.Y,false,false),(2,900,300,true,false));
+        Frame(true,(1,700,BombTouch.Y,false,false),(2,930,310,false,false));
+        Need(pad.x==1&&pad.turn==30&&pad.tilt==10,"run and look with two thumbs");
+        Frame(true,(2,200,600,false,false));
+        Need(pad.x==0&&pad.y==0&&pad.turn==-730,"lifting the run thumb stops, and the look thumb never takes the stick");
+        Frame(true);
+        Need(pad.turn==0&&!pad.tapped,"all fingers up");
+        // In the stands a button press never reaches the arena.
+        foreach(var (bx,by) in new[]{(BombTouch.PieX+5,BombTouch.ButtonY+5),(BombTouch.PeelX+BombTouch.PeelW-5,BombTouch.ButtonY+BombTouch.ButtonH-5)}){
+            Frame(false,(1,bx,by,true,false));Frame(false,(1,bx,by,false,true));
+            Need(!pad.tapped,"Pie and Banana peel only choose");
+        }
+        Frame(false,(1,600,400,true,false));Frame(false,(1,606,404,false,false));Need(!pad.tapped,"not before the finger lifts");
+        Frame(false,(1,607,404,false,true));
+        Need(pad.tapped&&pad.tapX==607&&pad.tapY==404,"a slightly shaky tap still throws");
+        Frame(false,(1,600,400,true,true));Need(pad.tapped,"a tap inside one frame throws");
+        Frame(false,(1,600,400,true,false));Frame(false,(1,700,400,false,false));Frame(false,(1,601,400,false,true));
+        Need(!pad.tapped,"looking around and back is not a throw");
+        Frame(false,(1,600,400,true,false));Frame(false);Need(!pad.tapped,"a cancelled touch throws nothing");
+        Frame(true,(1,600,400,true,false));Frame(false,(1,600,400,false,true));Need(!pad.tapped,"a touch from before you were out throws nothing");
+        Frame(true,(1,BombTouch.X+86,BombTouch.Y,true,false));Need(pad.x==1,"stick held");
+        Frame(false,(1,BombTouch.X+86,BombTouch.Y,false,false));Need(pad.x==0,"the stick lets go when you are out");
+        Frame(true,(1,600,40,true,false));Frame(true,(1,600,300,false,false));Need(pad.turn==0&&pad.tilt==0,"the top bar never turns the view");
+        Frame(true,(1,BombTouch.X+86,BombTouch.Y,true,false));pad.Clear();Need(pad.x==0,"opening a menu lets go");
+        Console.WriteLine("Two-thumb run and look, sliding off the stick, stand buttons, taps and cancelled touches passed");
     }
     // Hand-built moments: tag range, no tag-back, catch freeze, grace, pies, peels.
     static void RuleChecks(){

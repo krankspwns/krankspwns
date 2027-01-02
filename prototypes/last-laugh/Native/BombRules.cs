@@ -14,7 +14,7 @@ public static class BombRules {
     public const int Step=50;
     public const double Run=5.0,HolderRun=5.5,BotPace=.9,PieSlow=.55,SlipRun=6.0;
     public const double Body=.45,Tag=1.25,TagSlack=.35,SpawnRing=8,Apart=.75;
-    public const int Rewind=300,NoTagBack=2500,CatchFreeze=400;
+    public const int Rewind=300,MaxRewind=800,NoTagBack=2500,CatchFreeze=400;
     public const int FuseMin=8000,FuseMax=13000,Grace=250;
     public const int Ready=3000,RoundEnd=4000,Rounds=5,WinAt=3;
     public const int Flight=1100,PadCool=800;

@@ -16,8 +16,8 @@ static class BombRoomChecks {
         public readonly BombRoom room;
         public PartyTable.View view;
         public bool exited;
-        public Client(string url,string name,string avatar){
-            link=new RoomLink(url,"joker-bomb",new HttpRooms(),()=>fake);
+        public Client(string url,string name,string avatar,IRoomTransport net=null){
+            link=new RoomLink(url,"joker-bomb",net??new HttpRooms(),()=>fake);
             room=new BombRoom(link,name,avatar,()=>exited=true,()=>fake);
             view=room.Step(-1);
         }
@@ -32,6 +32,26 @@ static class BombRoomChecks {
             var until=DateTime.UtcNow.AddSeconds(8);
             while(link.busy&&DateTime.UtcNow<until){link.Pump();Thread.Sleep(1);}
             link.Pump();
+        }
+    }
+    // A connection with a delay on the test clock: half before the room hears a
+    // request, half before the phone hears the reply.
+    sealed class SlowRooms : IRoomTransport {
+        public int delay;
+        readonly HttpRooms real=new();
+        readonly List<(long at,Action run)> waiting=new();
+        public void Send(string method,string url,string body,string token,Action<int,string> done){
+            if(delay==0){real.Send(method,url,body,token,done);return;}
+            waiting.Add((fake+delay/2,()=>{
+                int status=0;string text="";
+                using var ready=new ManualResetEventSlim();
+                real.Send(method,url,body,token,(s,t)=>{status=s;text=t;ready.Set();});
+                ready.Wait();
+                waiting.Add((fake+delay-delay/2,()=>done(status,text)));
+            }));
+        }
+        public void Tick(){
+            for(int i=0;i<waiting.Count;i++)if(waiting[i].at<=fake){var run=waiting[i].run;waiting.RemoveAt(i--);run();}
         }
     }
     // Chase the nearest runner with the Joker, otherwise run from it.
@@ -52,6 +72,47 @@ static class BombRoomChecks {
         dx-=me.x*.02;dz-=me.z*.02;
         double l=Math.Sqrt(dx*dx+dz*dz);
         return l<1e-6?(0,0):(dx/l,dz/l);
+    }
+    // Two phones 400 ms from the room: their own runners never jump back, and touches still pass the Joker.
+    public static void Slow(){
+        using var host=new RoomHost(RoomHost.Root(),testClock:true);
+        var nets=new[]{new SlowRooms(),new SlowRooms()};
+        var a=new Client(host.url,"Jeremy","fox",nets[0]);
+        var b=new Client(host.url,"Ana","owl",nets[1]);
+        a.Press("Create room");
+        a.Wait(v=>v.phase.StartsWith("Room ",StringComparison.Ordinal),"room created");
+        b.Press("Join room");b.view.draft=a.link.state.Text("code");b.Step(b.view.submitPlusOne-1);
+        a.Wait(v=>v.names.Length==2,"host sees the guest");
+        a.Press("Add bot");a.Wait(v=>v.names.Length==3,"first bot");
+        a.Press("Add bot");a.Wait(v=>v.names.Length==4,"second bot");
+        a.Press("Start");
+        a.Wait(v=>v.activity is BombScene,"host in the arena");b.Wait(v=>v.activity is BombScene,"guest in the arena");
+        var clients=new[]{a,b};
+        foreach(var n in nets)n.delay=400;
+        int passes=0,frames=0;var seen=new int[2];
+        for(int k=0;k<1600;k++){
+            fake+=50;host.Advance(50);
+            for(int i=0;i<2;i++){
+                nets[i].Tick();
+                if(!(clients[i].view.activity is BombScene s))continue;
+                var (dx,dz)=Steer(s);
+                var me=s.Me;double x=me.x,z=me.z;int round=s.match.round;
+                bool running=s.match.phase=="live"&&me.alive;
+                s.Frame(dx,dz);
+                if(running&&s.match.phase=="live"&&me.alive&&s.match.round==round){
+                    frames++;
+                    double step=Math.Sqrt((me.x-x)*(me.x-x)+(me.z-z)*(me.z-z));
+                    Need(step<1.2,"a slow phone's own runner never jumps: "+step.ToString("0.0")+" m in one frame");
+                }
+                foreach(var e in s.match.events)if(e.seq>seen[i]){seen[i]=e.seq;if(e.kind=="pass"&&e.a==s.me)passes++;}
+            }
+            if(k%5==0)foreach(var c in clients)c.Step();
+            if(clients.All(c=>c.view.activity==null))break;
+        }
+        Need(frames>300,"both slow phones ran ("+frames+" frames)");
+        Need(passes>0,"a slow phone's touch passes the Joker");
+        Need(string.IsNullOrEmpty(a.link.error)&&string.IsNullOrEmpty(b.link.error),"no errors: "+a.link.error+" "+b.link.error);
+        Console.WriteLine("Joker Bomb on a 400 ms connection passed: "+frames+" frames without a jump, "+passes+" passes by the two phones");
     }
     public static void Run(){
         using var host=new RoomHost(RoomHost.Root(),testClock:true);

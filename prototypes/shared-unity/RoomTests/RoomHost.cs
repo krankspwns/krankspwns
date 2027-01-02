@@ -19,6 +19,9 @@ public sealed class RoomHost : IDisposable {
         info.Environment.Clear();
         info.Environment["PATH"]=Environment.GetEnvironmentVariable("PATH")??"";
         info.Environment["BOT_FAST"]="1";
+        // Node cannot start on Windows without this one.
+        var system=Environment.GetEnvironmentVariable("SystemRoot");
+        if(system!=null)info.Environment["SystemRoot"]=system;
         process=Process.Start(info);
         string line=process.StandardOutput.ReadLine()??"";
         if(!line.StartsWith("WEB_ROOMS "))throw new Exception("Room host failed: "+line);

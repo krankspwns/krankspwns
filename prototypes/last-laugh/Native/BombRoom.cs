@@ -91,7 +91,11 @@ sealed class BombNet : BombScene {
     public readonly int Match;
     int version=-1,round=-1;
     string phase;
-    long lastFrame,lastReport,tagUntil;
+    long lastFrame,lastReport,tagUntil,tagSeen;
+    // Where this phone has told the room it was. The room's copy of us is always
+    // behind, by more on a slow connection, so an old spot of ours is no reason to jump back.
+    readonly List<(long at,double x,double z)> sent=new();
+    const int Remember=4000;
     string tag,toss;
     double tx,tz;
     public BombNet(RoomLink link,Func<long> clock){
@@ -107,8 +111,14 @@ sealed class BombNet : BombScene {
     }
     public override long Now=>link.ServerNow();
     static double D(object o,string key,double fallback=0)=>o is Dictionary<string,object> m&&m.TryGetValue(key,out var v)&&v is double d?d:fallback;
+    bool Known(double x,double z){
+        foreach(var (_,sx,sz) in sent)if((x-sx)*(x-sx)+(z-sz)*(z-sz)<=9)return true;
+        return false;
+    }
+    void Moved(double x,double z){sent.Clear();sent.Add((clock(),x,z));}
     // Copy the latest reply into the match. The local runner keeps its own
-    // position unless the room has clearly moved it (a new round, a trampoline).
+    // position unless the room has clearly moved it (a new round, a trampoline,
+    // or a spot this phone never reported).
     public void Read(){
         var state=link.state;
         if(state==null||state.Int("version")==version)return;
@@ -135,7 +145,7 @@ sealed class BombNet : BombScene {
             double x=D(o,"x"),z=D(o,"z");
             if(i==me){
                 double dx=x-p.x,dz=z-p.z;
-                if(reset||!placed[i]||p.hop!=null||!p.alive||!wasAlive||dx*dx+dz*dz>9){p.x=x;p.z=z;}
+                if(reset||!placed[i]||p.hop!=null||!p.alive||!wasAlive||dx*dx+dz*dz>9&&!Known(x,z)){p.x=x;p.z=z;Moved(x,z);}
             }else{p.x=x;p.z=z;p.vx=D(o,"vx");p.vz=D(o,"vz");p.movedAt=clock();}
             if(reset||!placed[i]){rx[i]=x;rz[i]=z;placed[i]=true;}
         }
@@ -187,7 +197,7 @@ sealed class BombNet : BombScene {
         // Us: move at once, with the same pace, carousel, posts and trampolines as the room.
         bool live=m.phase=="live"||m.phase=="ready";
         if(p.alive&&live&&!p.Airborne(t)){
-            if(p.hop!=null){p.x=p.hop.tx;p.z=p.hop.tz;p.hop=null;p.padReady=t+BombRules.PadCool;}
+            if(p.hop!=null){p.x=p.hop.tx;p.z=p.hop.tz;p.hop=null;p.padReady=t+BombRules.PadCool;Moved(p.x,p.z);}
             double l=Math.Sqrt(dx*dx+dz*dz);if(l>1){dx/=l;dz/=l;}
             if(t<p.slipUntil){p.vx=p.slipX*BombRules.SlipRun;p.vz=p.slipZ*BombRules.SlipRun;}
             else{double pace=m.Pace(p,me,t);p.vx=dx*pace;p.vz=dz*pace;}
@@ -211,8 +221,8 @@ sealed class BombNet : BombScene {
         }
         if(wall-lastReport>=ReportEvery&&!link.busy&&(m.phase=="ready"||m.phase=="live"||toss!=null))Report(wall,t);
     }
-    // A holder's touch, as this phone sees it. The room checks it against the
-    // last 300 ms of where the target really was.
+    // A holder's touch, as this phone sees it. The room checks it against where
+    // the target really was since the reply on screen.
     void Touch(long t){
         int mine=match.JokerOf(me);
         if(mine<0||match.phase!="live")return;
@@ -227,14 +237,18 @@ sealed class BombNet : BombScene {
             double dx=x-Me.x,dz=z-Me.z,d=dx*dx+dz*dz;
             if(d<near){near=d;best=i;}
         }
-        if(best>=0){tag=ids[best];tagUntil=clock()+BombRules.Rewind;}
+        if(best>=0){tag=ids[best];tagUntil=clock()+BombRules.MaxRewind;tagSeen=link.state.Long("now");}
     }
     void Report(long wall,long t){
         var p=Me;
         var body=new Dictionary<string,object>{["x"]=Math.Round(p.x,3),["z"]=Math.Round(p.z,3),["vx"]=Math.Round(p.vx,3),["vz"]=Math.Round(p.vz,3)};
-        if(tag!=null&&wall<=tagUntil)body["tag"]=tag;
+        if(tag!=null&&wall<=tagUntil){body["tag"]=tag;body["seen"]=tagSeen;}
         if(toss!=null){body["toss"]=toss;body["tx"]=Math.Round(tx,3);body["tz"]=Math.Round(tz,3);}
-        if(link.Act("move",body)){lastReport=wall;tag=null;toss=null;}
+        if(link.Act("move",body)){
+            lastReport=wall;tag=null;toss=null;
+            sent.Add((wall,p.x,p.z));
+            while(sent.Count>1&&sent[0].at<wall-Remember)sent.RemoveAt(0);
+        }
     }
     public override bool Throw(string kind,double x,double z){
         if(Me.alive||match.phase!="live"||Now<Me.throwReady||toss!=null)return false;

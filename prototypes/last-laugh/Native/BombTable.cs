@@ -13,9 +13,11 @@ public sealed partial class PartyTable {
     readonly List<Transform> bombJokers=new(),bombPeels=new(),bombPies=new(),bombSplats=new();
     readonly List<(Transform t,float born,float life,Vector3 v)> bombBits=new();
     float bombYaw,bombPitch=22,bombShake,bombTickAt,bombLaughAt;
-    Vector2 bombStick,bombOld;
-    bool bombDragging,bombDragged;
-    int bombSeen,bombPick;
+    Vector2 bombStick;
+    readonly BombTouch bombTouch=new();
+    // Show touch hints on phones, and after any touch until a key is used.
+    bool bombFingers=Application.isMobilePlatform;
+    int bombSeen;
     string bombToss="pie";
     AudioSource bombAudio;
     AudioClip bombTick,bombLaugh,bombBoom,bombPass,bombSplat,bombSlide,bombBoing;
@@ -133,30 +135,25 @@ public sealed partial class PartyTable {
         bombPaint.Clear();bombJokers.Clear();bombPeels.Clear();bombPies.Clear();bombSplats.Clear();bombBits.Clear();
         bombCarousel=null;
     }
-    // Keys and touch, relative to where the camera looks.
-    void BombPointer(Vector2 pos,Vector2 delta,bool down,bool up){
+    // Fingers or the mouse, in table units. Cancelled touches are left out, so they let go without a tap.
+    void ReadBombPointers(bool alive){
         var d=Display();
-        var point=new Vector2((pos.x-d.x)/d.scale,(Screen.height-pos.y-d.y)/d.scale);
-        if(point.y<80)return;
-        if(bomb.Me.alive&&point.x<320&&point.y>470){bombStick=Vector2.ClampMagnitude(new Vector2(point.x-155,638-point.y)/86,1);return;}
-        if(down){bombDragging=true;bombDragged=false;}
-        if(bombDragging&&delta.sqrMagnitude>4)bombDragged=true;
-        if(bombDragging){
-            bombYaw+=delta.x*.18f/d.scale;
-            bombPitch=Mathf.Clamp(bombPitch-delta.y*.1f/d.scale,8,60);
-        }
-        if(up){
-            // A tap from the stands throws at that spot.
-            if(bombDragging&&!bombDragged&&!bomb.Me.alive&&bombCam){
-                var ray=bombCam.ScreenPointToRay(pos);
-                var plane=new Plane(Vector3.up,bombRoot.position);
-                if(plane.Raycast(ray,out float hit)){
-                    var spot=ray.GetPoint(hit)-bombRoot.position;
-                    BombThrow(spot.x,spot.z);
-                }
+        void Read(int id,Vector2 p,bool began,bool ended)=>bombTouch.Pointer(id,(p.x-d.x)/d.scale,(Screen.height-p.y-d.y)/d.scale,began,ended,alive);
+        if(Input.touchCount>0){
+            bombFingers=true;
+            for(int i=0;i<Input.touchCount;i++){
+                var finger=Input.GetTouch(i);
+                if(finger.phase!=TouchPhase.Canceled)Read(finger.fingerId,finger.position,finger.phase==TouchPhase.Began,finger.phase==TouchPhase.Ended);
             }
-            bombDragging=false;
-        }
+        }else if(Input.GetMouseButton(0)||Input.GetMouseButtonUp(0))
+            Read(-1,Input.mousePosition,Input.GetMouseButtonDown(0),Input.GetMouseButtonUp(0));
+    }
+    // A tap from the stands throws at that spot.
+    void BombTap(){
+        var d=Display();
+        var ray=bombCam.ScreenPointToRay(new Vector3((float)bombTouch.tapX*d.scale+d.x,Screen.height-(float)bombTouch.tapY*d.scale-d.y));
+        var plane=new Plane(Vector3.up,bombRoot.position);
+        if(plane.Raycast(ray,out float hit)){var spot=ray.GetPoint(hit)-bombRoot.position;BombThrow(spot.x,spot.z);}
     }
     void BombThrow(double x,double z){if(bomb.Throw(bombToss,x,z))Tap();}
     partial void UpdateArena(object activity,bool interactive){
@@ -169,20 +166,22 @@ public sealed partial class PartyTable {
         float dt=Mathf.Min(.1f,Time.unscaledDeltaTime);
         var me=bomb.Me;
         bombStick=Vector2.zero;
-        if(interactive){
-            foreach(var touch in Input.touches)BombPointer(touch.position,touch.deltaPosition,touch.phase==TouchPhase.Began,touch.phase==TouchPhase.Ended);
-            if(Input.touchCount==0){
-                Vector2 pos=Input.mousePosition;
-                bool down=Input.GetMouseButtonDown(0),held=Input.GetMouseButton(0),up=Input.GetMouseButtonUp(0);
-                if(down||held||up)BombPointer(pos,down?Vector2.zero:pos-bombOld,down,up);
-                bombOld=pos;
-            }
+        if(!interactive)bombTouch.Clear();
+        else{
+            bombTouch.BeginFrame();
+            ReadBombPointers(me.alive);
+            bombTouch.EndFrame();
+            bombYaw+=(float)bombTouch.turn*.18f;
+            bombPitch=Mathf.Clamp(bombPitch+(float)bombTouch.tilt*.1f,8,60);
+            if(bombTouch.tapped)BombTap();
             if(Input.GetKey(KeyCode.Q))bombYaw-=dt*115;
             if(Input.GetKey(KeyCode.E))bombYaw+=dt*115;
             if(Input.GetKey(KeyCode.W)||Input.GetKey(KeyCode.UpArrow))bombStick.y++;
             if(Input.GetKey(KeyCode.S)||Input.GetKey(KeyCode.DownArrow))bombStick.y--;
             if(Input.GetKey(KeyCode.D)||Input.GetKey(KeyCode.RightArrow))bombStick.x++;
             if(Input.GetKey(KeyCode.A)||Input.GetKey(KeyCode.LeftArrow))bombStick.x--;
+            if(bombStick!=Vector2.zero)bombFingers=false;
+            bombStick+=new Vector2((float)bombTouch.x,(float)bombTouch.y);
             if(!me.alive&&Input.GetKeyDown(KeyCode.Alpha1))bombToss="pie";
             if(!me.alive&&Input.GetKeyDown(KeyCode.Alpha2))bombToss="peel";
             if(!me.alive&&Input.GetKeyDown(KeyCode.Space)){
@@ -372,7 +371,8 @@ public sealed partial class PartyTable {
         if(state.arcade&&Button(new Rect(12,12,110,48),Caption(menu!=null&&menu.game!="arcade"?"Back":"Games"))&&!waiting){Send(-3);return;}
         if(state.leavePlusOne>0&&Button(new Rect(130,12,150,48),state.options[state.leavePlusOne-1])){Send(state.leavePlusOne-1);return;}
         Label(new Rect(290,4,760,36),bomb.Banner(),21,bomb.Holding?new Color(.75f,1,.45f):Gold);
-        Label(new Rect(290,38,760,30),bomb.Me.alive?"WASD or arrows to run   ·   Drag or Q / E to turn":"Tap the arena to throw   ·   1 pie, 2 banana peel   ·   Space aims at the middle",15,Color.white);
+        Label(new Rect(290,38,760,30),bomb.Me.alive?bombFingers?"Left stick to run   ·   Drag anywhere else to turn":"WASD or arrows to run   ·   Drag or Q / E to turn":
+            bombFingers?"Tap the arena to throw   ·   Drag to look around":"Tap the arena to throw   ·   1 pie, 2 banana peel   ·   Space aims at the middle",15,Color.white);
         if(Button(new Rect(1160,12,108,48),Caption("Hide"))){CoverTable();return;}
         // Scores: round wins so far, in the top right under Hide.
         var top=m.Standings();
@@ -390,11 +390,11 @@ public sealed partial class PartyTable {
         }
         if(bomb.Me.alive){
             Box(new Rect(66,549,178,178),new Color(.02f,.06f,.14f,.55f));
-            Box(new Rect(132+bombStick.x*62,615-bombStick.y*62,46,46),Gold);
+            Box(new Rect(132+Mathf.Clamp(bombStick.x,-1,1)*62,615-Mathf.Clamp(bombStick.y,-1,1)*62,46,46),Gold);
         }else if(m.phase=="live"){
             int cool=bomb.ThrowCooldown;
-            if(Button(new Rect(40,640,180,64),"1   Pie",bombToss=="pie"))bombToss="pie";
-            if(Button(new Rect(232,640,220,64),"2   Banana peel",bombToss=="peel"))bombToss="peel";
+            if(Button(new Rect(BombTouch.PieX,BombTouch.ButtonY,BombTouch.PieW,BombTouch.ButtonH),bombFingers?"Pie":"1   Pie",bombToss=="pie"))bombToss="pie";
+            if(Button(new Rect(BombTouch.PeelX,BombTouch.ButtonY,BombTouch.PeelW,BombTouch.ButtonH),bombFingers?"Banana peel":"2   Banana peel",bombToss=="peel"))bombToss="peel";
             Label(new Rect(470,652,500,40),cool>0?"Next throw in "+(cool+999)/1000+" s":"Ready to throw",18,cool>0?Color.white:Gold);
         }
     }

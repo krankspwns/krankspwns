@@ -23,10 +23,13 @@ In the arcade or the Last Laugh player, open Last Laugh and choose **Joker Bomb 
 The proposal's main risk. The room ([api/joker-bomb.js](../../api/joker-bomb.js), rules in [lib/joker-bomb-rules.js](../../lib/joker-bomb-rules.js)) decides every pass and blast:
 
 - Each phone moves its own runner at once, so your own movement never waits for the network. It reports position and speed about ten times a second. The room caps how far a report may move (6.6 m/s plus 0.8 m), keeps runners inside the ring and out of posts, and stops anyone who falls silent for two seconds.
-- A holder's phone reports the touch it saw. The room accepts it if the target was within 1.6 m of the holder at any point in the last 300 ms. A touch is not lost to lag, and nobody can be tagged from across the ring.
+- A holder's phone reports the touch it saw and the room time of the reply it was drawing. The room accepts it if the target was within 1.6 m of the holder in the last 300 ms, or since that moment on a slower connection, 800 ms at most. A touch is not lost to lag, and nobody can be tagged from across the ring. Quick phones keep the 300 ms window.
+- A phone remembers the spots it reported in the last four seconds. Its own runner jumps back only when the room holds it somewhere it never was, not because the room's copy is behind.
 - A fuse counts 250 ms after it ends, so a touch sent just in time still passes the Joker.
 - Every move request succeeds. A late or stale report is ignored, so a slow phone never shows an error mid-chase.
 - Other runners are drawn a little ahead of their last report and smoothed.
+
+In a simulation of two phones and two bots using the room's rules, with up to 40% random extra delay, touches that passed the Joker within a second went from 61% to 94% at a 300 ms round trip, 15% to 79% at 400 ms and 11% to 53% at 500 ms. They stayed at 96–99% at 200 ms and below. The price: on slow connections the holder is further away on the caught player's own screen (about 5 m at 400 ms). Beyond 400 ms, touches still go missing until matches move off request-and-reply HTTP.
 
 The web room protocol polls over HTTP, and every report saves the room. That is fine on loopback and for testing. Full rooms of ten phones on the production Redis store would mean about 100 writes a second to one room, so real play at scale belongs on the planned shared game server.
 
@@ -36,13 +39,14 @@ The web room protocol polls over HTTP, and every report saves the room. That is 
 - [Native/BombPractice.cs](Native/BombPractice.cs): practice setup, the match against bots and results. Opened from [LastLaugh.cs](Native/LastLaugh.cs).
 - [Native/BombRoom.cs](Native/BombRoom.cs): a web room seat, with local movement, touch claims and throws.
 - [Native/BombTable.cs](Native/BombTable.cs): the Unity arena, runners, Joker, stands, effects, camera, input and HUD. Unity only. Hooks in through `UpdateArena` and `DrawArena` in [PartyTable.cs](../shared-unity/Runtime/PartyTable.cs).
+- [Native/BombTouch.cs](Native/BombTouch.cs): which finger runs, looks, taps or presses a button. No Unity calls, so the checks cover it.
 - [Native/BombSounds.cs](Native/BombSounds.cs): tick, laugh, blast, pass, pie, peel and trampoline sounds, made in code.
 
 ## Checks
 
 ```sh
-dotnet run --project prototypes/last-laugh/BombTests/Bomb.csproj          # rules, 192 bot matches, a practice match from your seat, sounds
-dotnet run --project prototypes/last-laugh/BombTests/Bomb.csproj -- room  # two C# phones and two bots play a whole circus match through the room
+dotnet run --project prototypes/last-laugh/BombTests/Bomb.csproj          # rules, 192 bot matches, a practice match from your seat, fingers, sounds
+dotnet run --project prototypes/last-laugh/BombTests/Bomb.csproj -- room  # two C# phones and two bots play a whole circus match through the room, then a match with 400 ms of delay
 node prototypes/last-laugh/bomb-parity.cjs                                # room and Unity rules agree event for event on 24 bot matches
 node tests/joker-bomb.js                                                  # room API: fair tags, speed checks, hidden fuses, a full match, rematch, leaving
 dotnet run --project prototypes/arcade/Tests/Arcade.csproj                # includes opening Joker Bomb from Last Laugh and returning
