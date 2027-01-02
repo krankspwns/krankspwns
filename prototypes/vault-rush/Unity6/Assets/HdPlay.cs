@@ -38,7 +38,7 @@ public partial class Encounter
                 string key=zone+suffix;
                 progress="HD lighting "+(++n)+"/28";
                 if(WebTiles.ContainsKey(key))continue;
-                using var req=UnityEngine.Networking.UnityWebRequestAssetBundle.GetAssetBundle(root+"tile-"+key);
+                using var req=UnityEngine.Networking.UnityWebRequestAssetBundle.GetAssetBundle(root+"tile-"+key+".gz");
                 req.timeout=30;
                 yield return req.SendWebRequest();
                 if(req.result!=UnityEngine.Networking.UnityWebRequest.Result.Success){Failed();yield break;}
@@ -155,6 +155,7 @@ public partial class Encounter
     }
     void LateUpdate()
     {
+        if(building)return;
         DrawHd();
         if(Online&&!LabMode)RoomHUD();
     }

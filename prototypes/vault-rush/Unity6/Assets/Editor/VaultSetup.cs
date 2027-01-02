@@ -28,6 +28,9 @@ static class VaultSetup
             PlayerSettings.insecureHttpOption=InsecureHttpOption.AlwaysAllowed;
             PlayerSettings.WebGL.dataCaching=false;
         }
+        // The browser loader stays up through the first rendered lobby frame.
+        // Avoid a second splash between WASM startup and scene construction.
+        PlayerSettings.SplashScreen.show=false;
         PlayerSettings.WebGL.compressionFormat=WebGLCompressionFormat.Gzip;
         // The same look as the Mac player: soft shadows, and two close cascades.
         // This project is a throwaway copy (build-web.sh), so nothing needs putting back.

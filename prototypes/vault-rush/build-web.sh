@@ -28,3 +28,11 @@ mv "$p"/Assets/Resources/HD/*-{a,b,l}.jpg{,.meta} "$p/Assets/WebLighting/"
 "$editor" -batchmode -quit -projectPath "$p" -buildTarget WebGL -executeMethod VaultSetup.BuildWeb -logFile "$p/build.log"
 sed -i '' -e '/<head>/r ../shared-unity/Web/viewport.html' -e 's/arguments: \[\]/arguments: ["-room","-local"]/' "$VAULT_BUILD/index.html"
 sed -i '' '/<head>/r portrait.html' "$VAULT_BUILD/index.html"
+# Keep the engine's loading indicator until the first playable room frame.
+sed -i '' -e 's/100 \* progress/80 * progress/' -e '/document.querySelector("#unity-loading-bar").style.display = "none";/d' "$VAULT_BUILD/index.html"
+# Web hosts already decode .gz for WASM. Keep the exact engine texture bundles.
+for tile in "$VAULT_BUILD"/StreamingAssets/tile-*;do
+  gzip -n -9 -c "$tile" >"$tile.gz"
+  gzip -dc "$tile.gz" | cmp - "$tile"
+  rm "$tile"
+done

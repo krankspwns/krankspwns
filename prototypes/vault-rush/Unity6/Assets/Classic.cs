@@ -15,7 +15,7 @@ public partial class Encounter
 
     void LoadClassic()
     {
-        var classic=classicMap=new VaultModel("classic");
+        var classic=classicMap??=new VaultModel("classic");
         solids=JsonUtility.FromJson<Obstacles>(Resources.Load<TextAsset>("Obstacles").text).solids;
         solidsHome=(Solid[])solids.Clone();
         var sky=new Material(Resources.Load<Shader>("Archipelago"));

@@ -23,10 +23,16 @@ public partial class Encounter
     static float Rise(float a,float b,float x){x=Clamp01((x-a)/(b-a));return x*x*(3-2*x);}
     static Matrix4x4 Set(Vector3 at,float turn=0,float size=1)=>HdItems.Join(at,new(0,turn,0),Vector3.one*size);
 
-    void LoadItems()
+    void LoadItems(){foreach(var _ in ItemSteps()){}}
+    System.Collections.Generic.IEnumerable<int> ItemSteps()
     {
         items=new HdItems(Presentation);
-        hdGuards=new[]{new HdGuardian(Presentation,items,false,WebFloor),new HdGuardian(Presentation,items,true,WebFloor)};
+        yield return 1;
+        hdGuards=new HdGuardian[2];
+        hdGuards[0]=new HdGuardian(Presentation,items,false,WebFloor);
+        yield return 2;
+        hdGuards[1]=new HdGuardian(Presentation,items,true,WebFloor);
+        yield return 3;
         supplyEdge=Presentation.Make("HdSheet");supplyFill=Presentation.Make("HdSheet");supplyFill.SetVector("_Tint",HdMap.Linear(Minty));supplyFill.SetFloat("_Power",1);supplyEdge.SetFloat("_Power",1);
         footRing=HdGuardian.Flat(.635f/.71f,1,48);footShade=HdGuardian.Flat(0,1,24);shadeLook=Presentation.Make("HdSheet");shadeLook.SetVector("_Tint",HdMap.Linear(0x141a24));shadeLook.SetFloat("_Power",.22f);
         // Ally, rival, sped up, you, and anyone in a free-for-all.

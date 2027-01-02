@@ -31,3 +31,18 @@ mergeInto(LibraryManager.library,{
     if(e){e.socket.onmessage=null;e.socket.close();delete Module.vaultSockets[id];}
   }
 });
+
+mergeInto(LibraryManager.library,{
+  VaultBootStep:function(stage){
+    var loader=document.getElementById('unity-loading-bar');
+    if(!loader)return;
+    var canvas=document.getElementById('unity-canvas');
+    if(stage===3){
+      if(canvas){canvas.style.opacity='';canvas.style.pointerEvents='';}
+      loader.style.display='none';return;
+    }
+    if(canvas){canvas.style.opacity='0';canvas.style.pointerEvents='none';}
+    var bar=document.getElementById('unity-progress-bar-full');
+    if(bar)bar.style.width=stage===1?'85%':'95%';
+  }
+});

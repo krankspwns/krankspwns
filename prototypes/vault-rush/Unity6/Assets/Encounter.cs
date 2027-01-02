@@ -18,6 +18,10 @@ public partial class Encounter : MonoBehaviour
     const float Radius = 3.05f, Windup = 1.59f;
     bool Playing => hp > 0 && armor > 0;
 
+    bool building;
+#if UNITY_WEBGL && !UNITY_EDITOR
+    [System.Runtime.InteropServices.DllImport("__Internal")] static extern void VaultBootStep(int stage);
+#endif
     IEnumerator Start()
     {
         view = new GameObject("Camera").AddComponent<Camera>();
@@ -44,14 +48,30 @@ public partial class Encounter : MonoBehaviour
             Configure(FullLook && (!Refined||preset!="balanced") && !System.Array.Exists(System.Environment.GetCommandLineArgs(),a=>a=="-balanced"));
             fx=new Feedback();
         }
+#if UNITY_WEBGL && !UNITY_EDITOR
+        if(Online&&Classic){
+            building=true;
+            view.enabled=false;
+            VaultBootStep(1);
+            yield return null;
+            classicMap=VaultModel.EmptyCourt();
+            yield return classicMap.BuildCourt();
+            VaultBootStep(2);
+            yield return null;
+        }
+#endif
         if (Classic) LoadClassic();
         else
         {
             new VaultModel("court").root.position = Vector3.zero;
             new VaultModel("vault").root.position = new Vector3(0,2.15f,34.5f);
         }
+        if(building)yield return null;
         boss = new VaultModel("golden");
-        for (int i=0; i<party.Length; i++) party[i] = new VaultModel(names[i].ToLowerInvariant());
+        for (int i=0; i<party.Length; i++){
+            if(building)yield return null;
+            party[i] = new VaultModel(names[i].ToLowerInvariant());
+        }
         ring = new GameObject("Titan Smash").AddComponent<LineRenderer>();
         ring.loop = true;
         ring.positionCount = 100;
@@ -62,7 +82,25 @@ public partial class Encounter : MonoBehaviour
         if(Refined)ProbeCourt();
         ResetFight();
         if (LabMode) { yield return Lab(); yield break; }
-        if(Online){InitializeRoom();yield break;}
+        if(Online){
+            InitializeRoom();
+#if UNITY_WEBGL && !UNITY_EDITOR
+            if(building){
+                LoadScreen();
+                yield return null;
+                if(items==null&&Presentation!=null)
+                    foreach(var step in ItemSteps())yield return null;
+                if(link==null)LobbyStage(null);
+                view.enabled=true;
+                yield return null;
+                building=false;
+            }
+            yield return new WaitForEndOfFrame();
+            VaultBootStep(3);
+            Debug.Log("Vault browser entry ready");
+#endif
+            yield break;
+        }
         yield return new WaitForEndOfFrame();
 #if UNITY_EDITOR
         Capture();
@@ -119,6 +157,7 @@ public partial class Encounter : MonoBehaviour
 
     void Update()
     {
+        if(building)return;
         if (LabMode) return;
         if(Online){RoomFrame();return;}
         if(Polished){walk=Input.GetKey(KeyCode.LeftControl);if(Input.GetKeyDown(KeyCode.F2))Configure(!high);}

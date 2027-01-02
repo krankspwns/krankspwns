@@ -37,7 +37,7 @@ public partial class VaultModel
         }
         if(enhanced) templates[id]=this;
         // Room players keep their selected outfit on both maps. Preserve comparison runs.
-        if(!(Encounter.DressedPlayers&&LoadDressed(id)))LoadBody(id);
+        if(!(Encounter.DressedPlayers&&LoadDressed(id)))foreach(var _ in BodySteps(id,false)){}
         Rest();
     }
     // Finished with this one. The first of each kind is what others are copied from, so it is only put away.
@@ -91,7 +91,18 @@ public partial class VaultModel
             islands[kind].localRotation=Quaternion.Euler(0,(corner-kind)*90,0);
         }
     }
-    void LoadBody(string id)
+#if UNITY_WEBGL && !UNITY_EDITOR
+    private VaultModel(){}
+    public static VaultModel EmptyCourt()=>new VaultModel();
+    public System.Collections.IEnumerator BuildCourt(){
+        foreach(var step in BodySteps("classic",true))yield return null;
+        Rest();
+        if(enhanced)templates["classic"]=this;
+    }
+#endif
+    // Native constructors drain these same steps synchronously. The browser
+    // returns control to the player loop at bounded points in the heavy loops.
+    System.Collections.Generic.IEnumerable<int> BodySteps(string id,bool staged)
     {
         root = new GameObject(id).transform;
         bool classic = id == "classic";
@@ -106,7 +117,16 @@ public partial class VaultModel
         using var data=new MemoryStream(size>0&&size<=128*1024*1024?size:0);
         using var source=new MemoryStream(packed);
         using var zip = new GZipStream(source, CompressionMode.Decompress);
-        zip.CopyTo(data);
+        var slice=System.Diagnostics.Stopwatch.StartNew();
+        if(staged){
+            var block=new byte[128*1024];
+            int read;
+            while((read=zip.Read(block,0,block.Length))>0){
+                data.Write(block,0,read);
+                if(slice.ElapsedMilliseconds>=9){yield return 0;slice.Restart();}
+            }
+            yield return 0;slice.Restart();
+        }else zip.CopyTo(data);
         int end = Array.IndexOf(data.GetBuffer(), (byte)10);
         var header = JsonUtility.FromJson<Header>(Encoding.UTF8.GetString(data.GetBuffer(), 0, end));
         data.Position = end + 1;
@@ -119,15 +139,18 @@ public partial class VaultModel
             t.SetParent(node.parent < 0 ? root : bones[node.parent], false);
             t.position = new Vector3(node.pos[0], node.pos[1], -node.pos[2]);
         }
-        var textures = Array.ConvertAll(header.textures, length => {
+        var textures = new Texture2D[header.textures.Length];
+        for(int t=0;t<textures.Length;t++){
+            int length=header.textures[t];
             var tex = new Texture2D(2, 2, TextureFormat.RGBA32, true);
             if (!tex.LoadImage(r.ReadBytes(length), true)) throw new InvalidDataException(id);
             if (classic) {
                 tex.anisoLevel=polish?8:4;
                 if(polish) tex.filterMode=FilterMode.Trilinear;
             }
-            return tex;
-        });
+            textures[t]=tex;
+            if(staged){yield return 0;slice.Restart();}
+        }
         var shader = Resources.Load<Shader>(classic ? (polish?"Terraces":"Citadel") :
             polish ? "Hero" : enhanced?"Enhanced":"VaultTint");
         if(classic){
@@ -136,6 +159,7 @@ public partial class VaultModel
         }
         foreach (var part in header.meshes)
         {
+            if(staged&&slice.ElapsedMilliseconds>=9){yield return 0;slice.Restart();}
             var target = new GameObject(id + " mesh").transform;
             target.SetParent(bones[part.node], false);
             int n = part.count;
@@ -145,7 +169,24 @@ public partial class VaultModel
             var uv = new Vector2[n];
             var weights = part.skin ? new BoneWeight[n] : null;
             var origin = target.position;
-            for (int i = 0; i < n; i++)
+            if(staged&&classic&&!part.skin){
+                // The exporter stores unskinned vertices as twelve little-endian floats.
+                // Copy in blocks instead of invoking BinaryReader for every component.
+                var values=new float[12*Math.Min(n,8192)];
+                for(int start=0;start<n;start+=8192){
+                    int count=Math.Min(8192,n-start),length=count*48;
+                    Buffer.BlockCopy(data.GetBuffer(),(int)data.Position,values,0,length);
+                    data.Position+=length;
+                    for(int j=0;j<count;j++){
+                        int k=j*12,i=start+j;
+                        v[i]=new Vector3(values[k],values[k+1],-values[k+2])-origin;
+                        normals[i]=new Vector3(values[k+3],values[k+4],-values[k+5]);
+                        colors[i]=new Color(values[k+6],values[k+7],values[k+8],values[k+9]);
+                        uv[i]=new Vector2(values[k+10],values[k+11]);
+                    }
+                    if(staged&&slice.ElapsedMilliseconds>=9){yield return 0;slice.Restart();}
+                }
+            }else for (int i = 0; i < n; i++)
             {
                 v[i] = Read3(r) - origin;
                 normals[i] = Read3(r);
@@ -159,7 +200,11 @@ public partial class VaultModel
             }
             if(classic){int home=Home(v,origin);if(home>=0)target.SetParent(islands[home],true);}
             var indices = new int[part.tri];
-            for (int i = 0; i < indices.Length; i+=3)
+            if(staged){
+                Buffer.BlockCopy(data.GetBuffer(),(int)data.Position,indices,0,indices.Length*4);
+                data.Position+=indices.Length*4;
+                for(int i=0;i<indices.Length;i+=3)(indices[i+1],indices[i+2])=(indices[i+2],indices[i+1]);
+            }else for (int i = 0; i < indices.Length; i+=3)
             {
                 indices[i] = r.ReadInt32();
                 indices[i+2] = r.ReadInt32();
