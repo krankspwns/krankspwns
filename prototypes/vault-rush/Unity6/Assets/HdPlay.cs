@@ -24,19 +24,15 @@ public partial class Encounter
     string loadError,progress;
     public static bool HdOn=>Refined&&HdWanted&&prepared;
     System.Collections.IEnumerator GetLighting(){
+        var timer=System.Diagnostics.Stopwatch.StartNew();
         downloading=true;loadError=null;progress="Loading HD…";
         var root=Application.streamingAssetsPath+"/";
         int n=0;
         foreach(string zone in zones){
-            foreach(string suffix in new[]{"","-far"}){
-                string key=zone+suffix;
-                if(VaultBrowser.Files.ContainsKey("HD/"+key))continue;
-                using var req=UnityEngine.Networking.UnityWebRequest.Get(root+key+".bytes");
-                req.timeout=30;
-                yield return req.SendWebRequest();
-                if(req.result!=UnityEngine.Networking.UnityWebRequest.Result.Success){Failed();yield break;}
-                VaultBrowser.Files["HD/"+key]=req.downloadHandler.data;
-            }
+            // Overlap the two mesh transfers with the first tile. Keep only one
+            // large lighting bundle in flight so mobile memory stays bounded.
+            using var main=MeshRequest(zone);
+            using var far=MeshRequest(zone+"-far");
             foreach(string suffix in new[]{"-a","-l","-b"}){
                 if(suffix=="-b"&&(zone=="court"||zone=="vault"))continue;
                 string key=zone+suffix;
@@ -54,14 +50,20 @@ public partial class Encounter
                 bundle.Unload(false);
                 if(!tex){Failed();yield break;}
                 WebTiles[key]=tex;
-                yield return null;
             }
+            if(main!=null){while(!main.isDone)yield return null;if(!Store(main,zone)){Failed();yield break;}}
+            if(far!=null){while(!far.isDone)yield return null;if(!Store(far,zone+"-far")){Failed();yield break;}}
         }
+        Debug.Log($"HD stage downloads {timer.ElapsedMilliseconds} ms");
+        yield return null;
         var staged=new HdMap(staged:true);
         foreach(int step in staged.PrepareAreas()){
-            progress="Building HD "+step+"/11";
+            progress=step==14?"Preparing HD shaders…":"Building HD "+step+"/13";
             yield return null;
         }
+        // Allocate the higher resolution target away from the first HD draw.
+        WebHdScale();
+        yield return null;
         // Keep the current camera, room connection, controllers and colliders alive.
         foreach(var part in classicMap.root.GetComponentsInChildren<Renderer>(true))part.enabled=false;
         classicLooks?.DropSky();staged.TakeOver(); // its materials stay: the treasure uses them
@@ -70,6 +72,17 @@ public partial class Encounter
         RenderSettings.skybox=hd.Sky;
         HdDaylight(RenderSettings.sun);
         hd.Relight();dealtFrom=dealtSolids=null;
+        Debug.Log($"HD ready {timer.ElapsedMilliseconds} ms, render scale {livePipeline.renderScale}");
+        UnityEngine.Networking.UnityWebRequest MeshRequest(string key){
+            if(VaultBrowser.Files.ContainsKey("HD/"+key))return null;
+            var r=UnityEngine.Networking.UnityWebRequest.Get(root+key+".bytes");
+            r.timeout=30;r.SendWebRequest();return r;
+        }
+        bool Store(UnityEngine.Networking.UnityWebRequest r,string key){
+            if(r.result!=UnityEngine.Networking.UnityWebRequest.Result.Success)return false;
+            VaultBrowser.Files["HD/"+key]=r.downloadHandler.data;
+            return true;
+        }
         void Failed(){downloading=false;loadError="HD unavailable. Tap to retry";}
     }
 #else
@@ -121,10 +134,21 @@ public partial class Encounter
         Debug.Log($"HD map ready in {watch.ElapsedMilliseconds} ms");
     }
     // The HD light is baked for one sun, so characters and their shadows must use it too.
+#if UNITY_WEBGL && !UNITY_EDITOR
+    void WebHdScale(){
+        // Supersample small canvases only. Keep depth copies for water and mist
+        // and never downscale a Retina canvas or override the performance preset.
+        livePipeline.renderScale=GraphicsLook=="performance"?1:
+            Mathf.Clamp(Mathf.Sqrt(1100000f/Mathf.Max(1f,(float)Screen.width*Screen.height)),1f,1.6f);
+    }
+#endif
     void HdDaylight(Light sun)
     {
         if(!HdOn){sun.transform.rotation=Quaternion.LookRotation(new Vector3(-ClassicSky.SunWeb.x,-ClassicSky.SunWeb.y,ClassicSky.SunWeb.z));return;}
         sun.transform.rotation=Quaternion.LookRotation(new Vector3(-HdMap.SunWeb.x,-HdMap.SunWeb.y,HdMap.SunWeb.z));
+#if UNITY_WEBGL && !UNITY_EDITOR
+        WebHdScale();
+#endif
         var lens=view.GetUniversalAdditionalCameraData();
         lens.requiresColorTexture=true; // water and mist blend against it
         livePipeline.supportsCameraOpaqueTexture=true;

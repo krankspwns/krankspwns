@@ -73,14 +73,28 @@ public sealed class HdMap : IDisposable
         moods=Moods;
         Shader.SetGlobalTexture("_HdSky",Picture("sky"));Shader.SetGlobalTexture("_HdMoss",Picture("moss"));
         Sky=Make("HdSky");
+        yield return 1;
         ReadExtras();yield return 1;
-        Area("court",-1,false);yield return 2;
-        Area("vault",-1,false);yield return 3;
+        foreach(int step in Area("court",-1,false,2))yield return step;
+        foreach(int step in Area("vault",-1,false,3))yield return step;
         for(int i=0;i<4;i++){
-            Area(Gardens[i],i,false);yield return 4+i*2;
-            Area(Gardens[i]+"-mark",i,true);yield return 5+i*2;
+            foreach(int step in Area(Gardens[i],i,false,4+i*2))yield return step;
+            foreach(int step in Area(Gardens[i]+"-mark",i,true,5+i*2))yield return step;
         }
-        Water();Mist();Dust();Lights();Motes();
+        Water();Mist();yield return 12;
+        Dust();Lights();Motes();yield return 13;
+#if UNITY_WEBGL && !UNITY_EDITOR
+        // Compile each distinct material pass before the first frame that draws the entire map.
+        var passes=new HashSet<string>();
+        int batch=0;
+        foreach(var obj in owned){
+            if(obj is not Material m || !passes.Add(m.shader.name+"|"+string.Join(",",m.shaderKeywords)))continue;
+            m.SetPass(0);
+            // The driver can submit WebGL work after SetPass returns. A CPU
+            // stopwatch alone can queue the entire batch before the next paint.
+            if(++batch==2){yield return 14;batch=0;}
+        }
+#endif
         Deal(null);Relight();SetMood(0,0);
     }
     // Everything drawn from now on is lit by this map, whichever one was showing before.
@@ -89,10 +103,12 @@ public sealed class HdMap : IDisposable
         Shader.SetGlobalTexture("_HdSky",Picture("sky"));Shader.SetGlobalFloat("_HdSkySmall",0);Relight();SetMood(0,0);
     }
 
-    void Area(string name,int garden,bool mark)
+    IEnumerable<int> Area(string name,int garden,bool mark,int step)
     {
         var pack=HdCodec.Read(File(name));
+        yield return step;
         var far=HdCodec.ReadFar(File(name+"-far"));
+        var slice=System.Diagnostics.Stopwatch.StartNew();
         bool four=garden>=0; string home=name.Replace("-mark","");
         var made=new Dictionary<string,Material>();
         Material Finish(string kind,bool turning){
@@ -134,8 +150,13 @@ public sealed class HdMap : IDisposable
             }
             Fill(body,bins[full],lighter?far:null);body.mesh.name="hd-"+name+"-"+full;
             bodies.Add(body);
+            if(slice.ElapsedMilliseconds>=4){yield return step;slice.Restart();}
         }
-        foreach(var p in pack.plants)Plant(p.Key,home,garden,p.Value);
+        foreach(var p in pack.plants){
+            Plant(p.Key,home,garden,p.Value);
+            if(slice.ElapsedMilliseconds>=4){yield return step;slice.Restart();}
+        }
+        yield return step;
         if(!mark)Lamps(home,garden);
     }
 
@@ -562,7 +583,11 @@ public sealed class HdMap : IDisposable
         Flares(t,kick);
         GeometryUtility.CalculateFrustumPlanes(eye,cone);
         // How many pixels tall one metre is, one metre away.
-        float pixels=eye.pixelHeight/(2*Tan(eye.fieldOfView*Deg2Rad*.5f)),reach=sight.magnitude+1.1f;
+        float detail=1;
+#if UNITY_WEBGL && !UNITY_EDITOR
+        if(Encounter.HdOn)detail=Clamp(900f/Max(1,eye.pixelHeight),1,1.6f);
+#endif
+        float pixels=detail*eye.pixelHeight/(2*Tan(eye.fieldOfView*Deg2Rad*.5f)),reach=sight.magnitude+1.1f;
         var stretch=Matrix4x4.Scale(Vector3.one*Stretch);
         foreach(var body in bodies){
             var at=Place(body.garden,body.layer,body.rest,t,kick);Aim(at);var mine=at.inverse.MultiplyPoint3x4(from);var full=at*stretch;

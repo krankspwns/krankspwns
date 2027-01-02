@@ -44,10 +44,17 @@ public sealed partial class PartyTable {
         var s=RoomWeb.Current?.state;
         var all=s?.List("players");
         if(all==null)return null;
-        string me=s.Text("meId");
-        if(seat==0)return me;
-        int i=0;
-        foreach(var p in all)if(p.Text("id")!=me&&!p.Flag("departed")&&++i==seat)return p.Text("id");
+        // CrownWebRoom.Draw rotates the visible array clockwise around this player.
+        // Use the same rotation for portraits, equipped gear, profile taps and calls.
+        string me=RoomWeb.Current?.seat?.pid??s.Text("meId");
+        int start=all.FindIndex(p=>p.Text("id")==me);
+        if(seat<0||seat>=all.Count)return null;
+        for(int offset=0;offset<all.Count;offset++){
+            int index=(Math.Max(0,start)+offset)%all.Count;
+            var player=all[index];
+            if(index!=start&&player.Flag("departed"))continue;
+            if(seat--==0)return player.Text("id");
+        }
         return null;
     }
     int SeatOf(string id){

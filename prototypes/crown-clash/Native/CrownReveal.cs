@@ -69,7 +69,7 @@ public sealed partial class PartyTable {
     static FeltSeat SeatOnFelt(int k,int others,int row){
         int n=CrownArena.Rows[row];
         bool tight=others>6;
-        float panel=Mathf.Min(182,(730f-(others-1)*4)/Mathf.Max(1,others));
+        float panel=Mathf.Min(182,((tight?810f:730f)-(others-1)*4)/Mathf.Max(1,others));
         bool lap=tight&&n>1;
         float card=Mathf.Floor(Mathf.Min(new float[]{46,46,38,32}[row],lap?(panel-10)/(1+.54f*(n-1)):(panel-(tight?16:26))/(1+.86f*(n-1))));
         float u=others>1?(k-(others-1)*.5f)/((others-1)*.5f):0;

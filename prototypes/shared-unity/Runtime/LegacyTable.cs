@@ -84,7 +84,7 @@ public sealed partial class PartyTable {
         // .av: the face fills its circle, with a faint two-pixel rim outside it.
         else if(state.game=="crown-clash" && who is ("phoenix" or "shadowphoenix" or "moonwolf" or "samurai" or "thundertiger" or "goldlion" or "reaper" or "princess" or "fairy" or "witch" or "popstar")){
             // src/styles.css .av.legend:not(.bd), feathered outside the circular portrait.
-            for(int d=12;d>0;d-=2)Fill(new Rect(r.x-d,r.y-d,size+2*d,size+2*d),0xb77bff,size/2+d,.11f*(14-d)/12);
+            for(int d=12;d>0;d-=2)Fill(new Rect(r.x-d,r.y-d,size+2*d,size+2*d),0xb77bff,size/2+d,.075f*(14-d)/12);
         }
         else Fill(new Rect(r.x-2,r.y-2,size+4,size+4),0xffffff,size/2+2,.14f);
         float inset=ring?Mathf.Clamp(size*.075f,1.5f,10):0;

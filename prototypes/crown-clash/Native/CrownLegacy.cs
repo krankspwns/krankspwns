@@ -25,17 +25,26 @@ public sealed partial class PartyTable {
         if(ActionFace("Add",new Rect(32,291,149,43),"Add bot"))return;
         if(ActionFace("Remove",new Rect(185,291,149,43),"Remove bot"))return;
         if(Choice(new Rect(32,338,302,36),"Start","Start game",0x345b91))return;
-        for(int i=0;i<12;i++){
-            float x=347+i%2*216,y=83+i/2*48;
-            Tile(new Rect(x,y,210,44),i<n?0x303547:0x22283a,i==0?0xb39761:0x353e56,10);
-            if(i<n){
-                if(GUI.Button(new Rect(x,y,210,44),GUIContent.none,GUIStyle.none)){ShowSheet("Profile");viewedSeat=i;}
-                Portrait(x+23,y+22,35,i);
-                Words(new Rect(x+45,y,162,25),i==0?OwnName:state.names[i],14,Ice,TextAnchor.MiddleLeft);
+        // The lobby uses server order. The game keeps the local seat at index zero.
+        var roster=link.state.List("players");
+        int display=0;
+        for(int row=0;row<12;row++){
+            int i=-1;
+            while(roster!=null&&display<roster.Count&&i<0){
+                var player=roster[display++];
+                if(!player.Flag("departed"))i=SeatOf(player.Text("id"));
+            }
+            if(roster==null&&row<n)i=row;
+            float x=354+row%2*222,y=76+row/2*50;
+            Tile(new Rect(x,y,216,46),i>=0?0x34394a:0x22283a,i==0?0xb39761:0x414659,10);
+            if(i>=0){
+                if(GUI.Button(new Rect(x,y,216,46),GUIContent.none,GUIStyle.none)){ShowSheet("Profile");viewedSeat=i;}
+                Portrait(x+28,y+23,34,i);
+                Words(new Rect(x+55,y,158,25),i==0?OwnName:state.names[i],14,Ice,TextAnchor.MiddleLeft);
                 string type=(i==0?link.IsHost:i==crownHost)?"HOST":state.names[i].Contains("[Bot]")?"BOT":"JOINED";
                 float tag=Wide(type,9)+14;
-                Fill(new Rect(x+46,y+24,tag,14),0xc9a96a,7,.28f);
-                Words(new Rect(x+46,y+24,tag,14),type,9,0xe8d3a2);
+                Fill(new Rect(x+55,y+24,tag,14),0xc9a96a,7,.28f);
+                Words(new Rect(x+55,y+24,tag,14),type,9,0xe8d3a2);
             }else{
                 // An empty chair: a dashed ring around a plus.
                 for(int q=0;q<12;q++){float a=q*Mathf.PI/6;Fill(new Rect(x+22+Mathf.Cos(a)*14-1.5f,y+22+Mathf.Sin(a)*14-1.5f,3,3),0xc9a96a,1.5f,.55f);}
