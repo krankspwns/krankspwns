@@ -114,7 +114,7 @@ public sealed class BombPractice {
     readonly string chosen;
     readonly Random random=new();
     int count=6;
-    string arena="ring";
+    string arena="circus";
     BombPlay play;
     string[] lastNames;
     BombRoom online;
@@ -154,7 +154,7 @@ public sealed class BombPractice {
                 view.phase="Joker Bomb   /   "+(order[0]==0?"You win the match!":m.players[order[0]].name+" wins the match");
                 view.detail=string.Join("\n",order.Select((s,i)=>(i+1)+"    "+m.players[s].name+"    Rounds won "+m.players[s].wins+"    Players outlasted "+m.players[s].points));
                 view.active=order[0];
-                Add(labels,"Play again",Start);
+                view.goldPlusOne=Add(labels,"Play again",Start)+1;
                 Add(labels,"Change setup",()=>play=null);
                 if(exit!=null)Add(labels,"Card game",exit);
             }else{
@@ -171,7 +171,7 @@ public sealed class BombPractice {
         view.names=seats;view.actors=actors.Take(count).ToArray();
         view.phase="Joker Bomb practice   /   "+count+" players   /   "+BombArena.Named(arena).name;
         view.detail=About+"\nMove with WASD or the arrow keys, or drag on the left of the screen. Drag on the right or use Q and E to turn.";
-        Add(labels,"Start",Start);
+        view.goldPlusOne=Add(labels,"Start",Start)+1;
         if(count<10)Add(labels,"Add bot",()=>count++);
         if(count>3)Add(labels,"Remove bot",()=>count--);
         Add(labels,"Arena: "+BombArena.Named(arena).name,()=>arena=arena=="ring"?"circus":"ring");

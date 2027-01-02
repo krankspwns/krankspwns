@@ -6,9 +6,11 @@ Status: builds and plays on the Mac (Mac check 003, 2 January 2027). Fixes from 
 
 1. Everyone runs around a 3D arena. One player holds a ticking Joker, shown over their head.
 2. Touch someone to pass it on. You can't pass it straight back to whoever passed it to you for 2.5 seconds, and not until they have moved away (2 m apart), so two runners standing together don't swap it back and forth. A new holder can't pass for 0.4 seconds.
-3. It ticks faster and laughs louder as the fuse burns. Nobody sees the exact second. When it goes off, the holder is out.
+3. It goes from calm to angry to about to blow as the fuse burns, ticking faster and laughing louder. Nobody sees the exact second: the room only ever sends those three moods. When it goes off, the holder is blown into the stands and is out.
 4. A new Joker starts at once. Six or more players left get two.
 5. The last player standing wins the round. First to three round wins, or the most after five rounds. Ties go to whoever outlasted more players.
+
+While you don't hold the Joker, an arrow at the edge of the screen points to a holder you can't see, and grows and reddens as they close in. The ticking comes from their side. There is no arrow for a holder who can't pass it back to you yet.
 
 Players who are out stand in the stands and throw pies (slow a runner for 1.5 s) and banana peels (a 0.9 s slide). The circus adds a spinning carousel, four trampolines that throw you across the ring (nobody can tag or be tagged in the air) and three curtains.
 
@@ -16,7 +18,7 @@ Fuses run 8–13 s. In bot matches a round lasts about 20 s with three players a
 
 ## Where to play
 
-In the arcade or the Last Laugh player, open Last Laugh and choose **Joker Bomb (new)**. The setup screen has Start, Add bot, Remove bot (3–10 seats), Arena (Test ring or Circus), Online room when a room service address exists, and Card game to go back. WASD or arrows run, drag or Q and E turn, the stick sits at the bottom left for touch. From the stands, tap the arena to throw, 1 or 2 chooses pie or peel, and Space throws at the middle of the view.
+In the arcade or the Last Laugh player, open Last Laugh and choose **Joker Bomb (new)**. The setup screen has Start, Add bot, Remove bot (3–10 seats), Arena (Circus, or the plain Test ring), Online room when a room service address exists, and Card game to go back. WASD or arrows run, drag or Q and E turn, the stick sits at the bottom left for touch. From the stands, tap the arena to throw, 1 or 2 chooses pie or peel, and Space throws at the middle of the view.
 
 ## Fair tagging on slow connections
 
@@ -39,13 +41,16 @@ The web room protocol polls over HTTP, and every report saves the room. That is 
 - [Native/BombPractice.cs](Native/BombPractice.cs): practice setup, the match against bots and results. Opened from [LastLaugh.cs](Native/LastLaugh.cs).
 - [Native/BombRoom.cs](Native/BombRoom.cs): a web room seat, with local movement, touch claims and throws.
 - [Native/BombTable.cs](Native/BombTable.cs): the Unity arena, runners, Joker, stands, effects, camera, input and HUD. Unity only. Hooks in through `UpdateArena` and `DrawArena` in [PartyTable.cs](../shared-unity/Runtime/PartyTable.cs).
+- [Native/BombFx.cs](Native/BombFx.cs): the Joker's three faces, the blast and the flight into the stands, the danger arrow and the fuse lamps. Unity only.
+- [Native/Resources/BombGlow.shader](Native/Resources/BombGlow.shader): soft fire, flash, shock ring and scorch marks.
+- [Native/BombLook.cs](Native/BombLook.cs): the fuse moods and where the danger is. No Unity calls, so the checks cover it.
 - [Native/BombTouch.cs](Native/BombTouch.cs): which finger runs, looks, taps or presses a button. No Unity calls, so the checks cover it.
 - [Native/BombSounds.cs](Native/BombSounds.cs): tick, laugh, blast, pass, pie, peel and trampoline sounds, made in code.
 
 ## Checks
 
 ```sh
-dotnet run --project prototypes/last-laugh/BombTests/Bomb.csproj          # rules, 192 bot matches, a practice match from your seat, fingers, sounds
+dotnet run --project prototypes/last-laugh/BombTests/Bomb.csproj          # rules, 192 bot matches, a practice match from your seat, fingers, danger arrow, sounds
 dotnet run --project prototypes/last-laugh/BombTests/Bomb.csproj -- room  # two C# phones and two bots play a whole circus match through the room, then a match with 400 ms of delay
 node prototypes/last-laugh/bomb-parity.cjs                                # room and Unity rules agree event for event on 24 bot matches
 node tests/joker-bomb.js                                                  # room API: fair tags, speed checks, hidden fuses, a full match, rematch, leaving
@@ -55,6 +60,7 @@ dotnet run --project prototypes/arcade/Tests/Arcade.csproj                # incl
 ## Not done yet
 
 - Mac check 003 found the camera sinking into the ring wall, crowded name tags and swaps back and forth between runners standing together. Fixed in code; Mac check 004 in [HANDOFF.md](../arcade/HANDOFF.md) confirms.
+- The Joker, blast, flight, danger arrow, fuse lamps and reduced motion were checked in pictures from Unity 6000.7.1f1 on Windows, 2 January 2027. Not yet seen on the Mac's Unity 6000.0.62f1 or a phone, and nobody has listened to the ticking's side. The C# danger checks compile but have not run.
 - No web client. Rooms are playable from the Unity player only.
 - Pie and peel aim is a tap or the middle of the view. No emotes, gifts or room translations yet. Only the guide and its hints are translated.
 - The functional check (`ARCADE_CHECK=1`) saves seven Joker Bomb screenshots (bomb-*.png), staged with [BombStage](Native/BombPractice.cs), but has not run on the Mac yet.

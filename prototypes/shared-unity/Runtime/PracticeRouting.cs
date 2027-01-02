@@ -27,6 +27,8 @@ public sealed partial class PartyTable {
     public string roomActivity,activityKey;
     public int courseSeed;
     public int submitPlusOne,textLimit,leavePlusOne;
+    // The option drawn in gold: 0 for the last one, -1 for none.
+    public int goldPlusOne;
     public void RestoreEditor(View previous){
         if(string.IsNullOrEmpty(editor)||submitPlusOne<=0||submitPlusOne>options.Length||
            textLimit<=0||textLimit>500)return;

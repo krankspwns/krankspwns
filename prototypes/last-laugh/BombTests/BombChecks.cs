@@ -68,6 +68,7 @@ static class BombChecks {
         RuleChecks();
         PracticeChecks();
         TouchChecks();
+        LookChecks();
         Console.WriteLine(matches+" bot matches finished across both arenas and 3–10 seats ("+rounds+" rounds, longest round "+maxLen/1000+" s)");
         Console.WriteLine("10-seat matches: "+passes+" passes, "+booms+" blasts, "+pies+" pies, "+slips+" slips, "+jumps+" trampoline jumps");
         return 0;
@@ -104,6 +105,21 @@ static class BombChecks {
         var tick=BombSounds.Tick();var boom=BombSounds.Boom();
         Need(tick.Length>0&&boom.Length>0&&BombSounds.Laugh().Max(Math.Abs)<=1&&BombSounds.TickGap(1)<BombSounds.TickGap(0),"sounds");
         Console.WriteLine("Practice match from the local seat, result, play again, end match, card game and sounds passed");
+    }
+    // The danger arrow and the fuse moods.
+    static void LookChecks(){
+        bool Near(double a,double b)=>Math.Abs(a-b)<1e-6;
+        Need(Near(BombLook.Danger(0,0,0,5,0).bearing,0)&&Near(BombLook.Danger(0,0,5,0,0).bearing,90)&&Near(BombLook.Danger(0,0,-5,0,0).bearing,-90),"ahead, right and left");
+        Need(Near(Math.Abs(BombLook.Danger(0,0,0,-5,0).bearing),180)&&Near(BombLook.Danger(2,3,2,8,90).bearing,-90)&&Near(BombLook.Danger(0,0,5,0,810).bearing,0),"behind, and after turning the camera");
+        Need(BombLook.Danger(0,0,0,1,0).near==1&&BombLook.Danger(0,0,0,20,0).near==0&&BombLook.Danger(0,0,0,4,0).near>BombLook.Danger(0,0,0,9,0).near,"grows as the Joker comes near");
+        Need(BombLook.Mood(0)==0&&BombLook.Mood(.44)==0&&BombLook.Mood(.45)==1&&BombLook.Mood(.8)==2&&BombLook.Mood(1)==2,"moods");
+        Need(BombLook.Mood(.2)==0&&BombLook.Mood(.6)==1&&BombLook.Mood(.9)==2&&BombSounds.TickGap(2)<BombSounds.TickGap(1),"moods from the room");
+        var m=Bots(4,"ring",5);m.Advance(BombRules.Ready);
+        var j=m.jokers[0];int o=(j.holder+1)%4;long t=m.simAt;
+        Need(BombLook.Threatens(m,j,o,t)&&!BombLook.Threatens(m,j,j.holder,t),"the holder is the danger");
+        j.from=o;j.passedAt=t;j.apart=false;
+        Need(!BombLook.Threatens(m,j,o,t),"no alarm from someone who cannot tag you back");
+        Console.WriteLine("Danger bearings, nearness, fuse moods and who threatens whom passed");
     }
     // Fingers keep the job they started with.
     static void TouchChecks(){

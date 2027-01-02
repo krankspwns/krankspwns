@@ -40,6 +40,6 @@ public static class BombSounds {
     public static float[] Slide()=>Make(.5,(t,i)=>Math.Sin(2*Math.PI*(900-1300*t)*t)*Math.Exp(-t*4)*.3);
     // A trampoline boing.
     public static float[] Boing()=>Make(.45,(t,i)=>Math.Sin(2*Math.PI*(180+260*t)*t+Math.Sin(2*Math.PI*9*t)*2)*Math.Exp(-t*5)*.45);
-    // How often the Joker ticks: slow at first, frantic near the end.
-    public static float TickGap(double heat)=>(float)(.85-.67*Math.Min(1,Math.Max(0,heat)));
+    // How often the Joker ticks in each mood: slow at first, frantic near the end.
+    public static float TickGap(int mood)=>mood>=2?.2f:mood==1?.45f:.85f;
 }

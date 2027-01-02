@@ -53,7 +53,7 @@ public sealed class BombRoom {
         net=null;
         var present=(S.List("players")??new List<object>()).Where(p=>!p.Flag("departed")).ToList();
         var seatIds=present.Select(p=>p.Text("id")).ToArray();
-        string arena=S.Map("settings").Text("arena")??"ring";
+        string arena=S.Map("settings").Text("arena")??"circus";
         bool host=link.IsHost;
         view.names=seatIds.Select(id=>link.NameOf(id)).ToArray();
         view.actors=seatIds.Select((id,i)=>link.Look(id,i,Fallback)).ToArray();
@@ -70,8 +70,9 @@ public sealed class BombRoom {
             view.detail=(host?"You are the host. Start when at least three players are seated.":"The host starts the game.")+
                 "\nShare room code "+S.Text("code")+". Your rejoin code is "+S.Text("recoveryCode")+".\n"+BombPractice.About;
         }
+        view.goldPlusOne=-1;
         if(host){
-            if(present.Count>=3)Add(labels,phase=="finished"?"Play again":"Start",()=>link.Act("start"));
+            if(present.Count>=3)view.goldPlusOne=Add(labels,phase=="finished"?"Play again":"Start",()=>link.Act("start"))+1;
             if(present.Count<10)Add(labels,"Add bot",()=>link.Act("addBot"));
             if(present.Any(p=>p.Flag("bot")))Add(labels,"Remove bot",()=>link.Act("removeBot"));
             Add(labels,"Arena: "+BombArena.Named(arena).name,()=>link.Act("settings",new Dictionary<string,object>{["arena"]=arena=="ring"?"circus":"ring"}));

@@ -109,8 +109,8 @@ public sealed class BombJoker {
     public bool apart=true;
     public bool Blocks(int seat,long t)=>seat==from&&(t<passedAt+BombRules.NoTagBack||!apart);
     public long startAt,explodeAt,passedAt;
-    // What players see: the share of the fuse that has burned, in tenths. The
-    // exact moment stays hidden so nobody can time it to the millisecond.
+    // The share of the fuse that has burned, in tenths. Players only ever see
+    // the mood BombLook makes of it.
     public double Heat(long t)=>Math.Min(1,Math.Floor(Math.Max(0,t-startAt)*10.0/Math.Max(1,explodeAt-startAt))/10);
 }
 

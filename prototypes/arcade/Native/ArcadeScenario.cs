@@ -830,6 +830,7 @@ public sealed partial class PartyTable {
                     yield return Choose("Remove bot");
                     yield return Choose("Remove bot");
                     capture("bomb-setup");
+                    yield return Choose("Arena: Circus");
                     yield return Choose("Start");
                     Expect(Read().activity is BombScene ring&&ring.match.arena.id=="ring"&&ring.match.players.Length==4,"Missing test ring");
                     foreach(string sample in new[]{"bomb-ring","bomb-holding","bomb-stands","bomb-finish"}){

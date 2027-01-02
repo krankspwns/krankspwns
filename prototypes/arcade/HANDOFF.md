@@ -49,14 +49,18 @@ ARCADE_CHECK=1 bash prototypes/shared-unity/play.sh arcade
 bash prototypes/shared-unity/play.sh arcade
 ```
 
-The two Bomb.csproj runs matter here: the finger checks and the 400 ms connection check compile but have never run. Copy any failure exactly.
+The two Bomb.csproj runs matter here: the finger checks, the danger arrow checks and the 400 ms connection check compile but have never run. Copy any failure exactly.
 
 1. Functional check: record whether ARCADE_CHECK_PASS appears. If it stops at train-aisle or train-cabin again, the error now ends with the failing condition (for example "hall camera inactive" or "corridor wall scenery not visible"). Copy that exact line into the report. If it gets past Last Train, put the seven bomb-*.png frames in the report.
 2. Camera near the rim: in Joker Bomb practice (Last Laugh, then Joker Bomb (new), now the first option on the page), run along the ring wall on both arenas and turn the camera toward the wall. The view should stay inside the ring and never go blank.
 3. Name tags: tags now sit just above heads (above the Joker for a holder), nearest first. Check that they no longer overlap each other or the score box under Hide, and that runners behind a pillar or curtain show no tag.
 4. Standing together: get caught and stay pressed against the runner who passed you the Joker for more than three seconds. It must not go back to them until they have moved about two metres away.
 5. Controls: press on the on-screen stick, drag well outside its square and keep holding. The runner must keep going that way and stop on release. Drag elsewhere to turn. Get out, then choose Banana peel and Pie with the mouse: choosing must not throw anything or start the cooldown. Then click the arena to throw.
-6. Note anything else that looks wrong.
+6. Danger arrow: in the circus, turn away from the Joker. An arrow should point to the holder, growing and reddening as they come closer, and never cover the stick. With headphones, the ticking should come from that side. Right after you pass the Joker, its new holder should not set off the arrow.
+7. The Joker: it should read as a laughing jester from across the ring, with a different face for calm, angry and about to blow. While you hold it, three lamps and one line show its mood. Your own name tag should not cover it.
+8. The blast: get caught out on purpose. You should be thrown into the stands while the view follows you, then settles above the ring. Check that nothing jumps or goes blank, and that Reduced motion skips the flight and the shaking.
+9. Setup opens on Circus, and only Start or Play again is gold.
+10. Note anything else that looks wrong.
 
 Record the tested SHA, Unity version, pass or fail, issues and up to 12 screenshots under prototypes/arcade/Reports/004 on prototypes/unity6-arcade only. Keep BenchRuns, caches, players, full logs and credentials out of Git. Skip if a 004 report already exists.
 

@@ -10,8 +10,9 @@ public sealed partial class PartyTable {
     Camera bombCam;
     readonly Dictionary<Color,Material> bombPaint=new();
     BombRunner[] runners;
-    readonly List<Transform> bombJokers=new(),bombPeels=new(),bombPies=new(),bombSplats=new();
-    readonly List<(Transform t,float born,float life,Vector3 v)> bombBits=new();
+    readonly List<JokerHead> bombJokers=new();
+    readonly List<Transform> bombPeels=new(),bombPies=new(),bombSplats=new();
+    readonly List<(Transform t,float born,float life,Vector3 v,float size)> bombBits=new();
     float bombYaw,bombPitch=22,bombShake,bombTickAt,bombLaughAt;
     Vector2 bombStick;
     readonly BombTouch bombTouch=new();
@@ -24,14 +25,17 @@ public sealed partial class PartyTable {
     static readonly Color Tent1=new Color(.72f,.08f,.14f),Tent2=new Color(.96f,.92f,.82f),Sand=new Color(.82f,.66f,.42f),
         Slate=new Color(.36f,.4f,.48f),Chalk=new Color(.86f,.88f,.9f),JokerPurple=new Color(.45f,.16f,.62f),JokerGreen=new Color(.32f,.82f,.32f);
 
+    Material BombPaint(Color tint){
+        if(!bombPaint.TryGetValue(tint,out var paint)){
+            paint=new Material(Resources.Load<Shader>("StageMetal")){color=tint};bombPaint.Add(tint,paint);
+        }
+        return paint;
+    }
     Transform BombShape(Transform parent,Vector3 at,Vector3 size,Color tint,PrimitiveType type=PrimitiveType.Cube){
         var o=GameObject.CreatePrimitive(type);
         Destroy(o.GetComponent<Collider>());
         o.transform.SetParent(parent,false);o.transform.localPosition=at;o.transform.localScale=size;
-        if(!bombPaint.TryGetValue(tint,out var paint)){
-            paint=new Material(Resources.Load<Shader>("StageMetal")){color=tint};bombPaint.Add(tint,paint);
-        }
-        o.GetComponent<Renderer>().sharedMaterial=paint;
+        o.GetComponent<Renderer>().sharedMaterial=BombPaint(tint);
         return o.transform;
     }
     static Vector3 ArenaPoint(double x,double z,float y=0)=>new Vector3((float)x,y,(float)z);
@@ -122,6 +126,9 @@ public sealed partial class PartyTable {
         bombYaw=Mathf.Atan2(-(float)me.x,-(float)me.z)*Mathf.Rad2Deg;
         if(!bombAudio){
             bombAudio=gameObject.AddComponent<AudioSource>();bombAudio.playOnAwake=false;bombAudio.spatialBlend=0;
+            // Ticks and laughs come from the Joker's side.
+            bombTickAudio=gameObject.AddComponent<AudioSource>();bombTickAudio.playOnAwake=false;bombTickAudio.spatialBlend=0;
+            bombArrow=ArrowTexture();
             bombTick=BombClip("Joker tick",BombSounds.Tick());bombLaugh=BombClip("Joker laugh",BombSounds.Laugh());
             bombBoom=BombClip("Joker blast",BombSounds.Boom());bombPass=BombClip("Joker pass",BombSounds.Pass());
             bombSplat=BombClip("Pie",BombSounds.Splat());bombSlide=BombClip("Peel",BombSounds.Slide());bombBoing=BombClip("Trampoline",BombSounds.Boing());
@@ -132,8 +139,11 @@ public sealed partial class PartyTable {
         runners=null;
         if(bombRoot){bombRoot.gameObject.SetActive(false);Destroy(bombRoot.gameObject);}
         foreach(var paint in bombPaint.Values)Destroy(paint);
-        bombPaint.Clear();bombJokers.Clear();bombPeels.Clear();bombPies.Clear();bombSplats.Clear();bombBits.Clear();
-        bombCarousel=null;
+        bombPaint.Clear();bombJokers.Clear();bombPeels.Clear();bombPies.Clear();bombSplats.Clear();bombBits.Clear();bombFlashes.Clear();
+        foreach(var mesh in bombMeshes)Destroy(mesh);
+        bombMeshes.Clear();
+        Destroy(bombGlowBall);Destroy(bombGlowFlat);
+        bombCarousel=null;bombOut=99;bombShake=0;
     }
     // Fingers or the mouse, in table units. Cancelled touches are left out, so they let go without a tap.
     void ReadBombPointers(bool alive){
@@ -200,8 +210,20 @@ public sealed partial class PartyTable {
         var m=bomb.match;long now=bomb.Now;
         float t=reduce?0:Time.time;
         if(bombCarousel&&!reduce)bombCarousel.localRotation=Quaternion.Euler(0,-Time.time*.6f*Mathf.Rad2Deg,0);
-        int stand=0,outs=0;
-        foreach(var p in m.players)if(!p.alive)outs++;
+        // Events since the last frame: blasts, passes, splats and jumps.
+        foreach(var e in m.events){
+            if(e.seq<=bombSeen)continue;
+            bombSeen=e.seq;
+            switch(e.kind){
+                case "round":ClearScorch();break;
+                case "boom":BombBlast(e.a);break;
+                case "pass":BombSound(bombPass,e.a==bomb.me||e.b==bomb.me?1:.5f);break;
+                case "splat":BombSound(bombSplat,.8f);BombBurst(ArenaPoint(e.x,e.z,.2f),10,new[]{Color.white,new Color(.95f,.8f,.55f)});break;
+                case "slip":BombSound(bombSlide,.8f);break;
+                case "jump":BombSound(bombBoing,.9f);break;
+                case "win":if(e.a==bomb.me)BombBurst(runners[e.a].Position+Vector3.up*2,30,new[]{Gold,Color.white,JokerGreen});break;
+            }
+        }
         for(int i=0;i<runners.Length;i++){
             var p=m.players[i];var r=runners[i];
             if(p.alive){
@@ -209,42 +231,33 @@ public sealed partial class PartyTable {
                 float h=(float)p.Height(now);
                 r.Run(new Vector3((float)x,h,(float)z),dt,p.Airborne(now),m.phase=="roundEnd"&&m.winner==i,reduce,now<p.piedUntil);
             }else{
-                // Out players stand in the front row of the stands, spread around.
-                float ang=(stand++ +.5f)*Mathf.PI*2/Mathf.Max(1,outs)+.4f;
+                // Out players stand in the front row, each in a place of their own.
+                float ang=(i+.5f)*Mathf.PI*2/runners.Length+.4f;
                 float rr=(float)m.arena.ring+1.6f;
                 r.Sit(new Vector3(Mathf.Cos(ang)*rr,.85f,Mathf.Sin(ang)*rr),dt,reduce);
             }
         }
-        // The Joker above each holder's head, swelling and flashing as the fuse burns.
-        while(bombJokers.Count<m.jokers.Count){
-            var j=new GameObject("Joker").transform;j.SetParent(bombRoot,false);
-            BombShape(j,Vector3.zero,Vector3.one*.62f,JokerPurple,PrimitiveType.Sphere);
-            BombShape(j,new Vector3(0,.02f,-.28f),new Vector3(.42f,.2f,.1f),JokerGreen,PrimitiveType.Sphere);
-            BombShape(j,new Vector3(0,.4f,0),new Vector3(.06f,.22f,.06f),new Color(.9f,.8f,.6f),PrimitiveType.Cylinder);
-            BombShape(j,new Vector3(0,.66f,0),Vector3.one*.16f,new Color(1,.85f,.3f),PrimitiveType.Sphere);
-            bombJokers.Add(j);
-        }
-        double hottest=0;
+        // The Joker above each holder's head, wilder as the fuse burns.
+        while(bombJokers.Count<m.jokers.Count)bombJokers.Add(BuildJoker());
+        int wildest=0;
         for(int k=0;k<bombJokers.Count;k++){
             bool on=k<m.jokers.Count;
-            bombJokers[k].gameObject.SetActive(on);
+            bombJokers[k].root.gameObject.SetActive(on);
             if(!on)continue;
             var j=m.jokers[k];
-            double heat=j.Heat(now);
+            int mood=BombLook.Mood(j.Heat(now));wildest=Mathf.Max(wildest,mood);
             var (x,z)=bomb.Place(j.holder);
             float h=(float)m.players[j.holder].Height(now);
-            float pulse=reduce?1:1+.12f*(float)heat*Mathf.Sin(t*(6+(float)heat*22));
-            bombJokers[k].localPosition=ArenaPoint(x,z,2.05f+h+(reduce?0:.08f*Mathf.Sin(t*5)));
-            bombJokers[k].localScale=Vector3.one*(1+.35f*(float)heat)*pulse;
-            bombJokers[k].GetChild(3).gameObject.SetActive(reduce||Mathf.Repeat(t*8,1)<.6f);
-            if(j.holder==bomb.me)hottest=System.Math.Max(hottest,heat+.2);
-            else hottest=System.Math.Max(hottest,heat*.6);
+            PoseJoker(bombJokers[k],ArenaPoint(x,z,2.05f+h+(reduce?0:.08f*Mathf.Sin(t*5))),mood,t);
         }
-        // Tick faster and laugh louder as the nearest fuse burns down.
+        // Tick faster and laugh louder as the fuse burns, from the side the danger is on.
         if(m.phase=="live"&&m.jokers.Count>0){
-            double heat=0;foreach(var j in m.jokers)heat=System.Math.Max(heat,j.Heat(now));
-            if(Time.time>=bombTickAt){BombSound(bombTick,Mathf.Clamp01((float)hottest)*.8f+.2f);bombTickAt=Time.time+BombSounds.TickGap(heat);}
-            if(heat>=.6&&Time.time>=bombLaughAt){BombSound(bombLaugh,(float)heat);bombLaughAt=Time.time+2.2f-(float)heat;}
+            float close=.45f,side=0;
+            if(bomb.Holding)close=1;
+            else if(NearestThreat(out double bearing,out double near)){close=.25f+.75f*(float)near;side=.85f*Mathf.Sin((float)bearing*Mathf.Deg2Rad);}
+            void Joke(AudioClip clip,float volume){if(bombTickAudio&&clip&&!muted&&!privacy.Hidden){bombTickAudio.panStereo=side;bombTickAudio.PlayOneShot(clip,volume);}}
+            if(Time.time>=bombTickAt){Joke(bombTick,close);bombTickAt=Time.time+BombSounds.TickGap(wildest);}
+            if(wildest>0&&Time.time>=bombLaughAt){Joke(bombLaugh,close*(wildest==1?.6f:1));bombLaughAt=Time.time+(wildest==1?1.9f:1.15f);}
         }
         // Peels, pies in the air and splats.
         BombSync(bombPeels,m.peels.Count,()=>BombShape(bombRoot,Vector3.zero,new Vector3(.7f,.08f,.35f),new Color(1,.88f,.2f),PrimitiveType.Sphere));
@@ -262,29 +275,7 @@ public sealed partial class PartyTable {
             bombPies[k].localPosition=Vector3.Lerp(thrower,target,u)+Vector3.up*Mathf.Sin(u*Mathf.PI)*4;
             bombPies[k].localRotation=Quaternion.Euler(u*540,0,0);
         }
-        // Events since the last frame: blasts, passes, splats and jumps.
-        foreach(var e in m.events){
-            if(e.seq<=bombSeen)continue;
-            bombSeen=e.seq;
-            switch(e.kind){
-                case "boom":
-                    BombSound(bombBoom,1);
-                    if(!reduce)bombShake=.5f;
-                    BombBurst(ArenaPoint(e.x,e.z,1),26,new[]{new Color(1,.55f,.1f),JokerPurple,JokerGreen,new Color(1,.9f,.3f)});
-                    break;
-                case "pass":BombSound(bombPass,e.a==bomb.me||e.b==bomb.me?1:.5f);break;
-                case "splat":BombSound(bombSplat,.8f);BombBurst(ArenaPoint(e.x,e.z,.2f),10,new[]{Color.white,new Color(.95f,.8f,.55f)});break;
-                case "slip":BombSound(bombSlide,.8f);break;
-                case "jump":BombSound(bombBoing,.9f);break;
-                case "win":if(e.a==bomb.me)BombBurst(runners[e.a].Position+Vector3.up*2,30,new[]{Gold,Color.white,JokerGreen});break;
-            }
-        }
-        for(int k=bombBits.Count-1;k>=0;k--){
-            var b=bombBits[k];float age=Time.time-b.born;
-            if(age>b.life||!b.t){if(b.t)Destroy(b.t.gameObject);bombBits.RemoveAt(k);continue;}
-            b.t.localPosition+=(b.v+Vector3.down*9.8f*age)*dt;
-            b.t.localScale=Vector3.one*.22f*(1-age/b.life);
-        }
+        TickBombFx(dt);
         // Camera: behind your runner, or high over the ring from the stands.
         var view=bombCam.transform;
         Vector3 focus;
@@ -301,11 +292,8 @@ public sealed partial class PartyTable {
                 if(at.x*at.x+at.z*at.z<=edge*edge||boom<=1.6f)break;
                 boom-=.25f;
             }
-            view.localPosition=focus+back*boom;
-        }else{
-            view.localRotation=Quaternion.Euler(44,bombYaw,0);
-            view.localPosition=Vector3.zero-view.localRotation*Vector3.forward*24;
-        }
+            view.localPosition=bombEye=focus+back*boom;bombLook=view.localRotation;
+        }else BombStandsView(view);
         if(bombShake>0){
             bombShake=Mathf.Max(0,bombShake-dt);
             view.localPosition+=Random.insideUnitSphere*bombShake*.35f;
@@ -332,7 +320,7 @@ public sealed partial class PartyTable {
         if(reduce)count/=3;
         for(int i=0;i<count;i++){
             var bit=BombShape(bombRoot,at,Vector3.one*.22f,colors[i%colors.Length]);
-            bombBits.Add((bit,Time.time,.9f,Random.insideUnitSphere*6+Vector3.up*5));
+            bombBits.Add((bit,Time.time,.9f,Random.insideUnitSphere*6+Vector3.up*5,.22f));
         }
     }
     partial void DrawArena(ref bool playing){
@@ -351,8 +339,10 @@ public sealed partial class PartyTable {
         order.Remove(bomb.me);order.Insert(0,bomb.me);
         foreach(int i in order){
             var p=m.players[i];
+            // The camera follows you, so your own tag would only cover the Joker.
+            if(i==bomb.me&&p.alive||runners[i].Flying)continue;
             bool holder=m.JokerOf(i)>=0;
-            var head=runners[i].Position+Vector3.up*(holder?2.75f:1.75f);
+            var head=runners[i].Position+Vector3.up*(holder?3.15f:1.75f);
             if(p.alive&&i!=bomb.me&&Hidden(camLocal,head))continue;
             var sp=bombCam.WorldToScreenPoint(bombRoot.TransformPoint(head));
             if(sp.z<0)continue;
@@ -381,13 +371,8 @@ public sealed partial class PartyTable {
             int s=top[k];
             Label(new Rect(1060,82+k*24,210,24),(s==bomb.me?"You":m.players[s].name)+"   "+m.players[s].wins+" / "+BombRules.WinAt,15,s==bomb.me?Gold:Color.white);
         }
-        if(bomb.Holding){
-            var j=m.jokers[m.JokerOf(bomb.me)];
-            float heat=(float)j.Heat(now);
-            Box(new Rect(440,86,400,22),new Color(0,0,0,.5f));
-            Box(new Rect(442,88,396*Mathf.Max(.04f,heat),18),Color.Lerp(JokerGreen,new Color(1,.25f,.15f),heat));
-            Label(new Rect(440,108,400,26),now<j.passedAt+BombRules.CatchFreeze?"Caught! Hold on…":"Touch someone to pass it on",16,Color.white);
-        }
+        if(bomb.Holding)DrawBombMood(m.jokers[m.JokerOf(bomb.me)],now);
+        else DrawBombDanger();
         if(bomb.Me.alive){
             Box(new Rect(66,549,178,178),new Color(.02f,.06f,.14f,.55f));
             Box(new Rect(132+Mathf.Clamp(bombStick.x,-1,1)*62,615-Mathf.Clamp(bombStick.y,-1,1)*62,46,46),Gold);
@@ -408,6 +393,12 @@ sealed class BombRunner {
     float face,clock;
     int clip=-1;
     bool placed;
+    // Seconds since this runner was blown up, or -1.
+    float fly=-1;
+    Vector3 flyFrom;
+    const float Hold=.22f,Flight=1.1f;
+    public bool Flying=>fly>=0;
+    public void Launch(Vector3 from){fly=0;flyFrom=from;}
     public Vector3 Position=>root.localPosition;
     public BombRunner(PartyTable table,string id,Transform parent){
         root=new GameObject("Runner "+id).transform;
@@ -425,6 +416,7 @@ sealed class BombRunner {
     }
     public void Run(Vector3 at,float dt,bool air,bool cheer,bool calm,bool pied){
         root.gameObject.SetActive(true);
+        if(fly>=0){fly=-1;placed=false;}
         if(!placed){last=at;placed=true;}
         var step=at-last;step.y=0;
         float speed=dt>0?step.magnitude/dt:0;
@@ -439,11 +431,27 @@ sealed class BombRunner {
     }
     public void Sit(Vector3 at,float dt,bool calm){
         root.gameObject.SetActive(true);
+        if(calm)fly=-1;
+        if(fly>=0){
+            // A beat of swelling at the blast, then head over heels into the stands.
+            fly+=dt;float u=(fly-Hold)/Flight;
+            if(u<1){
+                Pose(RosterMotion.Jump,dt,false);
+                if(u<0)root.localScale=Vector3.one*(1+.35f*fly/Hold);
+                else{
+                    root.localScale=Vector3.one;
+                    root.localPosition=Vector3.Lerp(flyFrom,at,u)+Vector3.up*Mathf.Sin(u*Mathf.PI)*7;
+                    root.localRotation=Quaternion.Euler(0,face+u*200,0)*Quaternion.Euler(-720*u,0,0);
+                }
+                last=root.localPosition;return;
+            }
+            fly=-1;root.localScale=Vector3.one;
+        }
         root.localPosition=at;last=at;
         root.localRotation=Quaternion.LookRotation(new Vector3(-at.x,0,-at.z));
         Pose(2,dt,calm,.5f);
     }
-    public void Dispose(){rig.Dispose();Object.Destroy(root.gameObject);}
+    public void Dispose(){rig.Dispose();if(root)Object.Destroy(root.gameObject);}
 }
 
 public partial class AvatarRig {

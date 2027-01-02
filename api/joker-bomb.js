@@ -19,7 +19,7 @@ const api = createRoomApi({
   min: 3,
   max: 10,
   init(room) {
-    room.settings = { arena: "ring" };
+    room.settings = { arena: "circus" };
   },
   settings(room, body) {
     if (body.arena !== undefined) {

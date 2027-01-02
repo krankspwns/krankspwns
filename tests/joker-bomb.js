@@ -56,7 +56,9 @@ function rules() {
   t = m.jokers[0].explodeAt + R.C.GRACE + 1;
   assert.ok(!R.claimTag(m, o, third, t), 'too late');
   const view = R.publicView(m, m.jokers[0].startAt + 1000);
-  assert.ok(!('explodeAt' in view.jokers[0]) && view.jokers[0].heat >= 0 && view.jokers[0].heat <= 1, 'fuse time stays hidden');
+  assert.ok(!('explodeAt' in view.jokers[0]) && [0.2, 0.6, 0.9].includes(view.jokers[0].heat), 'fuse time stays hidden');
+  const k = m.jokers[0], burned = (share) => R.publicView(m, Math.ceil(k.startAt + (k.explodeAt - k.startAt) * share)).jokers[0].heat;
+  assert.deepEqual([0, 0.44, 0.45, 0.79, 0.8, 1].map(burned), [0.2, 0.2, 0.6, 0.6, 0.9, 0.9], 'only three moods ever leave the room');
 }
 
 async function room() {

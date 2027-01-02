@@ -501,6 +501,7 @@ public sealed partial class PartyTable {
                 var scene=state.activity as BombScene;
                 Expect(scene!=null&&bomb==scene&&bombCam&&bombCam.isActiveAndEnabled&&runners?.Length==scene.match.players.Length,"Missing Joker Bomb arena in "+key);
                 Expect((key=="bomb-stands")!=scene.Me.alive&&(key!="bomb-holding"||scene.Holding)&&(key!="bomb-jump"||scene.Me.Airborne(scene.Now)),"Wrong Joker Bomb moment in "+key);
+                Expect(Resources.Load<Shader>("BombGlow")?.isSupported==true,"Unsupported shader BombGlow");
             }
             if(IsHuntSample(key)){
                 var scene=state.activity as HuntScene;

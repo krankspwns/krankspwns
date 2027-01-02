@@ -571,7 +571,7 @@ public sealed partial class PartyTable : MonoBehaviour {
     }
     DrawBridgeChoices(ref handled);if(handled)return;
     DrawTrainChoices(ref handled);if(handled)return;
-    int total=state.options.Length;
+    int total=state.options.Length,gold=state.goldPlusOne==0?total-1:state.goldPlusOne-1;
     const int size=10;
     page=Mathf.Clamp(page,0,Mathf.Max(0,(total-1)/size));
     int count=Mathf.Min(size,total-page*size),cols=count>5?(count+1)/2:count;
@@ -580,7 +580,7 @@ public sealed partial class PartyTable : MonoBehaviour {
        float w=1160f/cols;
        string key=state.options[index];
        string option=HomeScreen?Caption(key):labels?.Option(language.index,key)??key;
-       if(Button(new Rect(60+i%cols*w,566+i/cols*82,w-10,72),option,index==total-1)&&!waiting)Send(index);
+       if(Button(new Rect(60+i%cols*w,566+i/cols*82,w-10,72),option,index==gold)&&!waiting)Send(index);
     }
     if(total>size){
        if(page>0&&Button(new Rect(60,736,210,40),Caption("Previous")))page--;
