@@ -24,6 +24,10 @@ internal sealed class PracticeGuide {
             ("Bid or pass","Raise the contract or pass. The winning bid sets the trump suit or no trump. A bid at level two needs eight tricks."),
             ("Find your partner","The declarer calls a card. Its holder plays on the declarer's side. Watch for the called card to reveal the partnership."),
             ("Play a trick","Follow the first suit if possible. The highest trump wins, otherwise the highest card of the first suit wins. The winner leads next.")),
+        ["joker-bomb"]=new Page("Joker Bomb","Don't be holding the Joker when it explodes. The last player standing wins the round.",
+            ("Run","Move with WASD, the arrow keys or the stick at the bottom left. Drag or use Q and E to turn the camera."),
+            ("Pass the Joker","When the Joker is over your head, touch another runner to pass it on. You can't pass it straight back to whoever gave it to you."),
+            ("Throw from the stands","Once you're out, tap the arena to throw a pie that slows runners, or press 2 for a banana peel that makes them slide. Best of five rounds.")),
         ["last-laugh"]=new Page("Last Laugh","Get rid of all your cards. The last player holding the Joker loses.",
             ("Draw blind","On your turn, choose a numbered card back from your neighbour. Its face is hidden until the draw."),
             ("Shed pairs","Two cards of the same rank leave your hand automatically. Suits do not matter. The Joker has no match."),
@@ -76,6 +80,13 @@ internal sealed class PracticeGuide {
                 if(Starts("Call a partner"))return controls?.Length>0?"Pick a card. Its holder joins your side.":"Watch for the declarer's call.";
                 if(hand)return controls?.Length>0?"Follow suit if you can. Confirm the card.":"Watch the trick to see who leads next.";
                 if(Has("Next deal"))return "Check the contract result and score.";
+                break;
+            case "joker-bomb":
+                if(Starts("Joker Bomb practice")||Starts("Room "))return "Add bots or pick an arena, then start.";
+                if(Has("Play again"))return "Check the standings or play again.";
+                if(phase!=null&&phase.Contains("You have the Joker"))return "Touch someone to pass the Joker.";
+                if(phase!=null&&phase.Contains("You're out"))return "Tap the arena to throw from the stands.";
+                if(Has("End match")||Has("Leave room"))return "Keep away from whoever has the Joker.";
                 break;
             case "last-laugh":
                 if(Has("Deal"))return "Arrange seats, then deal the cards.";
@@ -153,6 +164,17 @@ internal sealed class PracticeGuide {
             new("Hearts are trump. A club leads and you hold a club, a heart and a spade. What must you play?",
                 "The club","The heart","The spade",0,
                 "Follow the led suit whenever possible. You can play a trump here only if you have no clubs.")
+        },
+        ["joker-bomb"]=new Example[]{
+            new("The Joker is over your head and ticking faster. What should you do?",
+                "Stand still","Touch another runner","Stay behind a pillar",1,
+                "Touching someone passes the Joker. Whoever holds it when it explodes is out."),
+            new("Mei just passed you the Joker. Can you tag Mei straight back?",
+                "Yes, at once","No, find someone else","Only from a trampoline",1,
+                "You can't pass it straight back. Chase another runner instead."),
+            new("You're out this round. How can you still change it?",
+                "Throw pies and peels from the stands","Wait for the next round","Vote for the winner",0,
+                "Pies slow runners down and peels make them slide, so the stands can decide who gets caught.")
         },
         ["last-laugh"]=new Example[]{
             new("It is your turn to draw. What can you choose?",

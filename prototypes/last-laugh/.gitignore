@@ -3,3 +3,5 @@ Tests/bin/
 Tests/obj/
 RoomTests/bin/
 RoomTests/obj/
+BombTests/bin/
+BombTests/obj/

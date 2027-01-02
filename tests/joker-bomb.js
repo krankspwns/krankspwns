@@ -1,0 +1,108 @@
+require('./all-games-fixture');
+const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
+const { call } = require('./helpers');
+const R = require('../lib/joker-bomb-rules');
+const api = require('../api/joker-bomb');
+
+// The room's clock, moved by hand.
+const real = Date.now;
+let now = Math.floor(real() / 1000) * 1000;
+Date.now = () => now;
+const id = () => crypto.randomUUID();
+const post = async (seat, body) => {
+  const r = await call(api, { requestId: id(), code: seat.code, pid: seat.pid, tok: seat.tok, ...body });
+  return r;
+};
+const state = async (seat) => (await call(api, null, { code: seat.code, pid: seat.pid }, { 'x-tok': seat.tok })).j;
+
+function rules() {
+  // Fair tag check: a touch the holder saw up to 300 ms ago still counts, a far one never does.
+  const m = R.create({ names: ['A', 'B', 'C', 'D'], bots: [false, false, false, false], seed: 5, start: 0 });
+  R.advance(m, R.C.READY);
+  assert.equal(m.phase, 'live');
+  const j = m.jokers[0], h = j.holder, o = (h + 1) % 4;
+  m.players.forEach((p, i) => { p.x = -9 + i * 6; p.z = -9; p.movedAt = m.simAt; p.trail = []; });
+  let t = m.simAt;
+  const at = (seat, x, z) => R.report(m, seat, { x, z, vx: 0, vz: 0 }, t);
+  m.players[h].x = 0; m.players[h].z = 0;
+  // The target runs through reach, then away, before the holder's claim arrives.
+  m.players[o].x = 0.3; m.players[o].z = -2; m.players[o].movedAt = t;
+  t += 100; at(o, 0.3, -1.4);
+  t += 100; at(o, 0.3, -1.0);
+  t += 100; at(o, 0.3, 0.2);
+  t += 100; at(o, 3.0, 0.2);
+  t += 100; at(o, 5.0, 0.2);
+  R.advance(m, t);
+  assert.equal(j.holder, h, 'far away now, so no touch on the room clock');
+  assert.ok(R.claimTag(m, h, o, t), 'touch seen within 300 ms counts');
+  assert.equal(j.holder, o);
+  assert.ok(!R.claimTag(m, o, h, t + 500), 'no tag straight back');
+  // A claim far from anything the target did in the last 300 ms fails.
+  const third = [0, 1, 2, 3].find((i) => i !== h && i !== o);
+  assert.ok(!R.claimTag(m, o, third, t + 600), 'out of reach');
+  // Reports cannot outrun the speed limit.
+  t += 100;
+  m.players[third].movedAt = t - 100;
+  const before = { x: m.players[third].x, z: m.players[third].z };
+  at(third, before.x + 20, before.z);
+  const moved = Math.hypot(m.players[third].x - before.x, m.players[third].z - before.z);
+  assert.ok(moved <= R.C.REPORT_SPEED * 0.1 + R.C.REPORT_SLACK + 1e-9, 'speed checked');
+  // A claim after the fuse and its grace never passes the Joker.
+  t = m.jokers[0].explodeAt + R.C.GRACE + 1;
+  assert.ok(!R.claimTag(m, o, third, t), 'too late');
+  const view = R.publicView(m, m.jokers[0].startAt + 1000);
+  assert.ok(!('explodeAt' in view.jokers[0]) && view.jokers[0].heat >= 0 && view.jokers[0].heat <= 1, 'fuse time stays hidden');
+}
+
+async function room() {
+  const host = (await call(api, { action: 'create', name: 'Jeremy', requestId: id() })).j;
+  const me = { code: host.code, pid: host.meId, tok: host.tok };
+  const guest = (await call(api, { action: 'join', name: 'Ana', code: host.code, requestId: id() })).j;
+  const you = { code: host.code, pid: guest.meId, tok: guest.tok };
+  for (let i = 0; i < 4; i++) assert.equal((await post(me, { action: 'addBot', match: 0 })).s, 200);
+  assert.equal((await post(me, { action: 'settings', match: 0, arena: 'circus' })).s, 200);
+  assert.equal((await post(you, { action: 'start', match: 0 })).s, 403, 'only the host starts');
+  assert.equal((await post(me, { action: 'start', match: 0 })).s, 200);
+  let s = await state(me);
+  assert.equal(s.phase, 'playing'); assert.equal(s.bomb.arena, 'circus'); assert.equal(s.bomb.players.length, 6);
+  // Both phones report every 100 ms while the bots play, until the match ends.
+  const seats = [me, you].map((p) => ({ ...p, seat: s.bomb.ids.indexOf(p.pid) }));
+  let reports = 0, refused = 0, passes = 0, rounds = new Set();
+  for (let k = 0; k < 6000 && s.phase === 'playing'; k++) {
+    now += 100;
+    for (const p of seats) {
+      const me2 = s.bomb.players[p.seat];
+      const ang = k / 20 + p.seat;
+      const body = { action: 'move', match: s.match, x: me2.x + Math.cos(ang) * 0.4, z: me2.z + Math.sin(ang) * 0.4, vx: Math.cos(ang) * 4, vz: Math.sin(ang) * 4 };
+      const holder = s.bomb.jokers.find((j) => j.holder === p.seat);
+      if (holder) {
+        const near = s.bomb.players.findIndex((o, i) => i !== p.seat && o.alive && Math.hypot(o.x - me2.x, o.z - me2.z) < 1.4);
+        if (near >= 0) body.tag = s.bomb.ids[near];
+      }
+      if (!me2.alive && me2.cool === 0) Object.assign(body, { toss: 'pie', tx: 0, tz: 0 });
+      const r = await post(p, body);
+      if (r.s !== 200) refused++;
+      else { s = r.j; reports++; }
+    }
+    rounds.add(s.bomb.round);
+    passes = Math.max(passes, s.bomb.events.filter((e) => e.kind === 'pass').length);
+  }
+  assert.equal(refused, 0, 'a moving phone never sees an error');
+  assert.equal(s.phase, 'finished', 'the match ends');
+  assert.ok(s.bomb.standings.length === 6 && rounds.size >= 3, 'standings after at least three rounds');
+  assert.ok(s.bomb.events.some((e) => e.kind === 'finished'));
+  // Late reports after the end are ignored without an error, and the host can play again.
+  assert.equal((await post(you, { action: 'move', match: s.match, x: 0, z: 0 })).s, 200);
+  assert.equal((await post(me, { action: 'start', match: s.match })).s, 200);
+  s = await state(me);
+  assert.equal(s.bomb.phase, 'ready'); assert.equal(s.bomb.round, 1);
+  // Someone who leaves keeps running as a bot.
+  assert.equal((await post(you, { action: 'leave' })).s, 200);
+  now += 200; s = await state(me);
+  assert.ok(s.players.find((p) => p.id === you.pid).departed);
+  console.log(`Joker Bomb room passed: ${reports} reports from two phones, ${rounds.size} rounds, fair tags, speed checks, hidden fuses and a rematch`);
+}
+
+rules();
+room().then(() => { Date.now = real; }).catch((e) => { console.error(e); process.exit(1); });

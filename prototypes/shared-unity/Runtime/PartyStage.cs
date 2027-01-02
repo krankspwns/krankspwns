@@ -34,6 +34,7 @@ public sealed partial class PartyStage {
        "last-train"=>new Color(.09f,.32f,.31f),
        "bridge"=>new Color(.09f,.35f,.26f),
        "last-laugh"=>new Color(.5f,.15f,.33f),
+       "joker-bomb"=>new Color(.36f,.14f,.5f),
        "gallery"=>new Color(.36f,.17f,.15f),
        "grand-con"=>new Color(.12f,.24f,.39f),
        _=>new Color(.18f,.21f,.46f)

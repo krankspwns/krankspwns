@@ -1,0 +1,432 @@
+#if UNITY_5_3_OR_NEWER
+using UnityEngine;
+using System.Collections.Generic;
+
+// Joker Bomb's 3D arena: the plain test ring or the circus, the runners, the
+// Joker, the stands and the pies. Included in the Last Laugh and arcade players.
+public sealed partial class PartyTable {
+    BombScene bomb;
+    Transform bombRoot,bombCarousel;
+    Camera bombCam;
+    readonly Dictionary<Color,Material> bombPaint=new();
+    BombRunner[] runners;
+    readonly List<Transform> bombJokers=new(),bombPeels=new(),bombPies=new(),bombSplats=new();
+    readonly List<(Transform t,float born,float life,Vector3 v)> bombBits=new();
+    float bombYaw,bombPitch=22,bombShake,bombTickAt,bombLaughAt;
+    Vector2 bombStick,bombOld;
+    bool bombDragging,bombDragged;
+    int bombSeen,bombPick;
+    string bombToss="pie";
+    AudioSource bombAudio;
+    AudioClip bombTick,bombLaugh,bombBoom,bombPass,bombSplat,bombSlide,bombBoing;
+    static readonly Color Tent1=new Color(.72f,.08f,.14f),Tent2=new Color(.96f,.92f,.82f),Sand=new Color(.82f,.66f,.42f),
+        Slate=new Color(.36f,.4f,.48f),Chalk=new Color(.86f,.88f,.9f),JokerPurple=new Color(.45f,.16f,.62f),JokerGreen=new Color(.32f,.82f,.32f);
+
+    Transform BombShape(Transform parent,Vector3 at,Vector3 size,Color tint,PrimitiveType type=PrimitiveType.Cube){
+        var o=GameObject.CreatePrimitive(type);
+        Destroy(o.GetComponent<Collider>());
+        o.transform.SetParent(parent,false);o.transform.localPosition=at;o.transform.localScale=size;
+        if(!bombPaint.TryGetValue(tint,out var paint)){
+            paint=new Material(Resources.Load<Shader>("StageMetal")){color=tint};bombPaint.Add(tint,paint);
+        }
+        o.GetComponent<Renderer>().sharedMaterial=paint;
+        return o.transform;
+    }
+    static Vector3 ArenaPoint(double x,double z,float y=0)=>new Vector3((float)x,y,(float)z);
+    AudioClip BombClip(string name,float[] s){var c=AudioClip.Create(name,s.Length,1,BombSounds.Rate,false);c.SetData(s,0);return c;}
+    void BombSound(AudioClip clip,float volume){if(bombAudio&&clip&&!muted&&!privacy.Hidden)bombAudio.PlayOneShot(clip,volume);}
+
+    void BuildBomb(){
+        var a=bomb.match.arena;
+        bool circus=a.id=="circus";
+        bombRoot=new GameObject("Joker Bomb arena").transform;
+        bombRoot.position=new Vector3(0,2000,0);
+        bombCam=new GameObject("Arena camera").AddComponent<Camera>();
+        bombCam.transform.SetParent(bombRoot,false);
+        bombCam.clearFlags=CameraClearFlags.SolidColor;bombCam.depth=cam.depth+1;
+        bombCam.fieldOfView=60;bombCam.nearClipPlane=.1f;bombCam.farClipPlane=160;
+        bombCam.backgroundColor=circus?new Color(.09f,.04f,.12f):new Color(.16f,.19f,.25f);
+        float ring=(float)a.ring;
+        // Floor and ring wall.
+        BombShape(bombRoot,new Vector3(0,-.06f,0),new Vector3(ring*2+1,.06f,ring*2+1),circus?Sand:Slate,PrimitiveType.Cylinder);
+        BombShape(bombRoot,new Vector3(0,-.02f,0),new Vector3(ring*2-.2f,.03f,ring*2-.2f),circus?new Color(.88f,.74f,.5f):new Color(.44f,.48f,.56f),PrimitiveType.Cylinder);
+        for(int i=0;i<60;i++){
+            float ang=i*Mathf.PI*2/60;
+            var seg=BombShape(bombRoot,new Vector3(Mathf.Cos(ang)*(ring+.25f),.35f,Mathf.Sin(ang)*(ring+.25f)),new Vector3(.35f,.7f,ring*2*Mathf.PI/60+.05f),
+                circus?(i%2==0?Tent1:Tent2):Chalk);
+            seg.localRotation=Quaternion.Euler(0,-ang*Mathf.Rad2Deg,0);
+        }
+        if(!circus){
+            // Plain test ring: chalk lines so distance is easy to judge.
+            for(int r=3;r<ring;r+=3)for(int i=0;i<48;i++){
+                float ang=i*Mathf.PI*2/48;
+                BombShape(bombRoot,new Vector3(Mathf.Cos(ang)*r,.005f,Mathf.Sin(ang)*r),new Vector3(.08f,.01f,r*2*Mathf.PI/48*.55f),Chalk)
+                    .localRotation=Quaternion.Euler(0,-ang*Mathf.Rad2Deg,0);
+            }
+        }
+        foreach(var p in a.posts){
+            if(p.curtain)continue;
+            BombShape(bombRoot,ArenaPoint(p.x,p.z,1.3f),new Vector3((float)p.r*2,1.3f,(float)p.r*2),circus?new Color(.85f,.68f,.2f):Chalk,PrimitiveType.Cylinder);
+        }
+        foreach(var c in a.curtains){
+            var drape=new GameObject("Curtain").transform;drape.SetParent(bombRoot,false);
+            drape.localPosition=ArenaPoint(c.x,c.z);
+            drape.localRotation=Quaternion.LookRotation(new Vector3((float)-c.dz,0,(float)c.dx));
+            for(int k=-3;k<=3;k++)BombShape(drape,new Vector3(k*.4f,1.25f,(k%2)*.06f),new Vector3(.42f,2.5f,.12f),k%2==0?new Color(.55f,.05f,.12f):new Color(.66f,.08f,.16f));
+            BombShape(drape,new Vector3(0,2.55f,0),new Vector3(3.1f,.08f,.08f),new Color(.9f,.72f,.25f));
+        }
+        if(a.carousel){
+            bombCarousel=new GameObject("Carousel").transform;bombCarousel.SetParent(bombRoot,false);
+            float cr=(float)a.carouselRadius;
+            BombShape(bombCarousel,new Vector3(0,.08f,0),new Vector3(cr*2,.08f,cr*2),new Color(.2f,.45f,.75f),PrimitiveType.Cylinder);
+            for(int i=0;i<12;i++){
+                float ang=i*Mathf.PI*2/12;
+                BombShape(bombCarousel,new Vector3(Mathf.Cos(ang)*cr*.55f,.17f,Mathf.Sin(ang)*cr*.55f),new Vector3(.5f,.02f,cr*.95f),i%2==0?Tent2:new Color(.95f,.78f,.25f))
+                    .localRotation=Quaternion.Euler(0,-ang*Mathf.Rad2Deg+90,0);
+            }
+            BombShape(bombCarousel,new Vector3(0,2.2f,0),new Vector3(.5f,2.2f,.5f),new Color(.9f,.72f,.25f),PrimitiveType.Cylinder);
+            BombShape(bombCarousel,new Vector3(0,4.4f,0),new Vector3(cr*2.1f,.5f,cr*2.1f),Tent1,PrimitiveType.Sphere);
+        }
+        foreach(var pad in a.pads){
+            BombShape(bombRoot,ArenaPoint(pad.x,pad.z,.12f),new Vector3(2.2f,.12f,2.2f),Color.black,PrimitiveType.Cylinder);
+            BombShape(bombRoot,ArenaPoint(pad.x,pad.z,.2f),new Vector3(1.8f,.05f,1.8f),new Color(.15f,.6f,.95f),PrimitiveType.Cylinder);
+        }
+        // The stands, where players who are out cheer and throw.
+        for(int row=0;row<3;row++){
+            float r=ring+1.6f+row*1.3f;
+            for(int i=0;i<72;i++){
+                float ang=i*Mathf.PI*2/72;
+                BombShape(bombRoot,new Vector3(Mathf.Cos(ang)*r,.4f+row*.55f,Mathf.Sin(ang)*r),new Vector3(1.3f,.8f+row*1.1f,r*2*Mathf.PI/72+.05f),
+                    circus?(row%2==0?new Color(.25f,.12f,.3f):new Color(.32f,.16f,.36f)):new Color(.24f,.27f,.33f)).localRotation=Quaternion.Euler(0,-ang*Mathf.Rad2Deg,0);
+            }
+        }
+        if(circus){
+            // Tent poles and string lights.
+            for(int i=0;i<8;i++){
+                float ang=i*Mathf.PI/4+.2f;float r=ring+6;
+                BombShape(bombRoot,new Vector3(Mathf.Cos(ang)*r,6,Mathf.Sin(ang)*r),new Vector3(.5f,6,.5f),new Color(.9f,.72f,.25f),PrimitiveType.Cylinder);
+                for(int k=1;k<10;k++){
+                    float u=k/10f;var from=new Vector3(Mathf.Cos(ang)*r,11.5f,Mathf.Sin(ang)*r);
+                    var at=Vector3.Lerp(from,new Vector3(0,13,0),u)+Vector3.down*Mathf.Sin(u*Mathf.PI)*1.5f;
+                    BombShape(bombRoot,at,Vector3.one*.28f,k%3==0?new Color(1,.85f,.3f):k%3==1?new Color(1,.35f,.4f):new Color(.4f,.85f,1),PrimitiveType.Sphere);
+                }
+            }
+        }
+        runners=new BombRunner[bomb.match.players.Length];
+        for(int i=0;i<runners.Length;i++)runners[i]=new BombRunner(this,bomb.match.players[i].actor,bombRoot);
+        bombYaw=0;bombSeen=bomb.match.events.Count>0?bomb.match.events[bomb.match.events.Count-1].seq:0;
+        var me=bomb.Place(bomb.me);
+        // Face the middle of the ring at the start.
+        bombYaw=Mathf.Atan2(-(float)me.x,-(float)me.z)*Mathf.Rad2Deg;
+        if(!bombAudio){
+            bombAudio=gameObject.AddComponent<AudioSource>();bombAudio.playOnAwake=false;bombAudio.spatialBlend=0;
+            bombTick=BombClip("Joker tick",BombSounds.Tick());bombLaugh=BombClip("Joker laugh",BombSounds.Laugh());
+            bombBoom=BombClip("Joker blast",BombSounds.Boom());bombPass=BombClip("Joker pass",BombSounds.Pass());
+            bombSplat=BombClip("Pie",BombSounds.Splat());bombSlide=BombClip("Peel",BombSounds.Slide());bombBoing=BombClip("Trampoline",BombSounds.Boing());
+        }
+    }
+    void ClearBomb(){
+        if(runners!=null)foreach(var r in runners)r.Dispose();
+        runners=null;
+        if(bombRoot){bombRoot.gameObject.SetActive(false);Destroy(bombRoot.gameObject);}
+        foreach(var paint in bombPaint.Values)Destroy(paint);
+        bombPaint.Clear();bombJokers.Clear();bombPeels.Clear();bombPies.Clear();bombSplats.Clear();bombBits.Clear();
+        bombCarousel=null;
+    }
+    // Keys and touch, relative to where the camera looks.
+    void BombPointer(Vector2 pos,Vector2 delta,bool down,bool up){
+        var d=Display();
+        var point=new Vector2((pos.x-d.x)/d.scale,(Screen.height-pos.y-d.y)/d.scale);
+        if(point.y<80)return;
+        if(bomb.Me.alive&&point.x<320&&point.y>470){bombStick=Vector2.ClampMagnitude(new Vector2(point.x-155,638-point.y)/86,1);return;}
+        if(down){bombDragging=true;bombDragged=false;}
+        if(bombDragging&&delta.sqrMagnitude>4)bombDragged=true;
+        if(bombDragging){
+            bombYaw+=delta.x*.18f/d.scale;
+            bombPitch=Mathf.Clamp(bombPitch-delta.y*.1f/d.scale,8,60);
+        }
+        if(up){
+            // A tap from the stands throws at that spot.
+            if(bombDragging&&!bombDragged&&!bomb.Me.alive&&bombCam){
+                var ray=bombCam.ScreenPointToRay(pos);
+                var plane=new Plane(Vector3.up,bombRoot.position);
+                if(plane.Raycast(ray,out float hit)){
+                    var spot=ray.GetPoint(hit)-bombRoot.position;
+                    BombThrow(spot.x,spot.z);
+                }
+            }
+            bombDragging=false;
+        }
+    }
+    void BombThrow(double x,double z){if(bomb.Throw(bombToss,x,z))Tap();}
+    partial void UpdateArena(object activity,bool interactive){
+        var next=activity as BombScene;
+        if(next!=bomb||next!=null&&runners!=null&&runners.Length!=next.match.players.Length){
+            ClearBomb();bomb=next;
+            if(bomb!=null)BuildBomb();
+        }
+        if(bomb==null)return;
+        float dt=Mathf.Min(.1f,Time.unscaledDeltaTime);
+        var me=bomb.Me;
+        bombStick=Vector2.zero;
+        if(interactive){
+            foreach(var touch in Input.touches)BombPointer(touch.position,touch.deltaPosition,touch.phase==TouchPhase.Began,touch.phase==TouchPhase.Ended);
+            if(Input.touchCount==0){
+                Vector2 pos=Input.mousePosition;
+                bool down=Input.GetMouseButtonDown(0),held=Input.GetMouseButton(0),up=Input.GetMouseButtonUp(0);
+                if(down||held||up)BombPointer(pos,down?Vector2.zero:pos-bombOld,down,up);
+                bombOld=pos;
+            }
+            if(Input.GetKey(KeyCode.Q))bombYaw-=dt*115;
+            if(Input.GetKey(KeyCode.E))bombYaw+=dt*115;
+            if(Input.GetKey(KeyCode.W)||Input.GetKey(KeyCode.UpArrow))bombStick.y++;
+            if(Input.GetKey(KeyCode.S)||Input.GetKey(KeyCode.DownArrow))bombStick.y--;
+            if(Input.GetKey(KeyCode.D)||Input.GetKey(KeyCode.RightArrow))bombStick.x++;
+            if(Input.GetKey(KeyCode.A)||Input.GetKey(KeyCode.LeftArrow))bombStick.x--;
+            if(!me.alive&&Input.GetKeyDown(KeyCode.Alpha1))bombToss="pie";
+            if(!me.alive&&Input.GetKeyDown(KeyCode.Alpha2))bombToss="peel";
+            if(!me.alive&&Input.GetKeyDown(KeyCode.Space)){
+                // Aim at the nearest runner to the middle of the view.
+                var aim=bombCam.ScreenPointToRay(new Vector3(Screen.width/2f,Screen.height/2f));
+                var plane=new Plane(Vector3.up,bombRoot.position);
+                if(plane.Raycast(aim,out float hit)){var spot=aim.GetPoint(hit)-bombRoot.position;BombThrow(spot.x,spot.z);}
+            }
+        }
+        var stick=Vector3.ClampMagnitude(new Vector3(bombStick.x,0,bombStick.y),1);
+        var motion=Quaternion.Euler(0,bombYaw,0)*stick;
+        bomb.Frame(motion.x,motion.z);
+        DrawBombWorld(dt);
+    }
+    void DrawBombWorld(float dt){
+        var m=bomb.match;long now=bomb.Now;
+        float t=reduce?0:Time.time;
+        if(bombCarousel&&!reduce)bombCarousel.localRotation=Quaternion.Euler(0,-Time.time*.6f*Mathf.Rad2Deg,0);
+        int stand=0,outs=0;
+        foreach(var p in m.players)if(!p.alive)outs++;
+        for(int i=0;i<runners.Length;i++){
+            var p=m.players[i];var r=runners[i];
+            if(p.alive){
+                var (x,z)=bomb.Place(i);
+                float h=(float)p.Height(now);
+                r.Run(new Vector3((float)x,h,(float)z),dt,p.Airborne(now),m.phase=="roundEnd"&&m.winner==i,reduce,now<p.piedUntil);
+            }else{
+                // Out players stand in the front row of the stands, spread around.
+                float ang=(stand++ +.5f)*Mathf.PI*2/Mathf.Max(1,outs)+.4f;
+                float rr=(float)m.arena.ring+1.6f;
+                r.Sit(new Vector3(Mathf.Cos(ang)*rr,.85f,Mathf.Sin(ang)*rr),dt,reduce);
+            }
+        }
+        // The Joker above each holder's head, swelling and flashing as the fuse burns.
+        while(bombJokers.Count<m.jokers.Count){
+            var j=new GameObject("Joker").transform;j.SetParent(bombRoot,false);
+            BombShape(j,Vector3.zero,Vector3.one*.62f,JokerPurple,PrimitiveType.Sphere);
+            BombShape(j,new Vector3(0,.02f,-.28f),new Vector3(.42f,.2f,.1f),JokerGreen,PrimitiveType.Sphere);
+            BombShape(j,new Vector3(0,.4f,0),new Vector3(.06f,.22f,.06f),new Color(.9f,.8f,.6f),PrimitiveType.Cylinder);
+            BombShape(j,new Vector3(0,.66f,0),Vector3.one*.16f,new Color(1,.85f,.3f),PrimitiveType.Sphere);
+            bombJokers.Add(j);
+        }
+        double hottest=0;
+        for(int k=0;k<bombJokers.Count;k++){
+            bool on=k<m.jokers.Count;
+            bombJokers[k].gameObject.SetActive(on);
+            if(!on)continue;
+            var j=m.jokers[k];
+            double heat=j.Heat(now);
+            var (x,z)=bomb.Place(j.holder);
+            float h=(float)m.players[j.holder].Height(now);
+            float pulse=reduce?1:1+.12f*(float)heat*Mathf.Sin(t*(6+(float)heat*22));
+            bombJokers[k].localPosition=ArenaPoint(x,z,2.05f+h+(reduce?0:.08f*Mathf.Sin(t*5)));
+            bombJokers[k].localScale=Vector3.one*(1+.35f*(float)heat)*pulse;
+            bombJokers[k].GetChild(3).gameObject.SetActive(reduce||Mathf.Repeat(t*8,1)<.6f);
+            if(j.holder==bomb.me)hottest=System.Math.Max(hottest,heat+.2);
+            else hottest=System.Math.Max(hottest,heat*.6);
+        }
+        // Tick faster and laugh louder as the nearest fuse burns down.
+        if(m.phase=="live"&&m.jokers.Count>0){
+            double heat=0;foreach(var j in m.jokers)heat=System.Math.Max(heat,j.Heat(now));
+            if(Time.time>=bombTickAt){BombSound(bombTick,Mathf.Clamp01((float)hottest)*.8f+.2f);bombTickAt=Time.time+BombSounds.TickGap(heat);}
+            if(heat>=.6&&Time.time>=bombLaughAt){BombSound(bombLaugh,(float)heat);bombLaughAt=Time.time+2.2f-(float)heat;}
+        }
+        // Peels, pies in the air and splats.
+        BombSync(bombPeels,m.peels.Count,()=>BombShape(bombRoot,Vector3.zero,new Vector3(.7f,.08f,.35f),new Color(1,.88f,.2f),PrimitiveType.Sphere));
+        for(int k=0;k<m.peels.Count;k++)bombPeels[k].localPosition=ArenaPoint(m.peels[k].x,m.peels[k].z,.05f);
+        BombSync(bombPies,m.pies.Count,()=>{
+            var pie=BombShape(bombRoot,Vector3.zero,new Vector3(.55f,.2f,.55f),new Color(.95f,.8f,.55f),PrimitiveType.Cylinder);
+            BombShape(pie,new Vector3(0,.9f,0),new Vector3(.9f,.6f,.9f),Color.white,PrimitiveType.Sphere);
+            return pie;
+        });
+        for(int k=0;k<m.pies.Count;k++){
+            var pie=m.pies[k];
+            var thrower=runners[pie.by].Position;
+            float u=Mathf.Clamp01((now-pie.at)/(float)BombRules.PieFlight);
+            var target=ArenaPoint(pie.x,pie.z,.1f);
+            bombPies[k].localPosition=Vector3.Lerp(thrower,target,u)+Vector3.up*Mathf.Sin(u*Mathf.PI)*4;
+            bombPies[k].localRotation=Quaternion.Euler(u*540,0,0);
+        }
+        // Events since the last frame: blasts, passes, splats and jumps.
+        foreach(var e in m.events){
+            if(e.seq<=bombSeen)continue;
+            bombSeen=e.seq;
+            switch(e.kind){
+                case "boom":
+                    BombSound(bombBoom,1);
+                    if(!reduce)bombShake=.5f;
+                    BombBurst(ArenaPoint(e.x,e.z,1),26,new[]{new Color(1,.55f,.1f),JokerPurple,JokerGreen,new Color(1,.9f,.3f)});
+                    break;
+                case "pass":BombSound(bombPass,e.a==bomb.me||e.b==bomb.me?1:.5f);break;
+                case "splat":BombSound(bombSplat,.8f);BombBurst(ArenaPoint(e.x,e.z,.2f),10,new[]{Color.white,new Color(.95f,.8f,.55f)});break;
+                case "slip":BombSound(bombSlide,.8f);break;
+                case "jump":BombSound(bombBoing,.9f);break;
+                case "win":if(e.a==bomb.me)BombBurst(runners[e.a].Position+Vector3.up*2,30,new[]{Gold,Color.white,JokerGreen});break;
+            }
+        }
+        for(int k=bombBits.Count-1;k>=0;k--){
+            var b=bombBits[k];float age=Time.time-b.born;
+            if(age>b.life||!b.t){if(b.t)Destroy(b.t.gameObject);bombBits.RemoveAt(k);continue;}
+            b.t.localPosition+=(b.v+Vector3.down*9.8f*age)*dt;
+            b.t.localScale=Vector3.one*.22f*(1-age/b.life);
+        }
+        // Camera: behind your runner, or high over the ring from the stands.
+        var view=bombCam.transform;
+        Vector3 focus;
+        if(bomb.Me.alive){
+            var (x,z)=bomb.Place(bomb.me);
+            focus=ArenaPoint(x,z,1.1f+(float)bomb.Me.Height(now));
+            view.localRotation=Quaternion.Euler(bombPitch,bombYaw,0);
+            view.localPosition=focus-view.localRotation*Vector3.forward*6.8f;
+        }else{
+            view.localRotation=Quaternion.Euler(44,bombYaw,0);
+            view.localPosition=Vector3.zero-view.localRotation*Vector3.forward*24;
+        }
+        if(bombShake>0){
+            bombShake=Mathf.Max(0,bombShake-dt);
+            view.localPosition+=Random.insideUnitSphere*bombShake*.35f;
+        }
+    }
+    void BombSync(List<Transform> pool,int count,System.Func<Transform> make){
+        while(pool.Count<count)pool.Add(make());
+        for(int i=0;i<pool.Count;i++)pool[i].gameObject.SetActive(i<count);
+    }
+    void BombBurst(Vector3 at,int count,Color[] colors){
+        if(reduce)count/=3;
+        for(int i=0;i<count;i++){
+            var bit=BombShape(bombRoot,at,Vector3.one*.22f,colors[i%colors.Length]);
+            bombBits.Add((bit,Time.time,.9f,Random.insideUnitSphere*6+Vector3.up*5));
+        }
+    }
+    partial void DrawArena(ref bool playing){
+        if(bomb==null||runners==null)return;
+        playing=true;
+        var m=bomb.match;long now=bomb.Now;
+        // Name tags over heads.
+        var d=Display();
+        for(int i=0;i<runners.Length;i++){
+            var p=m.players[i];
+            var sp=bombCam.WorldToScreenPoint(bombRoot.TransformPoint(runners[i].Position+Vector3.up*(p.alive?2.6f:2.2f)));
+            if(sp.z<0)continue;
+            var g=new Vector2((sp.x-d.x)/d.scale,(Screen.height-sp.y-d.y)/d.scale);
+            if(g.x<0||g.x>1280||g.y<80||g.y>800)continue;
+            bool holder=m.JokerOf(i)>=0;
+            string tag=(i==bomb.me?"You":p.name)+(p.wins>0?"   "+p.wins+(p.wins==1?" win":" wins"):"");
+            Box(new Rect(g.x-70,g.y-14,140,28),new Color(0,0,0,.45f));
+            Label(new Rect(g.x-80,g.y-17,160,32),tag,16,holder?new Color(.75f,1,.45f):i==bomb.me?Gold:Color.white);
+        }
+        Box(new Rect(0,0,1280,72),Ink);
+        if(state.arcade&&Button(new Rect(12,12,110,48),Caption(menu!=null&&menu.game!="arcade"?"Back":"Games"))&&!waiting){Send(-3);return;}
+        if(state.leavePlusOne>0&&Button(new Rect(130,12,150,48),state.options[state.leavePlusOne-1])){Send(state.leavePlusOne-1);return;}
+        Label(new Rect(290,4,760,36),bomb.Banner(),21,bomb.Holding?new Color(.75f,1,.45f):Gold);
+        Label(new Rect(290,38,760,30),bomb.Me.alive?"WASD or arrows to run   ·   Drag or Q / E to turn":"Tap the arena to throw   ·   1 pie, 2 banana peel   ·   Space aims at the middle",15,Color.white);
+        if(Button(new Rect(1160,12,108,48),Caption("Hide"))){CoverTable();return;}
+        // Scores: round wins so far.
+        float sx=1050;
+        var order=m.Standings();
+        for(int k=0;k<Mathf.Min(4,order.Length);k++){
+            int s=order[k];
+            Label(new Rect(sx-200,80+k*24,300,24),(s==bomb.me?"You":m.players[s].name)+"   "+m.players[s].wins+" / "+BombRules.WinAt,15,s==bomb.me?Gold:Color.white);
+        }
+        if(bomb.Holding){
+            var j=m.jokers[m.JokerOf(bomb.me)];
+            float heat=(float)j.Heat(now);
+            Box(new Rect(440,86,400,22),new Color(0,0,0,.5f));
+            Box(new Rect(442,88,396*Mathf.Max(.04f,heat),18),Color.Lerp(JokerGreen,new Color(1,.25f,.15f),heat));
+            Label(new Rect(440,108,400,26),now<j.passedAt+BombRules.CatchFreeze?"Caught! Hold on…":"Touch someone to pass it on",16,Color.white);
+        }
+        if(bomb.Me.alive){
+            Box(new Rect(66,549,178,178),new Color(.02f,.06f,.14f,.55f));
+            Box(new Rect(132+bombStick.x*62,615-bombStick.y*62,46,46),Gold);
+        }else if(m.phase=="live"){
+            int cool=bomb.ThrowCooldown;
+            if(Button(new Rect(40,640,180,64),"1   Pie",bombToss=="pie"))bombToss="pie";
+            if(Button(new Rect(232,640,220,64),"2   Banana peel",bombToss=="peel"))bombToss="peel";
+            Label(new Rect(470,652,500,40),cool>0?"Next throw in "+(cool+999)/1000+" s":"Ready to throw",18,cool>0?Color.white:Gold);
+        }
+    }
+}
+
+// One runner: a roster character that runs, jumps, cheers and sits in the stands.
+sealed class BombRunner {
+    readonly AvatarRig rig;
+    readonly Transform root;
+    Vector3 last;
+    float face,clock;
+    int clip=-1;
+    bool placed;
+    public Vector3 Position=>root.localPosition;
+    public BombRunner(PartyTable table,string id,Transform parent){
+        root=new GameObject("Runner "+id).transform;
+        root.SetParent(parent,false);
+        rig=new AvatarRig(id);
+        rig.PreparePreview(id);
+        rig.root.SetParent(root,false);
+        rig.root.localPosition=Vector3.zero;rig.root.localRotation=Quaternion.identity;
+        rig.root.localScale=Vector3.one*(1.42f/1.6f);
+    }
+    void Pose(int next,float dt,bool calm,float speed=1){
+        if(next!=clip){clip=next;clock=0;}
+        clock+=calm?0:Mathf.Clamp(dt,0,.1f)*speed;
+        rig.ArenaPose(clip,calm?0:clock);
+    }
+    public void Run(Vector3 at,float dt,bool air,bool cheer,bool calm,bool pied){
+        root.gameObject.SetActive(true);
+        if(!placed){last=at;placed=true;}
+        var step=at-last;step.y=0;
+        float speed=dt>0?step.magnitude/dt:0;
+        if(speed>.4f)face=Mathf.LerpAngle(face,Mathf.Atan2(step.x,step.z)*Mathf.Rad2Deg,Mathf.Min(1,dt*14));
+        root.localPosition=at;root.localRotation=Quaternion.Euler(0,face,0);
+        root.localScale=Vector3.one*(pied&&!calm?.92f:1);
+        last=at;
+        if(cheer)Pose(2,dt,calm);
+        else if(air)Pose(RosterMotion.Jump,dt,calm);
+        else if(speed>.5f)Pose(1,dt,calm,Mathf.Clamp(speed/3.2f,.6f,2));
+        else Pose(0,dt,calm);
+    }
+    public void Sit(Vector3 at,float dt,bool calm){
+        root.gameObject.SetActive(true);
+        root.localPosition=at;last=at;
+        root.localRotation=Quaternion.LookRotation(new Vector3(-at.x,0,-at.z));
+        Pose(2,dt,calm,.5f);
+    }
+    public void Dispose(){rig.Dispose();Object.Destroy(root.gameObject);}
+}
+
+public partial class AvatarRig {
+    // The roster's Idle, Walk, Celebrate and Jump clips, posed in place: the
+    // arena moves and sizes the runner itself.
+    internal void ArenaPose(int clip,float seconds){
+        if(motion==null)return;
+        clip=Mathf.Clamp(clip,0,motion.clips.Length-1);
+        if(lastClip!=clip)RestPose();
+        lastClip=clip;
+        float t=Mathf.Repeat(Mathf.Max(0,seconds),motion.duration[clip]);
+        if(clip==RosterMotion.Jump)t=Mathf.Min(Mathf.Max(0,seconds),motion.duration[clip]-.001f);
+        foreach(var track in motion.clips[clip]){
+            var (a,b,u)=track.Window(t);
+            var v=track.keys;
+            var pivot=pivots[track.node];
+            pivot.localPosition=Vector3.Lerp(Position(v,a+1),Position(v,b+1),u);
+            pivot.localRotation=Quaternion.Slerp(Rotation(v,a+4),Rotation(v,b+4),u);
+            pivot.localScale=Vector3.Lerp(Position(v,a+8),Position(v,b+8),u);
+        }
+    }
+}
+#endif

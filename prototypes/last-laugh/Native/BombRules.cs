@@ -1,0 +1,399 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+// Joker Bomb: the new Last Laugh. Everyone runs around one arena while a
+// ticking Joker is passed on by touch. Whoever holds it when it goes off is
+// out. The last player standing wins the round, best of five.
+//
+// lib/joker-bomb-rules.js is the room's copy of these rules. Both step the
+// world in 50 ms slices with the same mulberry32 numbers and literal
+// constants (no trigonometry), so a bot-only match plays out identically in
+// practice and in a web room. prototypes/last-laugh/bomb-parity.cjs checks it.
+public static class BombRules {
+    public const int Step=50;
+    public const double Run=5.0,HolderRun=5.5,BotPace=.9,PieSlow=.55,SlipRun=6.0;
+    public const double Body=.45,Tag=1.25,TagSlack=.35,SpawnRing=8;
+    public const int Rewind=300,NoTagBack=2500,CatchFreeze=400;
+    public const int FuseMin=8000,FuseMax=13000,Grace=250;
+    public const int Ready=3000,RoundEnd=4000,Rounds=5,WinAt=3;
+    public const int Flight=1100,PadCool=800;
+    public const double PadRadius=1.0;
+    public const int PieFlight=700,Pied=1500,PeelLife=9000,Slip=900,ThrowCool=3500,MaxPeels=6;
+    public const double PieRadius=1.4,PeelRadius=.7;
+    // One carousel step of .03 rad (0.6 rad/s), written out so every runtime agrees.
+    public const double SpinCos=0.9995500337489875,SpinSin=0.02999550020249566;
+    // Ten spawn points, 36 degrees apart.
+    static readonly double[] Cos={1,0.80901699437494745,0.30901699437494745,-0.30901699437494745,-0.80901699437494745,-1,-0.80901699437494745,-0.30901699437494745,0.30901699437494745,0.80901699437494745};
+    static readonly double[] Sin={0,0.58778525229247314,0.95105651629515353,0.95105651629515353,0.58778525229247314,0,-0.58778525229247314,-0.95105651629515353,-0.95105651629515353,-0.58778525229247314};
+    public static (double x,double z) Spawn(int slot,int count){
+        int k=slot*10/count;
+        return (Cos[k]*SpawnRing,Sin[k]*SpawnRing);
+    }
+    public static int JokersFor(int alive)=>Math.Max(0,Math.Min(alive>=6?2:1,alive-1));
+}
+
+// mulberry32, the same generator as the room's rules.
+public sealed class BombRng {
+    uint a;
+    public BombRng(uint seed){a=seed;}
+    public uint State=>a;
+    public double Next(){
+        unchecked{
+            a+=0x6D2B79F5u;
+            uint t=(a^(a>>15))*(1u|a);
+            t=(t+((t^(t>>7))*(61u|t)))^t;
+            return (t^(t>>14))/4294967296.0;
+        }
+    }
+    public int Int(int n)=>(int)Math.Floor(Next()*n);
+}
+
+public sealed class BombArena {
+    public sealed class Post {public double x,z,r;public bool curtain;}
+    public sealed class Pad {public double x,z,tx,tz;}
+    public sealed class Curtain {public double x,z,dx,dz;}
+    public string id,name;
+    public double ring=13;
+    public bool carousel;
+    public double carouselRadius=3.2;
+    public Post[] posts=Array.Empty<Post>();
+    public Pad[] pads=Array.Empty<Pad>();
+    public Curtain[] curtains=Array.Empty<Curtain>();
+    // A plain ring with four pillars: the test room the proposal asks for first.
+    public static BombArena Plain()=>new BombArena{id="ring",name="Test ring",posts=new[]{
+        new Post{x=4.6,z=4.6,r=.9},new Post{x=-4.6,z=4.6,r=.9},new Post{x=-4.6,z=-4.6,r=.9},new Post{x=4.6,z=-4.6,r=.9}}};
+    // The circus: a spinning carousel in the middle, four trampolines that
+    // throw you across the ring and three curtains to break a chase.
+    public static BombArena Circus(){
+        var a=new BombArena{id="circus",name="Circus",carousel=true,
+            pads=new[]{
+                new Pad{x=9.5,z=0,tx=-7,tz=0},new Pad{x=-9.5,z=0,tx=7,tz=0},
+                new Pad{x=0,z=9.5,tx=0,tz=-7},new Pad{x=0,z=-9.5,tx=0,tz=7}},
+            curtains=new[]{
+                new Curtain{x=4.330127018922193,z=2.5,dx=-.5,dz=0.86602540378443865},
+                new Curtain{x=-4.330127018922193,z=2.5,dx=-.5,dz=-0.86602540378443865},
+                new Curtain{x=0,z=-5,dx=1,dz=0}}};
+        var posts=new List<Post>{new Post{x=0,z=0,r=.35}};
+        foreach(var c in a.curtains)for(int k=-1;k<=1;k++)
+            posts.Add(new Post{x=c.x+c.dx*.9*k,z=c.z+c.dz*.9*k,r=.55,curtain=true});
+        a.posts=posts.ToArray();
+        return a;
+    }
+    public static BombArena Named(string id)=>id=="circus"?Circus():Plain();
+}
+
+public sealed class BombPlayer {
+    public sealed class Hop {public double fx,fz,tx,tz;public long start,end;}
+    public string id,name,actor;
+    public bool bot,alive=true,remote;
+    public double x,z,vx,vz,ix,iz;
+    public int wins,points;
+    public long piedUntil,slipUntil,padReady,throwReady,wanderUntil,movedAt;
+    public double slipX,slipZ,wx,wz;
+    public Hop hop;
+    public bool Airborne(long t)=>hop!=null&&t<hop.end;
+    public double Height(long t){
+        if(hop==null||t>=hop.end)return 0;
+        double u=(t-hop.start)/(double)(hop.end-hop.start);
+        return 4*2.6*u*(1-u);
+    }
+    // Recent positions, newest last, for the room's fair tag check.
+    public readonly List<(long t,double x,double z)> trail=new();
+}
+
+public sealed class BombJoker {
+    public int holder,from=-1;
+    public long startAt,explodeAt,passedAt;
+    // What players see: the share of the fuse that has burned, in tenths. The
+    // exact moment stays hidden so nobody can time it to the millisecond.
+    public double Heat(long t)=>Math.Min(1,Math.Floor(Math.Max(0,t-startAt)*10.0/Math.Max(1,explodeAt-startAt))/10);
+}
+
+public sealed class BombEvent {
+    public int seq;public long t;public string kind;public int a=-1,b=-1;public double x,z;
+    public override string ToString()=>seq+" "+t+" "+kind+" "+a+" "+b;
+}
+
+public sealed class BombMatch {
+    public readonly BombArena arena;
+    public readonly BombPlayer[] players;
+    public readonly List<BombJoker> jokers=new();
+    public readonly List<(double x,double z,long until)> peels=new();
+    public readonly List<(double x,double z,long at,long land,int by)> pies=new();
+    public readonly List<BombEvent> events=new();
+    public readonly BombRng rng;
+    public string phase="ready";
+    public int round=1,seq;
+    public long deadline,simAt;
+    public int winner=-1;
+    public BombMatch(BombArena arena,string[] names,string[] actors,bool[] bots,uint seed,long start){
+        if(names.Length<3||names.Length>10)throw new ArgumentOutOfRangeException(nameof(names));
+        this.arena=arena;
+        rng=new BombRng(seed);
+        players=names.Select((n,i)=>new BombPlayer{id="p"+i,name=n,actor=actors[i],bot=bots[i]}).ToArray();
+        simAt=start;
+        BeginRound(start);
+    }
+    // A copy of a web room's match for drawing. The room's rules move it.
+    internal BombMatch(BombArena arena,BombPlayer[] players){this.arena=arena;this.players=players;rng=new BombRng(1);}
+    public int Alive=>players.Count(p=>p.alive);
+    public int JokerOf(int seat){for(int i=0;i<jokers.Count;i++)if(jokers[i].holder==seat)return i;return -1;}
+    void Note(long t,string kind,int a=-1,int b=-1,double x=0,double z=0){
+        events.Add(new BombEvent{seq=++seq,t=t,kind=kind,a=a,b=b,x=x,z=z});
+        if(events.Count>60)events.RemoveAt(0);
+    }
+    void BeginRound(long t){
+        phase="ready";deadline=t+BombRules.Ready;
+        jokers.Clear();peels.Clear();pies.Clear();
+        for(int i=0;i<players.Length;i++){
+            var p=players[i];
+            (p.x,p.z)=BombRules.Spawn(i,players.Length);
+            p.alive=true;p.vx=p.vz=0;p.hop=null;p.piedUntil=p.slipUntil=0;p.padReady=0;p.wanderUntil=0;
+            p.throwReady=t;p.trail.Clear();
+        }
+        Note(t,"round",round);
+    }
+    void Arm(long t){
+        var free=new List<int>();
+        for(int i=0;i<players.Length;i++)if(players[i].alive&&JokerOf(i)<0)free.Add(i);
+        while(jokers.Count<BombRules.JokersFor(Alive)&&free.Count>0){
+            int pick=free[rng.Int(free.Count)];free.Remove(pick);
+            int fuse=BombRules.FuseMin+rng.Int(BombRules.FuseMax-BombRules.FuseMin+1);
+            jokers.Add(new BombJoker{holder=pick,startAt=t,explodeAt=t+fuse,passedAt=t-BombRules.CatchFreeze});
+            Note(t,"joker",pick);
+        }
+    }
+    // Local input for a seat the simulation moves: -1..1 on each axis.
+    public void Steer(int seat,double dx,double dz){
+        double d=Math.Sqrt(dx*dx+dz*dz);
+        if(d>1){dx/=d;dz/=d;}
+        players[seat].ix=dx;players[seat].iz=dz;
+    }
+    public double Pace(BombPlayer p,int seat,long t){
+        double pace=JokerOf(seat)>=0?BombRules.HolderRun:BombRules.Run;
+        if(p.bot)pace*=BombRules.BotPace;
+        if(t<p.piedUntil)pace*=BombRules.PieSlow;
+        return pace;
+    }
+    // A pie or banana peel from the stands. Only players who are out may throw.
+    public bool Throw(int seat,string kind,double x,double z,long t){
+        var p=players[seat];
+        if(phase!="live"||p.alive||t<p.throwReady||!(kind=="pie"||kind=="peel"))return false;
+        double r=Math.Sqrt(x*x+z*z),edge=arena.ring-BombRules.Body;
+        if(r>edge){x=x/r*edge;z=z/r*edge;}
+        p.throwReady=t+BombRules.ThrowCool;
+        if(kind=="pie"){pies.Add((x,z,t,t+BombRules.PieFlight,seat));Note(t,"pie",seat,-1,x,z);}
+        else{
+            if(peels.Count>=BombRules.MaxPeels)peels.RemoveAt(0);
+            peels.Add((x,z,t+BombRules.PeelLife));Note(t,"peel",seat,-1,x,z);
+        }
+        return true;
+    }
+    public void Advance(long now){
+        int guard=0;
+        while(simAt+BombRules.Step<=now&&guard++<2400)Tick(simAt+=BombRules.Step);
+        if(simAt+BombRules.Step<=now)simAt=now-now%BombRules.Step;
+    }
+    void Tick(long t){
+        if(phase=="finished")return;
+        if(phase=="roundEnd"){
+            if(t>=deadline){
+                if(round>=BombRules.Rounds||players.Any(p=>p.wins>=BombRules.WinAt))Finish(t);
+                else{round++;BeginRound(t);}
+            }
+            return;
+        }
+        if(phase=="ready"){
+            Move(t,false);
+            if(t>=deadline){phase="live";Arm(t);Note(t,"go");}
+            return;
+        }
+        Move(t,true);
+        Hazards(t);
+        Passes(t);
+        Explosions(t);
+        if(phase=="live")Stands(t);
+    }
+    // Bots choose a heading, then everyone the simulation moves takes one step.
+    void Move(long t,bool live){
+        for(int i=0;i<players.Length;i++){
+            var p=players[i];
+            if(!p.alive)continue;
+            if(p.hop!=null){
+                if(t>=p.hop.end){p.x=p.hop.tx;p.z=p.hop.tz;p.padReady=t+BombRules.PadCool;p.hop=null;Note(t,"land",i,-1,p.x,p.z);}
+                else continue;
+            }
+            if(p.remote){Trail(p,t);continue;}
+            double dx=p.ix,dz=p.iz;
+            if(p.bot&&live)(dx,dz)=Aim(i,t);
+            else if(p.bot)(dx,dz)=(0,0);
+            if(t<p.slipUntil){dx=p.slipX;dz=p.slipZ;p.vx=dx*BombRules.SlipRun;p.vz=dz*BombRules.SlipRun;}
+            else{double pace=Pace(p,i,t);p.vx=dx*pace;p.vz=dz*pace;}
+            p.x+=p.vx*BombRules.Step/1000;p.z+=p.vz*BombRules.Step/1000;
+            Settle(p,t);
+            if(live)Bounce(p,i,t);
+            Trail(p,t);
+        }
+    }
+    static void Trail(BombPlayer p,long t){
+        p.trail.Add((t,p.x,p.z));
+        while(p.trail.Count>0&&p.trail[0].t<t-BombRules.Rewind-BombRules.Step)p.trail.RemoveAt(0);
+    }
+    // The carousel carries whoever stands on it, then posts and the ring wall push players out.
+    public void Settle(BombPlayer p,long t){
+        if(arena.carousel&&p.x*p.x+p.z*p.z<arena.carouselRadius*arena.carouselRadius){
+            double x=p.x*BombRules.SpinCos-p.z*BombRules.SpinSin,z=p.x*BombRules.SpinSin+p.z*BombRules.SpinCos;
+            p.x=x;p.z=z;
+        }
+        foreach(var o in arena.posts){
+            double ox=p.x-o.x,oz=p.z-o.z,d=Math.Sqrt(ox*ox+oz*oz),min=o.r+BombRules.Body;
+            if(d<min){
+                if(d<1e-9){ox=1;oz=0;d=1;}
+                p.x=o.x+ox/d*min;p.z=o.z+oz/d*min;
+            }
+        }
+        double r=Math.Sqrt(p.x*p.x+p.z*p.z),edge=arena.ring-BombRules.Body;
+        if(r>edge){p.x=p.x/r*edge;p.z=p.z/r*edge;}
+    }
+    // Trampolines throw a player across the ring. Nobody can tag or be tagged in the air.
+    public bool Bounce(BombPlayer p,int seat,long t){
+        if(p.hop!=null||t<p.padReady)return false;
+        foreach(var pad in arena.pads){
+            double dx=p.x-pad.x,dz=p.z-pad.z;
+            if(dx*dx+dz*dz<BombRules.PadRadius*BombRules.PadRadius){
+                p.hop=new BombPlayer.Hop{fx=p.x,fz=p.z,tx=pad.tx,tz=pad.tz,start=t,end=t+BombRules.Flight};
+                Note(t,"jump",seat,-1,pad.x,pad.z);
+                return true;
+            }
+        }
+        return false;
+    }
+    (double,double) Aim(int seat,long t){
+        var me=players[seat];
+        int mine=JokerOf(seat);
+        double dx=0,dz=0;
+        if(mine>=0){
+            var j=jokers[mine];
+            int best=-1;double near=1e9;
+            for(int i=0;i<players.Length;i++){
+                var o=players[i];
+                if(i==seat||!o.alive||JokerOf(i)>=0||o.Airborne(t))continue;
+                if(i==j.from&&t<j.passedAt+BombRules.NoTagBack)continue;
+                double ox=o.x-me.x,oz=o.z-me.z,d=ox*ox+oz*oz;
+                if(d<near){near=d;best=i;}
+            }
+            if(best>=0){
+                var o=players[best];
+                dx=o.x+o.vx*.3-me.x;dz=o.z+o.vz*.3-me.z;
+            }
+        }else{
+            for(int i=0;i<players.Length;i++){
+                if(JokerOf(i)<0||!players[i].alive)continue;
+                var o=players[i];
+                double ox=me.x-o.x,oz=me.z-o.z,d=ox*ox+oz*oz;
+                if(d<81&&d>1e-6){dx+=ox/d*4;dz+=oz/d*4;}
+            }
+            if(t>=me.wanderUntil){
+                double rx=rng.Next()*2-1,rz=rng.Next()*2-1,l=Math.Sqrt(rx*rx+rz*rz);
+                if(l<.1){rx=1;rz=0;l=1;}
+                me.wx=rx/l;me.wz=rz/l;me.wanderUntil=t+800+rng.Int(900);
+            }
+            dx+=me.wx*.35;dz+=me.wz*.35;
+            double r=Math.Sqrt(me.x*me.x+me.z*me.z),soft=arena.ring-2.5;
+            if(r>soft){dx-=me.x/r*(r-soft)*.6;dz-=me.z/r*(r-soft)*.6;}
+        }
+        double len=Math.Sqrt(dx*dx+dz*dz);
+        return len<1e-6?(0,0):(dx/len,dz/len);
+    }
+    void Hazards(long t){
+        for(int k=0;k<pies.Count;k++){
+            var pie=pies[k];
+            if(pie.land>t)continue;
+            pies.RemoveAt(k--);
+            Note(t,"splat",pie.by,-1,pie.x,pie.z);
+            for(int i=0;i<players.Length;i++){
+                var p=players[i];
+                if(!p.alive||p.Airborne(t))continue;
+                double dx=p.x-pie.x,dz=p.z-pie.z;
+                if(dx*dx+dz*dz<BombRules.PieRadius*BombRules.PieRadius){p.piedUntil=t+BombRules.Pied;Note(t,"pied",i,pie.by);}
+            }
+        }
+        peels.RemoveAll(p=>p.until<=t);
+        for(int i=0;i<players.Length;i++){
+            var p=players[i];
+            if(!p.alive||p.Airborne(t)||t<p.slipUntil)continue;
+            for(int k=0;k<peels.Count;k++){
+                double dx=p.x-peels[k].x,dz=p.z-peels[k].z;
+                if(dx*dx+dz*dz>=BombRules.PeelRadius*BombRules.PeelRadius)continue;
+                double vx=p.vx,vz=p.vz,l=Math.Sqrt(vx*vx+vz*vz);
+                if(l<1e-6){vx=dx;vz=dz;l=Math.Sqrt(vx*vx+vz*vz);}
+                if(l<1e-6){vx=1;vz=0;l=1;}
+                p.slipX=vx/l;p.slipZ=vz/l;p.slipUntil=t+BombRules.Slip;
+                peels.RemoveAt(k);Note(t,"slip",i);
+                break;
+            }
+        }
+    }
+    // A holder passes the Joker by touching someone, but never straight back
+    // to the player who just passed it to them.
+    void Passes(long t){
+        foreach(var j in jokers){
+            if(t>=j.explodeAt||t<j.passedAt+BombRules.CatchFreeze)continue;
+            var h=players[j.holder];
+            if(h.Airborne(t))continue;
+            int best=-1;double near=BombRules.Tag*BombRules.Tag;
+            for(int i=0;i<players.Length;i++){
+                var o=players[i];
+                if(i==j.holder||!o.alive||JokerOf(i)>=0||o.Airborne(t))continue;
+                if(i==j.from&&t<j.passedAt+BombRules.NoTagBack)continue;
+                double dx=o.x-h.x,dz=o.z-h.z,d=dx*dx+dz*dz;
+                if(d<near){near=d;best=i;}
+            }
+            if(best>=0)Pass(j,best,t);
+        }
+    }
+    public void Pass(BombJoker j,int to,long t){
+        Note(t,"pass",j.holder,to);
+        j.from=j.holder;j.holder=to;j.passedAt=t;
+    }
+    // The room waits a quarter second after the fuse ends before the blast
+    // counts, so a touch that landed in time on a slow phone still passes it.
+    void Explosions(long t){
+        for(int k=0;k<jokers.Count;k++){
+            var j=jokers[k];
+            if(t<j.explodeAt+BombRules.Grace)continue;
+            var p=players[j.holder];
+            jokers.RemoveAt(k--);
+            int outs=players.Count(q=>!q.alive);
+            p.alive=false;p.hop=null;p.vx=p.vz=0;p.points+=outs;p.throwReady=t+1500;
+            Note(t,"boom",j.holder,-1,p.x,p.z);
+        }
+        int alive=Alive;
+        if(alive<=1){
+            phase="roundEnd";deadline=t+BombRules.RoundEnd;jokers.Clear();
+            winner=Array.FindIndex(players,p=>p.alive);
+            if(winner>=0){players[winner].wins++;players[winner].points+=players.Length-1;}
+            Note(t,"win",winner);
+        }else Arm(t);
+    }
+    // Bots who are out throw from the stands, like everyone else who is out.
+    void Stands(long t){
+        var alive=Enumerable.Range(0,players.Length).Where(i=>players[i].alive).ToList();
+        for(int i=0;i<players.Length;i++){
+            var p=players[i];
+            if(p.alive||!p.bot||t<p.throwReady||alive.Count==0)continue;
+            var target=players[alive[rng.Int(alive.Count)]];
+            if(rng.Next()<.65)Throw(i,"pie",target.x+target.vx*.7,target.z+target.vz*.7,t);
+            else Throw(i,"peel",target.x+target.vx*.5,target.z+target.vz*.5,t);
+            p.throwReady+=rng.Int(2500);
+        }
+    }
+    void Finish(long t){
+        phase="finished";
+        Note(t,"finished",Standings()[0]);
+    }
+    // Most round wins, then most players outlasted, then seat order.
+    public int[] Standings()=>Enumerable.Range(0,players.Length)
+        .OrderByDescending(i=>players[i].wins).ThenByDescending(i=>players[i].points).ThenBy(i=>i).ToArray();
+}

@@ -5,6 +5,6 @@
     <LangVersion>9</LangVersion>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../Native/JokerRound.cs;../Native/LastLaugh.cs;../Native/JokerRoom.cs;../../shared-unity/Runtime/RoomJson.cs;../../shared-unity/Runtime/RoomLink.cs;../../shared-unity/Runtime/RoomEntry.cs;../../shared-unity/Tests/Host.cs;../../shared-unity/Runtime/PracticeSeats.cs" />
+    <Compile Include="../Native/JokerRound.cs;../Native/LastLaugh.cs;../Native/JokerRoom.cs;../Native/BombRules.cs;../Native/BombPractice.cs;../Native/BombRoom.cs;../../shared-unity/Runtime/RoomJson.cs;../../shared-unity/Runtime/RoomLink.cs;../../shared-unity/Runtime/RoomEntry.cs;../../shared-unity/Tests/Host.cs;../../shared-unity/Runtime/PracticeSeats.cs" />
   </ItemGroup>
 </Project>

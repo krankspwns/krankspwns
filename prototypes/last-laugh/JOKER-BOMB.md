@@ -1,0 +1,57 @@
+# Joker Bomb: the new Last Laugh
+
+Status: first playable build, not yet run in a Unity player. Chosen by the owner on 2 January 2027 from the Private games proposal to replace the Old Maid rules. The card game stays in place until the owner decides to retire it.
+
+**Goal:** don't be holding the Joker when it explodes.
+
+1. Everyone runs around a 3D arena. One player holds a ticking Joker, shown over their head.
+2. Touch someone to pass it on. You can't pass it straight back to whoever passed it to you for 2.5 seconds. A new holder can't pass for 0.4 seconds.
+3. It ticks faster and laughs louder as the fuse burns. Nobody sees the exact second. When it goes off, the holder is out.
+4. A new Joker starts at once. Six or more players left get two.
+5. The last player standing wins the round. First to three round wins, or the most after five rounds. Ties go to whoever outlasted more players.
+
+Players who are out stand in the stands and throw pies (slow a runner for 1.5 s) and banana peels (a 0.9 s slide). The circus adds a spinning carousel, four trampolines that throw you across the ring (nobody can tag or be tagged in the air) and three curtains.
+
+Fuses run 8–13 s. In bot matches a round lasts about 20 s with three players and 50–80 s with ten.
+
+## Where to play
+
+In the arcade or the Last Laugh player, open Last Laugh and choose **Joker Bomb (new)**. The setup screen has Start, Add bot, Remove bot (3–10 seats), Arena (Test ring or Circus), Online room when a room service address exists, and Card game to go back. WASD or arrows run, drag or Q and E turn, the stick sits at the bottom left for touch. From the stands, tap the arena to throw, 1 or 2 chooses pie or peel, and Space throws at the middle of the view.
+
+## Fair tagging on slow connections
+
+The proposal's main risk. The room ([api/joker-bomb.js](../../api/joker-bomb.js), rules in [lib/joker-bomb-rules.js](../../lib/joker-bomb-rules.js)) decides every pass and blast:
+
+- Each phone moves its own runner at once, so your own movement never waits for the network. It reports position and speed about ten times a second. The room caps how far a report may move (6.6 m/s plus 0.8 m), keeps runners inside the ring and out of posts, and stops anyone who falls silent for two seconds.
+- A holder's phone reports the touch it saw. The room accepts it if the target was within 1.6 m of the holder at any point in the last 300 ms. A touch is not lost to lag, and nobody can be tagged from across the ring.
+- A fuse counts 250 ms after it ends, so a touch sent just in time still passes the Joker.
+- Every move request succeeds. A late or stale report is ignored, so a slow phone never shows an error mid-chase.
+- Other runners are drawn a little ahead of their last report and smoothed.
+
+The web room protocol polls over HTTP, and every report saves the room. That is fine on loopback and for testing. Full rooms of ten phones on the production Redis store would mean about 100 writes a second to one room, so real play at scale belongs on the planned shared game server.
+
+## Files
+
+- [Native/BombRules.cs](Native/BombRules.cs): the rules, arenas and bots. Steps in 50 ms slices with mulberry32 numbers and written-out constants, so a bot-only match plays out exactly as the room's rules do.
+- [Native/BombPractice.cs](Native/BombPractice.cs): practice setup, the match against bots and results. Opened from [LastLaugh.cs](Native/LastLaugh.cs).
+- [Native/BombRoom.cs](Native/BombRoom.cs): a web room seat, with local movement, touch claims and throws.
+- [Native/BombTable.cs](Native/BombTable.cs): the Unity arena, runners, Joker, stands, effects, camera, input and HUD. Unity only. Hooks in through `UpdateArena` and `DrawArena` in [PartyTable.cs](../shared-unity/Runtime/PartyTable.cs).
+- [Native/BombSounds.cs](Native/BombSounds.cs): tick, laugh, blast, pass, pie, peel and trampoline sounds, made in code.
+
+## Checks
+
+```sh
+dotnet run --project prototypes/last-laugh/BombTests/Bomb.csproj          # rules, 192 bot matches, a practice match from your seat, sounds
+dotnet run --project prototypes/last-laugh/BombTests/Bomb.csproj -- room  # two C# phones and two bots play a whole circus match through the room
+node prototypes/last-laugh/bomb-parity.cjs                                # room and Unity rules agree event for event on 24 bot matches
+node tests/joker-bomb.js                                                  # room API: fair tags, speed checks, hidden fuses, a full match, rematch, leaving
+dotnet run --project prototypes/arcade/Tests/Arcade.csproj                # includes opening Joker Bomb from Last Laugh and returning
+```
+
+## Not done yet
+
+- Never compiled or run in Unity. BombTable.cs needs the Mac check in [HANDOFF.md](../arcade/HANDOFF.md).
+- No web client. Rooms are playable from the Unity player only.
+- Pie and peel aim is a tap or the middle of the view. No emotes, gifts or room translations yet. Only the guide and its hints are translated.
+- The functional check (`ARCADE_CHECK=1`) does not visit Joker Bomb yet.
+- Human playtests: whether tagging feels fair at real latencies, whether 8–13 s fuses and two Jokers at six players keep rounds near a minute, and whether the stands stay fun.

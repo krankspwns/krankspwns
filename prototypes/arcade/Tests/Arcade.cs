@@ -36,6 +36,7 @@ public sealed partial class PartyTable {
         Expect(!prompt.Begin(new View{game="arcade",arcade=true},-3),"Collection exit blocked");
         CheckRoomChallenges();
         CheckSeats();
+        CheckJokerBomb();
         var restored=new PartyTable();
         restored.OpenOffline(portrait:"panda");
         var startView=restored.pending;

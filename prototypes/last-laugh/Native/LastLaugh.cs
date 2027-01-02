@@ -128,10 +128,16 @@ public sealed class LastLaugh {
         selected=-1;
     }
     JokerRoom online;
+    BombPractice bomb;
     readonly string chosen;
     readonly RoomLink web;
     public PartyTable.View Step(int index){
         if(online!=null)return online.Step(index);
+        if(bomb!=null){
+            var shown=bomb.Step(index);
+            if(bomb!=null)return shown;
+            index=-1;
+        }
         // A late press belongs to the old seat. Never replay it on the new turn.
         if(round!=null&&round.Loser<0&&clock()>=deadline){
             bool timeout=round.Taker==0;
@@ -149,6 +155,7 @@ public sealed class LastLaugh {
         }else if(index>=0)actions[index]();
         // Show the room straight away, rather than one more practice frame.
         if(online!=null)return online.Step(-2);
+        if(bomb!=null)return bomb.Step(-1);
         move=null;
         actions.Clear();
         var labels=new List<string>();
@@ -190,6 +197,8 @@ public sealed class LastLaugh {
             Add("Turn time: "+seconds+"s",()=>seconds=seconds==60?20:seconds+20);
             // Web rooms appear only when the player has a room service address.
             if(web!=null)Add("Online room",()=>online=new JokerRoom(web,RoomLink.SavedName(),chosen??actors[0],()=>online=null));
+            // The new Last Laugh: a 3D tag game. The card game stays until it is retired.
+            Add("Joker Bomb (new)",()=>bomb=new BombPractice(chosen??actors[0],clock,()=>bomb=null));
         }else if(showHistory){
             view.phase="Draw history   /   "+round.Turn+" turns";
             var log=new JokerPage(round.Turn,history.Reverse().ToArray());

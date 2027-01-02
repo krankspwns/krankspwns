@@ -16,3 +16,22 @@ WEB_ROOMS=1 LOCAL_SEATS=2 bash prototypes/shared-unity/play.sh arcade
 3. Note any build errors, shader warnings in the player log, unreadable text, misplaced buttons or input that did not respond.
 
 Record the tested SHA, Unity version, pass or fail, issues and up to 12 screenshots under prototypes/arcade/Reports/002 on prototypes/unity6-arcade only. Keep BenchRuns, caches, players, full logs and credentials out of Git. Skip if a 002 report already exists.
+
+# Arcade • Mac verification 003: Joker Bomb
+
+Status OPEN. First Unity build of Joker Bomb, the new Last Laugh (see prototypes/last-laugh/JOKER-BOMB.md). Functional and visual checks only, no performance measurements. Same setup as 002: a clean separate clone of the current prototypes/unity6-arcade tip on an idle Mac, Node 22.18+, Unity 6000.0.62f1.
+
+```sh
+npm ci --ignore-scripts --no-audit --no-fund
+dotnet run --project prototypes/last-laugh/BombTests/Bomb.csproj
+bash prototypes/shared-unity/play.sh arcade
+WEB_ROOMS=1 LOCAL_SEATS=2 bash prototypes/shared-unity/play.sh arcade
+```
+
+1. Build: record any compile errors in the player build log, especially from last-laugh/Native/BombTable.cs (it has never been compiled by Unity), and shader warnings in the player log.
+2. Practice, test ring: open Last Laugh, choose Joker Bomb (new), keep six players and Start. Run with WASD and the on-screen stick, turn with drag and Q / E. Catch and pass the Joker, lose a round on purpose, then throw a pie and a banana peel from the stands. Play one match to the result screen, then Play again and End match.
+3. Practice, circus: choose Arena: Circus with ten players. Ride the carousel, use a trampoline, run behind a curtain, and confirm two Jokers appear while six or more players remain.
+4. Web rooms, two windows: in Joker Bomb choose Online room, create a room in one window and join with its code in the other. Add two bots, switch to the circus, Start, and pass the Joker between the two windows at least once. Check that each window moves its own runner smoothly, the other window's runner follows without jumps, and passes feel fair at the moment of touch. Play to the result and play again.
+5. Note unreadable text, name tags that collide or float off, camera clipping through walls or stands, missing sounds (tick, laugh, blast, pass, pie, peel, trampoline), the Hide and Games buttons, and the Rules guide (F1) for Joker Bomb.
+
+Record the tested SHA, Unity version, pass or fail, issues and up to 12 screenshots under prototypes/arcade/Reports/003 on prototypes/unity6-arcade only. Keep BenchRuns, caches, players, full logs and credentials out of Git. Skip if a 003 report already exists.

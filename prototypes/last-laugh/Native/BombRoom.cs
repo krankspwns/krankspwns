@@ -1,0 +1,244 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+// A Joker Bomb seat in a web room. api/joker-bomb.js stays authoritative.
+// This phone moves its own runner at once and reports it about ten times a
+// second; everyone else is drawn from the room's replies, smoothed.
+public sealed class BombRoom {
+    static readonly string[] Fallback={"cat","fox","rabbit","owl","bear","panda","frog","dog","lion","koala"};
+    readonly RoomLink link;
+    readonly RoomEntry entry;
+    readonly List<Action> actions=new();
+    readonly Func<long> clock;
+    PartyTable.View last;
+    BombNet net;
+    public BombRoom(RoomLink link,string name,string avatar,Action exit,Func<long> clock=null){
+        this.link=link;
+        var watch=System.Diagnostics.Stopwatch.StartNew();
+        this.clock=clock??(()=>watch.ElapsedMilliseconds);
+        link.echo=new[]{"match"};
+        entry=new RoomEntry(link,"joker-bomb","Create a room and share its four-letter code, or join a friend's room.",name,avatar,exit);
+    }
+    Dictionary<string,object> S=>link.state;
+    int Add(List<string> labels,string label,Action fn){labels.Add(label);actions.Add(fn);return actions.Count-1;}
+    public BombScene Scene=>net;
+    public PartyTable.View Step(int index){
+        if(index>=0&&index<actions.Count)actions[index]();
+        link.Pump();
+        actions.Clear();
+        var labels=new List<string>();
+        var view=new PartyTable.View{game="joker-bomb",title="JOKER BOMB",poll=true};
+        if(!entry.Build(view,(l,a)=>Add(labels,l,a),last,"Joker Bomb room   /   3–10 players")){
+            string phase=S.Text("phase");
+            var bomb=S.Map("bomb");
+            var ids=bomb?.Strings("ids")??Array.Empty<string>();
+            if(phase=="playing"&&bomb!=null&&Array.IndexOf(ids,link.seat.pid)>=0){
+                if(net==null||net.match.players.Length!=ids.Length||net.Match!=S.Int("match"))net=new BombNet(link,clock);
+                net.Read();
+                view.activity=net;
+                view.names=net.match.players.Select(p=>p.name).ToArray();
+                view.actors=net.match.players.Select(p=>p.actor).ToArray();
+                view.phase=net.Banner();
+                view.detail="Room "+S.Text("code")+"   •   Rejoin code "+S.Text("recoveryCode");
+                view.leavePlusOne=Add(labels,"Leave room",entry.Leave)+1;
+            }else Lobby(view,labels,phase,bomb,ids);
+        }
+        entry.Finish(view);
+        view.options=labels.ToArray();
+        last=view;
+        return view;
+    }
+    void Lobby(PartyTable.View view,List<string> labels,string phase,Dictionary<string,object> bomb,string[] ids){
+        net=null;
+        var present=(S.List("players")??new List<object>()).Where(p=>!p.Flag("departed")).ToList();
+        var seatIds=present.Select(p=>p.Text("id")).ToArray();
+        string arena=S.Map("settings").Text("arena")??"ring";
+        bool host=link.IsHost;
+        view.names=seatIds.Select(id=>link.NameOf(id)).ToArray();
+        view.actors=seatIds.Select((id,i)=>link.Look(id,i,Fallback)).ToArray();
+        view.active=Array.IndexOf(seatIds,link.seat.pid);
+        if(phase=="finished"&&bomb!=null){
+            var order=bomb.List("standings")?.Select(o=>o is double d?(int)d:0).ToArray()??Array.Empty<int>();
+            var players=bomb.List("players")??new List<object>();
+            view.phase="Joker Bomb   /   "+(order.Length>0&&order[0]<ids.Length?link.NameOf(ids[order[0]])+" wins the match":"Match over");
+            view.detail=string.Join("\n",order.Where(s=>s<ids.Length&&s<players.Count).Select((s,i)=>(i+1)+"    "+link.NameOf(ids[s])+
+                "    Rounds won "+players[s].Int("wins")+"    Players outlasted "+players[s].Int("points")))+
+                "\nRoom "+S.Text("code")+"   •   Rejoin code "+S.Text("recoveryCode");
+        }else{
+            view.phase="Room "+S.Text("code")+"   /   "+present.Count+" of 10 seats   /   "+BombArena.Named(arena).name;
+            view.detail=(host?"You are the host. Start when at least three players are seated.":"The host starts the game.")+
+                "\nShare room code "+S.Text("code")+". Your rejoin code is "+S.Text("recoveryCode")+".\n"+BombPractice.About;
+        }
+        if(host){
+            if(present.Count>=3)Add(labels,phase=="finished"?"Play again":"Start",()=>link.Act("start"));
+            if(present.Count<10)Add(labels,"Add bot",()=>link.Act("addBot"));
+            if(present.Any(p=>p.Flag("bot")))Add(labels,"Remove bot",()=>link.Act("removeBot"));
+            Add(labels,"Arena: "+BombArena.Named(arena).name,()=>link.Act("settings",new Dictionary<string,object>{["arena"]=arena=="ring"?"circus":"ring"}));
+        }
+        view.leavePlusOne=Add(labels,"Leave room",entry.Leave)+1;
+    }
+}
+
+// The room's match as this phone sees it.
+sealed class BombNet : BombScene {
+    const int ReportEvery=100;
+    readonly RoomLink link;
+    readonly Func<long> clock;
+    readonly double[] rx,rz;
+    readonly bool[] placed;
+    readonly string[] ids;
+    public readonly int Match;
+    int version=-1,round=-1;
+    string phase;
+    long lastFrame,lastReport,tagUntil;
+    string tag,toss;
+    double tx,tz;
+    public BombNet(RoomLink link,Func<long> clock){
+        this.link=link;this.clock=clock;online=true;
+        var bomb=link.state.Map("bomb");
+        ids=bomb.Strings("ids");
+        Match=link.state.Int("match");
+        var players=ids.Select((id,i)=>new BombPlayer{id=id,name=link.NameOf(id),actor=link.Look(id,i,new[]{"cat","fox","rabbit","owl","bear","panda","frog","dog","lion","koala"}),remote=true}).ToArray();
+        match=new BombMatch(BombArena.Named(bomb.Text("arena")),players);
+        me=Array.IndexOf(ids,link.seat.pid);
+        rx=new double[ids.Length];rz=new double[ids.Length];placed=new bool[ids.Length];
+        lastFrame=clock();
+    }
+    public override long Now=>link.ServerNow();
+    static double D(object o,string key,double fallback=0)=>o is Dictionary<string,object> m&&m.TryGetValue(key,out var v)&&v is double d?d:fallback;
+    // Copy the latest reply into the match. The local runner keeps its own
+    // position unless the room has clearly moved it (a new round, a trampoline).
+    public void Read(){
+        var state=link.state;
+        if(state==null||state.Int("version")==version)return;
+        version=state.Int("version");
+        var bomb=state.Map("bomb");
+        if(bomb==null)return;
+        long now=state.Long("now");
+        var m=match;
+        string nextPhase=bomb.Text("phase");
+        int nextRound=bomb.Int("round");
+        bool reset=nextRound!=round||nextPhase=="ready"&&phase!="ready";
+        m.phase=nextPhase;m.round=nextRound;phase=nextPhase;round=nextRound;
+        m.deadline=bomb.Long("deadline");m.winner=bomb.Int("winner",-1);
+        var list=bomb.List("players")??new List<object>();
+        for(int i=0;i<m.players.Length&&i<list.Count;i++){
+            var p=m.players[i];var o=list[i];
+            bool wasAlive=p.alive;
+            p.alive=o.Flag("alive");p.wins=o.Int("wins");p.points=o.Int("points");
+            p.piedUntil=now+o.Long("pied");p.slipUntil=now+o.Long("slip");p.slipX=D(o,"sx");p.slipZ=D(o,"sz");
+            p.throwReady=now+o.Long("cool");
+            var hop=o.Map("hop");
+            p.hop=hop==null?null:new BombPlayer.Hop{fx=D(hop,"fx"),fz=D(hop,"fz"),tx=D(hop,"tx"),tz=D(hop,"tz"),
+                end=now+hop.Long("left"),start=now+hop.Long("left")-hop.Long("of",BombRules.Flight)};
+            double x=D(o,"x"),z=D(o,"z");
+            if(i==me){
+                double dx=x-p.x,dz=z-p.z;
+                if(reset||!placed[i]||p.hop!=null||!p.alive||!wasAlive||dx*dx+dz*dz>9){p.x=x;p.z=z;}
+            }else{p.x=x;p.z=z;p.vx=D(o,"vx");p.vz=D(o,"vz");p.movedAt=clock();}
+            if(reset||!placed[i]){rx[i]=x;rz[i]=z;placed[i]=true;}
+        }
+        m.jokers.Clear();
+        foreach(var o in bomb.List("jokers")??new List<object>()){
+            double heat=D(o,"heat");
+            m.jokers.Add(new BombJoker{holder=o.Int("holder"),from=o.Int("from",-1),startAt=now-(long)(heat*10000),explodeAt=now-(long)(heat*10000)+10000,
+                passedAt=now+Math.Max(o.Long("freeze")-BombRules.CatchFreeze,o.Long("back")-BombRules.NoTagBack)});
+        }
+        m.peels.Clear();
+        foreach(var o in bomb.List("peels")??new List<object>())m.peels.Add((D(o,"x"),D(o,"z"),now+o.Long("left")));
+        m.pies.Clear();
+        foreach(var o in bomb.List("pies")??new List<object>()){long land=now+o.Long("land");m.pies.Add((D(o,"x"),D(o,"z"),land-BombRules.PieFlight,land,o.Int("by")));}
+        foreach(var o in bomb.List("events")??new List<object>()){
+            int seq=o.Int("seq");
+            if(m.events.Count>0&&seq<=m.events[m.events.Count-1].seq)continue;
+            m.events.Add(new BombEvent{seq=seq,t=o.Long("t"),kind=o.Text("kind"),a=o.Int("a",-1),b=o.Int("b",-1),x=D(o,"x"),z=D(o,"z")});
+            if(m.events.Count>60)m.events.RemoveAt(0);
+        }
+    }
+    public override (double x,double z) Place(int seat){
+        if(seat==me)return (match.players[seat].x,match.players[seat].z);
+        var p=match.players[seat];
+        if(p.hop!=null&&Now<p.hop.end){
+            double u=Math.Max(0,Math.Min(1,(Now-p.hop.start)/(double)BombRules.Flight));
+            return (p.hop.fx+(p.hop.tx-p.hop.fx)*u,p.hop.fz+(p.hop.tz-p.hop.fz)*u);
+        }
+        return (rx[seat],rz[seat]);
+    }
+    public override void Frame(double dx,double dz){
+        long wall=clock();
+        double dt=Math.Min(.1,Math.Max(0,(wall-lastFrame)/1000.0));
+        lastFrame=wall;
+        link.Pump();
+        Read();
+        long t=Now;
+        var m=match;var p=Me;
+        // Others: head for where the room last saw them, a little ahead.
+        for(int i=0;i<m.players.Length;i++){
+            if(i==me)continue;
+            var o=m.players[i];
+            double age=Math.Min(.25,(wall-o.movedAt)/1000.0);
+            double gx=o.x+o.vx*age,gz=o.z+o.vz*age;
+            double ex=gx-rx[i],ez=gz-rz[i];
+            if(ex*ex+ez*ez>16){rx[i]=gx;rz[i]=gz;}
+            else{double k=Math.Min(1,dt*12);rx[i]+=ex*k;rz[i]+=ez*k;}
+        }
+        // Us: move at once, with the same pace, carousel, posts and trampolines as the room.
+        bool live=m.phase=="live"||m.phase=="ready";
+        if(p.alive&&live&&!p.Airborne(t)){
+            if(p.hop!=null){p.x=p.hop.tx;p.z=p.hop.tz;p.hop=null;p.padReady=t+BombRules.PadCool;}
+            double l=Math.Sqrt(dx*dx+dz*dz);if(l>1){dx/=l;dz/=l;}
+            if(t<p.slipUntil){p.vx=p.slipX*BombRules.SlipRun;p.vz=p.slipZ*BombRules.SlipRun;}
+            else{double pace=m.Pace(p,me,t);p.vx=dx*pace;p.vz=dz*pace;}
+            int slices=Math.Max(1,(int)Math.Ceiling(dt/.05));
+            for(int s=0;s<slices;s++){
+                p.x+=p.vx*dt/slices;p.z+=p.vz*dt/slices;
+                // The carousel turns .6 rad/s; this slice carries us its share.
+                if(m.arena.carousel&&p.x*p.x+p.z*p.z<m.arena.carouselRadius*m.arena.carouselRadius){
+                    double a=.6*dt/slices,c=1-a*a/2,sn=a;
+                    double x=p.x*c-p.z*sn,z=p.x*sn+p.z*c;p.x=x;p.z=z;
+                }
+                bool carousel=m.arena.carousel;m.arena.carousel=false;
+                m.Settle(p,t);
+                m.arena.carousel=carousel;
+            }
+            if(m.phase=="live")m.Bounce(p,me,t);
+            Touch(t);
+        }else if(p.hop!=null&&t<p.hop.end){
+            double u=Math.Max(0,Math.Min(1,(t-p.hop.start)/(double)BombRules.Flight));
+            p.x=p.hop.fx+(p.hop.tx-p.hop.fx)*u;p.z=p.hop.fz+(p.hop.tz-p.hop.fz)*u;p.vx=p.vz=0;
+        }
+        if(wall-lastReport>=ReportEvery&&!link.busy&&(m.phase=="ready"||m.phase=="live"||toss!=null))Report(wall,t);
+    }
+    // A holder's touch, as this phone sees it. The room checks it against the
+    // last 300 ms of where the target really was.
+    void Touch(long t){
+        int mine=match.JokerOf(me);
+        if(mine<0||match.phase!="live")return;
+        var j=match.jokers[mine];
+        if(t<j.passedAt+BombRules.CatchFreeze)return;
+        int best=-1;double near=BombRules.Tag*BombRules.Tag;
+        for(int i=0;i<match.players.Length;i++){
+            var o=match.players[i];
+            if(i==me||!o.alive||match.JokerOf(i)>=0||o.Airborne(t))continue;
+            if(i==j.from&&t<j.passedAt+BombRules.NoTagBack)continue;
+            var (x,z)=Place(i);
+            double dx=x-Me.x,dz=z-Me.z,d=dx*dx+dz*dz;
+            if(d<near){near=d;best=i;}
+        }
+        if(best>=0){tag=ids[best];tagUntil=clock()+BombRules.Rewind;}
+    }
+    void Report(long wall,long t){
+        var p=Me;
+        var body=new Dictionary<string,object>{["x"]=Math.Round(p.x,3),["z"]=Math.Round(p.z,3),["vx"]=Math.Round(p.vx,3),["vz"]=Math.Round(p.vz,3)};
+        if(tag!=null&&wall<=tagUntil)body["tag"]=tag;
+        if(toss!=null){body["toss"]=toss;body["tx"]=Math.Round(tx,3);body["tz"]=Math.Round(tz,3);}
+        if(link.Act("move",body)){lastReport=wall;tag=null;toss=null;}
+    }
+    public override bool Throw(string kind,double x,double z){
+        if(Me.alive||match.phase!="live"||Now<Me.throwReady||toss!=null)return false;
+        toss=kind;tx=x;tz=z;
+        Me.throwReady=Now+BombRules.ThrowCool;
+        return true;
+    }
+}
