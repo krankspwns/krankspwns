@@ -63,7 +63,7 @@ public sealed class BombRoom {
             var players=bomb.List("players")??new List<object>();
             view.phase="Joker Bomb   /   "+(order.Length>0&&order[0]<ids.Length?link.NameOf(ids[order[0]])+" wins the match":"Match over");
             view.detail=string.Join("\n",order.Where(s=>s<ids.Length&&s<players.Count).Select((s,i)=>(i+1)+"    "+link.NameOf(ids[s])+
-                "    Rounds won "+players[s].Int("wins")+"    Players outlasted "+players[s].Int("points")))+
+                "    Rounds won "+players[s].Int("wins")+"    Points "+players[s].Int("points")))+
                 "\nRoom "+S.Text("code")+"   •   Rejoin code "+S.Text("recoveryCode");
             view.standings=order.Where(s=>s<ids.Length&&s<players.Count).Select(s=>new PartyTable.Standing{seat=Array.IndexOf(seatIds,ids[s]),name=link.NameOf(ids[s]),
                 wins=players[s].Int("wins"),points=players[s].Int("points"),me=ids[s]==link.seat.pid}).ToArray();
@@ -102,6 +102,7 @@ sealed class BombNet : BombScene {
     readonly List<(long at,double x,double z)> sent=new();
     const int Remember=4000;
     string tag,toss;
+    bool dodge,miss;
     double tx,tz;
     public BombNet(RoomLink link,Func<long> clock){
         this.link=link;this.clock=clock;online=true;
@@ -143,7 +144,12 @@ sealed class BombNet : BombScene {
             bool wasAlive=p.alive;
             p.alive=o.Flag("alive");p.wins=o.Int("wins");p.points=o.Int("points");
             p.piedUntil=now+o.Long("pied");p.slipUntil=now+o.Long("slip");p.slipX=D(o,"sx");p.slipZ=D(o,"sz");
-            p.throwReady=now+o.Long("cool");
+            p.throwReady=now+o.Long("cool");p.assists=o.Int("assists");
+            p.safeUntil=now+o.Long("safe");
+            // Our own dodge and stumble start on this phone, before the room has heard of them.
+            bool early=i==me&&!reset;
+            p.dodgeReady=Math.Max(now+o.Long("dodge"),early?p.dodgeReady:0);p.missUntil=Math.Max(now+o.Long("miss"),early?p.missUntil:0);
+            if(reset)p.dodgeUntil=0;
             var hop=o.Map("hop");
             p.hop=hop==null?null:new BombPlayer.Hop{fx=D(hop,"fx"),fz=D(hop,"fz"),tx=D(hop,"tx"),tz=D(hop,"tz"),
                 end=now+hop.Long("left"),start=now+hop.Long("left")-hop.Long("of",BombRules.Flight)};
@@ -154,6 +160,8 @@ sealed class BombNet : BombScene {
             }else{p.x=x;p.z=z;p.vx=D(o,"vx");p.vz=D(o,"vz");p.movedAt=clock();}
             if(reset||!placed[i]){rx[i]=x;rz[i]=z;placed[i]=true;}
         }
+        long duel=bomb.Long("duel",-1);m.duelAt=duel<0?0:now-duel;
+        if(reset||m.duelAt==0)m.edge=m.arena.ring;
         m.jokers.Clear();
         foreach(var o in bomb.List("jokers")??new List<object>()){
             double heat=D(o,"heat");
@@ -201,10 +209,12 @@ sealed class BombNet : BombScene {
         }
         // Us: move at once, with the same pace, carousel, posts and trampolines as the room.
         bool live=m.phase=="live"||m.phase=="ready";
+        if(live)m.edge=m.Closing(t);
         if(p.alive&&live&&!p.Airborne(t)){
             if(p.hop!=null){p.x=p.hop.tx;p.z=p.hop.tz;p.hop=null;p.padReady=t+BombRules.PadCool;Moved(p.x,p.z);}
             double l=Math.Sqrt(dx*dx+dz*dz);if(l>1){dx/=l;dz/=l;}
             if(t<p.slipUntil){p.vx=p.slipX*BombRules.SlipRun;p.vz=p.slipZ*BombRules.SlipRun;}
+            else if(t<p.dodgeUntil){p.vx=p.dodgeX*BombRules.DodgeRun;p.vz=p.dodgeZ*BombRules.DodgeRun;}
             else{double pace=m.Pace(p,me,t);p.vx=dx*pace;p.vz=dz*pace;}
             int slices=Math.Max(1,(int)Math.Ceiling(dt/.05));
             for(int s=0;s<slices;s++){
@@ -223,7 +233,17 @@ sealed class BombNet : BombScene {
             double u=Math.Max(0,Math.Min(1,(t-p.hop.start)/(double)BombRules.Flight));
             p.x=p.hop.fx+(p.hop.tx-p.hop.fx)*u;p.z=p.hop.fz+(p.hop.tz-p.hop.fz)*u;p.vx=p.vz=0;
         }
-        if(wall-lastReport>=ReportEvery&&!link.busy&&(m.phase=="ready"||m.phase=="live"||toss!=null))Report(wall,t);
+        // A dodge or a press goes out as soon as the line is free.
+        if((wall-lastReport>=ReportEvery||dodge||tag!=null)&&!link.busy&&(m.phase=="ready"||m.phase=="live"||toss!=null))Report(wall,t);
+    }
+    public override bool Dodge(double dx,double dz){
+        if(!match.Roll(me,dx,dz,Now))return false;
+        return dodge=true;
+    }
+    public override void Miss(){
+        // Not while the room is still answering a press that looked good from here.
+        if(clock()<=tagUntil||!match.CanMiss(me,Now))return;
+        Me.missUntil=Now+BombRules.Miss;miss=true;
     }
     // Passes to whoever is nearest on this phone. The room checks it against where
     // the target really was since the reply on screen.
@@ -237,9 +257,11 @@ sealed class BombNet : BombScene {
         var p=Me;
         var body=new Dictionary<string,object>{["x"]=Math.Round(p.x,3),["z"]=Math.Round(p.z,3),["vx"]=Math.Round(p.vx,3),["vz"]=Math.Round(p.vz,3)};
         if(tag!=null&&wall<=tagUntil){body["tag"]=tag;body["seen"]=tagSeen;body["press"]=true;}
+        if(dodge)body["dodge"]=true;
+        if(miss)body["miss"]=true;
         if(toss!=null){body["toss"]=toss;body["tx"]=Math.Round(tx,3);body["tz"]=Math.Round(tz,3);}
         if(link.Act("move",body)){
-            lastReport=wall;tag=null;toss=null;
+            lastReport=wall;tag=null;toss=null;dodge=miss=false;
             sent.Add((wall,p.x,p.z));
             while(sent.Count>1&&sent[0].at<wall-Remember)sent.RemoveAt(0);
         }

@@ -38,6 +38,12 @@ public static class BombSounds {
         return Make(.3,(t,i)=>{double n=rng.Next()*2-1;lp+=(n-lp)*.2;return lp*Math.Exp(-t*14)*1.2;});
     }
     public static float[] Slide()=>Make(.5,(t,i)=>Math.Sin(2*Math.PI*(900-1300*t)*t)*Math.Exp(-t*4)*.3);
+    // A whoosh for a dodge, and a dull thump for a Pass that caught nobody.
+    public static float[] Whoosh(){
+        var rng=new BombRng(5);double lp=0;
+        return Make(.32,(t,i)=>{double n=rng.Next()*2-1,u=t/.32;lp+=(n-lp)*(.05+.3*Math.Sin(Math.PI*u));return lp*Math.Sin(Math.PI*u)*1.1;});
+    }
+    public static float[] Thump()=>Make(.28,(t,i)=>Math.Sin(2*Math.PI*(150-210*t)*t)*Math.Exp(-t*13)*.8);
     // A trampoline boing.
     public static float[] Boing()=>Make(.45,(t,i)=>Math.Sin(2*Math.PI*(180+260*t)*t+Math.Sin(2*Math.PI*9*t)*2)*Math.Exp(-t*5)*.45);
     // How often the Joker ticks in each mood: slow at first, frantic near the end.

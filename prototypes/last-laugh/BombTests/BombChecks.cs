@@ -38,7 +38,7 @@ static class BombChecks {
                 if(m.phase=="live"&&m.jokers.Count==2)two++;
                 foreach(var p in m.players){
                     double rr=Math.Sqrt(p.x*p.x+p.z*p.z);
-                    Need(rr<=m.arena.ring-BombRules.Body+1e-9,"inside the ring");
+                    Need(rr<=m.arena.ring-BombRules.Body+1e-9&&(!p.alive||p.hop!=null||rr<=m.edge-BombRules.Body+1e-9),"inside the wall");
                     if(p.alive&&p.hop==null)foreach(var o in m.arena.posts)
                         Need(Math.Sqrt((p.x-o.x)*(p.x-o.x)+(p.z-o.z)*(p.z-o.z))>=o.r+BombRules.Body-1e-6||m.arena.carousel,"outside posts");
                 }
@@ -66,6 +66,7 @@ static class BombChecks {
         Need(passes>20,"bots pass the Joker");Need(pies>0,"the stands throw pies");Need(jumps>0,"trampolines launch players");
         Need(two>0,"big groups get two Jokers");
         RuleChecks();
+        DodgeChecks();
         SizeChecks();
         PracticeChecks();PassChecks();
         SmoothChecks();
@@ -126,6 +127,40 @@ static class BombChecks {
         Stand(1.9,5);Need(s.Pass()&&j.holder==1&&j.from==0&&s.PassTo==-1&&!s.Pass(),"one press passes it once");
         Console.WriteLine("Pass button reach, nearest runner, catch pause and no pass back passed");
     }
+    // Dodging, stumbling, points from the stands and the closing ring.
+    static void DodgeChecks(){
+        var names=new[]{"A","B","C","D","E"};
+        BombMatch New(out long t,string arena="circus"){
+            var m=new BombMatch(BombArena.Named(arena,5),names,names,new bool[5],3,0);
+            m.Advance(t=BombRules.Ready+BombRules.Step);
+            var j=m.jokers[0];j.holder=0;j.from=-1;j.passedAt=t-1000;j.explodeAt=t+60000;
+            for(int i=0;i<5;i++){var p=m.players[i];p.hop=null;p.padReady=t+999999;p.x=i==1?1.5:i==0?0:-9+i;p.z=-4;}
+            return m;
+        }
+        int To(BombMatch m,long t)=>m.Near(0,t,BombRules.Reach,i=>(m.players[i].x,m.players[i].z));
+        var a=New(out long at);var you=a.players[1];
+        Need(!a.Dodge(0,1,0,at)&&To(a,at)==1,"no dodging with the Joker");
+        Need(a.Dodge(1,0,-2,at)&&!a.Dodge(1,0,-2,at+4000)&&To(a,at)==-1,"a dodging runner cannot be passed to");
+        Need(a.Miss(0,at)&&a.events.Last().b==1&&!a.Miss(0,at+600)&&Math.Abs(a.Pace(a.players[0],0,at)-BombRules.HolderRun*BombRules.MissSlow)<1e-9,"the holder stumbles");
+        a.Advance(at+400);Need(Math.Abs(you.z+7)<.51&&you.x==1.5,"a dodge goes 3 m: "+you.z);
+        you.z=-4;Need(To(a,at+800)==1,"then they can be caught again");
+        // A bot presses too early and stumbles as well.
+        var b=New(out at);b.players[0].bot=true;b.players[1].x=1;b.Dodge(1,0,1,at);b.Advance(at+BombRules.Step);
+        Need(b.jokers[0].holder==0&&b.players[0].missUntil>at&&b.events.Any(e=>e.kind=="miss"&&e.b==1),"bots can be dodged");
+        // A pie that got someone caught.
+        var c=New(out at);c.players[4].alive=false;c.players[4].throwReady=0;c.Throw(4,"pie",1.5,-4,at);c.Advance(at+BombRules.PieFlight);
+        c.Pass(c.jokers[0],1,at+2000);Need(c.players[4].points==1&&c.players[4].assists==1&&c.events.Last().kind=="assist","a pie earns a point");
+        c.Pass(c.jokers[0],2,at+2100);Need(c.players[4].points==1,"only for the runner it hit");
+        // The last two.
+        foreach(string id in new[]{"circus","ring"}){
+            var d=New(out at,id);d.players[3].alive=d.players[4].alive=false;d.players[1].x=12.5;d.players[1].z=0;
+            d.jokers[0].explodeAt=at-BombRules.Grace;d.Advance(at+BombRules.Step);d.jokers[0].explodeAt=at+60000;
+            Need(d.Alive==2&&d.duelAt>0&&d.edge==13,"two players left");
+            d.Advance(at+12000);double to=13*(id=="circus"?BombRules.CloseCircus:BombRules.CloseRing);
+            Need(Math.Abs(d.edge-to)<1e-9&&Math.Abs(d.players[1].x-(to-BombRules.Body))<1e-6,"the wall closes in and pushes");
+        }
+        Console.WriteLine("Dodging, stumbling, points from the stands and the closing ring passed");
+    }
     // Runners glide between the rules' 50 ms steps, on the ground and through the air.
     static void SmoothChecks(){
         long fake=0;int frames=0,stalls=0,high=0;
@@ -137,8 +172,8 @@ static class BombChecks {
                 var p=m.players[i];var at=scene.Place(i);
                 double dx=at.x-last[i].x,dz=at.z-last[i].z,d=Math.Sqrt(dx*dx+dz*dz);last[i]=at;
                 if(m.phase!="live"||m.round!=round||!p.alive)continue;
-                // A trampoline covers 16.5 m in 1.1 s, the fastest anyone moves.
-                Need(d<.3,"no jumps between frames: "+d.ToString("0.00")+" m");
+                // A trampoline covers 16.5 m in 1.1 s. The step that lands adds the first stride: .33 m a frame, the most anyone moves.
+                Need(d<.34,"no jumps between frames: "+d.ToString("0.00")+" m");
                 if(scene.Lift(i)>1)high++;
                 if(p.hop==null&&t0(p)){frames++;if(d<.01)stalls++;}
             }

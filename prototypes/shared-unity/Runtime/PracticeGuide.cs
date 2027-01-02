@@ -25,9 +25,9 @@ internal sealed class PracticeGuide {
             ("Find your partner","The declarer calls a card. Its holder plays on the declarer's side. Watch for the called card to reveal the partnership."),
             ("Play a trick","Follow the first suit if possible. The highest trump wins, otherwise the highest card of the first suit wins. The winner leads next.")),
         ["joker-bomb"]=new Page("Joker Bomb","Don't be holding the Joker when it explodes. The last player standing wins the round.",
-            ("Run","Drag the joystick at the bottom left to run. Drag anywhere else to turn the camera."),
-            ("Pass the Joker","When the Joker is over your head, get close to someone and press Pass when it lights up. Running into them does nothing. You can't pass it straight back to whoever gave it to you."),
-            ("Throw from the stands","Once you're out, pick Pie to slow runners or Peel to make them slide. Drag Throw to aim, then let go to throw. Best of five rounds.")),
+            ("Run","Drag the joystick at the bottom left to run. When someone with the Joker gets close, press Dodge to roll clear. It takes five seconds to come back."),
+            ("Pass the Joker","When the Joker is over your head, get close to someone and press Pass when it lights up. Press with nobody in reach and you stumble. You can't pass it straight back."),
+            ("Throw from the stands","Once you're out, pick Pie to slow runners or Peel to make them slide. Drag Throw to aim, then let go. Hit someone just before they get caught and you earn a point.")),
         ["museum-hide"]=new Page("Museum Hide and Seek","Steal treasure while disguised as part of the museum. Teams swap, and the most treasure wins.",
             ("Hide as an exhibit","Thieves press the gold button or Space near a statue, vase or painting to become one. You can creep while hidden. Stand by a gold plinth for two seconds, out of disguise, to take its treasure."),
             ("Search with a torch","Guards run into a thief to catch them, or check an exhibit that looks wrong. A real one rings the alarm and freezes you, longer each time."),
@@ -90,7 +90,7 @@ internal sealed class PracticeGuide {
                 if(Has("Play again"))return "Check the standings or play again.";
                 if(phase!=null&&phase.Contains("You have the Joker"))return "Get close and press Pass.";
                 if(phase!=null&&phase.Contains("You're out"))return "Drag Throw to aim, then let go.";
-                if(Has("End match")||Has("Leave room"))return "Keep away from whoever has the Joker.";
+                if(Has("End match")||Has("Leave room"))return "Keep away from the Joker. Dodge if it gets close.";
                 break;
             case "museum-hide":
                 if(Starts("Museum Hide and Seek practice")||Starts("Room "))return "Set the teams and the museum, then start.";

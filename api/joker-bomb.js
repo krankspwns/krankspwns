@@ -55,12 +55,13 @@ const api = createRoomApi({
     move(room, p, body) {
       const m = room.bomb, seat = seatOf(room, p.id), now = Date.now();
       if (room.phase !== "playing" || !m || seat < 0) return;
+      if (body.dodge === true) R.dodge(m, seat, Number(body.vx) || 0, Number(body.vz) || 0, now);
       R.report(m, seat, body, now);
       // Only a press passes the Joker. Running into someone never does.
       if (typeof body.tag === "string" && body.press === true) {
         const target = seatOf(room, body.tag);
         if (target >= 0) R.claimTag(m, seat, target, now, body.seen);
-      }
+      } else if (body.miss === true) R.miss(m, seat, now);
       if ((body.toss === "pie" || body.toss === "peel") && Number.isFinite(body.tx) && Number.isFinite(body.tz))
         R.throwAt(m, seat, body.toss, body.tx, body.tz, now);
     },

@@ -17,7 +17,11 @@ sealed class BombRunner {
     Vector3 flyFrom;
     const float Hold=.22f,Flight=1.1f,Size=1.42f/1.6f;
     public bool Flying=>fly>=0;
-    public void Launch(Vector3 from){fly=0;flyFrom=from;}
+    public void Launch(Vector3 from){fly=0;flyFrom=from;roll=-1;}
+    // Seconds into a dodge, or -1. They roll for as long as Pass cannot catch them.
+    float roll=-1,trip;
+    const float Roll=.45f,Middle=.62f;
+    public void Dodge()=>roll=0;
     public Vector3 Position=>root.localPosition;
     // A throw from the stands: Wind seconds to pull the arm back, then it whips over.
     public const float Wind=.24f,Toss=.8f;
@@ -60,10 +64,10 @@ sealed class BombRunner {
     }
     // at is on the arena floor plus any jump. floor is what the runner stands
     // on there: the carousel's deck and the trampolines are a little higher.
-    public void Run(Vector3 at,float floor,float dt,bool air,bool cheer,bool calm,bool pied,bool slip){
+    public void Run(Vector3 at,float floor,float dt,bool air,bool cheer,bool calm,bool pied,bool slip,bool stumble=false){
         root.gameObject.SetActive(true);toss=-1;
         if(fly>=0){fly=-1;placed=false;}
-        if(!placed){last=at;ground=floor;pace=bank=slide=0;placed=true;}
+        if(!placed){last=at;ground=floor;pace=bank=slide=trip=0;roll=-1;placed=true;}
         var step=at-last;step.y=0;last=at;
         // A new round puts everyone back at their start: that is not running.
         bool moved=step.magnitude<2;
@@ -71,17 +75,29 @@ sealed class BombRunner {
         float turn=0;
         if(moved&&pace>.4f&&step.sqrMagnitude>1e-8f){
             float was=face;
-            face=Mathf.LerpAngle(face,Mathf.Atan2(step.x,step.z)*Mathf.Rad2Deg,1-Mathf.Exp(-dt*14));
+            face=Mathf.LerpAngle(face,Mathf.Atan2(step.x,step.z)*Mathf.Rad2Deg,1-Mathf.Exp(-dt*(roll>=0?45:14)));
             if(dt>0)turn=Mathf.DeltaAngle(was,face)/dt;
         }
         ground=Mathf.Lerp(ground,floor,1-Mathf.Exp(-dt*20));
         slide=Mathf.MoveTowards(slide,slip?1:0,dt*7);
+        trip=Mathf.MoveTowards(trip,stumble?1:0,dt*7);
         // Lean into the corner.
         bank=Mathf.Lerp(bank,calm||air||slip?0:Mathf.Clamp(-turn*.03f,-11,11),1-Mathf.Exp(-dt*9));
         root.localPosition=at+Vector3.up*ground;
-        root.localRotation=Quaternion.Euler(0,face,0)*Quaternion.Euler(-24*slide,0,bank);
+        root.localRotation=Quaternion.Euler(0,face,0)*Quaternion.Euler(-24*slide+30*trip,0,bank+(calm?0:9*trip*Mathf.Sin(Time.time*21)));
         root.localScale=Vector3.one*(pied&&!calm?.92f:1);
         Shade(at,floor);
+        if(roll>=0){
+            roll+=dt;
+            if(roll>=Roll||calm||air)roll=-1;
+            else{
+                // Head over heels round the middle of the body, just off the floor.
+                float u=roll/Roll;
+                root.localRotation=Quaternion.Euler(0,face,0)*Quaternion.Euler(360*Mathf.SmoothStep(0,1,u),0,0);
+                root.localPosition=at+Vector3.up*(ground+Middle+.3f*Mathf.Sin(u*Mathf.PI))-root.localRotation*Vector3.up*Middle;
+                Pose(RosterMotion.Jump,dt,false);return;
+            }
+        }
         if(cheer)Pose(2,dt,calm);
         else if(air)Pose(RosterMotion.Jump,dt,calm);
         else{

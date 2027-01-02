@@ -49,7 +49,7 @@ ARCADE_CHECK=1 bash prototypes/shared-unity/play.sh arcade
 bash prototypes/shared-unity/play.sh arcade
 ```
 
-The two Bomb.csproj runs matter here: the finger checks, the danger arrow checks and the 400 ms connection check compile but have never run. Copy any failure exactly.
+The two Bomb.csproj runs matter here: the finger checks, the danger arrow checks and the 400 ms connection check have so far only run inside the Unity editor on Windows, not with dotnet or on a Mac. Copy any failure exactly.
 
 1. Functional check: record whether ARCADE_CHECK_PASS appears. If it stops at train-aisle or train-cabin again, the error now ends with the failing condition (for example "hall camera inactive" or "corridor wall scenery not visible"). Copy that exact line into the report. If it gets past Last Train, put the seven bomb-*.png frames in the report.
 2. Camera near the rim: in Joker Bomb practice (Last Laugh, then Joker Bomb (new), now the first option on the page), run along the ring wall on both arenas and turn the camera toward the wall. The view should stay inside the ring and never go blank.
@@ -67,7 +67,11 @@ The two Bomb.csproj runs matter here: the finger checks, the danger arrow checks
 14. Running: characters should face the way they run, with legs and arms swinging, feet not sliding, and a shadow underneath. Try slow and fast on the joystick, a pie, a banana peel and Reduced motion. A trampoline should carry you across the ring, round the carousel's pole.
 15. Pass: with the Joker, a faint Pass button waits at the bottom right. Get close to someone: it should turn gold, and pressing it should send the Joker across to them. On a phone, press it while the other thumb holds the joystick. Then run into people without pressing: the Joker must stay with you, in practice and in an online room.
 16. Throwing: get out. Your character should be near the bottom right of the view, holding the pie or the peel you chose. Drag Throw and watch the dotted path: sideways should change the direction, and up should go further and higher. Switch to Peel with the other thumb while you hold it. A tap, or letting go back in the middle, must throw nothing. Let go anywhere else: they should turn, wind up and throw it, and it should fly from the hand to the ring you aimed at. Throw should then count down. A peel should trip nobody until it lands. In an online room the throw should not stall or happen twice.
-17. Note anything else that looks wrong.
+17. Dodge: without the Joker the button at the bottom right says Dodge. Use it as a holder closes in: you should roll about 3 m, a pass should miss, and the button should count down from 5. Standing still, you should roll away from the Joker.
+18. Missed Pass: press Pass with nobody near. You should stumble for a moment and see "Missed!". Right after the button changes between Pass and Dodge, a press should do nothing.
+19. Assists: from the stands, hit a runner just before the Joker reaches them. "Your pie got ...!" should appear on your screen and name you on the others, and the results should count the point.
+20. The last two: the wall should slide in smoothly with the floor behind it dark, push you along without trapping you, and open again next round. Try both arenas, and watch it from the stands.
+21. Note anything else that looks wrong.
 
 Record the tested SHA, Unity version, pass or fail, issues and up to 12 screenshots under prototypes/arcade/Reports/004 on prototypes/unity6-arcade only. Keep BenchRuns, caches, players, full logs and credentials out of Git. Skip if a 004 report already exists.
 

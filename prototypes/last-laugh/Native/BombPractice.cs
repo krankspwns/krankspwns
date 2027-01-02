@@ -16,6 +16,11 @@ public abstract class BombScene {
     // The Pass button: who it would reach right now (-1 for nobody), and the press.
     public int PassTo=>match.Near(me,Now,BombRules.Reach,Place);
     public abstract bool Pass();
+    // Pass was pressed and nobody came within reach: you stumble.
+    public abstract void Miss();
+    // A quick roll that Pass cannot catch, for runners without the Joker.
+    public abstract bool Dodge(double dx,double dz);
+    public int DodgeCooldown=>Math.Max(0,(int)(Me.dodgeReady-Now));
     public BombPlayer Me=>match.players[me];
     public bool Holding=>match.JokerOf(me)>=0;
     public int ThrowCooldown=>Math.Max(0,(int)(Me.throwReady-Now));
@@ -82,6 +87,8 @@ sealed class BombPlay : BombScene {
         while(match.simAt+BombRules.Step<=t){was=now;match.Advance(match.simAt+BombRules.Step);now=Spots();}
     }
     public override bool Throw(string kind,double x,double z)=>match.Throw(me,kind,x,z,Now);
+    public override void Miss()=>match.Miss(me,Now);
+    public override bool Dodge(double dx,double dz)=>match.Dodge(me,dx,dz,Now);
     public override bool Pass(){
         int to=PassTo;
         if(to<0)return false;
@@ -174,7 +181,7 @@ public sealed class BombPractice {
         lastNames=names;
     }
     int Add(List<string> labels,string label,Action fn){labels.Add(label);actions.Add(fn);return actions.Count-1;}
-    public const string About="Don't be holding the Joker when it explodes. Get close to someone and press Pass, but never straight back. "+
+    public const string About="Don't be holding the Joker when it explodes. Get close to someone and press Pass, but never straight back. Without it, press Dodge to roll clear. "+
         "The last one standing wins the round. Best of five. Players who are out throw pies and peels from the stands.";
     public PartyTable.View Step(int index){
         if(online!=null)return online.Step(index);
@@ -191,7 +198,7 @@ public sealed class BombPractice {
             if(m.phase=="finished"){
                 var order=m.Standings();
                 view.phase="Joker Bomb   /   "+(order[0]==0?"You win the match!":m.players[order[0]].name+" wins the match");
-                view.detail=string.Join("\n",order.Select((s,i)=>(i+1)+"    "+m.players[s].name+"    Rounds won "+m.players[s].wins+"    Players outlasted "+m.players[s].points));
+                view.detail=string.Join("\n",order.Select((s,i)=>(i+1)+"    "+m.players[s].name+"    Rounds won "+m.players[s].wins+"    Points "+m.players[s].points));
                 view.active=order[0];
                 view.standings=order.Select(s=>new PartyTable.Standing{seat=s,name=m.players[s].name,wins=m.players[s].wins,points=m.players[s].points,me=s==0}).ToArray();
                 view.goldPlusOne=Add(labels,"Play again",Start)+1;

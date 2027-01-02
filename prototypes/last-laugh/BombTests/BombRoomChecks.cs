@@ -73,6 +73,12 @@ static class BombRoomChecks {
         double l=Math.Sqrt(dx*dx+dz*dz);
         return l<1e-6?(0,0):(dx/l,dz/l);
     }
+    // Press Pass in reach, and now and then out of it. Dodge a holder who comes close.
+    static bool Act(BombScene s,double dx,double dz,int k){
+        if(s.Holding){if(!s.Pass()&&k%40==0)s.Miss();return false;}
+        foreach(var j in s.match.jokers){var (x,z)=s.Place(j.holder);if((x-s.Me.x)*(x-s.Me.x)+(z-s.Me.z)*(z-s.Me.z)<6)return s.Dodge(dx,dz);}
+        return false;
+    }
     // Two phones 400 ms from the room: their own runners never jump back, and Pass still passes the Joker.
     public static void Slow(){
         using var host=new RoomHost(RoomHost.Root(),testClock:true);
@@ -99,7 +105,7 @@ static class BombRoomChecks {
                 var (dx,dz)=Steer(s);
                 var me=s.Me;double x=me.x,z=me.z;int round=s.match.round;
                 bool running=s.match.phase=="live"&&me.alive;
-                s.Frame(dx,dz);if(s.Holding)s.Pass();
+                Act(s,dx,dz,k);s.Frame(dx,dz);
                 if(running&&s.match.phase=="live"&&me.alive&&s.match.round==round){
                     frames++;
                     double step=Math.Sqrt((me.x-x)*(me.x-x)+(me.z-z)*(me.z-z));
@@ -145,7 +151,7 @@ static class BombRoomChecks {
         b.Wait(v=>v.activity is BombScene,"guest in the arena");
         var sa=(BombScene)a.view.activity;var sb=(BombScene)b.view.activity;
         Need(sa.match.arena.id=="circus"&&sa.match.players.Length==4&&sa.me!=sb.me,"both phones see the same four runners");
-        int reports=0,heldByPhone=0,throwsOk=0;var kinds=new HashSet<string>();
+        int reports=0,heldByPhone=0,throwsOk=0,dodges=0,stumbles=0;var kinds=new HashSet<string>();
         long start=fake;
         for(int k=0;k<8000;k++){
             fake+=50;host.Advance(50);
@@ -153,7 +159,7 @@ static class BombRoomChecks {
                 if(!(c.view.activity is BombScene s))continue;
                 var (dx,dz)=Steer(s);
                 int before=c.link.version;
-                s.Frame(dx,dz);if(s.Holding)s.Pass();
+                if(Act(s,dx,dz,k))dodges++;s.Frame(dx,dz);if(s.Me.missUntil>s.Now)stumbles++;
                 if(c.link.busy)reports++;
                 if(!s.Me.alive&&s.match.phase=="live"&&s.ThrowCooldown==0){
                     var target=s.match.players.FirstOrDefault(p=>p.alive);
@@ -176,6 +182,7 @@ static class BombRoomChecks {
         a.Wait(v=>v.activity==null&&v.phase.Contains("wins the match"),"host sees the result");
         b.Wait(v=>v.activity==null&&v.phase.Contains("wins the match"),"guest sees the result");
         Need(kinds.Contains("pass")&&kinds.Contains("boom")&&kinds.Contains("win"),"passes, blasts and round wins reached the phones: "+string.Join(",",kinds));
+        Need(dodges>0&&stumbles>0&&kinds.Contains("dodge")&&kinds.Contains("miss")&&kinds.Contains("duel"),"dodges, stumbles and the last two: "+dodges+" "+stumbles+" "+string.Join(",",kinds));
         Need(heldByPhone>0,"a phone held the Joker");
         Need(reports>500,"phones reported often ("+reports+")");
         Need(string.IsNullOrEmpty(a.link.error)&&string.IsNullOrEmpty(b.link.error),"no errors: "+a.link.error+" "+b.link.error);
@@ -186,6 +193,6 @@ static class BombRoomChecks {
         b.Press("Leave room");
         b.Wait(v=>b.link.seat==null,"guest left");
         Console.WriteLine("Joker Bomb web room passed: two phones and two bots played "+((fake-start)/1000)+" s on the circus, "+
-            reports+" reports, "+throwsOk+" throws from the stands, result, rematch and leave");
+            reports+" reports, "+throwsOk+" throws from the stands, "+dodges+" dodges, result, rematch and leave");
     }
 }

@@ -103,6 +103,70 @@ function rules() {
   assert.ok(p.z < -0.5, 'stopped by the pole');
 }
 
+// Dodges, missed presses, points from the stands and the closing ring.
+function extras() {
+  const live = (arena = 'circus', n = 4) => {
+    const m = R.create({ names: Array.from({ length: n }, (_, i) => 'P' + i), bots: Array(n).fill(false), seed: 3, start: 0, arena });
+    const t = R.C.READY + R.C.STEP; R.advance(m, t);
+    Object.assign(m.jokers[0], { holder: 0, from: -1, apart: true, passedAt: t - 1000, explodeAt: t + 9000 });
+    m.players.forEach((p, i) => Object.assign(p, { x: i === 1 ? 1.5 : i ? -7 + i : 0, z: -4, hop: null, trail: [], movedAt: t }));
+    return { m, t, j: m.jokers[0], last: (kind) => m.events.filter((e) => e.kind === kind).at(-1) };
+  };
+  {
+    const { m, t, j, last } = live();
+    assert.ok(!R.dodge(m, 0, 1, 0, t), 'not with the Joker');
+    assert.ok(R.dodge(m, 1, 0, 2, t) && !R.dodge(m, 1, 0, 1, t + 4999), 'one dodge every five seconds');
+    assert.ok(!R.claimTag(m, 0, 1, t + 100, t) && j.holder === 0, 'nobody can pass to a dodging runner');
+    assert.ok(last('miss').a === 0 && last('miss').b === 1 && m.players[0].missUntil === t + 800, 'the holder stumbles, and we hear who dodged');
+    assert.ok(!R.claimTag(m, 0, 1, t + 700, t + 700), 'no pass while stumbling');
+    assert.ok(R.claimTag(m, 0, 1, t + 850, t + 850), 'then they can be caught again');
+  }
+  {
+    // Standing in reach before the dodge does not count after it, however slow the holder's phone is.
+    const { m, t, j } = live();
+    m.players[1].trail = [[t - 100, 1.5, -4]];
+    R.dodge(m, 1, 1, 0, t); m.players[1].x = 4.5;
+    assert.ok(!R.claimTag(m, 0, 1, t + 500, t - 100) && j.holder === 0, 'nobody is caught where they stood before the dodge');
+  }
+  {
+    const { m, t } = live(), p = m.players[1];
+    const go = (at, x) => { R.report(m, 1, { x, z: -4, vx: 0, vz: 0 }, at); return p.x; };
+    assert.ok(go(t + 100, 4.5) < 3, 'a runner cannot jump 3 m');
+    p.x = 1.5; p.movedAt = t + 100; R.dodge(m, 1, 1, 0, t + 100);
+    assert.ok(Math.abs(go(t + 200, 4.5) - 4.5) < 1e-9, 'but a dodge can');
+    assert.ok(go(t + 300, 9) < 7.5, 'once');
+  }
+  {
+    const { m, t, last } = live();
+    assert.ok(!R.miss(m, 1, t) && R.miss(m, 0, t) && last('miss').b === -1, 'only a holder can miss');
+    assert.ok(R.publicView(m, t).players[0].miss === 700 && R.publicView(m, t).duel === -1);
+    m.jokers[0].passedAt = t + 1000; assert.ok(!R.miss(m, 0, t + 1100), 'not while still catching it');
+  }
+  for (const [late, points] of [[2900, 1], [3100, 0]]) {
+    const { m, t, j, last } = live();
+    Object.assign(m.players[3], { alive: false, throwReady: t, points: 0 });
+    assert.ok(R.throwAt(m, 3, 'pie', 1.5, -4, t));
+    R.advance(m, t + R.C.PIE_FLIGHT);
+    j.passedAt = t; assert.ok(R.claimTag(m, 0, 1, t + R.C.PIE_FLIGHT + late, undefined));
+    assert.equal(m.players[3].points, points, `a pie ${late} ms before the pass earns ${points}`);
+    assert.equal(!!last('assist'), points === 1);
+  }
+  for (const [arena, to] of [['circus', 0.55], ['ring', 0.7]]) {
+    const { m, t, j, last } = live(arena, 5);
+    m.players[3].alive = m.players[4].alive = false; m.players.forEach((p) => { p.movedAt = t + 1e6; });
+    j.explodeAt = t - R.C.GRACE; R.advance(m, t + R.C.STEP);
+    assert.ok(last('duel') && m.edge === 13, 'two players left');
+    m.jokers[0].explodeAt = t + 60000;
+    const from = m.duelAt; m.players[1].x = 12.5; m.players[1].z = 0;
+    R.advance(m, from + 1500); assert.equal(m.edge, 13, 'the wall waits first');
+    R.advance(m, from + 5500); assert.ok(Math.abs(m.edge - 13 * (1 + to) / 2) < 1e-9, 'half way');
+    R.advance(m, from + 20000); assert.ok(Math.abs(m.edge - 13 * to) < 1e-9 && Math.hypot(m.players[1].x, m.players[1].z) <= m.edge - R.C.BODY + 1e-9, 'it pushes runners in');
+    if (arena === 'circus') { const p = m.players[2]; Object.assign(p, { x: 9.4, z: 0, padReady: 0, movedAt: from + 19900 }); R.report(m, 2, { x: 9.4, z: 0 }, from + 20000); assert.ok(!p.hop, 'trampolines outside it are shut'); }
+    m.jokers[0].explodeAt = from + 20000; R.advance(m, from + 20000 + R.C.GRACE + R.C.ROUND_END + 200);
+    assert.ok(m.round === 2 && m.edge === 13 && m.duelAt === 0, 'and opens again for the next round');
+  }
+}
+
 // Three or four players share a smaller ring, and a full stand throws slowly.
 function sizes() {
   const match = (n, arena) => R.create({ names: Array.from({ length: n }, (_, i) => 'P' + i), bots: Array(n).fill(false), seed: 5, start: 0, arena });
@@ -140,7 +204,7 @@ async function room() {
   assert.equal(s.phase, 'playing'); assert.equal(s.bomb.arena, 'circus'); assert.equal(s.bomb.players.length, 6);
   // Both phones report every 100 ms while the bots play, until the match ends.
   const seats = [me, you].map((p) => ({ ...p, seat: s.bomb.ids.indexOf(p.pid) }));
-  let reports = 0, refused = 0, passes = 0, pressed = 0, bumped = 0, rounds = new Set();
+  let reports = 0, refused = 0, passes = 0, pressed = 0, bumped = 0, dodged = 0, stumbled = 0, rounds = new Set();
   for (let k = 0; k < 6000 && s.phase === 'playing'; k++) {
     now += 100;
     for (const p of seats) {
@@ -158,12 +222,18 @@ async function room() {
           if (d < 2.2) { body.tag = s.bomb.ids[near]; if (k % 3) body.press = true; }
         }
       }
+      // Dodge a holder who comes close, and now and then press Pass with nobody there.
+      const near = s.bomb.jokers.some((j) => j.holder !== p.seat && Math.hypot(s.bomb.players[j.holder].x - me2.x, s.bomb.players[j.holder].z - me2.z) < 2.5);
+      if (me2.alive && !holder && near && me2.dodge === 0) body.dodge = true;
+      if (holder && !body.tag && k % 11 === 0) body.miss = true;
       if (!me2.alive && me2.cool === 0) Object.assign(body, { toss: 'pie', tx: 0, tz: 0 });
       const r = await post(p, body);
       if (r.s !== 200) refused++;
       else {
         s = r.j; reports++;
         const gave = body.tag && s.bomb.jokers.some((j) => j.holder === s.bomb.ids.indexOf(body.tag) && j.from === p.seat);
+        if (body.dodge && s.bomb.players[p.seat].safe > 0) dodged++;
+        if (body.miss && s.bomb.players[p.seat].miss > 0) stumbled++;
         if (gave && body.press) pressed++;
         if (body.tag && !body.press) { bumped++; assert.ok(!gave, 'bumping without a press never passes it'); }
       }
@@ -174,6 +244,7 @@ async function room() {
   assert.equal(refused, 0, 'a moving phone never sees an error');
   assert.equal(s.phase, 'finished', 'the match ends');
   assert.ok(pressed > 0 && bumped > 0, 'the Pass button passes it in a room, and nothing else does');
+  assert.ok(dodged > 0 && stumbled > 0, 'phones dodge and stumble');
   assert.ok(s.bomb.standings.length === 6 && rounds.size >= 3, 'standings after at least three rounds');
   assert.ok(s.bomb.events.some((e) => e.kind === 'finished'));
   // Late reports after the end are ignored without an error, and the host can play again.
@@ -185,7 +256,7 @@ async function room() {
   assert.equal((await post(you, { action: 'leave' })).s, 200);
   now += 200; s = await state(me);
   assert.ok(s.players.find((p) => p.id === you.pid).departed);
-  console.log(`Joker Bomb room passed: ${reports} reports from two phones, ${rounds.size} rounds, ${pressed} Pass presses, fair tags, speed checks, hidden fuses and a rematch`);
+  console.log(`Joker Bomb room passed: ${reports} reports from two phones, ${rounds.size} rounds, ${pressed} Pass presses, ${dodged} dodges, fair tags, missed presses, points from the stands, a closing ring, speed checks, hidden fuses and a rematch`);
 }
 
 // A slow phone draws older replies, so its presses are checked against the moment it was looking at.
@@ -214,6 +285,7 @@ function slowPhones() {
 }
 
 rules();
+extras();
 sizes();
 slowPhones();
 room().then(() => { Date.now = real; }).catch((e) => { console.error(e); process.exit(1); });

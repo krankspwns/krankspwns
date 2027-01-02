@@ -18,14 +18,14 @@ public sealed class BombTouch {
     const double Nudge=14;
     // Pie over Peel in the stands, under the other thumb. Measured from the right edge.
     public const int PickX=104,PieY=500,PeelY=648,PickR=64;
-    // The Pass button. Measured from the right edge, under the other thumb.
+    // The round button: Pass with the Joker, Dodge without it. Measured from the right edge, under the other thumb.
     public const int PassX=160,PassY=630,PassR=96;
     // The screen's right edge, and whether the button is there to press.
     public double right=1280;
     public bool canPass;
     // 1 when Pie was pressed this frame, 2 for Peel.
     public int picked {get;private set;}
-    // A finger landed on Pass this frame. It counts at once, while the other thumb runs.
+    // A finger landed on that button this frame. It counts at once, while the other thumb runs.
     public bool passed {get;private set;}
     public bool OnPass(double x,double y)=>(x-right+PassX)*(x-right+PassX)+(y-PassY)*(y-PassY)<=(PassR+14)*(PassR+14);
     bool OnPick(double x,double y,int from)=>(x-right+PickX)*(x-right+PickX)+(y-from)*(y-from)<=(PickR+8)*(PickR+8);

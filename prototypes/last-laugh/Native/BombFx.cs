@@ -337,6 +337,75 @@ public sealed partial class PartyTable {
         bool on=bomb.PassTo>=0;
         BombButton((float)bombTouch.right-BombTouch.PassX,BombTouch.PassY,BombHit(BombTouch.PassR),on,true,"Pass",on?34:27);
     }
+    // Dodge, in the same place for runners without the Joker. It throbs when a holder is close.
+    void DrawBombDodge(){
+        int cool=bomb.DodgeCooldown;bool on=cool==0;
+        bool close=on&&NearestThreat(out _,out double near)&&near>.7;
+        BombButton((float)bombTouch.right-BombTouch.PassX,BombTouch.PassY,BombHit(BombTouch.PassR),on,close,"Dodge",on?32:25,on?null:(cool+999)/1000+" s");
+    }
+    void BombRoll(int seat){
+        runners[seat].Dodge();BombSound(bombWhoosh,seat==bomb.me?.9f:.45f);
+        BombBurst(runners[seat].Position+Vector3.up*.15f,6,new[]{Sand,Tent2});
+    }
+    // One line of news in the middle of the screen: who dodged, whose pie did it, the last two.
+    string bombSay;
+    float bombSayAt=-9;
+    bool bombSayMine;
+    Color bombSayTint;
+    static readonly Rect BombSayBox=new Rect(360,150,560,50);
+    bool BombSaying=>bombSay!=null&&Time.time-bombSayAt<2.4f;
+    void BombSay(string line,Color tint,bool mine){
+        // News about you is never pushed out by news about others.
+        if(BombSaying&&bombSayMine&&!mine)return;
+        bombSay=line;bombSayAt=Time.time;bombSayMine=mine;bombSayTint=tint;
+    }
+    void DrawBombSay(){
+        if(!BombSaying)return;
+        float age=Time.time-bombSayAt,show=Mathf.Clamp01((2.4f-age)/.3f),pop=reduce?0:Mathf.Clamp01(1-age/.15f)*8;
+        Box(new Rect(BombSayBox.x-pop,BombSayBox.y-pop/2,BombSayBox.width+pop*2,BombSayBox.height+pop),new Color(.05f,.03f,.1f,.78f*show));
+        Label(BombSayBox,bombSay,25,new Color(bombSayTint.r,bombSayTint.g,bombSayTint.b,show));
+    }
+    string BombName(int seat)=>bomb.match.players[seat].name;
+    void BombMissed(BombEvent e){
+        bool mine=e.a==bomb.me,dodged=e.b==bomb.me;
+        BombSound(bombThump,mine||dodged?.9f:.4f);
+        if(mine)BombSay(e.b>=0?BombName(e.b)+" dodged it!":"Missed!",AimRed*.4f+Color.white*.6f,true);
+        else if(dodged){BombSay("You dodged "+BombName(e.a)+"!",JokerGreen,true);Cheer(.8f);}
+    }
+    void BombAssist(BombEvent e){
+        string thing=e.x>.5?" peel":" pie",who=e.b==bomb.me?"you":BombName(e.b);
+        bool mine=e.a==bomb.me;
+        BombSay((mine?"Your":BombName(e.a)+"'s")+thing+" got "+who+"!"+(mine?"   +1 point":""),mine?Gold:Color.white,mine||e.b==bomb.me);
+        Cheer(.7f);
+    }
+    // The ring wall, in sixty pieces.
+    void BombWall(Transform parent){
+        float ring=(float)bomb.match.arena.ring;bool circus=bomb.match.arena.id=="circus";
+        for(int i=0;i<60;i++){
+            float ang=i*Mathf.PI*2/60;
+            BombShape(parent,new Vector3(Mathf.Cos(ang)*(ring+.25f),.35f,Mathf.Sin(ang)*(ring+.25f)),new Vector3(.35f,.7f,ring*2*Mathf.PI/60+.05f),
+                circus?(i%2==0?Tent1:Tent2):Chalk).localRotation=Quaternion.Euler(0,-ang*Mathf.Rad2Deg,0);
+        }
+    }
+    // For the last two a second wall slides in from the first, and the floor behind it goes dark.
+    Mesh bombDark;
+    Renderer bombDarkness;
+    Vector3[] bombDarkAt;
+    void CloseRing(){
+        float ring=(float)bomb.match.arena.ring,edge=(float)bomb.match.edge;
+        bool on=edge<ring-.01f;
+        if(on&&!bombClosing){
+            bombClosing=BombGroup("Closing wall",bombRoot);BombWall(bombClosing);BombMerge(bombClosing);
+            bombDark=BombFlat("Closed floor",.5f,1,1);bombDark.MarkDynamic();bombDark.bounds=new Bounds(Vector3.zero,Vector3.one*99);bombDarkAt=bombDark.vertices;
+            bombDarkness=BombGlow("Closed floor",bombDark,Vector3.up*.3f,new Color(.1f,.03f,.14f,.74f));
+        }
+        if(!bombClosing)return;
+        bombClosing.gameObject.SetActive(on);bombDarkness.gameObject.SetActive(on);
+        if(!on)return;
+        bombClosing.localScale=new Vector3(edge/ring,1.02f,edge/ring);
+        for(int i=0;i<bombDarkAt.Length;i++)bombDarkAt[i]=bombDarkAt[i].normalized*(i%2==0?ring+.1f:edge+.3f);
+        bombDark.vertices=bombDarkAt;
+    }
     // The Throw pad, in the joystick's place, and the choice of pie or peel under the other thumb.
     void DrawBombThrow(){
         int cool=bomb.ThrowCooldown;bool on=cool==0&&!bombTouch.cancelling;

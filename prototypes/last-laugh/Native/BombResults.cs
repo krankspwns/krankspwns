@@ -88,7 +88,7 @@ public sealed partial class PartyTable {
                 string rank="",name="",score="";
                 for(int i=Mathf.Max(1,c*half);i<Mathf.Min(n,(c+1)*half);i++){
                     string end=i+1<Mathf.Min(n,(c+1)*half)?"\n":"";
-                    rank+=i+1+end;name+=Name(places[i]).Replace('\n',' ')+end;score+="Outlasted "+places[i].points+end;
+                    rank+=i+1+end;name+=Name(places[i]).Replace('\n',' ')+end;score+=places[i].points+" points"+end;
                 }
                 bombColumns[c,0]=rank;bombColumns[c,1]=name;bombColumns[c,2]=score;
             }
@@ -106,7 +106,7 @@ public sealed partial class PartyTable {
         }
         RowText(new Rect(left+10,top,36,line),"1",Ink,TextAnchor.UpperCenter);
         RowText(new Rect(left+62,top,w-330,line),Name(places[0]),Ink,TextAnchor.UpperLeft);
-        RowText(new Rect(left+w-190,top,178,line),"Outlasted "+places[0].points,Ink,TextAnchor.UpperRight);
+        RowText(new Rect(left+w-190,top,178,line),places[0].points+" points",Ink,TextAnchor.UpperRight);
         for(int c=0;c<(n>5?2:1);c++){
             int first=Mathf.Max(1,c*half),rows=Mathf.Min(n,(c+1)*half)-first;
             if(rows<=0)continue;
