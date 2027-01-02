@@ -4,11 +4,11 @@ using UnityEngine;
 #endif
 
 readonly struct TablePreferences {
-    public readonly bool calm,muted;
-    public TablePreferences(bool calm,bool muted){this.calm=calm;this.muted=muted;}
-    public int Encode()=>(calm?1:0)|(muted?2:0);
-    public static TablePreferences Decode(int flags)=>flags<0||flags>3?default:
-        new TablePreferences((flags&1)!=0,(flags&2)!=0);
+    public readonly bool calm,muted,still;
+    public TablePreferences(bool calm,bool muted,bool still=false){this.calm=calm;this.muted=muted;this.still=still;}
+    public int Encode()=>(calm?1:0)|(muted?2:0)|(still?4:0);
+    public static TablePreferences Decode(int flags)=>flags<0||flags>7?default:
+        new TablePreferences((flags&1)!=0,(flags&2)!=0,(flags&4)!=0);
     public bool Audible(bool hidden)=>!muted&&!hidden;
     public enum CardSound { None,Deal,Slide }
     // Use only visible hand counts and the public draw counter. Polls, drag
@@ -67,7 +67,8 @@ readonly struct TablePreferences {
 #if UNITY_5_3_OR_NEWER
 public sealed partial class PartyTable {
     const string PreferencesKey="party.table.options.v1";
-    bool muted,checkingOptions;
+    // still: no vibration.
+    bool muted,still,checkingOptions;
     float originalVolume;
     AudioSource tapSource;
     AudioClip tapClip,dealClip,slideClip;
@@ -91,6 +92,7 @@ public sealed partial class PartyTable {
         var options=TablePreferences.Decode(PlayerPrefs.GetInt(PreferencesKey,0));
         reduce=options.calm;
         muted=options.muted;
+        still=options.still;
         if(!UnityEngine.Object.FindAnyObjectByType<AudioListener>())gameObject.AddComponent<AudioListener>();
         tapClip=Effect("Table tap",TablePreferences.Tap());
         dealClip=Effect("Card deal",TablePreferences.Paper(true));
@@ -115,7 +117,7 @@ public sealed partial class PartyTable {
         ApplySound();
         if(checkingOptions)return;
         try{
-            PlayerPrefs.SetInt(PreferencesKey,new TablePreferences(reduce,muted).Encode());
+            PlayerPrefs.SetInt(PreferencesKey,new TablePreferences(reduce,muted,still).Encode());
             PlayerPrefs.Save();
         }catch(PlayerPrefsException){
             UnityEngine.Debug.LogWarning("Table options apply for this session only.");
@@ -124,7 +126,12 @@ public sealed partial class PartyTable {
     void Tap(){
         if(tapSource&&!muted&&!privacy.Hidden&&!checkingOptions)tapSource.Play();
     }
+    void Buzz(int strength){
+        if(!still&&!privacy.Hidden&&!checkingOptions)PartyBuzz.Play(strength);
+    }
+    void ToggleBuzz(){still=!still;SaveOptions();Buzz(2);}
     void DrawOptions(){
+        if(PartyBuzz.Available&&openTools==null&&Button(new Rect(284,10,148,42),Caption(still?"Vibration off":"Vibration on")))ToggleBuzz();
         if(Button(new Rect(12,10,128,42),Caption(reduce?"Motion off":"Motion on"))){
             reduce=!reduce;SaveOptions();
         }

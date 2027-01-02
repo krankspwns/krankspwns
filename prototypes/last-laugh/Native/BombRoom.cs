@@ -137,6 +137,7 @@ sealed class BombNet : BombScene {
         int nextRound=bomb.Int("round");
         bool reset=nextRound!=round||nextPhase=="ready"&&phase!="ready";
         m.phase=nextPhase;m.round=nextRound;phase=nextPhase;round=nextRound;
+        m.twist=bomb.Text("twist")??"";
         m.deadline=bomb.Long("deadline");m.winner=bomb.Int("winner",-1);
         var list=bomb.List("players")??new List<object>();
         for(int i=0;i<m.players.Length&&i<list.Count;i++){
@@ -149,7 +150,7 @@ sealed class BombNet : BombScene {
             // Our own dodge and stumble start on this phone, before the room has heard of them.
             bool early=i==me&&!reset;
             p.dodgeReady=Math.Max(now+o.Long("dodge"),early?p.dodgeReady:0);p.missUntil=Math.Max(now+o.Long("miss"),early?p.missUntil:0);
-            if(reset)p.dodgeUntil=0;
+            if(reset){p.dodgeUntil=0;if(i==me)p.vx=p.vz=0;}
             var hop=o.Map("hop");
             p.hop=hop==null?null:new BombPlayer.Hop{fx=D(hop,"fx"),fz=D(hop,"fz"),tx=D(hop,"tx"),tz=D(hop,"tz"),
                 end=now+hop.Long("left"),start=now+hop.Long("left")-hop.Long("of",BombRules.Flight)};
@@ -172,7 +173,7 @@ sealed class BombNet : BombScene {
         m.peels.Clear();
         foreach(var o in bomb.List("peels")??new List<object>())m.peels.Add((D(o,"x"),D(o,"z"),now+o.Long("land"),now+o.Long("left"),o.Int("by",-1)));
         m.pies.Clear();
-        foreach(var o in bomb.List("pies")??new List<object>()){long land=now+o.Long("land");m.pies.Add((D(o,"x"),D(o,"z"),land-BombRules.PieFlight,land,o.Int("by")));}
+        foreach(var o in bomb.List("pies")??new List<object>()){long land=now+o.Long("land");int by=o.Int("by",-1);m.pies.Add((D(o,"x"),D(o,"z"),land-(by<0?BombRules.RainFall:BombRules.PieFlight),land,by));}
         foreach(var o in bomb.List("events")??new List<object>()){
             int seq=o.Int("seq");
             if(m.events.Count>0&&seq<=m.events[m.events.Count-1].seq)continue;
@@ -215,7 +216,7 @@ sealed class BombNet : BombScene {
             double l=Math.Sqrt(dx*dx+dz*dz);if(l>1){dx/=l;dz/=l;}
             if(t<p.slipUntil){p.vx=p.slipX*BombRules.SlipRun;p.vz=p.slipZ*BombRules.SlipRun;}
             else if(t<p.dodgeUntil){p.vx=p.dodgeX*BombRules.DodgeRun;p.vz=p.dodgeZ*BombRules.DodgeRun;}
-            else{double pace=m.Pace(p,me,t);p.vx=dx*pace;p.vz=dz*pace;}
+            else m.Stride(p,dx,dz,m.Pace(p,me,t),m.twist=="ice"?Math.Pow(BombRules.IceKeep,dt*1000/BombRules.Step):0);
             int slices=Math.Max(1,(int)Math.Ceiling(dt/.05));
             for(int s=0;s<slices;s++){
                 p.x+=p.vx*dt/slices;p.z+=p.vz*dt/slices;
@@ -228,6 +229,7 @@ sealed class BombNet : BombScene {
                 m.Settle(p,t);
                 m.arena.carousel=carousel;
             }
+            if(m.twist=="ice")m.Graze(p);
             if(m.phase=="live")m.Bounce(p,me,t);
         }else if(p.hop!=null&&t<p.hop.end){
             double u=Math.Max(0,Math.Min(1,(t-p.hop.start)/(double)BombRules.Flight));

@@ -127,6 +127,8 @@ public sealed partial class PartyTable {
         }
         var mesh=new Mesh{name=name,vertices=v,normals=normal,uv=uv,triangles=tri};bombMeshes.Add(mesh);return mesh;
     }
+    // Dark in the middle, gone at the rim.
+    Mesh BombDisc=>bombDisc?bombDisc:bombDisc=BombFlat("Disc",0,1,0);
     void BombTint(Renderer r,Color tint){bombFade.SetColor("_Color",tint);r.SetPropertyBlock(bombFade);}
     Renderer BombGlow(string name,Mesh flat,Vector3 at,Color tint){
         if(!bombGlowBall){
@@ -159,8 +161,8 @@ public sealed partial class PartyTable {
         // The scorch stays until the round ends, and turns with the carousel.
         bool deck=bombCarousel&&at.x*at.x+at.z*at.z<bomb.match.arena.carouselRadius*bomb.match.arena.carouselRadius;
         float floor=deck?.2f:.02f;
-        if(!bombRing){bombRing=BombFlat("Shock",.8f,0,1);bombDisc=BombFlat("Scorch",0,1,0);}
-        var scorch=BombGlow("Scorch",bombDisc,new Vector3(at.x,floor,at.z),new Color(.12f,.07f,.07f,.85f)).transform;
+        if(!bombRing)bombRing=BombFlat("Shock",.8f,0,1);
+        var scorch=BombGlow("Scorch",BombDisc,new Vector3(at.x,floor,at.z),new Color(.12f,.07f,.07f,.85f)).transform;
         scorch.localScale=Vector3.one*1.9f;
         if(deck)scorch.SetParent(bombCarousel,true);
         bombSplats.Add(scorch);
@@ -254,6 +256,7 @@ public sealed partial class PartyTable {
     }
     // Where a thrown thing is now. Lands at "at" when its flight ends.
     void BombToss(Transform thing,int by,Vector3 at,long land,long now){
+        if(by<0&&now<land){BombDrop(thing,at,(land-now)/(float)BombRules.RainFall);return;}
         float gone=(now-(land-BombRules.PieFlight))/1000f,air=BombRules.PieFlight/1000f-BombRunner.Wind;
         if(now>=land||by<0||by>=runners.Length){thing.localPosition=at;thing.localRotation=Quaternion.Euler(0,at.x*97,0);return;}
         if(gone<BombRunner.Wind){BombInHand(thing,by);return;}

@@ -67,6 +67,7 @@ static class BombChecks {
         Need(two>0,"big groups get two Jokers");
         RuleChecks();
         DodgeChecks();
+        TwistChecks();
         SizeChecks();
         PracticeChecks();PassChecks();
         SmoothChecks();
@@ -127,6 +128,31 @@ static class BombChecks {
         Stand(1.9,5);Need(s.Pass()&&j.holder==1&&j.from==0&&s.PassTo==-1&&!s.Pass(),"one press passes it once");
         Console.WriteLine("Pass button reach, nearest runner, catch pause and no pass back passed");
     }
+    // Surprise rounds and what a phone feels.
+    static void TwistChecks(){
+        var seen=new System.Collections.Generic.HashSet<string>();
+        for(uint seed=1;seed<=12;seed++){
+            var m=Bots(4,seed%2==0?"ring":"circus",seed);var had=new System.Collections.Generic.List<string>();
+            for(long t=0;m.phase!="finished"&&t<2000000;){int was=m.round;m.Advance(t+=BombRules.Step);if(m.round==1)Need(m.twist=="","the first round is plain");else if(m.round!=was)had.Add(m.twist);}
+            Need(had.Distinct().Count()==had.Count&&had.Count==m.round-1,"no surprise comes twice");
+            foreach(var k in had)seen.Add(k);
+        }
+        Need(seen.SetEquals(BombRules.Twists),"every surprise turns up");
+        foreach(var k in BombRules.Twists)Need(BombLook.Twist(k).name!=null&&BombLook.Twist(k).line!=null,"a card for "+k);
+        Need(BombLook.Twist("").name==null,"no card in a plain round");
+        // Ice feels the same at any frame rate.
+        double Slide(int step){
+            var m=new BombMatch(BombArena.Named("ring",5),new string[5],new string[5],new bool[5],1,0){twist="ice"};var p=m.players[0];p.vx=5;double x=0;
+            for(int t=0;t<2000;t+=step){m.Stride(p,0,0,5,Math.Pow(BombRules.IceKeep,step/(double)BombRules.Step));x+=p.vx*step/1000;}
+            return x;
+        }
+        Need(Math.Abs(Slide(50)-Slide(10))<.2,"ice is as slippery on a fast phone: "+Slide(50)+" "+Slide(10));
+        int B(string kind,int a,int b=-1)=>BombLook.Buzz(new BombEvent{kind=kind,a=a,b=b},0);
+        Need(B("pass",2,0)==3&&B("pass",0,2)==1&&B("pass",1,2)==0,"catching the Joker shakes hardest, others' passes not at all");
+        Need(B("boom",0)==3&&B("boom",1)==2&&B("slip",0)==2&&B("slip",1)==0&&B("miss",0)==2&&B("joker",1)==0,"only what happens to you");
+        Need(BombLook.Pulse(0)==0&&BombLook.Pulse(2)>BombLook.Pulse(1),"the Joker's ticks grow");
+        Console.WriteLine("Surprise rounds, ice at any frame rate and vibration passed");
+    }
     // Dodging, stumbling, points from the stands and the closing ring.
     static void DodgeChecks(){
         var names=new[]{"A","B","C","D","E"};
@@ -140,7 +166,7 @@ static class BombChecks {
         int To(BombMatch m,long t)=>m.Near(0,t,BombRules.Reach,i=>(m.players[i].x,m.players[i].z));
         var a=New(out long at);var you=a.players[1];
         Need(!a.Dodge(0,1,0,at)&&To(a,at)==1,"no dodging with the Joker");
-        Need(a.Dodge(1,0,-2,at)&&!a.Dodge(1,0,-2,at+4000)&&To(a,at)==-1,"a dodging runner cannot be passed to");
+        Need(a.Dodge(1,0,-2,at)&&!a.Dodge(1,0,-2,at+2900)&&To(a,at)==-1,"a dodging runner cannot be passed to");
         Need(a.Miss(0,at)&&a.events.Last().b==1&&!a.Miss(0,at+600)&&Math.Abs(a.Pace(a.players[0],0,at)-BombRules.HolderRun*BombRules.MissSlow)<1e-9,"the holder stumbles");
         a.Advance(at+400);Need(Math.Abs(you.z+7)<.51&&you.x==1.5,"a dodge goes 3 m: "+you.z);
         you.z=-4;Need(To(a,at+800)==1,"then they can be caught again");

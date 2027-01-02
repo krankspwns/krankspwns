@@ -83,7 +83,7 @@ static class DisplayChecks {
             Check(options.Encode()==flags&&options.calm==(flags%2==1));
             Check(options.Audible(false)==(flags<2)&&!options.Audible(true));
         }
-        Check(TablePreferences.Decode(-1).Encode()==0&&TablePreferences.Decode(4).Encode()==0);
+        Check(TablePreferences.Decode(-1).Encode()==0&&TablePreferences.Decode(8).Encode()==0&&TablePreferences.Decode(4).still&&!TablePreferences.Decode(3).still);
         var samples=TablePreferences.Tap();
         Check(samples.Length==1200&&samples[0]==0&&samples[samples.Length-1]==0);
         double early=0,late=0;

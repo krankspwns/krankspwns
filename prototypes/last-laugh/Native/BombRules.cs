@@ -25,7 +25,7 @@ public static class BombRules {
     public const int SmallSeats=4;
     public const double SmallScale=.75;
     // A dodge: a quick roll that Pass cannot catch. BotDodge is a bot's chance each step with a holder close.
-    public const int Dodge=300,DodgeSafe=450,DodgeCool=5000;
+    public const int Dodge=300,DodgeSafe=450,DodgeCool=3000;
     public const double DodgeRun=10,BotDodge=.06,BotScare=3;
     // Pressing Pass with nobody in reach: a stumble. A hit from the stands this soon before a pass earns a point.
     public const int Miss=700,Assist=3000;
@@ -33,6 +33,11 @@ public static class BombRules {
     // With two players left the wall waits, then closes in to this share of the ring.
     public const int CloseWait=1500,CloseTime=8000;
     public const double CloseCircus=.55,CloseRing=.7;
+    // Surprises, one a round from the second on. A quick fuse, a faster pace, how much speed ice keeps each
+    // step, how far bots see in the dark (squared), and how often and how long pies fall from the roof.
+    public static readonly string[] Twists={"dark","quick","extra","turbo","ice","rain"};
+    public const int TwistRead=1500,QuickMin=6000,QuickMax=9000,RainGap=450,RainFall=1200;
+    public const double Turbo=1.25,IceKeep=.85,DarkSight=25;
     // One carousel step of .03 rad (0.6 rad/s), written out so every runtime agrees.
     public const double SpinCos=0.9995500337489875,SpinSin=0.02999550020249566;
     // Ten spawn points, 36 degrees apart.
@@ -161,6 +166,10 @@ public sealed class BombMatch {
     // Where the wall is now, and when only two players were left (0 before that).
     public double edge;
     public long duelAt;
+    // This round's surprise, or "" in the first round.
+    public string twist="";
+    readonly List<string> twists=new();
+    long rainAt;
     public BombMatch(BombArena arena,string[] names,string[] actors,bool[] bots,uint seed,long start){
         if(names.Length<3||names.Length>10)throw new ArgumentOutOfRangeException(nameof(names));
         this.arena=arena;edge=arena.ring;
@@ -178,7 +187,10 @@ public sealed class BombMatch {
         if(events.Count>60)events.RemoveAt(0);
     }
     void BeginRound(long t){
-        phase="ready";deadline=t+BombRules.Ready;
+        // The first round is plain. Each one after it has a surprise this match has not had yet.
+        twist="";
+        if(round>1){var left=BombRules.Twists.Where(k=>!twists.Contains(k)).ToArray();twist=left[rng.Int(left.Length)];twists.Add(twist);}
+        phase="ready";deadline=t+BombRules.Ready+(twist!=""?BombRules.TwistRead:0);rainAt=deadline+1000;
         jokers.Clear();peels.Clear();pies.Clear();duelAt=0;edge=arena.ring;
         for(int i=0;i<players.Length;i++){
             var p=players[i];
@@ -192,9 +204,11 @@ public sealed class BombMatch {
     void Arm(long t){
         var free=new List<int>();
         for(int i=0;i<players.Length;i++)if(players[i].alive&&JokerOf(i)<0)free.Add(i);
-        while(jokers.Count<BombRules.JokersFor(Alive)&&free.Count>0){
+        int want=Math.Min(BombRules.JokersFor(Alive)+(twist=="extra"?1:0),Alive-1);
+        while(jokers.Count<want&&free.Count>0){
             int pick=free[rng.Int(free.Count)];free.Remove(pick);
-            int fuse=BombRules.FuseMin+rng.Int(BombRules.FuseMax-BombRules.FuseMin+1);
+            int min=twist=="quick"?BombRules.QuickMin:BombRules.FuseMin,max=twist=="quick"?BombRules.QuickMax:BombRules.FuseMax;
+            int fuse=min+rng.Int(max-min+1);
             jokers.Add(new BombJoker{holder=pick,startAt=t,explodeAt=t+fuse,passedAt=t-BombRules.CatchFreeze});
             Note(t,"joker",pick);
         }
@@ -207,10 +221,25 @@ public sealed class BombMatch {
     }
     public double Pace(BombPlayer p,int seat,long t){
         double pace=JokerOf(seat)>=0?BombRules.HolderRun:BombRules.Run;
+        if(twist=="turbo")pace*=BombRules.Turbo;
         if(p.bot)pace*=BombRules.BotPace;
         if(t<p.piedUntil)pace*=BombRules.PieSlow;
         if(t<p.missUntil)pace*=BombRules.MissSlow;
         return pace;
+    }
+    // Run at this pace. On ice the old speed fades into the new one; keep is how much of it is left.
+    public void Stride(BombPlayer p,double dx,double dz,double v,double keep=BombRules.IceKeep){
+        if(twist!="ice"){p.vx=dx*v;p.vz=dz*v;return;}
+        double l=Math.Sqrt(p.vx*p.vx+p.vz*p.vz);
+        if(l>v){p.vx=p.vx/l*v;p.vz=p.vz/l*v;}
+        p.vx=p.vx*keep+dx*v*(1-keep);p.vz=p.vz*keep+dz*v*(1-keep);
+    }
+    // Ice carries nobody on into the wall.
+    public void Graze(BombPlayer p){
+        double r=Math.Sqrt(p.x*p.x+p.z*p.z);
+        if(r<edge-BombRules.Body-1e-6)return;
+        double push=(p.vx*p.x+p.vz*p.z)/r;
+        if(push>0){p.vx-=p.x/r*push;p.vz-=p.z/r*push;}
     }
     // A runner without the Joker rolls aside. Nobody can pass to them until it is over.
     public bool Dodge(int seat,double dx,double dz,long t){
@@ -292,6 +321,7 @@ public sealed class BombMatch {
         Passes(t);
         Explosions(t);
         if(phase=="live")Stands(t);
+        if(phase=="live"&&twist=="rain")Rain(t);
     }
     // Bots choose a heading, then everyone the simulation moves takes one step.
     void Move(long t,bool live){
@@ -308,9 +338,10 @@ public sealed class BombMatch {
             else if(p.bot)(dx,dz)=(0,0);
             if(t<p.slipUntil){dx=p.slipX;dz=p.slipZ;p.vx=dx*BombRules.SlipRun;p.vz=dz*BombRules.SlipRun;}
             else if(t<p.dodgeUntil){p.vx=p.dodgeX*BombRules.DodgeRun;p.vz=p.dodgeZ*BombRules.DodgeRun;}
-            else{double pace=Pace(p,i,t);p.vx=dx*pace;p.vz=dz*pace;}
+            else Stride(p,dx,dz,Pace(p,i,t));
             p.x+=p.vx*BombRules.Step/1000;p.z+=p.vz*BombRules.Step/1000;
             Settle(p,t);
+            if(twist=="ice")Graze(p);
             if(live)Bounce(p,i,t);
             Trail(p,t);
         }
@@ -372,12 +403,13 @@ public sealed class BombMatch {
                 dx=o.x+o.vx*.3-me.x;dz=o.z+o.vz*.3-me.z;
             }
         }else{
+            double sight=twist=="dark"?BombRules.DarkSight:81;
             double scare=BombRules.BotScare*BombRules.BotScare;bool scared=false;
             for(int i=0;i<players.Length;i++){
                 if(JokerOf(i)<0||!players[i].alive)continue;
                 var o=players[i];
                 double ox=me.x-o.x,oz=me.z-o.z,d=ox*ox+oz*oz;
-                if(d<81&&d>1e-6){dx+=ox/d*4;dz+=oz/d*4;}
+                if(d<sight&&d>1e-6){dx+=ox/d*4;dz+=oz/d*4;}
                 if(d<scare&&!jokers[JokerOf(i)].Blocks(seat,t)){scare=d;scared=true;}
             }
             if(t>=me.wanderUntil){
@@ -403,7 +435,7 @@ public sealed class BombMatch {
                 var p=players[i];
                 if(!p.alive||p.Airborne(t))continue;
                 double dx=p.x-pie.x,dz=p.z-pie.z;
-                if(dx*dx+dz*dz<BombRules.PieRadius*BombRules.PieRadius){p.piedUntil=t+BombRules.Pied;Hit(p,pie.by,t,false);Note(t,"pied",i,pie.by);}
+                if(dx*dx+dz*dz<BombRules.PieRadius*BombRules.PieRadius){p.piedUntil=t+BombRules.Pied;if(pie.by>=0)Hit(p,pie.by,t,false);Note(t,"pied",i,pie.by);}
             }
         }
         peels.RemoveAll(p=>p.until<=t);
@@ -507,6 +539,18 @@ public sealed class BombMatch {
             else Throw(i,"peel",target.x+target.vx*.7,target.z+target.vz*.7,t);
             p.throwReady+=rng.Int(2500);
         }
+    }
+    // Pies from the roof: half of them where someone is heading, the rest anywhere.
+    void Rain(long t){
+        if(t<rainAt)return;
+        rainAt=t+BombRules.RainGap;
+        var live=Enumerable.Range(0,players.Length).Where(i=>players[i].alive).ToList();
+        double x=0,z=0,far=edge;
+        if(rng.Next()<.5){var p=players[live[rng.Int(live.Count)]];x=p.x+p.vx*.6;z=p.z+p.vz*.6;far=2;}
+        x+=(rng.Next()*2-1)*far;z+=(rng.Next()*2-1)*far;
+        double r=Math.Sqrt(x*x+z*z),max=edge-BombRules.Body;
+        if(r>max){x=x/r*max;z=z/r*max;}
+        pies.Add((x,z,t,t+BombRules.RainFall,-1));
     }
     void Finish(long t){
         phase="finished";

@@ -10,7 +10,7 @@ Status: builds and plays on the Mac (Mac check 003, 2 January 2027). Fixes from 
 4. A new Joker starts at once. Six or more players left get two.
 5. The last player standing wins the round. First to three round wins, or the most after five rounds. Ties go to whoever has more points: one for each player you outlasted, and one for each assist from the stands.
 
-**Dodge.** A runner without the Joker has a Dodge button: a 3 m roll in 0.3 s the way they are running, or away from the Joker when standing still. Nobody can pass to them for 0.45 s, and it comes back after 5 s. The room clears the spots they stood on before the dodge, so a slow phone can't catch them there. Bots dodge too, usually within a second of a holder coming closer than 3 m.
+**Dodge.** A runner without the Joker has a Dodge button: a 3 m roll in 0.3 s the way they are running, or away from the Joker when standing still. Nobody can pass to them for 0.45 s, and it comes back after 3 s. The room clears the spots they stood on before the dodge, so a slow phone can't catch them there. Bots dodge too, usually within a second of a holder coming closer than 3 m.
 
 **A missed Pass.** Pressing Pass with nobody in reach for the next 0.3 s makes the holder stumble: 40% speed for 0.7 s, and no passing. The same happens when the runner dodges it, and both players are told who dodged whom.
 
@@ -18,7 +18,20 @@ Status: builds and plays on the Mac (Mac check 003, 2 January 2027). Fixes from 
 
 **The last two.** With two players left the wall waits 1.5 s, then slides in over 8 s to 55% of the ring (70% on the Test ring, to clear its pillars). It pushes runners in, and shuts each trampoline as it reaches it. The ring opens again for the next round.
 
-In bot matches rounds last as long as before. Passes drop by about a fifth with ten players, with 13 dodges and 3 assists a round, and the last two take about 11 s.
+In bot matches rounds last as long as before. Passes drop by about a quarter with ten players, with 17 dodges a round, and the last two take about 11 s.
+
+**Surprises.** The first round is plain. Each later round draws one of six at random, and none comes twice in a match. A card names it for 4.5 s before the round, and a small label stays in the top left corner.
+
+| Surprise | What changes |
+| --- | --- |
+| Lights out | You see about 6.5 m around you, and every Joker lights up its holder. Names in the dark are hidden. Bots see less far too. The stands see the whole ring, dimly |
+| Quick fuse | Fuses run 6–9 s |
+| Extra Joker | One more Joker than usual, as long as someone is left to catch it |
+| Turbo | Everyone runs 25% faster, with a wider view |
+| Ice rink | Runners speed up, turn and stop slowly, sliding about 1.4 m |
+| Pie rain | A pie falls from the roof every 0.45 s. Half are aimed near someone. Each shows a growing shadow for 1.2 s, and nobody scores for them |
+
+**Vibration.** Phones buzz for what happens to you: hardest when you catch the Joker, blow up or win, medium for a stumble, a pie, a peel, someone else's blast or the last two, and lightly for a pass, a dodge, a trampoline, a throw or an assist. While you hold the Joker you feel it tick, harder when it is about to blow. **Vibration on / off** is next to the sound setting, on phones only. iPads and some Android tablets have no motor. [PartyBuzz](../shared-unity/Runtime/PartyBuzz.cs) sends them, with a small [iPhone plug-in](../shared-unity/Runtime/Plugins/iOS/PartyBuzz.mm). Nobody has felt them on a real phone yet.
 
 While you don't hold the Joker, an arrow at the edge of the screen points to a holder you can't see, and grows and reddens as they close in. The ticking comes from their side. There is no arrow for a holder who can't pass it back to you yet.
 
@@ -28,7 +41,7 @@ The ring is 13 m from the middle to the wall. Matches with three or four seats u
 
 After a throw, a player in the stands waits 3.5 s, plus 0.75 s for every other player who is out, up to 8.75 s. In ten-player bot matches pies land about 17 times a round instead of 28, and the last three runners spend 25% of their time slowed or sliding instead of 41%.
 
-Fuses run 8–13 s. In bot matches a round lasts about 20 s with three players and 50–80 s with ten.
+Fuses run 8–13 s, except in a Quick fuse round. In bot matches a round lasts about 20 s with three players and 50–80 s with ten.
 
 ## Where to play
 

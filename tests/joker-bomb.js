@@ -115,7 +115,7 @@ function extras() {
   {
     const { m, t, j, last } = live();
     assert.ok(!R.dodge(m, 0, 1, 0, t), 'not with the Joker');
-    assert.ok(R.dodge(m, 1, 0, 2, t) && !R.dodge(m, 1, 0, 1, t + 4999), 'one dodge every five seconds');
+    assert.ok(R.dodge(m, 1, 0, 2, t) && !R.dodge(m, 1, 0, 1, t + 2999), 'one dodge every three seconds');
     assert.ok(!R.claimTag(m, 0, 1, t + 100, t) && j.holder === 0, 'nobody can pass to a dodging runner');
     assert.ok(last('miss').a === 0 && last('miss').b === 1 && m.players[0].missUntil === t + 800, 'the holder stumbles, and we hear who dodged');
     assert.ok(!R.claimTag(m, 0, 1, t + 700, t + 700), 'no pass while stumbling');
@@ -164,6 +164,42 @@ function extras() {
     if (arena === 'circus') { const p = m.players[2]; Object.assign(p, { x: 9.4, z: 0, padReady: 0, movedAt: from + 19900 }); R.report(m, 2, { x: 9.4, z: 0 }, from + 20000); assert.ok(!p.hop, 'trampolines outside it are shut'); }
     m.jokers[0].explodeAt = from + 20000; R.advance(m, from + 20000 + R.C.GRACE + R.C.ROUND_END + 200);
     assert.ok(m.round === 2 && m.edge === 13 && m.duelAt === 0, 'and opens again for the next round');
+  }
+}
+
+// One surprise a round from the second on, never the same one twice in a match.
+function surprises() {
+  const seen = new Set();
+  for (let seed = 1; seed <= 12; seed++) {
+    const m = R.create({ names: Array(4).fill('P'), bots: Array(4).fill(true), seed, start: 0, arena: seed % 2 ? 'circus' : 'ring' }), had = [];
+    for (let t = 0; m.phase !== 'finished' && t < 2e6;) { t += R.C.STEP; const was = m.round; R.advance(m, t); if (m.round !== was) { had.push(m.twist); assert.equal(m.deadline - t, R.C.READY + R.C.TWIST_READ, 'time to read the card'); } if (m.round === 1) assert.equal(m.twist, '', 'the first round is plain'); }
+    assert.equal(new Set(had).size, had.length, 'no surprise comes twice: ' + had); assert.equal(had.length, m.round - 1);
+    had.forEach((k) => { assert.ok(R.TWISTS.includes(k)); seen.add(k); });
+  }
+  assert.equal(seen.size, R.TWISTS.length, 'every surprise turns up');
+  const live = (twist, n = 6) => {
+    const m = R.create({ names: Array(n).fill('P'), bots: Array(n).fill(false), seed: 9, start: 0 }), t = R.C.READY + R.C.STEP;
+    m.twist = twist; R.advance(m, t); m.players.forEach((p) => { p.movedAt = t; p.x = p.z = 0; p.trail = []; }); return { m, t };
+  };
+  for (const [n, plain, extra] of [[3, 1, 2], [5, 1, 2], [6, 2, 3]]) { assert.equal(live('', n).m.jokers.length, plain); assert.equal(live('extra', n).m.jokers.length, extra); }
+  for (const j of live('quick').m.jokers) assert.ok(j.explodeAt - j.startAt >= 6000 && j.explodeAt - j.startAt <= 9000, 'a quick fuse');
+  for (const [twist, far] of [['', 7.4], ['turbo', 9.05]]) {
+    const { m, t } = live(twist); R.report(m, 1, { x: 0, z: -12, vx: 0, vz: -9 }, t + 1000);
+    assert.ok(Math.abs(Math.hypot(m.players[1].x, m.players[1].z) - far) < 1e-9, 'how far a phone may report in a second: ' + m.players[1].z);
+    assert.ok(Math.abs(m.players[1].vz + (twist ? 6.875 : 5.5)) < 1e-9);
+  }
+  {
+    const { m, t } = live('ice'), p = m.players[1]; p.remote = false; p.z = -6; p.ix = 1;
+    R.advance(m, t + 50); assert.ok(p.vx > 0 && p.vx < 1, 'slow to start');
+    R.advance(m, t + 1000); const x = p.x; p.ix = 0; R.advance(m, t + 2500); assert.ok(p.x - x > 0.8 && p.x - x < 2, 'and slides on: ' + (p.x - x));
+    p.x = 12; p.z = 0; p.ix = 1; R.advance(m, t + 4500); assert.ok(p.vx <= 1e-6, 'but not into the wall');
+  }
+  {
+    const { m, t } = live('rain'), p = m.players[1]; p.remote = false; p.z = -6; p.hitBy = 4; p.hitAt = t;
+    R.advance(m, t + 2000); assert.ok(m.pies.length >= 2 && m.pies.every((q) => q.by === -1 && Math.hypot(q.x, q.z) <= 12.56), 'pies from the roof');
+    m.pies = [{ x: p.x, z: p.z, at: t, land: t + 2050, by: -1 }]; R.advance(m, t + 2050);
+    assert.ok(p.piedUntil > t && p.hitBy === 4, 'they slow a runner and take nobody\'s point');
+    assert.equal(R.publicView(m, t + 2050).twist, 'rain');
   }
 }
 
@@ -256,7 +292,7 @@ async function room() {
   assert.equal((await post(you, { action: 'leave' })).s, 200);
   now += 200; s = await state(me);
   assert.ok(s.players.find((p) => p.id === you.pid).departed);
-  console.log(`Joker Bomb room passed: ${reports} reports from two phones, ${rounds.size} rounds, ${pressed} Pass presses, ${dodged} dodges, fair tags, missed presses, points from the stands, a closing ring, speed checks, hidden fuses and a rematch`);
+  console.log(`Joker Bomb room passed: ${reports} reports from two phones, ${rounds.size} rounds, ${pressed} Pass presses, ${dodged} dodges, fair tags, missed presses, points from the stands, a closing ring, surprise rounds, speed checks, hidden fuses and a rematch`);
 }
 
 // A slow phone draws older replies, so its presses are checked against the moment it was looking at.
@@ -286,6 +322,7 @@ function slowPhones() {
 
 rules();
 extras();
+surprises();
 sizes();
 slowPhones();
 room().then(() => { Date.now = real; }).catch((e) => { console.error(e); process.exit(1); });

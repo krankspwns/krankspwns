@@ -8,6 +8,8 @@ Shader "Party/BombCrowd" {
  #pragma vertex vert
  #pragma fragment frag
  #include "UnityCG.cginc"
+ #pragma multi_compile _ PARTY_NIGHT
+ float _NightFloor;
  float4 _Cheer;
  struct Seat { float4 vertex:POSITION; float3 normal:NORMAL; float4 color:COLOR; float2 act:TEXCOORD0; };
  struct Face { float4 pos:SV_POSITION; half3 color:TEXCOORD0; };
@@ -24,6 +26,9 @@ Shader "Party/BombCrowd" {
     // Lights glow on their own and twinkle.
     light=i.act.y<0?(.85+.35*sin(own*.6)).xxx:light;
     o.color=i.color.rgb*light;
+ #ifdef PARTY_NIGHT
+    o.color*=i.act.y<0?lerp(.3,1,_NightFloor):_NightFloor;
+ #endif
     return o;
  }
  half4 frag(Face i):SV_Target { return half4(i.color,1); }

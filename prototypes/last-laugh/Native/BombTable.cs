@@ -136,7 +136,7 @@ public sealed partial class PartyTable {
         bombMeshes.Clear();
         Destroy(bombGlowBall);Destroy(bombGlowFlat);Destroy(bombShade);Destroy(bombAimPaint);bombShade=bombAimPaint=null;bombShadeMesh=null;
         ClearCrowd();if(cam)cam.enabled=true;
-        bombSay=null;bombClosing=bombAimRing=bombCarousel=bombRoof=bombMyPie=bombMyPeel=null;bombOut=99;bombShake=0;
+        ClearTwist();bombSay=null;bombClosing=bombAimRing=bombCarousel=bombRoof=bombMyPie=bombMyPeel=null;bombOut=99;bombShake=0;
     }
     // Fingers or the mouse, in table units. Cancelled touches are left out, so they let go without a tap.
     void ReadBombPointers(bool alive){
@@ -172,7 +172,7 @@ public sealed partial class PartyTable {
     void BombThrow(double x,double z){
         if(!bomb.Throw(bombToss,x,z))return;
         // Wind up at once. Online, the arm waits for the room before it lets go.
-        Tap();bombThrown=bombToss;runners[bomb.me].Throw(ArenaPoint(x,z),0,false);
+        Tap();Buzz(1);bombThrown=bombToss;runners[bomb.me].Throw(ArenaPoint(x,z),0,false);
     }
     partial void UpdateArena(object activity,bool interactive){
         var next=activity as BombScene;
@@ -221,7 +221,7 @@ public sealed partial class PartyTable {
         if(dodge){
             // With the stick at rest, roll away from the Joker.
             if(motion.magnitude<.2f)motion=NearestThreat(out double from,out _)?Quaternion.Euler(0,bombYaw+(float)from+180,0)*Vector3.forward:runners[bomb.me].Facing*Vector3.forward;
-            if(bomb.Dodge(motion.x,motion.z)){Tap();BombRoll(bomb.me);}
+            if(bomb.Dodge(motion.x,motion.z)){Tap();Buzz(1);BombRoll(bomb.me);}
             motion=Quaternion.Euler(0,bombYaw,0)*stick;
         }
         bomb.Frame(motion.x,motion.z);
@@ -241,11 +241,13 @@ public sealed partial class PartyTable {
         float t=reduce?0:Time.time;
         if(bombCarousel&&!reduce)bombCarousel.localRotation=Quaternion.Euler(0,-Time.time*.6f*Mathf.Rad2Deg,0);
         // Events since the last frame: blasts, passes, splats and jumps.
+        int buzz=0;
         foreach(var e in m.events){
             if(e.seq<=bombSeen)continue;
             bombSeen=e.seq;
+            if(now-e.t<1000)buzz=Mathf.Max(buzz,BombLook.Buzz(e,bomb.me));
             switch(e.kind){
-                case "round":ClearScorch();break;
+                case "round":ClearScorch();if(m.twist!=""){BombSound(bombLaugh,.9f);Cheer(.9f);}break;
                 case "boom":BombBlast(e.a);Cheer(1.1f);break;
                 case "pass":Cheer(.35f);BombSound(bombPass,e.a==bomb.me||e.b==bomb.me?1:.5f);break;
                 case "pie":case "peel":{float age=(now-e.t)/1000f;if(age<BombRunner.Toss&&!m.players[e.a].alive)runners[e.a].Throw(ArenaPoint(e.x,e.z),Mathf.Max(0,age),true);break;}
@@ -259,6 +261,7 @@ public sealed partial class PartyTable {
                 case "win":Cheer(1.5f);if(e.a==bomb.me)BombBurst(runners[e.a].Position+Vector3.up*2,30,new[]{Gold,Color.white,JokerGreen});break;
             }
         }
+        Buzz(buzz);
         for(int i=0;i<runners.Length;i++){
             var p=m.players[i];var r=runners[i];
             if(p.alive){
@@ -295,7 +298,8 @@ public sealed partial class PartyTable {
             if(bomb.Holding)close=1;
             else if(NearestThreat(out double bearing,out double near)){close=.25f+.75f*(float)near;side=.85f*Mathf.Sin((float)bearing*Mathf.Deg2Rad);}
             void Joke(AudioClip clip,float volume){if(bombTickAudio&&clip&&!muted&&!privacy.Hidden){bombTickAudio.panStereo=side;bombTickAudio.PlayOneShot(clip,volume);}}
-            if(Time.time>=bombTickAt){Joke(bombTick,close);bombTickAt=Time.time+BombSounds.TickGap(wildest);}
+            if(Time.time>=bombTickAt){Joke(bombTick,close);bombTickAt=Time.time+BombSounds.TickGap(wildest);
+                if(bomb.Holding&&Time.time>=bombPulseAt){Buzz(BombLook.Pulse(BombLook.Mood(m.jokers[m.JokerOf(bomb.me)].Heat(now))));bombPulseAt=Time.time+BombLook.PulseGap;}}
             if(wildest>0&&Time.time>=bombLaughAt){Joke(bombLaugh,close*(wildest==1?.6f:1));bombLaughAt=Time.time+(wildest==1?1.9f:1.15f);}
         }
         // Peels, pies in the air and splats.
@@ -303,7 +307,7 @@ public sealed partial class PartyTable {
         for(int k=0;k<m.peels.Count;k++)BombToss(bombPeels[k],m.peels[k].by,ArenaPoint(m.peels[k].x,m.peels[k].z,BombFloor(m.peels[k].x,m.peels[k].z)+.02f),m.peels[k].land,now);
         BombSync(bombPies,m.pies.Count,BombPie);
         for(int k=0;k<m.pies.Count;k++)BombToss(bombPies[k],m.pies[k].by,ArenaPoint(m.pies[k].x,m.pies[k].z,.1f),m.pies[k].land,now);
-        HoldThrow();DrawAim();CloseRing();
+        HoldThrow();DrawAim();CloseRing();DrawTwist(dt);
         TickBombFx(dt);
         // Camera: behind your runner, or high over the ring from the stands.
         var view=bombCam.transform;
@@ -379,7 +383,7 @@ public sealed partial class PartyTable {
             if(i==bomb.me&&p.alive||runners[i].Flying)continue;
             bool holder=m.JokerOf(i)>=0;
             var head=runners[i].Position+Vector3.up*(holder?3.15f:i==bomb.me?2.15f:1.75f);
-            if(p.alive&&i!=bomb.me&&Hidden(camLocal,head))continue;
+            if(p.alive&&i!=bomb.me&&(Hidden(camLocal,head)||Unlit(i)))continue;
             var sp=bombCam.WorldToScreenPoint(bombRoot.TransformPoint(head));
             if(sp.z<0)continue;
             var g=new Vector2((sp.x-d.x)/d.scale,(Screen.height-sp.y-d.y)/d.scale);
@@ -410,7 +414,7 @@ public sealed partial class PartyTable {
         else DrawBombDanger();
         if(bomb.Me.alive){DrawBombStick();if(m.phase=="live"){if(bomb.Holding)DrawBombPass();else DrawBombDodge();}}
         else if(m.phase=="live")DrawBombThrow();
-        DrawBombSay();
+        DrawBombSay();DrawTwistCard();
     }
 }
 #endif

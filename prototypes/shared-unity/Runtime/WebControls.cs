@@ -134,6 +134,7 @@ public sealed partial class PartyTable {
         }else if(current=="Sound"){
             if(Pick(0,muted?"Effects off":"Effects on",!muted)){muted=!muted;SaveOptions();}
             if(Pick(1,reduce?"Motion off":"Motion on",!reduce)){reduce=!reduce;SaveOptions();}
+            if(PartyBuzz.Available&&Pick(6,still?"Vibration off":"Vibration on",!still))ToggleBuzz();
 #if PARTY_VOICE
             if(VoiceControls){
                 var prev=GUI.matrix;

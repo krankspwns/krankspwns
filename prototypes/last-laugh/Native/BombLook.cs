@@ -15,6 +15,32 @@ public static class BombLook {
         bearing-=360*Math.Floor((bearing+180)/360);
         return (bearing,Math.Max(0,Math.Min(1,(Far-d)/(Far-Touching))));
     }
+    // What each surprise is called, and what to do about it.
+    public static (string name,string line) Twist(string id)=>id switch{
+        "dark"=>("Lights out","You only see what is near you. The Joker glows."),
+        "quick"=>("Quick fuse","Every Joker blows much sooner."),
+        "extra"=>("Extra Joker","There is one more Joker than usual."),
+        "turbo"=>("Turbo","Everyone runs faster."),
+        "ice"=>("Ice rink","The floor is slippery. Turn early."),
+        "rain"=>("Pie rain","Pies fall from the roof. Watch for their shadows."),
+        _=>(null,null)};
+    // How hard the phone shakes for an event, 0 to 3. Only for what happens to you.
+    public static int Buzz(BombEvent e,int me){
+        bool mine=e.a==me;
+        switch(e.kind){
+            case "joker":case "win":return mine?3:0;
+            case "boom":return mine?3:2;
+            case "pass":return e.b==me?3:mine?1:0;
+            case "miss":return mine?2:e.b==me?1:0;
+            case "pied":case "slip":return mine?2:0;
+            case "jump":case "land":case "assist":return mine?1:0;
+            case "duel":return 2;
+        }
+        return 0;
+    }
+    // While you hold the Joker its ticks can be felt, harder as the fuse burns.
+    public static int Pulse(int mood)=>mood;
+    public const float PulseGap=.38f;
     // Whether this Joker could be passed to a runner now.
     public static bool Threatens(BombMatch m,BombJoker j,int seat,long t)=>
         m.phase=="live"&&m.players[seat].alive&&m.JokerOf(seat)<0&&!j.Blocks(seat,t);
