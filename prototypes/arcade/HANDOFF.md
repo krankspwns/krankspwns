@@ -37,21 +37,19 @@ WEB_ROOMS=1 LOCAL_SEATS=2 bash prototypes/shared-unity/play.sh arcade
 
 Record the tested SHA, Unity version, pass or fail, issues and up to 12 screenshots under prototypes/arcade/Reports/003 on prototypes/unity6-arcade only. Keep BenchRuns, caches, players, full logs and credentials out of Git. Skip if a 003 report already exists.
 
-# Arcade • Mac verification 004: Joker Bomb fixes and the Last Train patrol check
+# Arcade • Mac verification 004: Joker Bomb play check
 
-Status OPEN. Follows the 003 report. Same setup: a clean separate clone of the current prototypes/unity6-arcade tip on an idle Mac, Node 22.18+, Unity 6000.0.62f1. Functional and visual checks only.
+Status OPEN. Updated 2 January 2027 to run on what is there now: master at 545d0e19 or newer, where Joker Bomb opens straight from the games menu and lives in prototypes/joker-bomb. Use a clean separate clone of the current prototypes/unity6-joker-bomb tip (545d0e19 plus this update, same code as master) on an idle Mac, Node 22.18+, Unity 6000.0.62f1. Functional and visual checks only.
+
+Already covered, so skip: the combined automatic check for all five games passed on the Mac at 545d0e19 (Reports/NewScreens06), so the Last Train patrol stop from 003 is gone. The Bomb.csproj checks, including the finger, danger arrow and 400 ms connection checks, pass in the cloud at 545d0e19.
 
 ```sh
 npm ci --ignore-scripts --no-audit --no-fund
-dotnet run --project prototypes/joker-bomb/Tests/Bomb.csproj
-dotnet run --project prototypes/joker-bomb/Tests/Bomb.csproj -- room
-ARCADE_CHECK=1 bash prototypes/shared-unity/play.sh arcade
+ARCADE_ONLY=joker-bomb ARCADE_CHECK=1 bash prototypes/shared-unity/play.sh arcade
 bash prototypes/shared-unity/play.sh arcade
 ```
 
-The two Bomb.csproj runs matter here: the finger checks, the danger arrow checks and the 400 ms connection check compile but have never run. Copy any failure exactly.
-
-1. Functional check: record whether ARCADE_CHECK_PASS appears. If it stops at train-aisle or train-cabin again, the error now ends with the failing condition (for example "hall camera inactive" or "corridor wall scenery not visible"). Copy that exact line into the report. If it gets past Last Train, put the seven bomb-*.png frames in the report.
+1. Joker Bomb pictures: record whether ARCADE_CHECK_PASS appears, and put the seven bomb-*.png frames (bomb-setup, bomb-ring, bomb-holding, bomb-stands, bomb-result, bomb-circus, bomb-jump) in the report. They count toward its 12 screenshots. NewScreens06 did not include them.
 2. Camera near the rim: in Joker Bomb practice, run along the ring wall on both arenas and turn the camera toward the wall. The view should stay inside the ring and never go blank.
 3. Name tags: tags now sit just above heads (above the Joker for a holder), nearest first. Check that they no longer overlap each other or the score box under Hide, and that runners behind a pillar or curtain show no tag.
 4. Standing together: get caught and stay pressed against the runner who passed you the Joker for more than three seconds. It must not go back to them until they have moved about two metres away.
@@ -66,7 +64,7 @@ The two Bomb.csproj runs matter here: the finger checks, the danger arrow checks
 13. Stands: get out early in a ten-player match and keep throwing. "Next throw in" should start at 4 to 5 s and grow to about 9 s as more players go out.
 14. Note anything else that looks wrong.
 
-Record the tested SHA, Unity version, pass or fail, issues and up to 12 screenshots under prototypes/arcade/Reports/004 on prototypes/unity6-arcade only. Keep BenchRuns, caches, players, full logs and credentials out of Git. Skip if a 004 report already exists.
+Record the tested SHA, Unity version, pass or fail, issues and up to 12 screenshots under prototypes/arcade/Reports/004 on prototypes/unity6-joker-bomb only. Keep BenchRuns, caches, players, full logs and credentials out of Git. Skip if a 004 report already exists.
 
 # Arcade • Mac verification 005: Museum Hide and Seek
 
