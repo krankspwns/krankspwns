@@ -285,3 +285,7 @@ See the [slow-load regression and Classic/HD captures](Reports/Phase7B/README.md
 ### HD detail pass following ClassicFix17
 
 [Metal comparisons and image metrics](Reports/HDDetail17/README.md) against e27b0391. Reduced pedestal flare, corrected texture interpolation across widening falls, added finer currents on High and Ultra, and opened up dark Inferno surfaces. 86 camera pairs, including 19 unchanged Classic frames. Still capture verification only. Check flow in motion and performance on devices separately.
+
+### Menus, HUD and Classic gold following ClassicFix17
+
+[What was fixed, side-by-side pictures and what still differs](Reports/MenuMatch18/README.md).
