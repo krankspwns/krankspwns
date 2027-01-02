@@ -103,4 +103,4 @@ Capture web and Unity at the same size and moment, in practice and in an online 
 
 [Podium light and ready faces](Reports/WebTable07/README.md).
 
-Latest: [Legacy checklist: what was missing, what was left out and what was not tested](Reports/WebTable08/README.md). After editing `words-unity.zh.txt`, run `export-words.cjs`.
+Latest: [Drink page, sharing and the advert break](Reports/WebTable09/README.md). Classic view was removed at the owner's request. Earlier: [legacy checklist](Reports/WebTable08/README.md). After editing `words-unity.zh.txt`, run `export-words.cjs`.
