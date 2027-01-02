@@ -101,4 +101,6 @@ Capture web and Unity at the same size and moment, in practice and in an online 
 
 [What was done, side-by-side pictures and what was not tested](Reports/WebTable05/README.md). `export-strikes.cjs` and `export-shop.cjs` make the attack and shop pictures again from the web version.
 
-Latest: [Podium light and ready faces, side-by-side pictures and what was not tested](Reports/WebTable07/README.md).
+[Podium light and ready faces](Reports/WebTable07/README.md).
+
+Latest: [Legacy checklist: what was missing, what was left out and what was not tested](Reports/WebTable08/README.md). After editing `words-unity.zh.txt`, run `export-words.cjs`.
