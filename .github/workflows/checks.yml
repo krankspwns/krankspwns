@@ -5,7 +5,42 @@ concurrency:
   group: checks-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+  actions: read
+
 jobs:
+  # The browser tests never touch prototypes/. Skip them when everything else is
+  # identical to a commit whose checks already passed. If in doubt, run them.
+  changes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    outputs:
+      browser: ${{ steps.compare.outputs.browser }}
+    steps:
+      - id: compare
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          tree() {
+            gh api "repos/$REPO/git/trees/$1" --jq '[.tree[] | select(.path != "prototypes") | "\(.mode) \(.path) \(.sha)"] | sort | join("\n")'
+          }
+          browser=true
+          if here=$(tree "$SHA") && [[ -n "$here" ]] &&
+            passed=$(gh api "repos/$REPO/actions/workflows/checks.yml/runs?status=success&event=push&per_page=15" --jq '.workflow_runs[].head_sha'); then
+            for old in $passed; do
+              if there=$(tree "$old") && [[ "$there" == "$here" ]]; then
+                echo "Same web files as $old, which passed."
+                browser=false
+                break
+              fi
+            done
+          fi
+          echo "Run browser tests: $browser"
+          echo "browser=$browser" >> "$GITHUB_OUTPUT"
+
   rules:
     runs-on: ubuntu-24.04
     steps:
@@ -24,6 +59,8 @@ jobs:
       - run: npm run test:redis
 
   browser:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.browser != 'false' }}
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
@@ -31,7 +68,10 @@ jobs:
         shard:
           - journey
           - train
-          - night
+          - night-1
+          - night-2
+          - vault-1
+          - vault-2
           - carriage
           - grand-con
           - heist
@@ -67,8 +107,21 @@ jobs:
             exit 0
           fi
 
+          # These files are long too. Their tests share no state, so Playwright can
+          # split them. The first tests in vault.spec.js are the slow 3D ones.
+          case "$SHARD" in
+            night-*) npm run test:browser -- --reporter=list --fully-parallel --shard="${SHARD#*-}/2" '/last-train-shared-night\.spec\.js$'; exit 0 ;;
+            vault-1) parts=1 ;;
+            vault-2) parts='2 3 4 5 6 7 8' ;;
+          esac
+          if [[ "$SHARD" == vault-* ]]; then
+            for part in $parts; do
+              npm run test:browser -- --reporter=list --fully-parallel --shard="$part/8" '/vault\.spec\.js$'
+            done
+            exit 0
+          fi
+
           declare -A groups=(
-            [night]='last-train-shared-night'
             [carriage]='last-train-(boarding|letters|reveals|voting|mobile|voice)'
             [grand-con]='grand-con'
             [heist]='heist|heist-graphics'
@@ -82,7 +135,7 @@ jobs:
           if [[ "$SHARD" == other ]]; then
             # New specs run here automatically unless assigned above.
             IFS='|'
-            pattern="^(?!.*/(last-train|${groups[*]})\.spec\.js$)"
+            pattern="^(?!.*/(last-train|last-train-shared-night|vault|${groups[*]})\.spec\.js$)"
           else
             pattern="/(${groups[$SHARD]:?Unknown shard})\.spec\.js$"
           fi
@@ -95,8 +148,11 @@ jobs:
 
   # Keep the original check name for branch protection.
   test:
-    needs: [rules, browser]
+    needs: [changes, rules, browser]
     if: always()
     runs-on: ubuntu-24.04
     steps:
-      - run: test "${{ needs.rules.result }}" = success && test "${{ needs.browser.result }}" = success
+      - run: |
+          test "${{ needs.rules.result }}" = success
+          test "${{ needs.browser.result }}" = success ||
+            { test "${{ needs.browser.result }}" = skipped && test "${{ needs.changes.outputs.browser }}" = false; }
