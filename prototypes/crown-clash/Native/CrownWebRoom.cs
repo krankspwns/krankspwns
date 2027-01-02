@@ -263,6 +263,7 @@ public sealed class CrownWebRoom {
             object rowValue=row=="late"?(object)"late":int.Parse(row);
             if(owed.Contains(self))Act(v,"Done","drank",D(("row",rowValue)));
             if(host)Act(v,"Continue for everyone","drank",D(("row",rowValue),("all",true)));
+            if(S.Map("allCalls")!=null||row=="late")v.reveal=Reveal(visible);
             return true;
         }
         var predWin=S.Map("predWin");

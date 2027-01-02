@@ -46,10 +46,6 @@ public sealed partial class PartyTable {
         Words(new Rect(chip.x+10,chip.y-1,wide-10,15),pts.ToString(),10,0x1a1407);
         if(GUI.Button(new Rect(786,7,48,52),GUIContent.none,GUIStyle.none)){Tap();OpenShop("av");opened=true;}
     }
-    partial void DrawOwnSheet(string current,ref bool drawn){
-        if(current!="Shop")return;
-        drawn=true;DrawShop();
-    }
     static string[] Owned(Dictionary<string,object> wallet,string kind)=>wallet.Map("owned").Strings(kind);
     // One layout for drawing and for taps, so a press always lands on what is shown.
     float StockShop(Dictionary<string,object> room,Dictionary<string,object> wallet){

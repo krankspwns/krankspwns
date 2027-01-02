@@ -13,8 +13,13 @@ public sealed partial class PartyTable {
     }
     // Text keeps its colour as written: IMGUI only converts pictures in linear colour.
     static Color TextInk(int rgb)=>new Color(((rgb>>16)&255)/255f,((rgb>>8)&255)/255f,(rgb&255)/255f);
+    // A game may offer its own colour schemes, text sizes and translations.
+    static partial void ThemeInk(ref int rgb);
+    partial void TextTweak(ref string text,ref int size);
+    partial void PortraitRing(int seat,Rect r);
     static void Fill(Rect r,int rgb,float radius=0,float alpha=1){
         if(Event.current.type!=EventType.Repaint)return;
+        ThemeInk(ref rgb);
         GUI.DrawTexture(r,Texture2D.whiteTexture,ScaleMode.StretchToFill,true,0,Paint(rgb,alpha),0,radius);
     }
     static void Tile(Rect r,int color=0x192032,int edge=0x394155,float radius=11,float opacity=1){
@@ -31,6 +36,7 @@ public sealed partial class PartyTable {
     GUIStyle webText;
     void Words(Rect r,string text,int size=13,int ink=Ice,TextAnchor align=TextAnchor.MiddleCenter,bool title=false){
         if(Event.current.type!=EventType.Repaint||string.IsNullOrEmpty(text))return;
+        TextTweak(ref text,ref size);
         if(!inter)inter=Resources.Load<Font>("Legacy/Inter");
         if(!displayFace)displayFace=Resources.Load<Font>("Legacy/Lilita");
         webText??=new GUIStyle{richText=false,wordWrap=false,clipping=TextClipping.Clip};
@@ -66,6 +72,7 @@ public sealed partial class PartyTable {
         string who=keys!=null&&seat>=0&&seat<keys.Length?keys[seat]:"cat",border=null,worn=null;
         PortraitLook(seat,r,ref border,ref worn);
         Likeness(r,who,border,worn,seat==0);
+        PortraitRing(seat,r);
     }
     // What a player bought and wears, where the game has a shop.
     partial void PortraitLook(int seat,Rect r,ref string border,ref string worn);
@@ -135,10 +142,7 @@ public sealed partial class PartyTable {
         if(ActionFace("Join",new Rect(430,top,125,44),"Join room"))return;
         if(ActionFace("Create",new Rect(562,top,125,44),"Create room"))return;
         Choice(new Rect(695,top,125,44),"Practice","Practice",0x2357b8);
-        Tile(new Rect(25,137,794,221),0x101e36,0x294268,14);
-        Words(new Rect(60,218,724,35),"Create a room or join by code",16);
-        Words(new Rect(60,249,724,25),RoomWeb.Current?.error,14,Soft);
-        foreach(var option in state.options)if(option.StartsWith("Name: "))Choice(new Rect(316,281,212,40),option);
+        RoomDirectory(new Rect(25,137,794,221));
     }
     // Keep the existing interaction handlers on secondary tables. The
     // central view stays transparent whenever a moving 3D set is active.
@@ -162,11 +166,12 @@ public sealed partial class PartyTable {
     partial void DrawCrownLegacy(ref bool used);
     partial void DrawTrainLegacy(ref bool used);
     bool LegacyScreen(){
-        if(language.index!=0||state.arcade||state.fitting>0||privateOpen||state.options==null){sheet=null;return false;}
+        bool ours=state.train||state.game=="crown-clash";
+        if(ours&&!state.arcade&&Screen.height>Screen.width){RotatePage();return true;}
+        if(language.index!=0&&!ours||state.arcade||state.fitting>0||privateOpen||state.options==null){sheet=null;return false;}
         if(openTools!=LegacyKey)openTools=null;
-        if(openTools!=null)return false;
+        if(openTools!=null&&!state.train)return false;
         Rect area=Screen.safeArea;if(area.width<1||area.height<1)area=new Rect(0,0,Screen.width,Screen.height);
-        if(area.width/area.height<1.48f){sheet=null;return false;}
         if(sheetKey!=MenuScope&&strayMove==null)sheet=null;
         bool modal=sheet!=null;
         var enabled=GUI.enabled;
@@ -177,8 +182,9 @@ public sealed partial class PartyTable {
         try{
             GUI.matrix=Matrix4x4.TRS(new Vector3(area.center.x-422*scale,Screen.height-area.center.y-195*scale,0),Quaternion.identity,Vector3.one*scale);
             if(state.draft!=null&&!(state.train&&(state.localRoom?state.phase=="discussion":state.editor==null))){
-                if(state.editor==null||(!state.editor.StartsWith("crown-")&&!state.editor.StartsWith("train-")))return false;
-                sheet=null;EntryForm();return true;
+                bool entry=state.editor!=null&&(state.editor.StartsWith("crown-")||state.editor.StartsWith("train-"));
+                if(!entry&&!state.train)return false;
+                if(entry){sheet=null;EntryForm();return true;}
             }
             if(modal&&Event.current.type!=EventType.Repaint){ShowControls();return true;}
             if(modal)GUI.enabled=false;

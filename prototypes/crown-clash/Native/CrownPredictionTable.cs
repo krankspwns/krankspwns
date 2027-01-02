@@ -5,7 +5,7 @@ public sealed partial class PartyTable {
         CrownSurface("Room");
         Fill(new Rect(4,4,836,382),0x705839,18);Fill(new Rect(5.2f,5.2f,833.6f,379.6f),0x232633,17,.94f);
         bool room=calls.roomSeats!=null;
-        if(Press("Exit",new Rect(17,17,26,26))){if(room)ShowSheet("Leave");else openTools=LegacyKey;}
+        if(Press("Exit",new Rect(17,17,26,26))){ShowSheet("Leave");}
         Words(new Rect(52,10,222,39),CallText("Who Loses Each Row?","谁会输掉每行？","誰會輸掉每行？"),16,0xf4ead2,TextAnchor.MiddleLeft);
         string[] badges={"Picked   "+calls.decided+" / 4",room?"Players done   "+calls.roomComplete+" / "+calls.seats:"Last ready   "+state.names[calls.late],"Skip"};
         if(room&&RoomWeb.Current?.state!=null){
@@ -59,7 +59,7 @@ public sealed partial class PartyTable {
         if(late)LateBanner(false);
         if(late);
         else Words(new Rect(18,349,596,32),"Pick any row. Select a player or skip again to clear.",12,Soft);
-        if(room&&calls.roomChat>=0&&!late&&CrownButton(calls.press,4*calls.seats,new Rect(607,349,174,31),"Table chat"))Send(calls.roomChat);
+        if(ChatOn&&!late&&WebButton(new Rect(607,349,174,31),"Chat",0x29344a,Ice,13))OpenChat();
         if(!room&&calls.current==4&&CrownButton(calls.press,4*calls.seats,new Rect(607,349,174,31),"Reveal now",true))Send(0);
     }
 }

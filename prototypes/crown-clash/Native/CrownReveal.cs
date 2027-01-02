@@ -403,7 +403,7 @@ public sealed partial class PartyTable {
                 var (rank,suit)=CardArt.Decode(code,false);
                 var chip=new Rect(plate.x+49+c*25,plate.y+25,23,17);
                 Fill(chip,0xf7f8f6,4);
-                int ink=wild?0x7b3fd0:suit=='D'||suit=='H'?0xc43347:0x161a27;
+                int ink=wild?0x7b3fd0:SuitInk(suit,0xc43347,0x161a27);
                 Words(new Rect(chip.x-1,chip.y,16,17),rank,10,ink);
                 var pip=Mark(suit);if(pip){var old=GUI.color;GUI.color=Paint(ink);GUI.DrawTexture(new Rect(chip.x+13,chip.y+5,7,7),pip);GUI.color=old;}
             }
@@ -630,7 +630,7 @@ public sealed partial class PartyTable {
     void ReactionSound(string key){
         string name="voice_"+key;
         if(!crownClips.ContainsKey(name))crownClips[name]=Resources.Load<AudioClip>("Crown/Voices/"+key);
-        CrownPlay(crownClips[name]?name:"emo_"+key);
+        CrownPlay(spoken&&crownClips[name]?name:"emo_"+key);
     }
     void CrownPlay(string name){
         if(muted||privacy.Hidden||checkingOptions)return;

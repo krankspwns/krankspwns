@@ -14,14 +14,16 @@ public sealed partial class PartyTable {
         GUI.DrawTexture(r,t,ScaleMode.StretchToFill);GUI.color=old;
     }
     // Draws turned about a point, at any screen scale.
+    Vector2 groupAt; // where the open scrolling group starts, since a turn is measured from the page
     void Turned(float degrees,Vector2 about,Action draw,float squash=1){
-        var old=GUI.matrix;
+        about+=groupAt;var old=GUI.matrix;
         GUI.matrix=old*Matrix4x4.TRS(about,Quaternion.Euler(0,0,degrees),new Vector3(squash,1,1))*Matrix4x4.Translate(-about);
         try{draw();}finally{GUI.matrix=old;}
     }
     float Wide(string text,int size){
         if(!inter)inter=Resources.Load<Font>("Legacy/Inter");
         webText??=new GUIStyle{richText=false,wordWrap=false,clipping=TextClipping.Clip};
+        TextTweak(ref text,ref size);
         webText.font=inter;foreach(char c in text)if(c>0x2fff){webText.font=tableFont;break;}
         webText.fontSize=size;
         return webText.CalcSize(new GUIContent(text)).x;
@@ -121,7 +123,7 @@ public sealed partial class PartyTable {
         Fill(new Rect(r.x,r.y+3,r.width,r.height),0,5,.42f);
         Fill(r,0xcfd2d6,5);Fill(new Rect(r.x+.8f,r.y+.8f,r.width-1.6f,r.height-1.6f),0xf7f8f6,4.4f);
         DeckFace(r);
-        int color=suit=='D'||suit=='H'||suit=='J'?0xc43347:0x161a27;
+        int color=SuitInk(suit,0xc43347,0x161a27);
         var t=Mark(suit);
         int size=Mathf.RoundToInt(Mathf.Clamp(r.width*.27f,9,17));
         void Corner(){
@@ -149,7 +151,7 @@ public sealed partial class PartyTable {
     bool myRows;
     static readonly string[] RowRules={"Lowest Card Loses","Highest Card Loses","Closest To 10.5 (Over Loses)","Weakest Pattern Loses"};
     void TableTop(int row,int shown,bool judging=false){
-        if(Press("Exit",new Rect(21,19,24,24))){if(state.localRoom)ShowSheet("Leave");else openTools=LegacyKey;}
+        if(Press("Exit",new Rect(21,19,24,24))){ShowSheet("Leave");}
         string rule=RowRules[row];
         float w=Wide(rule,12)+50;
         var chip=new Rect(53,19,w,24);
@@ -337,8 +339,8 @@ public sealed partial class PartyTable {
                 Words(new Rect(25.6f,299,206,33),last?"SEE THE STANDINGS":state.localRoom?"OPEN ROW "+(row+1)+" FOR EVERYONE":"OPEN ROW "+(row+1),12,0xffffff);
                 if(GUI.Button(new Rect(25.6f,299,206,34),GUIContent.none,GUIStyle.none)&&!waiting){Tap();Send(open);return;}
             }else Words(new Rect(26,301,206,30),FindChoice("Reveal my row")>=0?"•  Flip up or wait for host":"•  Waiting for the host",12,0xe8d3a2);
-            if(ToolButton(new Rect(25.6f,337,101,33),"Mine","My 4 rows"))myRows=!myRows;
-            if(FindChoice("Table predictions")>=0&&ToolButton(new Rect(130.6f,337,101,33),"Whole","Whole table")&&!waiting){Send(FindChoice("Table predictions"));return;}
+            if(!Watching&&ToolButton(new Rect(25.6f,337,101,33),"Mine","My 4 rows"))myRows=!myRows;
+            if(ToolButton(Watching?new Rect(78,337,101,33):new Rect(130.6f,337,101,33),"Whole","Whole table")){ShowSheet("Calls");return;}
         }
         if(striking)DrawStrikeScene(b,t);else TableTop(row,opened,show!=null);
         if(show!=null){
@@ -472,8 +474,8 @@ public sealed partial class PartyTable {
         Pic("Trophy",new Rect(27,88,22,22));
         Words(new Rect(54,82,130,34),"Hall of Fame",18,0xf4ead2,TextAnchor.MiddleLeft);
         Words(new Rect(178,83,300,32),"ROUND "+Mathf.Max(1,s.Int("round"))+"  ·  LOWEST PENALTY WINS",10,0xe8d3a2,TextAnchor.MiddleLeft);
-        if(Choice(new Rect(696,83,121,32),"Session standings","      Scoreboard",0x282d3e))return;
-        if(FindChoice("Session standings")>=0)Pic("Trophy",new Rect(709,91,15,15));
+        if(WebButton(new Rect(696,83,121,32),"      Scoreboard",0x282d3e)){ShowSheet("Scoreboard");return;}
+        Pic("Trophy",new Rect(709,91,15,15));
         HallStage(b.seats,b.points,seat=>s.Map("placeWp").Int(PersonId(seat)??""),seat=>people?.Find(p=>p.Text("id")==PersonId(seat)).Int("wins")??0,seat=>{int at=Array.IndexOf(b.seats,seat),n=0;for(int m=b.losses[at];m>0;m&=m-1)n++;return n;});
         LateBanner(true);
         CrownRail();
@@ -624,12 +626,12 @@ public sealed partial class PartyTable {
         var clean=rows.Where(r=>!string.IsNullOrEmpty(r.title)).OrderBy(r=>r.points).Select(r=>state.names[r.seat]+" · "+CrownTitle(r.title)).FirstOrDefault();
         Words(new Rect(40,47,330,18),clean??"Practice table",12,0x8fe0ae,TextAnchor.MiddleLeft);
         if(Choice(new Rect(452,29,82,34),"Settings","Settings",0x282d3e,Ice,12))return;
-        if(WebButton(new Rect(542,29,126,34),"Everyone's calls",0x282d3e,Ice,12)){OpenCalls(sheet);return;}
+        if(WebButton(new Rect(542,29,126,34),"Everyone's calls",0x282d3e,Ice,12)){ShowSheet("Calls");return;}
         if(Choice(new Rect(676,25,128,42),"Deal again","Deal again",0x3f9c6b,0xffffff,15))return;
         Pic("Trophy",new Rect(27,88,22,22));
         Words(new Rect(54,82,130,34),"Hall of Fame",18,0xf4ead2,TextAnchor.MiddleLeft);
         Words(new Rect(178,83,300,32),"PRACTICE  ·  LOWEST PENALTY WINS",10,0xe8d3a2,TextAnchor.MiddleLeft);
-        if(WebButton(new Rect(696,83,121,32),"      Scoreboard",0x282d3e)){privateOpen=true;return;}
+        if(WebButton(new Rect(696,83,121,32),"      Scoreboard",0x282d3e)){ShowSheet("Scoreboard");return;}
         Pic("Trophy",new Rect(709,91,15,15));
         HallStage(rows.Select(r=>r.seat).ToArray(),rows.Select(r=>r.points).ToArray(),seat=>0,seat=>rows.First(r=>r.seat==seat).wins,seat=>-1);
     }
@@ -639,7 +641,7 @@ public sealed partial class PartyTable {
         Fill(new Rect(card.x-2,card.y-2,card.width+4,card.height+4),0x6fcf97,16,.25f);
         Fill(card,0x6fcf97,14);Fill(new Rect(card.x+1.5f,card.y+1.5f,card.width-3,card.height-3),0x1b2f3a,13);
         Portrait(46,226,34,0);
-        Words(new Rect(71,209,260,20),state.names[0]+" (You)",16,Ice,TextAnchor.MiddleLeft);
+        Words(new Rect(71,209,260,20),OwnName,16,Ice,TextAnchor.MiddleLeft);
         float tag=71;
         if(RoomWeb.Current?.IsHost==true){Tile(new Rect(71,231,46,18),0x403a30,0x98774d,9);Words(new Rect(71,231,46,18),"HOST",10,0xe8d3a2);tag=122;}
         Fill(new Rect(tag,230,76,20),0x6fcf97,10);Words(new Rect(tag,230,76,20),"✓  READY",11,0x06251a);

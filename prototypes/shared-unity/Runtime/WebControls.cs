@@ -17,7 +17,7 @@ public sealed partial class PartyTable {
         GUI.FocusControl(null);
     }
     bool Face(string key,Rect r,string fallback="",bool enabled=true){
-        var tex=Art("Controls/"+key);
+        var tex=language.index==0||key is "Chat" or "Fold" or "React" or "Guide" or "Settings" or "Sound"?Art("Controls/"+key):null;
         var e=Event.current;
         bool active=GUI.enabled&&enabled;
         bool over=active&&r.Contains(e.mousePosition);
@@ -38,13 +38,14 @@ public sealed partial class PartyTable {
                 GUI.DrawTexture(box,tex,ScaleMode.StretchToFill);
                 if(t>0)Fill(box,held?0:0xffffff,rad,t*(held?.2f:.10f));
                 if(!enabled)Fill(box,0x141927,rad,.57f);
-            }else{Tile(box);Words(box,fallback.Length>0?fallback:key);}
+            }else{Tile(box);Words(box,FaceName(key,fallback));}
         }
         if(!active)return false;
         bool clicked=GUI.Button(r,GUIContent.none,GUIStyle.none);
         if(clicked)Tap();
         return clicked;
     }
+    string FaceName(string key,string fallback)=>key switch{"EN"=>new[]{"EN","简","繁"}[language.index],"InviteBig"=>"Invite","PlayersBig"=>"Players","Round"=>"New Round",_=>fallback.Length>0?fallback:key};
     bool ActionFace(string key,Rect r,string action){
         int k=FindChoice(action);
         if(k<0||!Face(key,r,action,!waiting))return false;
@@ -72,24 +73,28 @@ public sealed partial class PartyTable {
         state.draft=GUI.TextField(new Rect(211,160,422,38),state.draft,state.draftLimit*2,style);
         state.draft=PartyText.Limit(state.draft,state.draftLimit,out _);
         Words(new Rect(202,202,435,32),create?"Your display name in this room":state.editorLabel,13,Soft,TextAnchor.MiddleLeft);
+        bool guarded=false;if(create||code)PasswordLine(new Rect(183,302,478,58),create,ref guarded);
         int k=state.submitPlusOne-1;
         if(k<0||k>=state.options.Length)return;
         bool valid=!string.IsNullOrWhiteSpace(state.draft)&&(!code||state.draft.Trim().Length==4);
-        if(WebButton(new Rect(197,237,450,44),state.options[k],valid?0xe3f0ff:0x8994a5,Navy,16)&&valid&&!waiting)Send(k);
+        if(WebButton(new Rect(197,237,450,44),state.options[k],valid&&!guarded?0xe3f0ff:0x8994a5,Navy,16)&&valid&&!guarded&&!waiting){
+            RoomLink.Password=roomPassword.Trim();roomPassword="";Send(k);
+        }
     }
     bool HeaderTools(){
         bool train=state.train;
         if(WebButton(new Rect(train?10:14,train?12:13,41,42),"←",0x1b2236,Cream,20,0x8a7244)){
             if(FindChoice("Practice")>=0)Send(FindChoice("Practice"));
             else if(state.localRoom)ShowSheet("Leave");
-            else if(FindChoice("Settings")>=0)Send(FindChoice("Settings"));
-            else openTools=LegacyKey;
+            else if(train&&FindChoice("Settings")>=0)Send(FindChoice("Settings"));
+            else if(train)openTools=LegacyKey;
+            else ShowSheet("Leave");
             return true;
         }
-        if(CanGuide){
+        if(CanGuide||!train){
             bool guideHit=train?WebButton(new Rect(58,12,42,40),""):WebButton(new Rect(64,15,125,36),"     How to play",0x222839,Ice,12);
             if(train)Badge(new Rect(65,18,28,28),1);else Badge(new Rect(71,22,22,22),1);
-            if(guideHit){OpenGuide();return true;}
+            if(guideHit){ShowSheet("How To Play");return true;}
         }
         bool config=train?WebButton(new Rect(106,12,42,40),""):Face("Settings",new Rect(197,15,36,36));
         if(train)Badge(new Rect(112,18,30,28),2);
