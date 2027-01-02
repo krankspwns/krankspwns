@@ -121,6 +121,10 @@ public sealed partial class PartyTable {
     View savedBridge;
     OfflineRoom guestBeforeOutfit;
     void StagePose(string sample){
+        if(sample.StartsWith("bomb-")){
+            Expect(BombStage.Apply(state.activity as BombScene,sample),"Joker Bomb stage "+sample);
+            return;
+        }
         if(sample.StartsWith("outfit-")){
             Expect(practicePiece==null&&offline.Accessory<0,"Guest already wearing an item");
             guestBeforeOutfit=offline;
@@ -485,6 +489,12 @@ public sealed partial class PartyTable {
                 LayoutStage();
                 Expect(practicePiece==null,"Accessory remained after guest restoration");
             }
+            if(key.StartsWith("bomb-")&&key!="bomb-setup"&&key!="bomb-result"){
+                var scene=state.activity as BombScene;
+                Expect(scene!=null&&bomb==scene&&bombCam&&bombCam.isActiveAndEnabled&&runners?.Length==scene.match.players.Length,"Missing Joker Bomb arena in "+key);
+                Expect((key=="bomb-stands")!=scene.Me.alive&&(key!="bomb-holding"||scene.Holding)&&(key!="bomb-jump"||scene.Me.Airborne(scene.Now)),"Wrong Joker Bomb moment in "+key);
+            }
+            if(key=="bomb-result")Expect(bomb==null&&!bombRoot,"Arena left behind after the match");
             if(key.StartsWith("leave-")){
                 Expect(leave.Valid(state)&&key=="leave-"+state.game,"Missing leave confirmation");
                 var area=Display();
@@ -1268,7 +1278,7 @@ public sealed partial class PartyTable {
                 Expect(error==null&&checkFailure==null,error??checkFailure);
                 Expect(!privacy.Hidden,"Functional check interrupted by a hidden table");
                 if(!optionsChecked){CheckOptions();optionsChecked=true;}
-                Expect(Time.realtimeSinceStartup-start<120,"Functional check timeout");
+                Expect(Time.realtimeSinceStartup-start<150,"Functional check timeout");
                 if(waiting||pending!=null||state==null||Time.time-changed<.9f)continue;
                 if(!steps.MoveNext()){
                     Expect(!portrait.enabled&&PlayerPrefs.GetString(PortraitKey,"")==savedPortrait,

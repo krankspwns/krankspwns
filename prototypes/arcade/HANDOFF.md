@@ -24,11 +24,12 @@ Status OPEN. First Unity build of Joker Bomb, the new Last Laugh (see prototypes
 ```sh
 npm ci --ignore-scripts --no-audit --no-fund
 dotnet run --project prototypes/last-laugh/BombTests/Bomb.csproj
+ARCADE_CHECK=1 bash prototypes/shared-unity/play.sh arcade
 bash prototypes/shared-unity/play.sh arcade
 WEB_ROOMS=1 LOCAL_SEATS=2 bash prototypes/shared-unity/play.sh arcade
 ```
 
-1. Build: record any compile errors in the player build log, especially from last-laugh/Native/BombTable.cs (it has never been compiled by Unity), and shader warnings in the player log.
+1. Build and functional check: record any compile errors in the player build log, especially from last-laugh/Native/BombTable.cs (it has never been compiled by Unity), and shader warnings in the player log. Record whether ARCADE_CHECK_PASS appears. The functional check now saves seven Joker Bomb frames: bomb-setup, bomb-ring, bomb-holding, bomb-stands, bomb-result, bomb-circus and bomb-jump. Put all seven in the report; they count toward its 12 screenshots.
 2. Practice, test ring: open Last Laugh, choose Joker Bomb (new), keep six players and Start. Run with WASD and the on-screen stick, turn with drag and Q / E. Catch and pass the Joker, lose a round on purpose, then throw a pie and a banana peel from the stands. Play one match to the result screen, then Play again and End match.
 3. Practice, circus: choose Arena: Circus with ten players. Ride the carousel, use a trampoline, run behind a curtain, and confirm two Jokers appear while six or more players remain.
 4. Web rooms, two windows: in Joker Bomb choose Online room, create a room in one window and join with its code in the other. Add two bots, switch to the circus, Start, and pass the Joker between the two windows at least once. Check that each window moves its own runner smoothly, the other window's runner follows without jumps, and passes feel fair at the moment of touch. Play to the result and play again.

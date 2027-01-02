@@ -164,6 +164,7 @@ public sealed partial class PartyTable {
             options=new[]{"Continue","React","Write letter"}};
     }
     static bool IsJokerPrivateSample(string key)=>key=="joker-slide"||key=="joker-landing"||key=="joker-watch"||key=="joker-got"||key=="joker-lost"||key=="joker-flip"||key=="joker-calm";
+    static bool IsBombSample(string key)=>key=="bomb-ring"||key=="bomb-holding"||key=="bomb-stands"||key=="bomb-circus"||key=="bomb-jump";
     static bool IsJokerSample(string key)=>key=="joker-final"||key=="joker-pairs"||key=="joker-recent"||IsJokerPrivateSample(key);
     // Only simulated deals can populate the private screenshot fixtures.
     static View JokerPrivateFixture(View live,string key){
@@ -816,6 +817,37 @@ public sealed partial class PartyTable {
                         yield return FrameOnly;
                         capture(sample);
                     }
+                    // Joker Bomb, the new Last Laugh: the test ring with four runners, then the circus with ten.
+                    yield return -2;
+                    yield return -3;
+                    yield return Array.IndexOf(Read().routes,route);
+                    yield return Choose("Joker Bomb (new)");
+                    Expect(Read().game=="joker-bomb"&&Read().actors[0]==avatar,"Missing Joker Bomb setup");
+                    yield return Choose("Remove bot");
+                    yield return Choose("Remove bot");
+                    capture("bomb-setup");
+                    yield return Choose("Start");
+                    Expect(Read().activity is BombScene ring&&ring.match.arena.id=="ring"&&ring.match.players.Length==4,"Missing test ring");
+                    foreach(string sample in new[]{"bomb-ring","bomb-holding","bomb-stands","bomb-finish"}){
+                        pose(sample);
+                        yield return sample=="bomb-finish"?-2:FrameOnly;
+                        capture(sample=="bomb-finish"?"bomb-result":sample);
+                    }
+                    Expect(Read().activity==null&&Read().detail.Split('\n').Length==4,"Missing Joker Bomb standings");
+                    yield return Choose("Change setup");
+                    yield return Choose("Arena: Test ring");
+                    foreach(int extra in Enumerable.Range(0,6))yield return Choose("Add bot");
+                    yield return Choose("Start");
+                    Expect(Read().activity is BombScene tent&&tent.match.arena.id=="circus"&&tent.match.players.Length==10,"Missing circus");
+                    foreach(string sample in new[]{"bomb-circus","bomb-jump"}){
+                        pose(sample);
+                        yield return FrameOnly;
+                        capture(sample);
+                    }
+                    pose("bomb-finish");
+                    yield return -2;
+                    yield return Choose("Card game");
+                    Expect(Read().game==route,"Joker Bomb did not return to the card game");
                     yield return -2;
                     break;
                 case "grand-con":

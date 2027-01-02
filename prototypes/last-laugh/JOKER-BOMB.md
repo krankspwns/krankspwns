@@ -53,5 +53,5 @@ dotnet run --project prototypes/arcade/Tests/Arcade.csproj                # incl
 - Never compiled or run in Unity. BombTable.cs needs the Mac check in [HANDOFF.md](../arcade/HANDOFF.md).
 - No web client. Rooms are playable from the Unity player only.
 - Pie and peel aim is a tap or the middle of the view. No emotes, gifts or room translations yet. Only the guide and its hints are translated.
-- The functional check (`ARCADE_CHECK=1`) does not visit Joker Bomb yet.
+- The functional check (`ARCADE_CHECK=1`) saves seven Joker Bomb screenshots (bomb-*.png), staged with [BombStage](Native/BombPractice.cs), but has not run on the Mac yet.
 - Human playtests: whether tagging feels fair at real latencies, whether 8–13 s fuses and two Jokers at six players keep rounds near a minute, and whether the stands stay fun.

@@ -39,13 +39,68 @@ public abstract class BombScene {
 
 sealed class BombPlay : BombScene {
     readonly Func<long> clock;
+    long offset;
+    long? held;
     public BombPlay(BombMatch match,Func<long> clock){this.match=match;this.clock=clock;me=0;}
-    public override long Now=>clock();
+    public override long Now=>held??clock()+offset;
     public override void Frame(double dx,double dz){
+        if(held!=null)return;
         match.Steer(me,dx,dz);
-        match.Advance(clock());
+        match.Advance(Now);
     }
     public override bool Throw(string kind,double x,double z)=>match.Throw(me,kind,x,z,Now);
+    // The functional check moves practice time on and can hold a moment still
+    // for a screenshot. Players never reach these.
+    internal void Skip(long ms){Release();offset+=ms;match.Advance(Now);}
+    internal void Hold(){held=Now;}
+    internal void Release(){if(held!=null){offset=held.Value-clock();held=null;}}
+}
+
+// Staged moments for the functional check's screenshots.
+public static class BombStage {
+    public static readonly string[] Samples={"bomb-ring","bomb-holding","bomb-stands","bomb-circus","bomb-jump","bomb-finish"};
+    public static bool Apply(BombScene scene,string sample){
+        if(!(scene is BombPlay play))return false;
+        var m=play.match;
+        void Live(){if(m.phase=="ready")play.Skip(Math.Max(0,m.deadline-play.Now)+BombRules.Step*2);}
+        switch(sample){
+            case "bomb-ring":
+            case "bomb-circus":
+                Live();play.Hold();
+                return m.phase=="live"&&m.jokers.Count==BombRules.JokersFor(m.Alive)&&(sample=="bomb-ring")==(m.arena.id=="ring");
+            case "bomb-holding":{
+                Live();
+                var j=m.jokers[0];long t=play.Now;
+                if(j.holder!=0){int other=m.JokerOf(0);if(other>=0)m.jokers[other].holder=j.holder;j.holder=0;}
+                j.from=-1;j.passedAt=t-BombRules.NoTagBack;j.startAt=t-7000;j.explodeAt=t+5000;
+                play.Hold();
+                return play.Holding&&j.Heat(play.Now)>=.5;
+            }
+            case "bomb-stands":{
+                Live();
+                var me=play.Me;long t=play.Now;
+                int mine=m.JokerOf(0);
+                if(mine>=0){int to=Array.FindIndex(m.players,p=>p!=me&&p.alive&&m.JokerOf(Array.IndexOf(m.players,p))<0);m.jokers[mine].holder=to;}
+                me.alive=false;me.throwReady=t;
+                var target=m.players.First(p=>p.alive);
+                play.Throw("pie",target.x,target.z);
+                play.Skip(BombRules.PieFlight/2);play.Hold();
+                return !play.Me.alive&&m.pies.Count>0;
+            }
+            case "bomb-jump":{
+                Live();
+                var me=play.Me;var pad=m.arena.pads[0];
+                me.x=pad.x;me.z=pad.z;me.padReady=0;
+                play.Skip(BombRules.Step);
+                play.Skip(BombRules.Flight/2-BombRules.Step);play.Hold();
+                return me.Airborne(play.Now)&&me.Height(play.Now)>2;
+            }
+            case "bomb-finish":
+                for(int i=0;i<900&&m.phase!="finished";i++)play.Skip(1000);
+                return m.phase=="finished";
+        }
+        return false;
+    }
 }
 
 // Local practice against bots. The web room (BombRoom) plays by the same rules.
@@ -91,7 +146,7 @@ public sealed class BombPractice {
         var view=new PartyTable.View{game="joker-bomb",title="JOKER BOMB"};
         if(play!=null){
             var m=play.match;
-            m.Advance(clock());
+            m.Advance(play.Now);
             view.names=m.players.Select(p=>p.name).ToArray();
             view.actors=m.players.Select(p=>p.actor).ToArray();
             if(m.phase=="finished"){
