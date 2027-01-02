@@ -138,7 +138,7 @@ float4 Paint(Skin i){
   float face=_Front*(eye?0.:1.)*smoothstep(-60.,-20.,vRest.y)*smoothstep(-6.,20.,vRest.z)*(1.-smoothstep(62.,96.,vRest.y))*(1.-smoothstep(40.,62.,abs(vRest.x))),cup=_Front*step(.7,vTint.y);
   lum=lerp(lum,.44+.40*lum,face*.9);
   float t1=smoothstep(.27,.43,lum),t2=smoothstep(.50,.67,lum),t3=smoothstep(.76,.93,lum);
-  float grey=dot(col,float3(.3,.55,.15)); float3 rich=max(lerp(float3(grey),col,1.28),0.);
+  float grey=dot(col,float3(.3,.55,.15)); float3 rich=max(lerp(grey.xxx,col,1.28),0.);
   float3 dark=rich*float3(.13,.12,.30)+float3(.012,.012,.050),mid=rich*float3(.42,.36,.56)+float3(.012,.008,.030),light=rich*float3(.98,.84,.74),top=rich*float3(1.42,1.22,.96)+float3(.075,.048,.018);
   lit=lerp(lerp(lerp(dark,mid,t1),light,t2),top,t3);
   lit*=1.+((dab.w-.5)*.26+(fine.w-.5)*.26)*0.38; lit=lerp(lit,lit*lerp(float3(1.12,.96,.88),float3(.88,1.0,1.14),dab.x),.55);
@@ -159,7 +159,7 @@ float4 Paint(Skin i){
   lit+=_Accent*_Charge*.10*edge;
   }
   lit+=emit; lit=lit*(2.51*lit+.03)/(lit*(2.43*lit+.59)+.14);
-  return float4(pow(clamp(lit,0.,1.),((float3).4545)),1.);
+  return float4(pow(clamp(lit,0.,1.),float3(.4545,.4545,.4545)),1.);
 }
  float4 Frag(Skin i):SV_Target {return Paint(i);}
  ENDCG

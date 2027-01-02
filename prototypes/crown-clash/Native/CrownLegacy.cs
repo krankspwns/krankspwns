@@ -43,6 +43,11 @@ public sealed partial class PartyTable {
         }
     }
     partial void DrawCrownLegacy(ref bool used){
+        DrawCrownScreen(ref used);
+        if(used)Confetti();
+    }
+    void DrawCrownScreen(ref bool used){
+        if(!state.localRoom&&state.activity is CrownCallSheet done&&done.board?.latest.Length>0&&done.roomSeats==null){used=true;PracticeHall(done);return;}
         if(state.activity is CrownCalls calls&&calls.seats>=2){used=true;LegacyCalls(calls);return;}
         if(TableRow() is RevealPacket packet){
             used=true;tableFrame=Time.frameCount;
@@ -110,12 +115,13 @@ public sealed partial class PartyTable {
         GUI.DrawTextureWithTexCoords(rect,Art("Controls/Faces"),new Rect(i/8f,0,.125f,1));
     }
     void CrownRail(){
-        if(Face("Fold",new Rect(790,331,46,46)))railFolded=!railFolded;
+        if(Face("Fold",new Rect(789,327,46,46)))railFolded=!railFolded;
         if(!railFolded){
-            if(ActionFace("Chat",new Rect(790,178,46,46),"Table chat"))return;
-            if(Face("React",new Rect(790,229,46,46)))ShowSheet("Reactions");
-            if(WebButton(new Rect(790,280,46,46),""))ShowSheet("Profile");
-            Portrait(813,303,41,0);
+            if(ActionFace("Chat",new Rect(789,165,46,46),"Table chat"))return;
+            if(Face("React",new Rect(789,219,46,46)))ShowSheet("Reactions");
+            if(GUI.Button(new Rect(789,273,46,46),GUIContent.none,GUIStyle.none)){Tap();ShowSheet("Profile");}
+            Fill(new Rect(789,273,46,46),0xc9a96a,23,.6f);Fill(new Rect(790,274,44,44),0x101a33,22);
+            Portrait(812,296,40,0);
         }
         var current=RoomWeb.Current?.state;
         if(current==null)return;

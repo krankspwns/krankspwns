@@ -414,13 +414,26 @@ public sealed partial class PartyTable {
         Rect r;
         if(big){
             float slide=reduce?0:Mathf.Pow(1-Mathf.Clamp01(age/.35f),3)*-70;
-            float w=Mathf.Clamp(Wide(name,26)+366,420,560);
-            r=new Rect(422-w/2,(table?4:318)+(table?slide:-slide),w,table?64:58);
+            if(!table){
+                // Over the calls it is the smaller card.
+                float s=Mathf.Clamp(Wide(name,17)+226,290,420);
+                r=new Rect(422-s/2,329-slide,s,47);Pic("Banner",r);
+                Words(new Rect(r.x+14,r.y+8,150,15),ready.Flag("timer")?"T I M E ' S   U P":"EVERYONE IS READY",9,0xe8d3a2,TextAnchor.MiddleLeft);
+                Words(new Rect(r.x+14,r.y+22,150,15),ready.Flag("timer")?"NOT READY":"LAST TO BE READY",9,0xe8d3a2,TextAnchor.MiddleLeft);
+                float px=r.x+176,pw=r.xMax-px-40;Fill(new Rect(px-15,r.y+8,pw+15,31),0xffffff,15.5f,.13f);
+                if(seat>=0)Portrait(px,r.y+23.5f,29,seat);
+                Words(new Rect(px+17,r.y+8,pw-18,31),name,17,0xffffff,TextAnchor.MiddleLeft);
+                Words(new Rect(r.xMax-36,r.y+8,28,31),Mathf.CeilToInt(left)+"s",12,Cream);
+                Fill(new Rect(r.x+5,r.yMax-3.5f,(r.width-10)*Mathf.Clamp01(left/8),2.5f),0xffe3a0,1.2f);
+                return;
+            }
+            float w=Mathf.Clamp(Wide(name,34)+366,470,600);
+            r=new Rect(422-w/2,4+slide,w,64);
             Pic("Banner",r);
             Words(new Rect(r.x+16,r.y,232,61),ready.Flag("timer")?"TIME'S UP  ·  NOT READY":"EVERYONE IS READY  ·  LAST TO BE READY",10,0xe8d3a2,TextAnchor.MiddleLeft);
             float at=r.x+258;
-            if(seat>=0)Portrait(at+20,r.y+31,42,seat);
-            Words(new Rect(at+46,r.y,r.xMax-at-82,61),name,26,0xffffff,TextAnchor.MiddleLeft);
+            if(seat>=0)Portrait(at+20,r.y+31,46,seat);
+            Words(new Rect(at+48,r.y,r.xMax-at-84,61),name,34,0xffffff,TextAnchor.MiddleLeft);
             Words(new Rect(r.xMax-36,r.y,28,61),Mathf.CeilToInt(left)+"s",12,Cream);
         }else{
             float w=Wide(name,13)+142;
@@ -461,13 +474,22 @@ public sealed partial class PartyTable {
         Words(new Rect(178,83,300,32),"ROUND "+Mathf.Max(1,s.Int("round"))+"  ·  LOWEST PENALTY WINS",10,0xe8d3a2,TextAnchor.MiddleLeft);
         if(Choice(new Rect(696,83,121,32),"Session standings","      Scoreboard",0x282d3e))return;
         if(FindChoice("Session standings")>=0)Pic("Trophy",new Rect(709,91,15,15));
+        HallStage(b.seats,b.points,seat=>s.Map("placeWp").Int(PersonId(seat)??""),seat=>people?.Find(p=>p.Text("id")==PersonId(seat)).Int("wins")??0);
+        LateBanner(true);
+        CrownRail();
+    }
+    // The podium for both a room and practice.
+    void HallStage(int[] order,int[] points,Func<int,int> prizeOf,Func<int,int> winsOf){
+        var b=(seats:order,points);
         var rank=Enumerable.Range(0,b.seats.Length).OrderBy(i=>b.points[i]).ToArray();
         int place=1;
+        bool draw=b.points.Length>1&&b.points.All(p=>p==b.points[0]);
+        if(draw)Words(new Rect(172,112,500,18),"Everyone tied, so nobody earns a round win.",12,0xc9c6c0);
         string[] metal={"Gold","Silver","Bronze"};
         for(int k=0;k<Mathf.Min(3,rank.Length);k++){
             int j=rank[k],seat=b.seats[j];
             if(k>0&&b.points[j]!=b.points[rank[k-1]])place=k+1;
-            float x=k==0?422:k==1?248:596,top=place==1?318.4f:place==2?331:342,size=place==1?102:84;
+            float x=k==0?422:k==1?248:596,top=place==1?318.4f:place==2?331:342,size=place==1?124:100;
             var block=new Rect(x-84,top,168,370.5f-top);
             Pic(metal[place-1],block);
             Words(new Rect(x-84,top,168,370-top),place.ToString(),19,0x1a1407);
@@ -477,12 +499,16 @@ public sealed partial class PartyTable {
                 Fill(new Rect(x-70+q*33,foot-96+q*37%60,3,3),0xffe9ae,1.5f,glint*.9f);
             }
             Traveller(seat,x,foot,size);
-            Words(new Rect(x-83,top-59,166,17),state.names[seat]+(seat==0?" (You)":""),14,seat==0?0xe8d3a2:0xf4ead2);
+            Words(new Rect(x-83,top-59,166,17),state.names[seat]+(seat==0&&state.names[seat]!="You"?" (You)":""),14,seat==0?0xe8d3a2:0xf4ead2);
             Words(new Rect(x-83,top-41,166,15),b.points[j]+" Pts",12,0xe8d3a2);
-            int prize=s.Map("placeWp").Int(PersonId(seat)??"");
-            if(prize>0){float px=place==1?x+42:x-22;Fill(new Rect(px,top-23,44,17),0x2b4636,8.5f);Words(new Rect(px,top-23,44,17),"+"+prize+" C",10,0x9ef0bd);}
-            int wins=people?.Find(p=>p.Text("id")==PersonId(seat)).Int("wins")??0;
-            if(place==1){
+            int prize=prizeOf(seat);
+            if(prize>0){
+                float px=place==1?x+42:x-25;Fill(new Rect(px,top-23,50,17),0x6a5a38,8.5f);Fill(new Rect(px+1,top-22,48,15),0x332f30,7.5f);
+                Fill(new Rect(px+4,top-20,11,11),0xffd35a,5.5f);Fill(new Rect(px+5,top-19,9,9),0x4b3a18,4.5f);Words(new Rect(px+2,top-21,15,13),"C",8,0xffd35a);
+                Words(new Rect(px+14,top-23,35,17),"+"+prize+" C",10,0xe8d3a2);
+            }
+            int wins=winsOf(seat);
+            if(place==1&&!draw){
                 Fill(new Rect(x-34,top-23,33,17),0xffd35a,8.5f);Words(new Rect(x-34,top-23,33,17),"WIN",10,0x1a1407);
                 Fill(new Rect(x+3,top-23,36,17),0x4b4232,8.5f);Pic("Trophy",new Rect(x+8,top-20,11,11));Words(new Rect(x+19,top-23,18,17),"×"+wins,10,0xe8d3a2);
             }
@@ -497,8 +523,23 @@ public sealed partial class PartyTable {
             Words(new Rect(x+49,y,62,24),state.names[seat],11,0xf4ead2,TextAnchor.MiddleLeft);
             Words(new Rect(x+106,y,42,24),b.points[j]+" Pts",10,0xe8d3a2);
         }
-        LateBanner(true);
-        CrownRail();
+    }
+    // Practice ends on the same podium as a room.
+    void PracticeHall(CrownCallSheet sheet){
+        CrownSurface("Hall");
+        var rows=sheet.board.latest;
+        Words(new Rect(40,27,260,22),"Another Round?",14,0xf4ead2,TextAnchor.MiddleLeft);
+        var clean=rows.Where(r=>!string.IsNullOrEmpty(r.title)).OrderBy(r=>r.points).Select(r=>state.names[r.seat]+" · "+CrownTitle(r.title)).FirstOrDefault();
+        Words(new Rect(40,47,330,18),clean??"Practice table",12,0x8fe0ae,TextAnchor.MiddleLeft);
+        if(Choice(new Rect(452,29,82,34),"Settings","Settings",0x282d3e,Ice,12))return;
+        if(WebButton(new Rect(542,29,126,34),"Everyone's calls",0x282d3e,Ice,12)){OpenCalls(sheet);return;}
+        if(Choice(new Rect(676,25,128,42),"Deal again","Deal again",0x3f9c6b,0xffffff,15))return;
+        Pic("Trophy",new Rect(27,88,22,22));
+        Words(new Rect(54,82,130,34),"Hall of Fame",18,0xf4ead2,TextAnchor.MiddleLeft);
+        Words(new Rect(178,83,300,32),"PRACTICE  ·  LOWEST PENALTY WINS",10,0xe8d3a2,TextAnchor.MiddleLeft);
+        if(WebButton(new Rect(696,83,121,32),"      Scoreboard",0x282d3e)){privateOpen=true;return;}
+        Pic("Trophy",new Rect(709,91,15,15));
+        HallStage(rows.Select(r=>r.seat).ToArray(),rows.Select(r=>r.points).ToArray(),seat=>0,seat=>rows.First(r=>r.seat==seat).wins);
     }
     // Your locked hand, with every card face down.
     void LockedCards(){

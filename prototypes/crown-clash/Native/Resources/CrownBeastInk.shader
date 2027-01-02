@@ -1,6 +1,6 @@
 Shader "Hidden/CrownBeastInk" {
  // After a creature is painted: soft edge pixels keep their own colour instead of darkening towards
- // the empty background, and display colours step back once, for the reason given in CrownInk.
+ // the empty background, and display colours step back twice.
  Properties { _MainTex("Picture",2D)="black"{} }
  SubShader { Cull Off ZWrite Off ZTest Always Pass {
  CGPROGRAM
@@ -16,6 +16,8 @@ Shader "Hidden/CrownBeastInk" {
     }
     c.rgb=saturate(c.rgb/max(c.a,.0001));
     #ifndef UNITY_COLORSPACE_GAMMA
+    // Once from display colour to light, and once more for the brightening described in CrownInk.
+    c.rgb=c.rgb<=.04045?c.rgb/12.92:pow((c.rgb+.055)/1.055,2.4);
     c.rgb=c.rgb<=.04045?c.rgb/12.92:pow((c.rgb+.055)/1.055,2.4);
     #endif
     return float4(c.rgb,a);
