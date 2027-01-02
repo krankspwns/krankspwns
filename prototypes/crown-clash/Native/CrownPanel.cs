@@ -17,7 +17,7 @@ public sealed partial class PartyTable {
         playingGuest=null;
         BindPractice();
         bool onTable=state.activity is RevealPacket||Time.frameCount-tableFrame<=2;
-        var guestStrike=Strike;
+        var guestStrike=GuestShow;
         if(onTable&&TableRow() is RevealPacket shown){
             bool followed=FollowRow(shown);
             if(guestStrike!=null&&privacy.Hidden)guestStrike.skipped=true;
@@ -26,7 +26,8 @@ public sealed partial class PartyTable {
                 if(reduce&&ShowTime<rowShow.fought)guestStrike.shift+=rowShow.fought-ShowTime;
                 playingGuest=guestStrike;
                 show=guestStrike.show;
-                elapsed=ShowTime-rowShow.turned+show.cascade;
+                // The strike starts when the fused winners are ready, not when the cards finish turning.
+                elapsed=ShowTime-rowShow.fuse+show.cascade;
                 HearShow();
             }else if(before!=null&&before==guestStrike&&!guestStrike.skipped){
                 nextCard=Time.unscaledTime;nextRow=shown.row;
@@ -35,12 +36,12 @@ public sealed partial class PartyTable {
             targets=state.hits=playingGuest?.hits;
             state.champions=playingGuest?.leaders;
         }
-        if(show?.style!="swords")stage.ClearVolley();
-        if(show?.style!="fist")stage.ClearHammer();
-        if(show?.style!="ice")stage.ClearIce();
-        if(show?.style!="cannon")stage.ClearCannons();
-        if(show?.style!="ufo")stage.ClearSaucer();
-        if(show?.style!="comet")stage.ClearComets();
+        if(playingGuest!=null||show?.style!="swords")stage.ClearVolley();
+        if(playingGuest!=null||show?.style!="fist")stage.ClearHammer();
+        if(playingGuest!=null||show?.style!="ice")stage.ClearIce();
+        if(playingGuest!=null||show?.style!="cannon")stage.ClearCannons();
+        if(playingGuest!=null||show?.style!="ufo")stage.ClearSaucer();
+        if(playingGuest!=null||show?.style!="comet")stage.ClearComets();
         if(show==null)return;
         SampleCrownTime(ref elapsed);
         targets=show.targets;
@@ -91,7 +92,7 @@ public sealed partial class PartyTable {
             for(int i=0;i<3;i++){
                 var c=new CrownComet(elapsed,show.tier,i,targets.Length,hidden);
                 if(!c.Visible){stage.HideComet(i);continue;}
-                stage.DrawComet(i,c,StrikeSeat(targets[i]),StrikeSize);
+                if(playingGuest==null)stage.DrawComet(i,c,StrikeSeat(targets[i]),StrikeSize);
                 if(c.sinceHit>=0&&c.sinceHit<.42f){
                     strikeTarget[0]=targets[i];
                     sinceHit=c.sinceHit;
@@ -102,32 +103,32 @@ public sealed partial class PartyTable {
             var saucer=new CrownSaucer(elapsed,show.tier,targets.Length,hidden);
             if(!saucer.Visible){stage.ClearSaucer();targets=null;elapsed=-1;return;}
             strikeTarget[0]=targets[saucer.index];
-            stage.DrawSaucer(saucer,StrikeSeat(strikeTarget[0]),StrikeSize);
+            if(playingGuest==null)stage.DrawSaucer(saucer,StrikeSeat(strikeTarget[0]),StrikeSize);
             sinceHit=saucer.sinceHit;
         }else if(show.style=="cannon"){
             var shot=new CrownCannon(elapsed,show.tier,targets.Length,hidden);
             if(!shot.Visible){stage.ClearCannons();targets=null;elapsed=-1;return;}
             strikeTarget[0]=targets[shot.index];
-            stage.DrawCannons(shot,StrikeSeat(strikeTarget[0]),StrikeSize);
+            if(playingGuest==null)stage.DrawCannons(shot,StrikeSeat(strikeTarget[0]),StrikeSize);
             sinceHit=shot.sinceHit;
         }else if(show.style=="ice"){
             var ice=new CrownIce(elapsed,show.tier,targets.Length,hidden);
             if(!ice.Visible){stage.ClearIce();targets=null;elapsed=-1;return;}
             strikeTarget[0]=targets[ice.index];
             int source=ice.index==0?state.champions[0]:targets[ice.index-1];
-            stage.DrawIce(ice,StrikeSeat(source),StrikeSeat(strikeTarget[0]),StrikeSize);
+            if(playingGuest==null)stage.DrawIce(ice,StrikeSeat(source),StrikeSeat(strikeTarget[0]),StrikeSize);
             sinceHit=ice.sinceHit;
         }else if(show.style=="fist"){
             var hammer=new CrownHammer(elapsed,show.tier,targets.Length,hidden);
             if(!hammer.Visible){stage.ClearHammer();targets=null;elapsed=-1;return;}
             strikeTarget[0]=targets[hammer.index];
-            stage.DrawHammer(hammer,StrikeSeat(strikeTarget[0]),StrikeSize);
+            if(playingGuest==null)stage.DrawHammer(hammer,StrikeSeat(strikeTarget[0]),StrikeSize);
             sinceHit=hammer.SinceHit;
         }else if(show.style=="swords"){
             var volley=new CrownVolley(elapsed,show.tier,targets.Length,hidden);
             if(!volley.Visible){stage.ClearVolley();targets=null;elapsed=-1;return;}
             strikeTarget[0]=targets[volley.index];
-            stage.DrawVolley(volley,StrikeSeat(strikeTarget[0]),StrikeSize,show.tier);
+            if(playingGuest==null)stage.DrawVolley(volley,StrikeSeat(strikeTarget[0]),StrikeSize,show.tier);
             sinceHit=volley.age-CrownVolley.Impact;
         }else{customStrike=false;return;}
         targets=strikeTarget;

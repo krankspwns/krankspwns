@@ -7,7 +7,7 @@ using UnityEngine;
 sealed class LegacyTextures : AssetPostprocessor {
     bool IsInterface => assetPath.Contains("/Resources/Legacy/")||assetPath.Contains("/Resources/TrainArt/");
     // Raise this when the conversion changes, so cached projects import the art again.
-    public override uint GetVersion()=>3;
+    public override uint GetVersion()=>4;
     // The attack sheets are drawn by the same panel. The painted scenes beside them are
     // too dark for an 8-bit step and go through CrownSurface instead.
     bool IsAttack => assetPath.Contains("/Resources/Crown/")&&!assetPath.Contains("/Crown/Scenes/");
@@ -24,7 +24,7 @@ sealed class LegacyTextures : AssetPostprocessor {
         if(!IsInterface&&!IsAttack)return;
         // CrownSurface applies the GUI transfer at half precision. An 8-bit
         // conversion here merges neighbouring dark tones into visible bands.
-        if(assetPath.EndsWith("/Resources/Legacy/Crown/Felt.png")||
+        if(assetPath.Contains("/Resources/Legacy/Crown/Tables/")||assetPath.EndsWith("/Resources/Legacy/Crown/Felt.png")||
            assetPath.EndsWith("/Resources/Legacy/Crown/Hall.png")||
            assetPath.EndsWith("/Resources/Legacy/Crown/Room.png"))return;
         var pixels=texture.GetPixels32();

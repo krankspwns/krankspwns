@@ -119,6 +119,21 @@ public sealed partial class PartyTable {
             if(Button(new Rect(140,10,132,42),"End voice"))EndVoice();
         }
     }
+    bool voiceOpen=>session!=null;
+    // The web's lounge button: join, then mute or leave. False when this table has no voice.
+    bool VoicePill(Rect r){
+        string name=AvailableChannel();
+        if(name==null||VoiceCall.Make==null)return false;
+        bool live=audioCall&&audioCall.State==VoiceCall.Phase.Live;
+        string text=session==null?notice!=null&&Time.realtimeSinceStartup<noticeEnd?notice:"Join voice":live?audioCall.Muted?"Unmute":"Mute":"Joining…";
+        var main=session==null?r:new Rect(r.x,r.y,r.width-44,r.height);
+        if(WebButton(main,"",live&&!audioCall.Muted?0x1f6a5a:0x173e46,Cream,14)){if(session==null)JoinAudio(name);else if(live)audioCall.Muted=!audioCall.Muted;}
+        VoiceIcon(new Rect(main.x+7,main.y+5,28,28));
+        Words(new Rect(main.x+34,main.y,main.width-40,main.height),text,text.Length>12?10:14,Cream);
+        if(session!=null&&WebButton(new Rect(r.xMax-40,r.y,40,r.height),"×",0x6b2b38,Cream,20))EndVoice();
+        return true;
+    }
+    partial void VoiceIcon(Rect r);
     bool VoiceControls=>VoiceCall.Make!=null&&AvailableChannel()!=null;
 }
 #endif

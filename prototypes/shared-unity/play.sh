@@ -31,7 +31,17 @@ for module in arcade crown-clash last-train bridge last-laugh grand-con gallery;
     fi
   fi
 done
+# Switch game moves a whole room to the other table. Give the other branch's
+# Native folder to put both tables in this player.
+if [[ -n "${PARTY_WITH:-}" ]]; then
+  other=$(basename "$(cd "$PARTY_WITH/.." && pwd)")
+  case "$other" in crown-clash|last-train) ;; *) echo "PARTY_WITH expects a crown-clash or last-train Native folder."; exit 2;; esac
+  mkdir -p "$native/$other/Resources"
+  cp "$PARTY_WITH"/*.cs "$native/$other/"
+  cp -R "$PARTY_WITH/Resources/." "$native/$other/Resources/"
+fi
 cp manifest.json "$project/Packages/"
+if [[ -n "${LIVEKIT_UNITY:-}" ]]; then bash voice.sh "$project"; else rm -rf "$project/Assets/Voice" "$project/Assets/Editor/VaultVoiceBuild.cs" "$project/Assets/csc.rsp"; fi
 echo "m_EditorVersion: 6000.0.62f1" > "$project/ProjectSettings/ProjectVersion.txt"
 "$editor" -batchmode -quit -projectPath "$project" -buildTarget StandaloneOSX -executeMethod BuildParty.Build -logFile "$project/build.log"
 player="$project/Output/$game.app/Contents/MacOS/$game"

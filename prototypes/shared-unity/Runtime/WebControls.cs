@@ -97,12 +97,19 @@ public sealed partial class PartyTable {
         var soundBox=new Rect(train?611:659,train?12:15,57,train?40:36);
         if(muted?WebButton(soundBox,"Off"):Face("Sound",soundBox)){ShowSheet("Sound");return true;}
         if(Face("EN",new Rect(train?676:724,train?12:15,58,train?40:36))){ShowSheet("Language");return true;}
+        bool shop=false,opened=false;HeaderShop(ref shop,ref opened);
+        if(shop)return opened;
         if(WebButton(new Rect(790,11,44,44),"",Navy,Cream,12,0x8c7747)){ShowSheet("Profile");return true;}
         Portrait(812,33,40,0);return false;
     }
     void ShowControls(){
         string current=sheet;
         var link=RoomWeb.Current;
+        bool drawn=false;
+        if(current==SwitchSheet){DrawSwitch();return;}
+        if(state.train)DrawTrainPage(current,ref drawn);
+        if(!drawn)DrawOwnSheet(current,ref drawn);
+        if(drawn)return;
         Fill(new Rect(0,0,844,390),0x030711,0,.78f);
         Tile(new Rect(155,36,534,318),0x171f32,0x55556a,20);
         Words(new Rect(180,49,382,38),current,22,Cream,TextAnchor.MiddleLeft,true);
@@ -160,8 +167,13 @@ public sealed partial class PartyTable {
             if(Pick(4,"All controls")){sheet=null;openTools=LegacyKey;return;}
             if(state.localRoom&&Pick(5,"Leave"))ShowSheet("Leave");
             if(FindChoice("Settings")>=0&&Pick(6,"Edit rules")){sheet=null;Send(FindChoice("Settings"));return;}
-        }else DrawGameSheet(current);
+        }else if(state.train)DrawTrainSheet(current);else DrawGameSheet(current);
     }
     partial void DrawGameSheet(string current);
+    partial void DrawTrainSheet(string current);
+    // A sheet with its own frame, and the web's shop button in place of the portrait.
+    partial void DrawOwnSheet(string current,ref bool drawn);
+    partial void DrawTrainPage(string current,ref bool drawn);
+    partial void HeaderShop(ref bool shown,ref bool opened);
 }
 #endif

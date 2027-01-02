@@ -25,8 +25,8 @@ public sealed partial class PartyTable {
             var board=v.reveal;
             names=v.names;order=packet.order;seats=board.seats;
             deal=packet.deal;row=board.row;
-            // Play it all, however late the poll was.
-            start=board.received;
+            // Catch up with the room's clock, by no more than 1.2 seconds, so every screen shows it together.
+            start=board.received-Math.Min(packet.age,1200)*.001f;
             hits=result.losers;leaders=hits.Length==0?Array.Empty<int>():result.champions;
             spots=StrikeSpots.layout?.Invoke(packet.order.Select(i=>seats[i]).OrderBy(seat=>Array.IndexOf(seats,seat)).ToArray(),row-1);
             StrikeSpots.spots=spots;

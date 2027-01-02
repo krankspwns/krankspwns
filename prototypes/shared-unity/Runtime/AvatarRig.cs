@@ -22,9 +22,12 @@ public partial class AvatarRig
     static Vector3 Read3(BinaryReader r) => new Vector3(r.ReadSingle(), r.ReadSingle(), -r.ReadSingle());
 
     public AvatarRig(string id):this(id,"Roster/"){}
+    // The same avatar with the web version's materials, for scenes that light it with this shader.
+    internal AvatarRig(string id,Shader finish):this(id,"Roster/",finish){}
     internal static AvatarRig Accessory(int index)=>new AvatarRig(GearCatalog.Items[index].id,"Gear/");
-    AvatarRig(string id,string folder)
+    AvatarRig(string id,string folder,Shader surface=null)
     {
+        using var finish=surface?AvatarFinish.For(id,surface):null;
         root = new GameObject(id).transform;
         id=folder+id;
         // Exported models are single-member gzip files. Use the bounded
@@ -54,6 +57,9 @@ public partial class AvatarRig
             return tex;
         });
         var shader = Resources.Load<Shader>("PartyFabric");
+        if(finish!=null){assets.AddRange(finish.Maps);if(finish.Parts!=header.meshes.Length)throw new InvalidDataException(id+" finish");}
+        var parents=Array.ConvertAll(header.nodes,node=>node.parent);
+        int place=0;
         foreach (var part in header.meshes)
         {
             var target = new GameObject(id + " mesh").transform;
@@ -102,9 +108,13 @@ public partial class AvatarRig
                 target.gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
                 renderer = target.gameObject.AddComponent<MeshRenderer>();
             }
-            var mat = new Material(shader);
-            if(part.texture>=0) mat.mainTexture=textures[part.texture];
-            mat.SetFloat("_Metal",part.metal);
+            var paint=part.texture>=0?textures[part.texture]:null;
+            var mat=finish!=null?finish.Dress(place,part.node,parents,mesh,v,normals,origin,colors,paint):new Material(shader);
+            place++;
+            if(finish==null){
+                if(paint)mat.mainTexture=paint;
+                mat.SetFloat("_Metal",part.metal);
+            }
             assets.Add(mesh);assets.Add(mat);
             renderer.sharedMaterial=mat;
             mesh.UploadMeshData(true);

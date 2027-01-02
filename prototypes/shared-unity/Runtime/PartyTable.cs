@@ -138,8 +138,19 @@ public sealed partial class PartyTable : MonoBehaviour {
  partial void DrawVoice();
  partial void StopVoice();
  partial void PollVoice();
+ partial void TickSpeech();
+ partial void ReleaseStation();
+ partial void ResetSpeech();
+ // Both tables can be in one player, so each has its own frame and clean-up step.
+ partial void CrownFrame();
+ partial void TrainFrame();
+ partial void CrownOff();
+ partial void TrainOff();
+ void LateUpdate(){CrownFrame();TrainFrame();}
+ void OnDisable(){CrownOff();TrainOff();}
  void OnDestroy(){
-    StopVoice();
+    ReleaseStation();
+    ResetSpeech();StopVoice();
     CloseGear();DisposePracticePiece();
     DisposeOptions();
     if(tableFont)Destroy(tableFont);
@@ -218,7 +229,7 @@ public sealed partial class PartyTable : MonoBehaviour {
  }
  bool releaseInput;
  void CoverTable(){
-    StopVoice();
+    ResetSpeech();StopVoice();
     CancelRotation();
     privateOpen=false;
     guide.Close();
@@ -282,7 +293,7 @@ public sealed partial class PartyTable : MonoBehaviour {
  partial void ReadTaskKeys(ref bool handled);
  partial void ReadFloorKeys(ref bool ownsArrows);
  void Update(){
-    PollVoice();
+    FollowRoom();TickSpeech();PollVoice();
     if(error!=null)return;
     if(cam)FitCamera();
     bool escape=Input.GetKeyDown(KeyCode.Escape);
@@ -371,6 +382,8 @@ public sealed partial class PartyTable : MonoBehaviour {
     UpdateMuseumView();
  }
  partial void AnimateTrain();
+ // A game drawing its own scene behind the seats can hide the portrait name plates.
+ partial void SeatPlates(ref bool show);
  partial void UpdateMuseumView();
  static void Box(Rect r, Color c){GUI.color=c;GUI.DrawTexture(r,Texture2D.whiteTexture);GUI.color=Color.white;}
  static void Label(Rect rect,string text,int size,Color c){
@@ -433,6 +446,7 @@ public sealed partial class PartyTable : MonoBehaviour {
  partial void UpdateActivity(object activity,bool interactive);
  partial void DrawActivity(ref bool playing);
  partial void DrawIllustration(ref float inset);
+ partial void DrawBriefing(ref bool drawn);
  partial void DrawTrainBallot(ref float inset);
  partial void DrawTrainChoices(ref bool handled);
  partial void DrawBridgeChoices(ref bool handled);
@@ -479,7 +493,8 @@ public sealed partial class PartyTable : MonoBehaviour {
     if(CanGuide&&Button(new Rect(766,10,106,42),Caption("Rules"))){OpenGuide();return;}
     if(Button(new Rect(880,10,108,42),Caption("Hide"))){CoverTable();return;}
     if(state.fitting>0){DrawFitting();return;}
-    for(int i=0;i<seats.Length;i++){
+    bool plates=true;SeatPlates(ref plates);
+    if(plates)for(int i=0;i<seats.Length;i++){
        float x=640+(i-(seats.Length-1)*.5f)*1.95f*SeatScale*800/7.1f;
        Box(new Rect(x-102*SeatScale,260,204*SeatScale,37),Ink);
        Label(new Rect(x-105*SeatScale,259,210*SeatScale,40),state.names[i],seats.Length>8?16:20,i==state.active?Gold:Color.white);
@@ -517,6 +532,7 @@ public sealed partial class PartyTable : MonoBehaviour {
     // A Bridge hand can empty before the last trick finishes animating.
     else if(state.cards!=null&&(state.cards.Length>0||state.game=="bridge"&&state.activity!=null))DrawHand();
     else {
+    bool briefingDrawn=false;DrawBriefing(ref briefingDrawn);if(!briefingDrawn){
     float inset=0;DrawIllustration(ref inset);DrawTrainBallot(ref inset);
     var layout=new GUIStyle(GUI.skin.label){fontSize=21,wordWrap=true,richText=false};
     string detail=HomeScreen&&offline!=null?offline.HomeCopy(language,state.detail,socketPath!=null):LocalCopy?.Detail(language.index,state.detail)??state.detail;
@@ -525,6 +541,7 @@ public sealed partial class PartyTable : MonoBehaviour {
     scroll=GUI.BeginScrollView(new Rect(55+inset,370,1170-inset,state.draft==null?184:125),scroll,new Rect(0,0,1130-inset,height));
     Label(new Rect(0,0,1130-inset,height),detail,21,Color.white);
     GUI.EndScrollView();
+    }
     }
     if(privateOpen){
        Tile(new Rect(18,305,1244,483),0x101b31,0x4a607e,20);

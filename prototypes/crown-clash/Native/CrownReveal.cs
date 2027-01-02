@@ -38,7 +38,7 @@ public sealed partial class PartyTable {
     RowShow rowShow;
     float nextCard=-10;
     int nextRow;
-    const float Verdict=3.2f,NextCard=1.9f,Loose=StrikeSpots.Loose,Fusing=2.5f;
+    const float Verdict=3.2f,NextCard=1.9f,Loose=StrikeSpots.Loose,Merging=1.5f,Fusing=1.98f;
     Texture scenePicture;
     RenderTexture sceneBuffer;
     Texture2D tornMark,tornGlow;
@@ -98,13 +98,13 @@ public sealed partial class PartyTable {
         practiceShow=s;s.board.received=Time.unscaledTime;
         practiceStrike=GuestStrike.Bind(new View{names=state.names,reveal=s.board},practiceStrike);
     }
-    GuestStrike Strike=>state.activity is RevealPacket?guestStrike:practiceStrike;
+    GuestStrike GuestShow=>state.activity is RevealPacket?guestStrike:practiceStrike;
 
     // ---- timeline ----
     bool FollowRow(RevealPacket board){
         bool room=state.localRoom;
         var s=room?RoomWeb.Current?.state:null;
-        var guestStrike=Strike;
+        var guestStrike=GuestShow;
         if(guestStrike==null||room&&s==null){rowShow=null;return false;}
         if(rowShow?.strike==guestStrike)return true;
         int row=board.row-1,count=board.seats.Length,first=CrownArena.Start(row),n=CrownArena.Rows[row];
@@ -141,11 +141,11 @@ public sealed partial class PartyTable {
         if(!reduce&&Array.IndexOf(creatureStyles,show.strike.show.style)>=0)(beasts??=new CrownBeast()).Warm(show.strike.show.style);
         return true;
     }
-    float ShowTime=>Time.unscaledTime-Strike.start+Strike.shift;
+    float ShowTime=>Time.unscaledTime-GuestShow.start+GuestShow.shift;
     void SkipShow(){
         if(rowShow==null)return;
         float t=ShowTime;
-        Strike.shift+=(t<rowShow.turned?rowShow.turned:t<rowShow.fuse?rowShow.fuse:t<rowShow.fought?rowShow.fought:rowShow.done)-t;
+        GuestShow.shift+=(t<rowShow.turned?rowShow.turned:t<rowShow.fuse?rowShow.fuse:t<rowShow.fought?rowShow.fought:rowShow.done)-t;
         while(rowShow.heard<rowShow.sounds.Count&&rowShow.sounds[rowShow.heard].t/1000<ShowTime)rowShow.heard++;
     }
     bool Landed(int seat,float t)=>rowShow!=null&&t>=rowShow.fuse+rowShow.strike.show.Contact(seat)-rowShow.strike.show.cascade;
@@ -161,9 +161,6 @@ public sealed partial class PartyTable {
 
     // ---- the strike's own view: 3D weapons are drawn over the felt, aimed at the cards ----
     const float FeltUnit=800/7.1f*Loose;
-    Camera strikeCamera;
-    RenderTexture strikeLight,strikePicture;
-    bool strikeDrawn;
     float StrikeSize=>playingGuest!=null?.85f:SeatScale;
     Vector3 StrikeSeat(int seat){
         if(playingGuest==null||playingGuest.spots==null)return seats[seat].root.position;
@@ -171,39 +168,7 @@ public sealed partial class PartyTable {
         float x=(p.x-640)*Loose+422,y=(p.y-323)*Loose+195;
         return new Vector3((x-422)/FeltUnit,1.9f-(y-40)/FeltUnit-.77f*StrikeSize,0);
     }
-    void RenderStrike(){
-        strikeDrawn=false;
-        if(playingGuest==null||rowShow==null||privacy.Hidden||Array.IndexOf(solidStyles,playingGuest.show.style)<0)return;
-        float t=ShowTime;
-        if(t<rowShow.fuse||t>rowShow.fought)return;
-        if(!strikeCamera){
-            strikeCamera=new GameObject("Strike view").AddComponent<Camera>();
-            strikeCamera.transform.SetParent(transform,false);strikeCamera.enabled=false;
-            strikeCamera.clearFlags=CameraClearFlags.SolidColor;strikeCamera.backgroundColor=Color.clear;
-            strikeCamera.orthographic=true;strikeCamera.allowHDR=false;strikeCamera.cullingMask=1<<30;
-            strikeCamera.orthographicSize=195/FeltUnit;
-            strikeCamera.transform.position=new Vector3(0,1.9f-155/FeltUnit,-9);
-            strikeCamera.farClipPlane=30;
-        }
-        if(!strikePicture){
-            var deep=SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.ARGBHalf)?RenderTextureFormat.ARGBHalf:RenderTextureFormat.ARGB32;
-            strikeLight=new RenderTexture(1688,780,24,deep,RenderTextureReadWrite.Linear){antiAliasing=4};
-            strikePicture=new RenderTexture(1688,780,0,deep,RenderTextureReadWrite.Linear);
-            if(!travellerInk)travellerInk=new Material(Resources.Load<Shader>("CrownInk"));
-            strikeCamera.targetTexture=strikeLight;
-        }
-        stage.StrikeLayer(30);
-        try{strikeCamera.Render();}finally{stage.StrikeLayer(0);}
-        Graphics.Blit(strikeLight,strikePicture,travellerInk);
-        strikeDrawn=true;
-    }
-    void DropStrike(){
-        if(strikeCamera)strikeCamera.targetTexture=null;
-        if(strikeLight){strikeLight.Release();Destroy(strikeLight);strikeLight=null;}
-        if(strikePicture){strikePicture.Release();Destroy(strikePicture);strikePicture=null;}
-    }
     static readonly string[] creatureStyles={"dragon","eagle","shark","ninja","kitsune","wolf","kraken"};
-    static readonly string[] solidStyles={"swords","fist","ice","cannon","ufo","comet"};
 
     static int Accent(CrownShowdown s)=>s.tier==3?0xcfadff:s.tier==2?0xff995b:s.style switch{
         "katana"=>0xffacc8,"ice"=>0x82edff,"shark"=>0x69caff,"kraken"=>0x5af6d6,"ufo"=>0x68ffb6,"wolf"=>0x95e6ff,
@@ -222,18 +187,22 @@ public sealed partial class PartyTable {
             string key=fight.style+"-"+fight.tier;
             if(sceneKey!=key||scenePicture is RenderTexture kept&&!kept.IsCreated()){sceneKey=key;scenePicture=ScenePaint(Resources.Load<Texture2D>("Crown/Scenes/"+key));}
             // A twentieth of the lit table is left, which is the faint cards the web shows behind the scene.
-            if(scenePicture){Fill(new Rect(0,0,844,390),0x04061a,0,.6f*picture);GUI.color=new Color(.45f,.45f,.45f,.88f*picture);GUI.DrawTexture(new Rect(0,0,844,390),scenePicture,ScaleMode.StretchToFill);GUI.color=old;}
+            if(scenePicture){Fill(new Rect(0,0,844,390),0x04061a,0,.6f*picture);GUI.color=new Color(.45f,.45f,.45f,.8f*picture);GUI.DrawTexture(new Rect(0,0,844,390),scenePicture,ScaleMode.StretchToFill);GUI.color=old;}
         }
         // The two sides stand clear of the scene.
         int k=0,others=b.seats.Count(s=>s!=0);
         foreach(int seat in b.seats){
             bool fights=Array.IndexOf(rowShow.strike.hits,seat)>=0||Array.IndexOf(rowShow.strike.leaders,seat)>=0;
-            if(seat==0){if(fights&&shown>.5f){if(Array.IndexOf(rowShow.strike.leaders,0)>=0)Glow(new Vector2(OwnFigure(rowShow.row),334),66,0xffd98a,.5f);Traveller(0,OwnFigure(rowShow.row),374,96);}continue;}
+            if(seat==0){if(fights&&shown>.5f)Fighter(b,0,t,OwnFigure(rowShow.row),374,96,Accent(fight));continue;}
             var s=SeatOnFelt(k++,others,rowShow.row);
-            if(fights&&shown>.5f){if(Array.IndexOf(rowShow.strike.leaders,seat)>=0)Glow(new Vector2(s.x,s.y+36),48,0xffd98a,.5f);Traveller(seat,s.x,s.y+64,s.panel<70?64:74);}
+            if(fights&&shown>.5f)Fighter(b,seat,t,s.x,s.y+64,s.panel<70?64:74,Accent(fight));
         }
+        Vector2 Head(int seat){if(seat==0)return new Vector2(OwnFigure(rowShow.row),326);int place=0;foreach(int q in b.seats){if(q==0)continue;if(q==seat)break;place++;}var s=SeatOnFelt(place,others,rowShow.row);return new Vector2(s.x,s.y+30);}
+        (Vector2,float) Hand(int seat){if(seat==0)return (new Vector2(421.5f,285),62);int place=0;foreach(int q in b.seats){if(q==0)continue;if(q==seat)break;place++;}var s=SeatOnFelt(place,others,rowShow.row);return (s.center,Mathf.Clamp(Mathf.Min(s.panel,s.tall)*.46f,32,74));}
+        StrikeAir(fight,.62f*shown);
+        Sights(b,t,Head,Hand,Accent(fight));
         if(Event.current.type==EventType.Repaint&&!privacy.Hidden){
-            if(strikeDrawn&&strikePicture)GUI.DrawTexture(new Rect(0,0,844,390),strikePicture,ScaleMode.StretchToFill,true);
+            PaintedStrike(fight,age,Hand);
             var matrix=GUI.matrix;
             StrikeSpots.spots=rowShow.strike.spots;
             try{
@@ -241,13 +210,17 @@ public sealed partial class PartyTable {
                 if(age>=0)DrawEffects(fight,age,4,297,rowShow.strike.leaders.Length>0?rowShow.strike.leaders[0]:0,age);
             }finally{StrikeSpots.spots=null;GUI.matrix=matrix;GUI.color=old;}
         }
-        if(t<rowShow.fuse)Fusion(b,(t-rowShow.turned)/Fusing);
+        if(t<rowShow.fuse){
+            float since=t-rowShow.turned;
+            if(since<Merging)Fusion(b,since/Merging);
+            FusedName(fight,(since-Merging+.35f)/(Fusing-Merging+.35f));
+        }
         // Title: rank, attack, and who strikes whom.
-        string Names(int[] who)=>string.Join(" + ",who.Select(i=>state.names[i]));
+        string Names(int[] who)=>string.Join(" & ",who.Select(i=>state.names[i]));
         string title=fight.tier==0?"DEAD HEAT!":CrownShowdown.AttackName(fight.style,fight.tier,language.index).ToUpperInvariant();
         string rank=fight.tier==0?"":new[]{"I","II","III"}[fight.tier-1];
         string from=Names(rowShow.strike.leaders),to=Names(rowShow.strike.hits);
-        float a=Wide(title,15)+14,f=fight.tier==0?0:Wide(from,14)+8,g=fight.tier==0?0:Mathf.Min(430,Wide(to,14)+8);
+        float a=LeanWide(title,15)+10,f=fight.tier==0?0:Wide(from,14)+8,g=fight.tier==0?0:Mathf.Min(430,Wide(to,14)+8);
         float w=a+(fight.tier==0?34:f+g+98),x=422-w/2;
         Fill(new Rect(x,17,w,29),0x0a0c20,0,.9f*shown);
         int gold=Accent(fight);
@@ -262,6 +235,42 @@ public sealed partial class PartyTable {
             Words(new Rect(at,17,20,29),"→",15,0xff9b94);at+=20;
             Words(new Rect(at,17,g+4,29),to,14,0xff9b94);
         }
+    }
+    // The name the joined winners strike under.
+    void FusedName(CrownShowdown fight,float k){
+        if(k<=0||k>=1)return;
+        var leaders=rowShow.strike.leaders;bool three=leaders.Length>2;
+        float pop=Mathf.Clamp01(k/.16f)*Mathf.Clamp01((1-k)/.16f),size=.8f+.2f*Mathf.Clamp01(k/.16f);
+        int light=three?0xc9a6ff:0xffcf7a;
+        string name=CrownShowdown.AttackName(fight.style,fight.tier,language.index),kind=three?"APEX · ×3+ FUSION":"EVOLVED · ×2 FUSION",who=string.Join(" & ",leaders.Take(3).Select(i=>state.names[i]));
+        float w=Mathf.Max(190,Mathf.Max(Wide(name,25),Wide(who,13))+48);
+        var mid=new Vector2(422,172);int tint=FuseInk(fight.style);
+        Glow(mid,170,tint,.34f*pop);
+        float wide=Mathf.Pow(k,.5f);
+        Ring(mid,(three?170:125)*wide,three?6:4.5f,light,.9f*(1-k));Ring(mid,(three?105:78)*wide,2.5f,0xffffff,.8f*(1-k));
+        if(three)Ring(mid,210*wide,3.5f,0x82e1ff,.8f*(1-k));
+        // Lightning leaves the merge and dies before the name does.
+        if(!reduce&&k<.5f)for(int i=0;i<(three?5:3);i++){
+            float a=i*Mathf.PI*2/(three?5:3)+.35f;
+            Jag(mid,mid+new Vector2(Mathf.Cos(a)*230,Mathf.Sin(a)*150),i*7+(int)(k*16),three?0xd7afff:tint,Mathf.Clamp01((.5f-k)*4));
+        }
+        var saved=GUI.matrix;
+        GUI.matrix=saved*Matrix4x4.TRS(new Vector3(422,172,0),Quaternion.identity,new Vector3(size,size,1))*Matrix4x4.Translate(new Vector3(-422,-172,0));
+        var box=new Rect(422-w/2,112,w,120);
+        Fill(new Rect(box.x-1.5f,box.y-1.5f,w+3,123),light,15,pop);Fill(box,three?0x4b2a86:0xa8452c,14,.94f*pop);Fill(new Rect(box.x,box.y,w,52),0xffffff,14,.07f*pop);
+        if(pop>.5f){
+            int n=Mathf.Min(3,leaders.Length);
+            for(int i=0;i<n;i++){float x=422+(i-(n-1)*.5f)*42;Portrait(x,136,28,leaders[i]);if(i<n-1)Words(new Rect(x+13,126,16,20),"+",13,0xffffff);}
+            Words(new Rect(box.x,154,w,18),who,13,0xffffff);
+            Words(new Rect(box.x,171,w,16),kind,10,0xffe3a0);
+            Words(new Rect(box.x,186,w,38),name,25,0xffffff);
+        }
+        GUI.matrix=saved;
+    }
+    float LeanWide(string text,int size){
+        if(!inter)inter=Resources.Load<Font>("Legacy/Inter");
+        leaning??=new GUIStyle{fontStyle=FontStyle.BoldAndItalic,alignment=TextAnchor.MiddleLeft,clipping=TextClipping.Overflow};
+        leaning.font=inter;leaning.fontSize=size;return leaning.CalcSize(new GUIContent(text)).x;
     }
     GUIStyle leaning;
     void Leaning(Rect r,string text,int size,int ink){
@@ -304,7 +313,9 @@ public sealed partial class PartyTable {
             }
             int n=CrownArena.Rows[row],first=CrownArena.Start(row);
             float w=36*(float)pose.scale,step=w+4;
+            deckStyle=DeckOf(seat);
             for(int c=0;c<n;c++)FeltCard(new Rect(inner.center.x-(n-1)*step/2+c*step-w/2,inner.y+27+(float)pose.dy*.3f,w,w*1.45f),Played(spot.pid,c,b.faces[7*spot.pid+first+c],lag));
+            deckStyle=null;
         }
     }
 
@@ -335,6 +346,30 @@ public sealed partial class PartyTable {
         GUI.DrawTexture(new Rect(c.x-radius,c.y-radius,radius*2,radius*2),Texture2D.whiteTexture,ScaleMode.StretchToFill,true,0,Paint(color,alpha),width,radius);
     }
     // ---- champions tied for best: their cards rise, circle and become one strike ----
+    static int FuseInk(string style)=>style switch{
+        "shark" or "ice" or "ninja"=>0x35b4ff,"fist"=>0x3fe0d0,"blackhole" or "katana"=>0xff4f9a,
+        "ufo" or "thunder" or "swords" or "wolf"=>0x9a86ff,"kraken"=>0xff5a3c,_=>0xff9a2e};
+    // The heart of a merge: a white core in the attack's own colour, inside two broken rings that turn against each other.
+    void Core(Vector2 c,float core,float k,bool three){
+        if(core<=.02f)return;
+        int tint=FuseInk(rowShow.strike.show.style);float r=(34+86*core)*(three?1.24f:1.04f),turn=reduce?0:k*(60+k*260);
+        Glow(c,r*1.5f,tint,.75f*core);Glow(c,r*1.05f,tint,.8f*core);Glow(c,r*.72f,0xffffff,.95f*core);
+        Ring(c,r*.72f,1.5f,0xffffff,.8f*core);
+        for(int q=0;q<2;q++)for(int i=0;i<4;i++)Turned(turn*.55f+q*45+i*90,c,()=>Fill(new Rect(c.x-r*.66f,c.y-r*.66f,r*1.32f,1.6f),0xffffff,0,.55f*core));
+        void Dashes(float radius,float angle,float width,int ink,int count){for(int i=0;i<count;i++)Turned(angle+i*360f/count,c,()=>Fill(new Rect(c.x-radius*1.9f/count,c.y-radius,radius*3.8f/count,width),ink,width/2,.85f*core));}
+        Dashes(r*.96f,turn,three?3.5f:2.6f,three?0xe2c8ff:0xffd27a,24);
+        if(three)Dashes(r*1.28f,-turn*1.2f,2.4f,0x8cebff,34);
+    }
+    // A jagged bolt from a to b: a soft coloured path with a white wire in it.
+    void Jag(Vector2 a,Vector2 b,int seed,int ink,float alpha){
+        var from=a;var along=(b-a);var side=new Vector2(-along.y,along.x).normalized;
+        for(int i=1;i<=7;i++){
+            float off=i==7?0:Mathf.Repeat(Mathf.Sin(seed*12.9898f+i*78.233f)*43758.5453f,1)*34-17;
+            var to=a+along*i/7f+side*off;var d=to-from;var at=from;
+            Turned(Mathf.Atan2(d.y,d.x)*Mathf.Rad2Deg,at,()=>{Fill(new Rect(at.x,at.y-3.5f,d.magnitude+1,7),ink,3.5f,.4f*alpha);Fill(new Rect(at.x,at.y-1.2f,d.magnitude+1,2.4f),0xffffff,1.2f,alpha);});
+            from=to;
+        }
+    }
     void Fusion(RevealPacket b,float k){
         var leaders=rowShow.strike.leaders;
         int count=Mathf.Min(3,leaders.Length),row=rowShow.row,n=CrownArena.Rows[row],first=CrownArena.Start(row);
@@ -342,8 +377,7 @@ public sealed partial class PartyTable {
         int edge=three?0xb07bff:0xffb04a,light=three?0xc9a6ff:0xffcf7a;
         var middle=new Vector2(422,168);
         float merge=Mathf.Clamp01((k-.48f)/.52f),rise=1-Mathf.Pow(1-Mathf.Clamp01(k/.16f),3),burst=Mathf.Clamp01((k-.72f)/.28f);
-        Glow(middle,60+merge*120,light,.35f+.5f*merge);
-        for(int i=0;i<3;i++)Ring(middle,(44+i*26)*(.6f+.9f*merge),1.5f,light,.5f*rise*(1-burst*.6f));
+        Core(middle,Mathf.Min(1,Mathf.Pow(k,1.15f)*1.12f),k,three);
         int others=b.seats.Count(s=>s!=0),j=0,slot=0;
         var homes=new System.Collections.Generic.Dictionary<int,Vector2>{[0]=new Vector2(421,285)};
         foreach(int seat in b.seats)if(seat!=0)homes[seat]=SeatOnFelt(j++,others,row).center;
@@ -381,7 +415,22 @@ public sealed partial class PartyTable {
             Ring(middle,r+2,3,0xffffff,.9f);Fill(new Rect(middle.x-r,middle.y-r,r*2,r*2),three?0x6d3bd1:0xe98a22,r);
             if(badge>.5f)Words(new Rect(middle.x-24,middle.y-14,48,28),"×"+leaders.Length,16,0xffffff);
         }
-        if(burst>0){Glow(middle,90+burst*150,0xffffff,.9f*Mathf.Sin(burst*Mathf.PI*.75f));Ring(middle,40+burst*150,4*(1-burst)+1,light,1-burst);}
+        if(burst>0){Glow(middle,40+burst*60,0xffffff,.8f*Mathf.Sin(burst*Mathf.PI*.75f));Ring(middle,40+burst*150,4*(1-burst)+1,light,1-burst);}
+    }
+
+    // One ray of light: a soft-edged wedge, narrow at the bottom, fading towards its far end.
+    Texture2D rayArt;
+    void Ray(Rect r,int ink,float a){
+        if(Event.current.type!=EventType.Repaint)return;
+        if(!rayArt){
+            rayArt=new Texture2D(64,64,TextureFormat.RGBA32,false){wrapMode=TextureWrapMode.Clamp,hideFlags=HideFlags.HideAndDontSave};
+            for(int y=0;y<64;y++)for(int x=0;x<64;x++){
+                float up=(y+.5f)/64,half=.06f+.44f*up,off=Mathf.Abs((x+.5f)/64-.5f);
+                rayArt.SetPixel(x,y,new Color(1,1,1,Mathf.Clamp01((half-off)*28)*(1-up*up)));
+            }
+            rayArt.Apply();
+        }
+        var old=GUI.color;var c=Paint(ink);c.a=a;GUI.color=c;GUI.DrawTexture(r,rayArt);GUI.color=old;
     }
 
     // ---- verdict ----
@@ -392,6 +441,8 @@ public sealed partial class PartyTable {
         var r=rowShow.result;
         bool tie=rowShow.strike.hits.Length==0,mine=Array.IndexOf(rowShow.strike.hits,0)>=0;
         Fill(new Rect(0,0,844,390),mine?0x5a0a0c:0x040a14,0,.38f*pop);
+        // When you are hit the web turns a slow fan of rays behind the card.
+        if(mine)for(int k=0;k<12;k++)Turned(k*30+(reduce?0:age*14),new Vector2(422,200),()=>Ray(new Rect(422-44,-330,88,530),0xff5a4d,.42f*pop));
         var lines=new System.Collections.Generic.List<(string text,int ink)>();
         string comment=RowComment(r);
         if(comment!=null)lines.Add((comment,0xf4ead2));
@@ -404,7 +455,10 @@ public sealed partial class PartyTable {
         float w=Mathf.Clamp(Wide(names,44)+44,388,480);
         foreach(var line in lines)w=Mathf.Clamp(w,Mathf.Min(480,Wide(line.text,13)+40),480);
         bool along=mine&&others.Length>0;
-        float h=52+(tie?0:18)+56+78+lines.Count*23+16,y=Mathf.Max(20,(390-h)/2);
+        // Who shares the loss goes under the title, wrapped as on the web.
+        var with=new System.Collections.Generic.List<string>();
+        if(along){string line="ALONG WITH ";foreach(var n in others){string more=(line.EndsWith("WITH ")||line==""?"":" · ")+n.ToUpperInvariant();if(Wide(line+more,13)*1.1f>w-36&&line!=""){with.Add(line+" ·");line=n.ToUpperInvariant();}else line+=more;}with.Add(line);if(with.Count>2)with=new(){with[0],with[1]+" …"};}
+        float h=52+(tie||mine?0:18)+56+78+with.Count*17+lines.Count*23+16,y=Mathf.Max(20,(390-h)/2);
         var old=GUI.color;
         var box=new Rect(422-w/2,y,w,h);
         Fill(new Rect(box.x,box.y+7,w,h),0,22,.45f*pop);
@@ -412,8 +466,14 @@ public sealed partial class PartyTable {
         if(pop<.5f){GUI.color=old;return;}
         Words(new Rect(box.x,y+14,w,30),"R O W   "+(rowShow.row+1),24,0xe8d3a2);
         float at=y+46;
-        if(!tie){Words(new Rect(box.x,at,w,16),mine?along?"along with "+string.Join(" · ",others):"":others.Length>1?"L O S E R S":"L O S E R",13,0xff9b94);at+=18;}
-        Words(new Rect(box.x+8,at,w-16,48),names,44,mine?0xff6b5e:0xf4ead2);at+=58;
+        if(!tie&&!mine){Words(new Rect(box.x,at,w,16),others.Length>1?"L O S E R S":"L O S E R",13,0xff9b94);at+=18;}
+        if(!mine&&others.Length>3&&Wide(names,26)>w-16){
+            // A long list takes two lines rather than shrinking away.
+            int half=(others.Length+1)/2;
+            Words(new Rect(box.x+8,at-2,w-16,27),string.Join("  ·  ",others.Take(half)),24,0xf4ead2);
+            Words(new Rect(box.x+8,at+24,w-16,27),string.Join("  ·  ",others.Skip(half)),24,0xf4ead2);
+        }else Words(new Rect(box.x+8,at,w-16,48),names,44,mine?0xff6b5e:0xf4ead2);at+=with.Count>0?50:58;
+        foreach(var line in with){Words(new Rect(box.x+8,at,w-16,16),line,13,0xff9b94);at+=17;}if(with.Count>0)at+=6;
         if(tie){var none=new Rect(422-66,at,132,32);Fill(none,0x3a3f55,12);Words(none,"No penalty",16,0xffffff);}
         else{
             var pill=new Rect(422-73,at,146,66);
@@ -422,7 +482,14 @@ public sealed partial class PartyTable {
             Words(new Rect(pill.x+66,at,74,66),"×"+rowShow.strike.show.penalty,42,0x2b1300);
         }
         at+=tie?42:76;
-        foreach(var line in lines){Words(new Rect(box.x+8,at,w-16,23),line.text,14,line.ink);at+=23;}
+        foreach(var line in lines){
+            bool said=line.text==comment,called=line.ink==0x9ef0bd;float wide=Mathf.Min(w-40,Wide(line.text,14)),left=box.center.x-wide/2-(said||called?10:0);
+            if(said){ // the commentator's microphone, and a slant to the words
+                Turned(18,new Vector2(left+4,at+11),()=>{Fill(new Rect(left+1,at+3,7,10),0xc9d2e2,3.5f);Fill(new Rect(left+1,at+6,7,1),0x59647a);Fill(new Rect(left+1,at+8,7,1),0x59647a);Fill(new Rect(left+3,at+13,3,7),0x77839b,1);});
+                if(webText!=null)webText.fontStyle=FontStyle.Italic;
+            }else if(called){Fill(new Rect(left-1,at+5,13,13),0xff5a5a,6.5f);Fill(new Rect(left+1.5f,at+7.5f,8,8),0xffffff,4);Fill(new Rect(left+3.5f,at+9.5f,4,4),0xff5a5a,2);}
+            Words(new Rect(box.x+8+(said||called?10:0),at,w-16,23),line.text,14,line.ink);if(webText!=null)webText.fontStyle=FontStyle.Normal;at+=23;
+        }
         GUI.color=old;
     }
     string RowComment(System.Collections.Generic.Dictionary<string,object> r){
@@ -539,24 +606,32 @@ public sealed partial class PartyTable {
         if(wonAt<0||age>7)return;
         float pop=Mathf.Clamp01(age/.25f)*Mathf.Clamp01((7-age)/.3f);
         Fill(new Rect(0,0,844,390),0x040714,0,.88f*pop);
-        Glow(new Vector2(422,195),330,0xffc04a,.5f*pop);
+        Glow(new Vector2(422,195),235,0xffc04a,.2f*pop);
         var box=new Rect(264,42,316,304);
         Fill(new Rect(box.x-2,box.y-2,box.width+4,box.height+4),0xffd23f,20,pop);Fill(box,0x171d3c,18,pop);
         if(pop<.6f)return;
         Words(new Rect(box.x,box.y+20,316,26),string.Join("\u200a\u2009","YOU WON THE ROUND!".ToCharArray()),16,0xffe3a0);
-        for(int k=0;k<18;k++)Turned(k*20+(reduce?0:age*14),new Vector2(422,146),()=>{Fill(new Rect(419.5f,68,5,40),0xffd35a,2,.16f);Fill(new Rect(420.5f,76,3,34),0xffd35a,1.5f,.3f);});
-        Glow(new Vector2(422,146),70,0xffd35a,.6f);Fill(new Rect(370,94,104,104),0xffd35a,52,.5f);
+        for(int k=0;k<18;k++)Turned(k*20+(reduce?0:age*14),new Vector2(422,146),()=>Ray(new Rect(422-9,40,18,106),0xffd35a,.5f));
+        Glow(new Vector2(422,146),62,0xffd35a,.3f);
         Portrait(422,146,92,0);
         int wins=s.List("players")?.Find(p=>p.Text("id")==me).Int("wins")??1,prize=s.Map("placeWp").Int(me);
         Words(new Rect(box.x+8,206+2,300,32),wins+(wins==1?" round win":" round wins")+" in this room",21,0xffffff);
         int purse=s.Map("wallet").Int("pts");
         if(prize>0)Words(new Rect(box.x,238,316,24),"+"+prize+" Crowns"+(purse>0?"  ·  "+purse+" to spend":""),13,0xc9c6c0);
-        if(WebButton(new Rect(342,277,160,42),"Nice!",0xe2c98e,0x1a1407,14,0xffe9b8))wonAt=-1;
+        if(WebButton(new Rect(342,277,160,42),"      Open the shop",0xe2c98e,0x1a1407,14,0xffe9b8)){wonAt=-1;OpenShop("av");}
+        Pic("Shop",new Rect(357,288,19,19));
+        if(Event.current.type==EventType.MouseDown&&age>.4f){wonAt=-1;Event.current.Use();}
     }
 
     // ---- sound: the web's own recipes, rendered once each ----
     AudioSource crownVoice;
     readonly System.Collections.Generic.Dictionary<string,AudioClip> crownClips=new();
+    // Word reactions have recorded voices, as on the web; the rest are its synthesised sounds.
+    void ReactionSound(string key){
+        string name="voice_"+key;
+        if(!crownClips.ContainsKey(name))crownClips[name]=Resources.Load<AudioClip>("Crown/Voices/"+key);
+        CrownPlay(crownClips[name]?name:"emo_"+key);
+    }
     void CrownPlay(string name){
         if(muted||privacy.Hidden||checkingOptions)return;
         if(!crownClips.TryGetValue(name,out var clip)){
@@ -567,14 +642,6 @@ public sealed partial class PartyTable {
         if(!clip)return;
         if(!crownVoice){crownVoice=gameObject.AddComponent<AudioSource>();crownVoice.playOnAwake=false;crownVoice.spatialBlend=0;}
         crownVoice.PlayOneShot(clip,.7f);
-    }
-}
-public sealed partial class PartyStage {
-    internal void StrikeLayer(int layer){
-        foreach(var root in new[]{hammerRoot,iceRoot,artillery,fleet,volleyRoot,comets[0]?.root,comets[1]?.root,comets[2]?.root}){
-            if(!root||!root.gameObject.activeSelf)continue;
-            foreach(var part in root.GetComponentsInChildren<Transform>())part.gameObject.layer=layer;
-        }
     }
 }
 #endif

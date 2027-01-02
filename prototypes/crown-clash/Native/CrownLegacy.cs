@@ -44,7 +44,7 @@ public sealed partial class PartyTable {
     }
     partial void DrawCrownLegacy(ref bool used){
         DrawCrownScreen(ref used);
-        if(used)Confetti();
+        if(used){Confetti();ThrownGifts();}
     }
     void DrawCrownScreen(ref bool used){
         if(!state.localRoom&&state.activity is CrownCallSheet done&&done.board?.latest.Length>0&&done.roomSeats==null){used=true;PracticeHall(done);return;}
@@ -117,11 +117,35 @@ public sealed partial class PartyTable {
     void CrownRail(){
         if(Face("Fold",new Rect(789,327,46,46)))railFolded=!railFolded;
         if(!railFolded){
-            if(ActionFace("Chat",new Rect(789,165,46,46),"Table chat"))return;
-            if(Face("React",new Rect(789,219,46,46)))ShowSheet("Reactions");
-            if(GUI.Button(new Rect(789,273,46,46),GUIContent.none,GUIStyle.none)){Tap();ShowSheet("Profile");}
-            Fill(new Rect(789,273,46,46),0xc9a96a,23,.6f);Fill(new Rect(790,274,44,44),0x101a33,22);
-            Portrait(812,296,40,0);
+            // The web's column, from the bottom up.
+            float y=273;
+            if(GUI.Button(new Rect(789,y,46,46),GUIContent.none,GUIStyle.none)){Tap();ShowSheet("Profile");}
+            Fill(new Rect(789,y,46,46),0xc9a96a,23,.6f);Fill(new Rect(790,y+1,44,44),0x101a33,22);
+            Pic("Profile",new Rect(793,y+4,38,38));
+            if(CanSwitch()){
+                y-=54;
+                if(GUI.Button(new Rect(789,y,46,46),GUIContent.none,GUIStyle.none)){Tap();OpenSwitch();return;}
+                Fill(new Rect(789,y,46,46),0xc9a96a,23,.45f);Fill(new Rect(790,y+1,44,44),0x1b2338,22);
+                Words(new Rect(788,y+9,48,15),"Switch",10,Ice);Words(new Rect(788,y+21,48,15),"game",10,Ice);
+            }
+            y-=54;
+            if(Face("React",new Rect(789,y,46,46)))ShowSheet("Reactions");
+            y-=54;
+            if(ActionFace("Chat",new Rect(789,y,46,46),"Table chat"))return;
+#if PARTY_VOICE
+            // The small microphone on the chat button opens voice.
+            if(VoiceControls){
+                if(session!=null)Fill(new Rect(783,y+27,13,13),0x2f9e5f,6.5f);
+                if(GUI.Button(new Rect(774,y+22,26,26),GUIContent.none,GUIStyle.none)){Tap();ShowSheet("Sound");return;}
+            }
+#endif
+            if(GiftCount()>0){
+                y-=54;
+                if(GUI.Button(new Rect(789,y,46,46),GUIContent.none,GUIStyle.none)){Tap();giftPick=null;ShowSheet("Consumables");return;}
+                Fill(new Rect(789,y,46,46),0xc9a96a,23,.6f);Fill(new Rect(790,y+1,44,44),0x101a33,22);
+                GiftArt("fab",new Rect(797,y+8,30,30));
+                Fill(new Rect(821,y-2,16,16),0xe2442f,8);Words(new Rect(817,y-2,24,16),GiftCount().ToString(),9,0xffffff);
+            }
         }
         var current=RoomWeb.Current?.state;
         if(current==null)return;
@@ -133,7 +157,7 @@ public sealed partial class PartyTable {
             if(item.Int("n")<=seenReaction)continue;
             seenReaction=item.Int("n");
             if(item.Text("id")==current.Text("meId"))continue;
-            lastReaction=System.Array.IndexOf(reactionKeys,item.Text("e"));reactionTime=Time.unscaledTime;
+            lastReaction=System.Array.IndexOf(reactionKeys,item.Text("e"));reactionTime=Time.unscaledTime;ReactionSound(item.Text("e"));
         }
         float age=Time.unscaledTime-reactionTime;
         if(lastReaction>=0&&age<1.6f)ReactionArt(lastReaction,new Rect(691,reduce?117:133-age*37,50,50));
@@ -145,9 +169,11 @@ public sealed partial class PartyTable {
                 bool tap=WebButton(cell,"");
                 ReactionArt(i,new Rect(cell.x+23,cell.y+15,60,60));
                 if(tap&&Time.unscaledTime-reactionTime>1&&RoomWeb.Current?.Act("emote",new System.Collections.Generic.Dictionary<string,object>{{"e",reactionKeys[i]}})==true){
-                    lastReaction=i;reactionTime=Time.unscaledTime;sheet=null;return;
+                    ReactionSound(reactionKeys[i]);lastReaction=i;reactionTime=Time.unscaledTime;sheet=null;return;
                 }
             }
+        }else if(current=="Consumables"){
+            GiftTray();
         }else if(current.StartsWith("Row ")){
             string rule=current=="Row 1"?"Highest card wins.":current=="Row 2"?"Lowest card wins.":current=="Row 3"?"Get close to 10.5 with two cards.":"Make your strongest three-card pattern.";
             Words(new Rect(166,146,510,52),rule,19);
@@ -158,6 +184,7 @@ public sealed partial class PartyTable {
         if(string.IsNullOrEmpty(code))return;
         var (rank,suit)=CardArt.Decode(code,false);
         Tile(r,gold?0xffecc1:0xfffcf7,gold?0xf4b441:0xd8dae1,5);
+        if(!gold){deckStyle=DeckOf(0);DeckFace(r);deckStyle=null;}
         int color=suit=='D'||suit=='H'||suit=='J'?0xc82d43:0x161a27;
         float w=r.width;
         Words(new Rect(r.x+1,r.y+1,18,15),rank,12,color);

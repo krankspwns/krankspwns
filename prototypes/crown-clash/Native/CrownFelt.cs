@@ -3,23 +3,22 @@ using System.Linq;
 using System.Collections.Generic;
 using UnityEngine;
 public sealed partial class PartyTable {
-    Camera platformCamera;
-    RenderTexture travellerStrip,travellerLight;
+    Camera feltCamera;
+    RenderTexture feltStrip,travellerLight;
     Material travellerInk;
     readonly List<Transform> feltNodes=new();
     readonly List<int> feltLayers=new();
-    AvatarRig[] cachedSeats;
-    void LateUpdate(){
-        RenderStrike();
+    AvatarRig[] feltSeats;
+    partial void CrownFrame(){
         if(state==null||!(state.activity is RevealPacket||TableRow()!=null&&Time.frameCount-tableFrame<=2)||seats==null||seats.Length==0||privacy.Hidden)return;
-        if(!platformCamera){
-            platformCamera=new GameObject("Podium players").AddComponent<Camera>();
-            platformCamera.transform.SetParent(transform,false);platformCamera.enabled=false;
-            platformCamera.clearFlags=CameraClearFlags.SolidColor;platformCamera.backgroundColor=Color.clear;
-            platformCamera.orthographic=true;platformCamera.allowHDR=false;platformCamera.cullingMask=1<<29;
+        if(!feltCamera){
+            feltCamera=new GameObject("Podium players").AddComponent<Camera>();
+            feltCamera.transform.SetParent(transform,false);feltCamera.enabled=false;
+            feltCamera.clearFlags=CameraClearFlags.SolidColor;feltCamera.backgroundColor=Color.clear;
+            feltCamera.orthographic=true;feltCamera.allowHDR=false;feltCamera.cullingMask=1<<29;
         }
-        if(cachedSeats!=seats){
-            cachedSeats=seats;
+        if(feltSeats!=seats){
+            feltSeats=seats;
             feltNodes.Clear();feltLayers.Clear();
             foreach(var seat in seats)foreach(var part in seat.root.GetComponentsInChildren<Transform>(true)){
                 feltNodes.Add(part);feltLayers.Add(part.gameObject.layer);
@@ -30,17 +29,17 @@ public sealed partial class PartyTable {
             var deep=SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.ARGBHalf)?RenderTextureFormat.ARGBHalf:RenderTextureFormat.ARGB32;
             int tall=Mathf.RoundToInt(width*2.26f/1.95f);
             travellerLight=new RenderTexture(width*seats.Length,tall,24,deep,RenderTextureReadWrite.Linear);
-            travellerStrip=new RenderTexture(width*seats.Length,tall,0,deep,RenderTextureReadWrite.Linear);
+            feltStrip=new RenderTexture(width*seats.Length,tall,0,deep,RenderTextureReadWrite.Linear);
             if(!travellerInk)travellerInk=new Material(Resources.Load<Shader>("CrownInk"));
-            platformCamera.targetTexture=travellerLight;
-            platformCamera.orthographicSize=1.13f*SeatScale;
-            platformCamera.transform.position=new Vector3(0,.42f+SeatScale,-6);
+            feltCamera.targetTexture=travellerLight;
+            feltCamera.orthographicSize=1.13f*SeatScale;
+            feltCamera.transform.position=new Vector3(0,.42f+SeatScale,-6);
         }
-        if(reduce&&travellerStrip.IsCreated())return;
+        if(reduce&&feltStrip.IsCreated())return;
         for(int i=0;i<feltNodes.Count;i++)if(feltNodes[i])feltNodes[i].gameObject.layer=29;
-        try{platformCamera.Render();}
+        try{feltCamera.Render();}
         finally{for(int i=0;i<feltNodes.Count;i++)if(feltNodes[i])feltNodes[i].gameObject.layer=feltLayers[i];}
-        Graphics.Blit(travellerLight,travellerStrip,travellerInk);
+        Graphics.Blit(travellerLight,feltStrip,travellerInk);
     }
     // Only one opaque backdrop is visible at once. Reuse its buffer and
     // convert once per change, without touching card or avatar colours.
@@ -73,22 +72,23 @@ public sealed partial class PartyTable {
         if(surfaceBuffer){surfaceBuffer.Release();Destroy(surfaceBuffer);surfaceBuffer=null;}
         surfaceSource=null;
     }
-    void OnDisable(){
+    partial void CrownOff(){
         if(surfaceInk){Destroy(surfaceInk);surfaceInk=null;}
         DropSurface();
         if(sceneBuffer){sceneBuffer.Release();Destroy(sceneBuffer);sceneBuffer=null;scenePicture=null;sceneKey=null;}
-        cachedSeats=null;if(platformCamera)platformCamera.targetTexture=null;
-        DropStrip();DropStrike();beasts?.Close();beasts=null;
+        feltSeats=null;if(feltCamera)feltCamera.targetTexture=null;
+        DropStrip();beasts?.Close();beasts=null;
     }
     void DropStrip(){
-        if(travellerStrip){travellerStrip.Release();Destroy(travellerStrip);travellerStrip=null;}
+        if(feltStrip){feltStrip.Release();Destroy(feltStrip);feltStrip=null;}
         if(travellerLight){travellerLight.Release();Destroy(travellerLight);travellerLight=null;}
     }
-    void Traveller(int i,float x,float foot,float size){
-        if(!travellerStrip||cachedSeats!=seats)return;
+    void FeltFigure(int i,float x,float foot,float size){
+        if(!feltStrip||feltSeats!=seats)return;
         float n=seats.Length;
+        SeatAt(i,new Vector2(x,foot-size*.45f),size);
         Fill(new Rect(x-size*.32f,foot-size*.07f,size*.64f,size*.105f),0x090617,size*.06f,.55f);
-        GUI.DrawTextureWithTexCoords(new Rect(x-size*.43f,foot-.94f*size,size*.86f,size),travellerStrip,new Rect(i/n,0,1/n,1));
+        GUI.DrawTextureWithTexCoords(new Rect(x-size*.43f,foot-.94f*size,size*.86f,size),feltStrip,new Rect(i/n,0,1/n,1));
     }
     // Never look up another player's private board. Opponent faces come exclusively
     // from the validated reveal packet, including partially opened rows.

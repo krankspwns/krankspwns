@@ -112,7 +112,8 @@ public sealed partial class RoomLink {
             if(status==200){
                 interrupted=false;connected=true;
                 if(action=="leave"){Forget();return;}
-                Adopt(RoomJson.Parse(text) as Dictionary<string,object>);
+                var data=RoomJson.Parse(text) as Dictionary<string,object>;
+                if(!Followed(data,owner))Adopt(data);
                 return;
             }
             if(status==0){
@@ -121,6 +122,22 @@ public sealed partial class RoomLink {
             }else{error=Message(status,text);errorUntil=clock()+3500;}
             nextPoll=0;
         }));
+        return true;
+    }
+    // The host moved the whole room to another game. The reply names the new
+    // room, and the seat keeps the same player id and secret there.
+    public sealed class Move{public string game;public Seat seat;}
+    public Move moved {get;private set;}
+    public Move TakeMove(){var move=moved;moved=null;return move;}
+    bool Followed(Dictionary<string,object> data,Seat owner){
+        var next=data.Map("roomSwitch");
+        if(next==null)return false;
+        string code=next.Text("code"),game=next.Text("game");
+        bool valid=code!=null&&code.Length==4&&!string.IsNullOrEmpty(game)&&next.Text("pid")==owner.pid;
+        foreach(char c in code??"")if(c<'A'||c>'Z')valid=false;
+        if(!valid){error="Could not verify your new room. Ask the host for its code.";nextPoll=clock()+3000;return true;}
+        moved=new Move{game=game,seat=new Seat{code=code,pid=owner.pid,tok=owner.tok}};
+        Forget();
         return true;
     }
     void Forget(){seat=null;state=null;connected=false;interrupted=false;wear=null;remember?.Invoke(null);}
@@ -151,7 +168,9 @@ public sealed partial class RoomLink {
                     polling=false;
                     if(seat!=owner)return;
                     if(status==200){
-                        Adopt(RoomJson.Parse(text) as Dictionary<string,object>);
+                        var data=RoomJson.Parse(text) as Dictionary<string,object>;
+                        if(Followed(data,owner))return;
+                        Adopt(data);
                         if(!connected)error="";
                         connected=true;
                         // Keep a failed move's message until the next action.

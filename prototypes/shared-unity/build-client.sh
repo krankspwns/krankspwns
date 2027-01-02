@@ -19,24 +19,20 @@ echo "$p"
 mkdir -p "$p"/{Assets,Packages,ProjectSettings,Output}
 cp -R Runtime Editor "$p/Assets/"
 cp -R "$source_dir" "$p/Assets/$game"
+if [[ "$game" == last-train && "$target" == StandaloneOSX && -e "$source_dir/Plugins/iOS/TrainMemo.mm" ]]; then
+  mkdir -p "$p/Assets/Plugins/macOS"
+  xcrun --sdk macosx clang++ -arch arm64 -mmacosx-version-min=12.0 -fobjc-arc -dynamiclib -framework Foundation -framework AVFoundation \
+    "$source_dir/Plugins/iOS/TrainMemo.mm" -o "$p/Assets/Plugins/macOS/libTrainMemo.dylib"
+fi
+if [[ -n "${PARTY_WITH:-}" ]];then
+  other=$(basename "$(cd "$PARTY_WITH/.." && pwd)")
+  case "$other" in crown-clash|last-train) ;; *) exit 2;;esac
+  cp -R "$PARTY_WITH" "$p/Assets/$other"
+fi
 cp manifest.json "$p/Packages/"
 echo "m_EditorVersion: 6000.0.62f1" >"$p/ProjectSettings/ProjectVersion.txt"
 if [[ -n "${LIVEKIT_UNITY:-}" ]];then
-  : "${VOICE_SOURCE:?Set to Vault Rush Unity6/Assets/Voice}"
-  cp -R "$VOICE_SOURCE" "$p/Assets/Voice"
-  cp "$VOICE_SOURCE/../Editor/VaultVoiceBuild.cs" "$p/Assets/Editor/"
-  echo '-define:PARTY_VOICE' >"$p/Assets/csc.rsp"
-  python3 - "$p/Packages/manifest.json" "$LIVEKIT_UNITY" <<'PY'
-from pathlib import Path
-import json,sys
-pkg,sdk=map(Path,sys.argv[1:])
-meta=json.loads((sdk/'package.json').read_text())
-if meta['name']!='io.livekit.livekit-sdk' or meta['version']!='2.2.0':raise SystemExit("Expected LiveKit Unity 2.2.0")
-if (sdk/'Runtime/Plugins/Google.Protobuf.dll').stat().st_size<1024:raise SystemExit("Fetch SDK binaries via Git LFS")
-s=json.loads(pkg.read_text())
-s['dependencies'].update({meta['name']:'file:'+str(sdk.resolve()),'com.unity.nuget.newtonsoft-json':'3.2.1','com.unity.modules.screencapture':'1.0.0'})
-pkg.write_text(json.dumps(s,indent=2))
-PY
+  bash voice.sh "$p"
 fi
 PARTY_GAME="$game" "${UNITY:-/Applications/Unity/Hub/Editor/6000.0.62f1/Unity.app/Contents/MacOS/Unity}" -batchmode -quit -projectPath "$p" -buildTarget "$target" -executeMethod BuildParty.Build -logFile "$p/build.log"
 grep 'Party build ' "$p/build.log"

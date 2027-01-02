@@ -43,7 +43,7 @@ function createHost({ ownerFixture = false, testClock = false } = {}) {
     }
     if (!Object.hasOwn(ROUTES, name)) return reply(404, { error: 'Unknown room service.' });
     const chunks = []; let size = 0;
-    req.on('data', (c) => { size += c.length; if (size > LIMIT) req.destroy(); else chunks.push(c); });
+    req.on('data', (c) => { size += c.length; if (size > (name === "last-train" ? 704 * 1024 : LIMIT)) req.destroy(); else chunks.push(c); });
     req.on('end', async () => {
       const raw = Buffer.concat(chunks).toString('utf8');
       let status = 200, out = null;

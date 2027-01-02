@@ -83,7 +83,8 @@ public sealed partial class PartyTable {
     }
     void CardBack(Rect r){
         Fill(new Rect(r.x,r.y+2,r.width,r.height),0,4,.42f);
-        Pic("Back",r);
+        var art=string.IsNullOrEmpty(deckStyle)?null:Art("Shop/card-back-"+deckStyle);
+        if(art)GUI.DrawTexture(r,art);else Pic("Back",r);
     }
     // A hand of cards, fanned the way the web table holds them. Returns half the width they cover.
     float Fan(float x,float y,float w,int n,bool own,Func<int,string> face,Func<int,float> flip,float lap=0,Action<Rect> over=null){
@@ -119,6 +120,7 @@ public sealed partial class PartyTable {
         var (rank,suit)=CardArt.Decode(code,false);
         Fill(new Rect(r.x,r.y+3,r.width,r.height),0,5,.42f);
         Fill(r,0xcfd2d6,5);Fill(new Rect(r.x+.8f,r.y+.8f,r.width-1.6f,r.height-1.6f),0xf7f8f6,4.4f);
+        DeckFace(r);
         int color=suit=='D'||suit=='H'||suit=='J'?0xc43347:0x161a27;
         var t=Mark(suit);
         int size=Mathf.RoundToInt(Mathf.Clamp(r.width*.27f,9,17));
@@ -216,9 +218,9 @@ public sealed partial class PartyTable {
         }
     }
     // How one seat stands while its row is being judged.
-    struct Standing {public bool up,lost,safe,danger,best,judging;public string word;public int ink;public CrownArena.Label? value;}
-    Standing Stand(RowShow show,float t,int j,int seat,bool opened){
-        var s=new Standing{up=opened,word=opened?"OPENED":"HIDDEN",ink=opened?0x9ff0c0:0xb9c9c0};
+    struct RowStanding {public bool up,lost,safe,danger,best,judging;public string word;public int ink;public CrownArena.Label? value;}
+    RowStanding Stand(RowShow show,float t,int j,int seat,bool opened){
+        var s=new RowStanding{up=opened,word=opened?"OPENED":"HIDDEN",ink=opened?0x9ff0c0:0xb9c9c0};
         if(show==null)return s;
         double lag=t*1000;
         bool mine=show.Lost(j),all=AllLanded(t);
@@ -230,7 +232,7 @@ public sealed partial class PartyTable {
         s.word=s.lost?"✗ LOST":s.safe?"✓ SAFE":"• • •";s.ink=s.lost?0xff9b94:s.safe?0x9ff0c0:0xb9c9c0;
         return s;
     }
-    void Foot(Rect r,Standing s,float alpha=.75f){
+    void Foot(Rect r,RowStanding s,float alpha=.75f){
         Fill(r,s.lost?0x6b2026:s.up||s.safe?0x1f5a42:0x2c5546,5,alpha);
         Words(r,s.word,s.judging?10:8,s.ink);
     }
@@ -248,7 +250,7 @@ public sealed partial class PartyTable {
         if(crownMark=="bitten"){Fill(new Rect(r.xMax-r.width*.34f,r.y+r.height*.1f,r.width*.5f,r.width*.5f),0x0f3529,r.width*.25f);Fill(new Rect(r.x-r.width*.14f,r.y+r.height*.55f,r.width*.42f,r.width*.42f),0x0f3529,r.width*.21f);}
     }
     void WebFelt(RevealPacket b){
-        CrownSurface("Felt");
+        CrownSurface(TableStyle());
         var show=playingGuest!=null&&rowShow?.strike==playingGuest?rowShow:null;
         float t=show!=null?ShowTime:0;
         int row=show!=null?show.row:Mathf.Min(3,b.row),n=CrownArena.Rows[row],first=CrownArena.Start(row);
@@ -276,7 +278,7 @@ public sealed partial class PartyTable {
             Turned(f.turn,new Vector2(x,y+tall/2),()=>{
                 Fill(new Rect(x-panel/2,y,panel,tall),mood.lost?0xa33a3a:mood.danger?0xb04a3e:mood.safe?0x3f7d5f:0x1d4a3a,16,.6f);
                 Fill(new Rect(x-panel/2+1,y+1,panel-2,tall-2),mood.lost?0x4a1a1c:mood.danger?0x1a3328:0x113a2d,15,.86f);
-                Traveller(seat,x,y+64,panel<70?64:72);
+                FeltFigure(seat,x,y+64,panel<70?64:72);
                 if(points>0){
                     var chip=new Rect(x+panel/2-26,y+5,23,14);
                     Fill(chip,0xb8272b,7);Words(chip,"×"+points,10,0xffffff);
@@ -288,7 +290,7 @@ public sealed partial class PartyTable {
                 float half=(n-1)*.5f*card*step+card*.5f;
                 if(mood.best)Glow(new Vector2(x,cy),half+52,0xffe08a,.95f);
                 if(holding)Hands(x,cy+card*.12f,half-(n==1?1:-1),card,false,"opp-back-"+cuff);
-                Fan(x,cy,card,n,false,Shown,Flip,f.tight?.54f:0,mood.lost?Scar:null);
+                deckStyle=DeckOf(seat);Fan(x,cy,card,n,false,Shown,Flip,f.tight?.54f:0,mood.lost?Scar:null);deckStyle=null;
                 if(holding)Hands(x,cy+card*.12f,half-(n==1?1:-1),card,false,"opp-front");
                 float below=y+tall-(row>1?35:20);
                 int fit=panel<80?1:3,calls=Mathf.Min(fit,who.Count);
@@ -348,7 +350,7 @@ public sealed partial class PartyTable {
         LateBanner(true);
         if(state.localRoom)CrownRail();
     }
-    void OwnHand(RevealPacket b,int j,int row,int n,int first,bool open,Func<int,string> shown,Func<int,float> flip,Standing mood,int points,int losses,int dots){
+    void OwnHand(RevealPacket b,int j,int row,int n,int first,bool open,Func<int,string> shown,Func<int,float> flip,RowStanding mood,int points,int losses,int dots){
         float w=CrownArena.HandWidth(row,838,384,true,true),h=w*1.43f,x=421.5f,y=331-h/2-(n==3?4:0);
         string Mine(int k)=>shown(k) is string s&&s.Length>0?s:MyFace(first+k);
         float half=(n-1)*.5f*(w+(n==2?3:4))+w*.5f;
@@ -359,9 +361,9 @@ public sealed partial class PartyTable {
         }
         if(mood.best)Glow(new Vector2(x,y),half+62,0xffe08a,.95f);
         if(holding)Hands(x,317,half,w,true,"hand-back");
-        Fan(x,y,w,n,true,Mine,flip,0,mood.lost?Scar:null);
+        deckStyle=DeckOf(0);Fan(x,y,w,n,true,Mine,flip,0,mood.lost?Scar:null);deckStyle=null;
         if(holding)Hands(x,317,half,w,true,"hand-front");
-        Traveller(0,OwnFigure(row),374,92);
+        FeltFigure(0,OwnFigure(row),374,92);
         int flipUp=FindChoice("Reveal my row");
         bool judged=mood.judging||mood.lost||mood.safe;
         var who=Callers(0,row);
@@ -393,7 +395,7 @@ public sealed partial class PartyTable {
             for(int k=0;k<n;k++){
                 var c=new Rect(x+64+k*39,y,36,51);
                 string face=MyFace(first+k);
-                if(face!=null)FeltCard(c,face);else CardBack(c);
+                deckStyle=DeckOf(0);if(face!=null)FeltCard(c,face);else CardBack(c);deckStyle=null;
             }
         }
     }
@@ -447,7 +449,7 @@ public sealed partial class PartyTable {
         Fill(new Rect(r.x+5,r.yMax-3.5f,(r.width-10)*Mathf.Clamp01(left/8),2.5f),0xffe3a0,1.2f);
     }
     void WebPodium(RevealPacket b){
-        CrownSurface("Hall");
+        HallBack(b.seats.Length);
         var s=RoomWeb.Current?.state;
         var people=s?.List("players");
         bool Again(int seat)=>people?.Find(p=>p.Text("id")==PersonId(seat)).Flag("nextReady")==true;
@@ -474,13 +476,14 @@ public sealed partial class PartyTable {
         Words(new Rect(178,83,300,32),"ROUND "+Mathf.Max(1,s.Int("round"))+"  ·  LOWEST PENALTY WINS",10,0xe8d3a2,TextAnchor.MiddleLeft);
         if(Choice(new Rect(696,83,121,32),"Session standings","      Scoreboard",0x282d3e))return;
         if(FindChoice("Session standings")>=0)Pic("Trophy",new Rect(709,91,15,15));
-        HallStage(b.seats,b.points,seat=>s.Map("placeWp").Int(PersonId(seat)??""),seat=>people?.Find(p=>p.Text("id")==PersonId(seat)).Int("wins")??0);
+        HallStage(b.seats,b.points,seat=>s.Map("placeWp").Int(PersonId(seat)??""),seat=>people?.Find(p=>p.Text("id")==PersonId(seat)).Int("wins")??0,seat=>{int at=Array.IndexOf(b.seats,seat),n=0;for(int m=b.losses[at];m>0;m&=m-1)n++;return n;});
         LateBanner(true);
         CrownRail();
     }
     // The podium for both a room and practice.
-    void HallStage(int[] order,int[] points,Func<int,int> prizeOf,Func<int,int> winsOf){
+    void HallStage(int[] order,int[] points,Func<int,int> prizeOf,Func<int,int> winsOf,Func<int,int> lostOf){
         var b=(seats:order,points);
+        if(order.Length>3){FullHall(order,points,prizeOf,winsOf,lostOf);return;}
         var rank=Enumerable.Range(0,b.seats.Length).OrderBy(i=>b.points[i]).ToArray();
         int place=1;
         bool draw=b.points.Length>1&&b.points.All(p=>p==b.points[0]);
@@ -498,7 +501,7 @@ public sealed partial class PartyTable {
                 float glint=Mathf.Max(0,Mathf.Sin(Time.unscaledTime*1.7f+q*2.1f));
                 Fill(new Rect(x-70+q*33,foot-96+q*37%60,3,3),0xffe9ae,1.5f,glint*.9f);
             }
-            Traveller(seat,x,foot,size);
+            FeltFigure(seat,x,foot,size);
             Words(new Rect(x-83,top-59,166,17),state.names[seat]+(seat==0&&state.names[seat]!="You"?" (You)":""),14,seat==0?0xe8d3a2:0xf4ead2);
             Words(new Rect(x-83,top-41,166,15),b.points[j]+" Pts",12,0xe8d3a2);
             int prize=prizeOf(seat);
@@ -513,21 +516,81 @@ public sealed partial class PartyTable {
                 Fill(new Rect(x+3,top-23,36,17),0x4b4232,8.5f);Pic("Trophy",new Rect(x+8,top-20,11,11));Words(new Rect(x+19,top-23,18,17),"×"+wins,10,0xe8d3a2);
             }
         }
-        // Everyone below the podium, in two columns either side of the light.
-        for(int k=3;k<rank.Length;k++){
-            int j=rank[k],seat=b.seats[j],at=k-3;
-            float x=at%2==0?34:650,y=128+at/2*27;
-            Fill(new Rect(x,y,150,24),0x1b2136,8,.92f);
-            Words(new Rect(x+4,y,22,24),(1+rank.Count(q=>b.points[q]<b.points[j])).ToString(),11,0xc9a96a);
-            Portrait(x+36,y+12,20,seat);
-            Words(new Rect(x+49,y,62,24),state.names[seat],11,0xf4ead2,TextAnchor.MiddleLeft);
-            Words(new Rect(x+106,y,42,24),b.points[j]+" Pts",10,0xe8d3a2);
+    }
+    Texture2D beamShape;
+    float hallScroll,hallFrom,hallDown;bool hallHeld;
+    void HallBack(int count){
+        if(count<=3){CrownSurface("Hall");return;}
+        CrownSurface("Room");
+        Fill(new Rect(14,8,816,390),0x4a4d5c,14,.5f);Fill(new Rect(15,9,814,390),0x1a2136,13,.55f);
+        Fill(new Rect(27,19,790,56),0x6a5f4a,13,.7f);Fill(new Rect(28,20,788,54),0x2a2d36,12);
+        Fill(new Rect(27,123,403,248),0x4b4a45,16,.8f);Fill(new Rect(28,124,401,246),0x141a30,15);
+        if(!beamShape)beamShape=Baked(128,(x,y)=>.3f+.35f*(y+1)-Mathf.Abs(x));
+        Stamped(beamShape,new Rect(134,124,190,246),0xffe9b0,.3f);
+        Glow(new Vector2(229,360),190,0xffc655,.16f);
+    }
+    void HallChips(float right,float y,bool win,int wins,int prize){
+        if(prize>0){
+            right-=52;Fill(new Rect(right,y,52,18),0x8a7340,9);Fill(new Rect(right+1,y+1,50,16),0x30302f,8);
+            Fill(new Rect(right+4,y+3.5f,11,11),0xffd35a,5.5f);Fill(new Rect(right+5,y+4.5f,9,9),0x4b3a18,4.5f);Words(new Rect(right+2,y+2,15,14),"C",8,0xffd35a);
+            Words(new Rect(right+15,y,36,18),"+"+prize+" C",10,0xe8d3a2);right-=6;
         }
+        if(wins>0){right-=36;Fill(new Rect(right,y,36,18),0x8a7340,9);Fill(new Rect(right+1,y+1,34,16),0x3d382f,8);Pic("Trophy",new Rect(right+5,y+3.5f,11,11));Words(new Rect(right+16,y,18,18),"×"+wins,10,0xe8d3a2);right-=6;}
+        if(win){right-=34;Fill(new Rect(right,y,34,18),0xffd35a,9);Words(new Rect(right,y,34,18),"WIN",10,0x1a1407);}
+    }
+    // Four or more: the first three on the podium and everyone else in one list that scrolls.
+    void FullHall(int[] order,int[] points,Func<int,int> prizeOf,Func<int,int> winsOf,Func<int,int> lostOf){
+        var rank=Enumerable.Range(0,order.Length).OrderBy(i=>points[i]).ToArray();
+        int Place(int j)=>1+points.Count(p=>p<points[j]);
+        bool draw=points.All(p=>p==points[0]);
+        string[] metal={"Gold","Silver","Bronze"};
+        for(int k=0;k<3;k++){
+            int j=rank[k],seat=order[j],place=Mathf.Min(3,Place(j));
+            float x=k==0?229:k==1?97.5f:360.5f,top=place==1?318.4f:place==2?331:342;
+            Pic(metal[place-1],new Rect(x-63,top,126,370.5f-top));
+            Words(new Rect(x-63,top,126,370-top),place.ToString(),18,0x1a1407);
+            if(k==0&&!reduce)for(int q=0;q<5;q++)Fill(new Rect(x-46+q*23,170+q*37%60,3,3),0xffe9ae,1.5f,.9f*Mathf.Max(0,Mathf.Sin(Time.unscaledTime*1.7f+q*2.1f)));
+            FeltFigure(seat,x,top-82,place==1?102:88);
+            Words(new Rect(x-64,top-79,128,17),state.names[seat]+(seat==0&&state.names[seat]!="You"?" (You)":""),14,seat==0?0xe8d3a2:0xf4ead2);
+            Words(new Rect(x-64,top-61,128,16),points[j]+(points[j]==1?" Pt":" Pts"),12,0xe8d3a2);
+            int prize=prizeOf(seat),wins=place==1&&!draw?winsOf(seat):0;
+            if(place==1&&!draw)HallChips(x+(wins>0?38:17),top-43,true,wins,0);
+            if(prize>0)HallChips(x+26,place==1&&!draw?top-23:top-43,false,0,prize);
+        }
+        if(draw)Words(new Rect(28,126,401,18),"Everyone tied, so nobody earns a round win.",11,0xc9c6c0);
+        var view=new Rect(443,123,345,248);int rest=order.Length-3;
+        float length=rest*62.5f-5.5f,far=Mathf.Max(0,length-view.height);
+        var e=Event.current;
+        if(sheet==null){
+            if(e.type==EventType.ScrollWheel&&view.Contains(e.mousePosition)){hallScroll+=e.delta.y*9;e.Use();}
+            if(e.type==EventType.MouseDown&&view.Contains(e.mousePosition)){hallHeld=true;hallDown=e.mousePosition.y;hallFrom=hallScroll;}
+            else if(e.type==EventType.MouseDrag&&hallHeld){hallScroll=hallFrom+hallDown-e.mousePosition.y;e.Use();}
+            else if(e.rawType==EventType.MouseUp)hallHeld=false;
+        }
+        hallScroll=Mathf.Clamp(hallScroll,0,far);
+        GUI.BeginGroup(view);quietSeats=true;
+        for(int k=3;k<order.Length;k++){
+            int j=rank[k],seat=order[j],place=Place(j);float y=(k-3)*62.5f-hallScroll;
+            if(y>view.height||y<-57)continue;
+            bool top=place==1,own=seat==0;
+            Fill(new Rect(0,y,345,57),top?0xe2c98e:own?0xa88f55:0x3b4568,12);Fill(new Rect(1,y+1,343,55),top?0x4d4536:0x29314d,11);
+            Fill(new Rect(10,y+15.5f,26,26),top?0xffcf40:0x3c4562,13);
+            if(top)Pic("Trophy",new Rect(16,y+21.5f,14,14));else Words(new Rect(10,y+15.5f,26,26),place.ToString(),13,0xf4ead2);
+            FeltFigure(seat,65,y+51,46);
+            int lost=lostOf(seat);
+            Words(new Rect(92,y+(lost<0?0:9),110,lost<0?57:21),state.names[seat]+(own&&state.names[seat]!="You"?" (You)":""),14,own?0xe8d3a2:0xf4ead2,TextAnchor.MiddleLeft);
+            if(lost>=0)Words(new Rect(92,y+29,110,17),lost==1?"1 Row Lost":lost+" Rows Lost",11,0xa9b0c4,TextAnchor.MiddleLeft);
+            string worth=points[j]+(points[j]==1?" Pt":" Pts");
+            Words(new Rect(235,y,100,57),worth,15,0xe8d3a2,TextAnchor.MiddleRight);
+            HallChips(327-Wide(worth,15),y+19.5f,top&&!draw,top&&!draw?winsOf(seat):0,prizeOf(seat));
+        }
+        GUI.EndGroup();quietSeats=false;
+        if(far>0)Fill(new Rect(790,123+(248-248*248/length)*hallScroll/far,3,248*248/length),0xddbc6d,1.5f,.6f);
     }
     // Practice ends on the same podium as a room.
     void PracticeHall(CrownCallSheet sheet){
-        CrownSurface("Hall");
         var rows=sheet.board.latest;
+        HallBack(rows.Count());
         Words(new Rect(40,27,260,22),"Another Round?",14,0xf4ead2,TextAnchor.MiddleLeft);
         var clean=rows.Where(r=>!string.IsNullOrEmpty(r.title)).OrderBy(r=>r.points).Select(r=>state.names[r.seat]+" · "+CrownTitle(r.title)).FirstOrDefault();
         Words(new Rect(40,47,330,18),clean??"Practice table",12,0x8fe0ae,TextAnchor.MiddleLeft);
@@ -539,7 +602,7 @@ public sealed partial class PartyTable {
         Words(new Rect(178,83,300,32),"PRACTICE  ·  LOWEST PENALTY WINS",10,0xe8d3a2,TextAnchor.MiddleLeft);
         if(WebButton(new Rect(696,83,121,32),"      Scoreboard",0x282d3e)){privateOpen=true;return;}
         Pic("Trophy",new Rect(709,91,15,15));
-        HallStage(rows.Select(r=>r.seat).ToArray(),rows.Select(r=>r.points).ToArray(),seat=>0,seat=>rows.First(r=>r.seat==seat).wins);
+        HallStage(rows.Select(r=>r.seat).ToArray(),rows.Select(r=>r.points).ToArray(),seat=>0,seat=>rows.First(r=>r.seat==seat).wins,seat=>-1);
     }
     // Your locked hand, with every card face down.
     void LockedCards(){

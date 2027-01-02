@@ -22,6 +22,11 @@ sealed class CrownThunder {
             if(StrikeSpots.spots!=null){x=StrikeSpots.X(seat,x);y=StrikeSpots.Y(seat,y);width=150;left=x-75;top=y-52;}
             cx=(left+width/2)*.35f+416;
             cy=Math.Max(48,top+52-344);
+            // On the card table the vortex opens in the free half, away from the hand it strikes.
+            if(StrikeSpots.spots!=null){
+                float webX=422+(x-640)*StrikeSpots.Loose,webY=195+(y-323)*StrikeSpots.Loose;
+                cx=StrikeSpots.Across(webX*.35f+274,0);cy=StrikeSpots.Down(webY<225?265:Math.Max(112,webY-168),0);
+            }
             start=index*.45f;
             times=new float[count];clocks=new float[count];
         }

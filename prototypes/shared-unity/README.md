@@ -44,3 +44,7 @@ Use a clean checkout of the game branch with its matching shared-unity folder. T
 Run from prototypes/shared-unity, one at a time. For voice, set LIVEKIT_UNITY to the absolute path of a Git LFS checkout of livekit/client-sdk-unity v2.2.0 (ff762163) and VOICE_SOURCE to the absolute path of prototypes/vault-rush/Unity6/Assets/Voice in a separate prototypes/unity6-vault checkout at 88861265. Its sibling Editor/VaultVoiceBuild.cs is required. Omit both variables for practice without voice. Unity 6000.0.62f1 needs Android support, SDK 36, NDK r27c and Java 17 for Android or iOS support and Xcode for iPhone.
 
 With a service configured, open Settings from the Crown Clash hand or use the Last Train role menu, then choose Online room. Verify create and join with two devices, background and resume, leave, expire the old seat and retry. Install against a second service and verify that no seat is sent from the first. Old unscoped seat preferences are ignored, so use the room rejoin code once after upgrade. Saved tokens are still in PlayerPrefs. Review secure storage before a public release.
+
+## Switching game, shop and voice
+
+`RoomSwitch.cs` moves a whole room between Crown Clash and Last Train in one app; set `PARTY_WITH` to the other game's `Native` folder when building. `TableVoice.cs` draws the voice button, and `voice.sh` adds the voice package to a build. Keep this folder identical on both branches.
