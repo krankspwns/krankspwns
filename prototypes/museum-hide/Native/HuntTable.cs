@@ -559,7 +559,7 @@ public sealed partial class PartyTable {
         foreach(var t in huntTags){
             if(!t.shown)continue;
             var p=m.players[t.seat];
-            Box(new Rect(t.x-t.width/2,t.y-13,t.width,26),new Color(.01f,.02f,.06f,.62f));
+            Box(new Rect(t.x-t.width/2,t.y-13,t.width,26),new Color(.01f,.02f,.06f,.82f));
             Label(new Rect(t.x-t.width/2,t.y-15,t.width,30),t.seat==hunt.me?"You":p.name,15,now<p.litUntil?HuntRed:p.thief?new Color(.85f,.72f,1):new Color(.6f,.85f,1));
         }
     }
@@ -623,6 +623,8 @@ sealed class HuntGuest {
     }
     // Out of sight: start fresh when seen again, instead of sliding across the room.
     public void Forget()=>placed=false;
+    // For staged pictures: stand here facing this way at once, instead of turning over the next few frames.
+    public void Face(double x,double z){placed=false;face=Mathf.Atan2((float)x,(float)z)*Mathf.Rad2Deg;}
     public void Tint(Color next){
         if(next==tint)return;
         tint=next;ring.GetComponent<Renderer>().sharedMaterial.color=next;

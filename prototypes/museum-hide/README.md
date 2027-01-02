@@ -1,6 +1,6 @@
 # Museum Hide and Seek
 
-Status: built, never run in Unity 6 yet. Waiting on Mac check 005 in [HANDOFF.md](../arcade/HANDOFF.md). Chosen by the owner on 2 January 2027 from the Private games proposal. The older Grand Con was removed from the Unity arcade the same day.
+Status: builds and draws in Unity 6 and passes the automatic check on the Mac (2 January 2027). Nobody has played it by hand yet: Mac check 005 in [HANDOFF.md](../arcade/HANDOFF.md). Chosen by the owner on 2 January 2027 from the Private games proposal. The older Grand Con was removed from the Unity arcade the same day.
 
 **Goal:** steal more treasure than the other team.
 
@@ -52,7 +52,7 @@ The functional check saves nine screenshots (hunt-*.png). `ARCADE_ONLY=museum-hi
 
 ## Not done yet
 
-- Real Unity 6 has not compiled or drawn any of this. The Unity-only code was compiled in the cloud against Unity 2021.3 reference libraries, and the shaders were only checked for syntax.
+- No hand play or two-window online match in Unity yet. The automatic check only stages moments with a script, and full online matches have only run without graphics.
 - Balance. Among bots the guards often catch everyone in 75 to 140 seconds. Real groups need to show whether disguises, the alarm freeze and two-second thefts feel fair. The numbers sit together at the top of both rules files.
 - No web client. Rooms are playable from the Unity player only.
 - Only the guide, its hints and the menu button are translated.

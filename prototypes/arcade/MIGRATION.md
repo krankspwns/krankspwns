@@ -62,9 +62,9 @@ The Mac 001 builds (tested `3a6537e`) created seat bases with `GameObject.Create
 
 The owner picked Joker Bomb on 2 January 2027 to replace the Old Maid rules. It opens from the Last Laugh practice menu as Joker Bomb (new); the card game is unchanged. Rules, bots, both arenas (a plain test ring and the circus), practice, a web room ([api/joker-bomb.js](../../api/joker-bomb.js)) and the Unity arena are in place. The room and Unity rules agree event for event on bot matches. Not yet compiled or run in Unity: Mac verification 003 in [HANDOFF.md](HANDOFF.md). Details, fair tagging and checks: JOKER-BOMB.md.
 
-## Museum Hide and Seek, the new Grand Con
+## Museum Hide and Seek
 
-The owner picked Museum Hide and Seek on 2 January 2027. It opens from the Grand Con briefing as Museum Hide and Seek (new); the existing game is unchanged. Rules, bots, both museums (plain test rooms and the museum at night), practice, a web room ([api/museum-hide.js](../../api/museum-hide.js)) and the Unity museum are in place. The room and Unity rules agree on bot matches. Not yet compiled or run in Unity 6: Mac verification 005 in [HANDOFF.md](HANDOFF.md). Details: MUSEUM-HIDE-AND-SEEK.md.
+The owner picked Museum Hide and Seek on 2 January 2027. It opens from the games menu. Rules, bots, both museums (plain test rooms and the museum at night), practice, a web room ([api/museum-hide.js](../../api/museum-hide.js)) and the Unity museum are in place. The room and Unity rules agree on bot matches. It builds and draws in Unity 6 and passes the automatic check. Playing it by hand is still to do: Mac verification 005 in [HANDOFF.md](HANDOFF.md). Details: [museum-hide](../museum-hide/README.md).
 
 ## Web rooms for Last Laugh and Hidden Alliance
 

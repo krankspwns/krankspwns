@@ -45,6 +45,7 @@ public sealed partial class PartyTable {
             var scene=state.activity as HuntScene;
             Expect(HuntStage.Apply(scene,sample),"Museum Hide and Seek stage "+sample);
             huntYaw=Mathf.Atan2((float)scene.Me.fx,(float)scene.Me.fz)*Mathf.Rad2Deg;huntBack=5.4f;huntNews=null;
+            if(hunt==scene&&guests!=null)for(int i=0;i<guests.Length;i++)guests[i].Face(scene.match.players[i].fx,scene.match.players[i].fz);
             return;
         }
         if(sample.StartsWith("bomb-")){
