@@ -9,7 +9,7 @@ public abstract class BombScene {
     public int me;
     public bool online;
     public abstract long Now {get;}
-    // Called every frame with the stick or keys, -1..1 on each axis.
+    // Called every frame with the joystick, -1..1 on each axis.
     public abstract void Frame(double dx,double dz);
     // A pie or peel from the stands, aimed at an arena point.
     public abstract bool Throw(string kind,double x,double z);
@@ -18,6 +18,8 @@ public abstract class BombScene {
     public int ThrowCooldown=>Math.Max(0,(int)(Me.throwReady-Now));
     // Where to draw each runner this frame. Practice draws the match itself.
     public virtual (double x,double z) Place(int seat)=>(match.players[seat].x,match.players[seat].z);
+    // How high off the floor a trampoline has thrown them.
+    public virtual double Lift(int seat)=>match.players[seat].Height(Now);
     // A line for the top of the screen.
     public string Banner(){
         var m=match;long t=Now;
@@ -41,17 +43,40 @@ sealed class BombPlay : BombScene {
     readonly Func<long> clock;
     long offset;
     long? held;
-    public BombPlay(BombMatch match,Func<long> clock){this.match=match;this.clock=clock;me=0;}
+    // Where everyone stood at the last two steps of the rules. They move 20 times
+    // a second, so drawing goes smoothly from one to the other.
+    (double x,double z,double h)[] was,now;
+    public BombPlay(BombMatch match,Func<long> clock){this.match=match;this.clock=clock;me=0;was=new (double,double,double)[match.players.Length];now=Spots();was=now;}
+    (double x,double z,double h)[] Spots()=>Enumerable.Range(0,match.players.Length).Select(i=>Spot(i,match.simAt)).ToArray();
+    (double x,double z,double h) Spot(int seat,long t){
+        var p=match.players[seat];
+        if(!p.Airborne(t))return (p.x,p.z,0);
+        double u=Math.Max(0,(t-p.hop.start)/(double)(p.hop.end-p.hop.start));
+        return (p.hop.fx+(p.hop.tx-p.hop.fx)*u,p.hop.fz+(p.hop.tz-p.hop.fz)*u,p.Height(t));
+    }
+    (double x,double z,double h) Seen(int seat){
+        if(held!=null)return Spot(seat,Now);
+        var a=was[seat];var b=now[seat];
+        // A new round puts everyone back at their start at once.
+        if((a.x-b.x)*(a.x-b.x)+(a.z-b.z)*(a.z-b.z)>4)return b;
+        double u=Math.Max(0,Math.Min(1,(Now-match.simAt)/(double)BombRules.Step));
+        return (a.x+(b.x-a.x)*u,a.z+(b.z-a.z)*u,a.h+(b.h-a.h)*u);
+    }
+    public override (double x,double z) Place(int seat){var s=Seen(seat);return (s.x,s.z);}
+    public override double Lift(int seat)=>Seen(seat).h;
     public override long Now=>held??clock()+offset;
     public override void Frame(double dx,double dz){
         if(held!=null)return;
         match.Steer(me,dx,dz);
-        match.Advance(Now);
+        long t=Now;
+        // After a long pause, catch up at once.
+        if(t-match.simAt>1000){match.Advance(t);was=now=Spots();return;}
+        while(match.simAt+BombRules.Step<=t){was=now;match.Advance(match.simAt+BombRules.Step);now=Spots();}
     }
     public override bool Throw(string kind,double x,double z)=>match.Throw(me,kind,x,z,Now);
     // The functional check moves practice time on and can hold a moment still
     // for a screenshot. Players never reach these.
-    internal void Skip(long ms){Release();offset+=ms;match.Advance(Now);}
+    internal void Skip(long ms){Release();offset+=ms;match.Advance(Now);was=now=Spots();}
     internal void Hold(){held=Now;}
     internal void Release(){if(held!=null){offset=held.Value-clock();held=null;}}
 }
@@ -171,7 +196,7 @@ public sealed class BombPractice {
         var seats=Names(count);
         view.names=seats;view.actors=actors.Take(count).ToArray();
         view.phase="Joker Bomb practice   /   "+count+" players   /   "+BombArena.Title(arena,count);
-        view.detail=About+"\nMove with WASD or the arrow keys, or drag on the left of the screen. Drag on the right or use Q and E to turn.";
+        view.detail=About+"\nDrag the joystick to run. Drag anywhere else to turn.";
         view.goldPlusOne=Add(labels,"Start",Start)+1;
         if(count<10)Add(labels,"Add bot",()=>count++);
         if(count>3)Add(labels,"Remove bot",()=>count--);

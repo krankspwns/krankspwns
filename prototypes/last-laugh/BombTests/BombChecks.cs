@@ -68,6 +68,7 @@ static class BombChecks {
         RuleChecks();
         SizeChecks();
         PracticeChecks();
+        SmoothChecks();
         TouchChecks();
         LookChecks();
         Console.WriteLine(matches+" bot matches finished across both arenas and 3–10 seats ("+rounds+" rounds, longest round "+maxLen/1000+" s)");
@@ -107,6 +108,29 @@ static class BombChecks {
         Need(tick.Length>0&&boom.Length>0&&BombSounds.Laugh().Max(Math.Abs)<=1&&BombSounds.TickGap(1)<BombSounds.TickGap(0),"sounds");
         Console.WriteLine("Practice match from the local seat, result, play again, end match, card game and sounds passed");
     }
+    // Runners glide between the rules' 50 ms steps, on the ground and through the air.
+    static void SmoothChecks(){
+        long fake=0;int frames=0,stalls=0,high=0;
+        var m=Bots(6,"circus",11);var scene=new BombPlay(m,()=>fake);
+        var last=Enumerable.Range(0,6).Select(scene.Place).ToArray();int round=m.round;
+        for(int k=0;k<6000&&m.phase!="finished";k++){
+            fake+=16;scene.Frame(0,0);
+            for(int i=0;i<6;i++){
+                var p=m.players[i];var at=scene.Place(i);
+                double dx=at.x-last[i].x,dz=at.z-last[i].z,d=Math.Sqrt(dx*dx+dz*dz);last[i]=at;
+                if(m.phase!="live"||m.round!=round||!p.alive)continue;
+                // A trampoline covers 16.5 m in 1.1 s, the fastest anyone moves.
+                Need(d<.3,"no jumps between frames: "+d.ToString("0.00")+" m");
+                if(scene.Lift(i)>1)high++;
+                if(p.hop==null&&t0(p)){frames++;if(d<.01)stalls++;}
+            }
+            round=m.round;
+        }
+        bool t0(BombPlayer p)=>p.vx*p.vx+p.vz*p.vz>9;
+        Need(frames>1000&&stalls<frames/50,"runners move on every frame: "+stalls+" of "+frames+" stood still");
+        Need(high>0,"jumps rise and cross the ring");
+        Console.WriteLine("Smooth running and jumping between the rules' steps passed");
+    }
     // The danger arrow and the fuse moods.
     static void LookChecks(){
         bool Near(double a,double b)=>Math.Abs(a-b)<1e-6;
@@ -137,8 +161,12 @@ static class BombChecks {
             foreach(var f in fingers)pad.Pointer(f.id,f.x,f.y,f.began,f.ended,alive);
             pad.EndFrame();
         }
-        Frame(true,(1,BombTouch.X,BombTouch.Y-43,true,false));
+        Frame(true,(1,BombTouch.X,BombTouch.Y-10,true,false));
+        Need(pad.x==0&&pad.y==0&&pad.knobY>0&&pad.baseX==BombTouch.X,"a resting thumb does not creep");
+        Frame(true,(1,BombTouch.X,BombTouch.Y-BombTouch.Radius*.46,false,false));
         Need(pad.x==0&&Math.Abs(pad.y-.5)<1e-9,"half stick forward");
+        Frame(true,(1,BombTouch.X,BombTouch.Y-BombTouch.Radius*.85,false,false));
+        Need(pad.x==0&&pad.y==1,"full speed just before the rim");
         Frame(true,(1,700,BombTouch.Y,false,false));
         Need(pad.x==1&&pad.y==0&&pad.turn==0,"the stick keeps working when the thumb slides off it");
         Frame(true,(1,700,BombTouch.Y,false,false),(2,900,300,true,false));
@@ -148,6 +176,19 @@ static class BombChecks {
         Need(pad.x==0&&pad.y==0&&pad.turn==-730,"lifting the run thumb stops, and the look thumb never takes the stick");
         Frame(true);
         Need(pad.turn==0&&!pad.tapped,"all fingers up");
+        // A thumb that lands beside the joystick brings it along, and it goes home afterwards.
+        Frame(true,(1,400,420,true,false));
+        Need(pad.baseX==400&&pad.baseY==420&&pad.x==0&&pad.y==0,"the joystick comes to the thumb");
+        Frame(true,(1,520,420,false,false));
+        Need(pad.x==1&&pad.y==0,"and runs from there");
+        Frame(true);
+        Need(pad.baseX==BombTouch.X&&pad.baseY==BombTouch.Y&&pad.knobX==0,"then goes home");
+        Frame(true,(1,5,795,true,false));
+        Need(pad.baseX-BombTouch.Radius>=0&&pad.baseY+BombTouch.Radius<=800,"the whole joystick stays on the screen");
+        Frame(true);
+        pad.left=-225;Frame(true,(1,BombTouch.X-225,BombTouch.Y,true,false));
+        Need(pad.baseX==BombTouch.X-225&&pad.x==0,"by the edge of a wide phone");
+        Frame(true);pad.left=0;
         // In the stands a button press never reaches the arena.
         foreach(var (bx,by) in new[]{(BombTouch.PieX+5,BombTouch.ButtonY+5),(BombTouch.PeelX+BombTouch.PeelW-5,BombTouch.ButtonY+BombTouch.ButtonH-5)}){
             Frame(false,(1,bx,by,true,false));Frame(false,(1,bx,by,false,true));
@@ -161,11 +202,11 @@ static class BombChecks {
         Need(!pad.tapped,"looking around and back is not a throw");
         Frame(false,(1,600,400,true,false));Frame(false);Need(!pad.tapped,"a cancelled touch throws nothing");
         Frame(true,(1,600,400,true,false));Frame(false,(1,600,400,false,true));Need(!pad.tapped,"a touch from before you were out throws nothing");
-        Frame(true,(1,BombTouch.X+86,BombTouch.Y,true,false));Need(pad.x==1,"stick held");
-        Frame(false,(1,BombTouch.X+86,BombTouch.Y,false,false));Need(pad.x==0,"the stick lets go when you are out");
+        Frame(true,(1,BombTouch.X+110,BombTouch.Y,true,false));Need(pad.x==1,"stick held");
+        Frame(false,(1,BombTouch.X+110,BombTouch.Y,false,false));Need(pad.x==0,"the stick lets go when you are out");
         Frame(true,(1,600,40,true,false));Frame(true,(1,600,300,false,false));Need(pad.turn==0&&pad.tilt==0,"the top bar never turns the view");
-        Frame(true,(1,BombTouch.X+86,BombTouch.Y,true,false));pad.Clear();Need(pad.x==0,"opening a menu lets go");
-        Console.WriteLine("Two-thumb run and look, sliding off the stick, stand buttons, taps and cancelled touches passed");
+        Frame(true,(1,BombTouch.X+110,BombTouch.Y,true,false));pad.Clear();Need(pad.x==0,"opening a menu lets go");
+        Console.WriteLine("Joystick dead zone, floating and wide screens, two-thumb run and look, sliding off the joystick, stand buttons, taps and cancelled touches passed");
     }
     // Small groups get a small ring, and a full stand throws slowly.
     static void SizeChecks(){

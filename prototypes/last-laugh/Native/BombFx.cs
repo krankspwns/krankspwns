@@ -228,6 +228,61 @@ public sealed partial class PartyTable {
         }
         return near>=0;
     }
+    // The joystick: a round pad with four arrows, and the gold button the thumb drags.
+    Texture2D bombStickRing,bombStickKnob;
+    static Texture2D StickTexture(bool knob){
+        const int n=256;
+        var t=new Texture2D(n,n,TextureFormat.RGBA32,true){wrapMode=TextureWrapMode.Clamp};
+        var px=new Color[n*n];
+        for(int y=0;y<n;y++)for(int x=0;x<n;x++){
+            float u=(x+.5f)/n*2-1,v=(y+.5f)/n*2-1,r=Mathf.Sqrt(u*u+v*v);
+            float Band(float from,float to)=>Mathf.Clamp01((r-from)*n/2+.5f)*Mathf.Clamp01((to-r)*n/2+.5f);
+            Color c;
+            if(knob){
+                // Lit from above, with a darker rim and a dished middle.
+                float lit=.86f+.16f*v-.1f*Band(0,.56f)+.1f*Band(.56f,.62f);
+                c=Color.Lerp(new Color(.45f,.27f,.05f),new Color(1,.8f,.36f)*lit,Band(0,.9f));c.a=Band(0,.98f);
+            }else{
+                // Arrowheads at the four sides.
+                float side=Mathf.Max(Mathf.Abs(u),Mathf.Abs(v)),off=Mathf.Min(Mathf.Abs(u),Mathf.Abs(v));
+                float arrow=Mathf.Clamp01((side-.7f)*n/2)*Mathf.Clamp01((.84f-side-off*.95f)*n/2);
+                float line=Mathf.Max(Band(.93f,.985f)*.85f,arrow*.8f);
+                c=Color.Lerp(new Color(.03f,.06f,.15f),Color.white,line);c.a=Mathf.Max(.5f*Band(0,.985f),line);
+            }
+            px[y*n+x]=c;
+        }
+        t.SetPixels(px);t.Apply(true,true);return t;
+    }
+    void DrawBombStick(){
+        const float ring=BombTouch.Radius,knob=54;
+        bool held=bombTouch.running;
+        // Keys move the button too, so it always shows where you are going.
+        var push=held?new Vector2((float)bombTouch.knobX,(float)bombTouch.knobY):Vector2.ClampMagnitude(bombStick,1);
+        float x=(float)bombTouch.baseX,y=(float)bombTouch.baseY;
+        GUI.color=new Color(1,1,1,held?1:.78f);
+        GUI.DrawTexture(new Rect(x-ring,y-ring,ring*2,ring*2),bombStickRing);
+        float size=held?knob*1.08f:knob;
+        x+=push.x*(ring-20);y-=push.y*(ring-20);
+        GUI.color=new Color(0,0,0,.3f);GUI.DrawTexture(new Rect(x-size,y-size+6,size*2,size*2),bombStickKnob);
+        GUI.color=Color.white;GUI.DrawTexture(new Rect(x-size,y-size,size*2,size*2),bombStickKnob);
+    }
+    // One soft shadow per runner. Drawn right after the solid scenery: a
+    // see-through pass of their own would cost more than the shadows do.
+    Material bombShade;
+    Transform BombShade(){
+        if(!bombShade){bombShade=new Material(Resources.Load<Shader>("BombGlow")){color=new Color(.1f,.04f,.06f,.55f),renderQueue=2450};bombShade.SetFloat("_Soft",0);}
+        if(!bombShadeMesh)bombShadeMesh=BombFlat("Shadow",0,1,0);
+        var t=BombGroup("Shadow",bombRoot);
+        t.gameObject.AddComponent<MeshFilter>().sharedMesh=bombShadeMesh;t.gameObject.AddComponent<MeshRenderer>().sharedMaterial=bombShade;
+        return t;
+    }
+    Mesh bombShadeMesh;
+    // The height of whatever stands at this spot: a trampoline, the carousel's deck or the sand.
+    float BombFloor(double x,double z){
+        var a=bomb.match.arena;
+        foreach(var pad in a.pads)if((x-pad.x)*(x-pad.x)+(z-pad.z)*(z-pad.z)<1)return .25f;
+        return a.carousel&&x*x+z*z<a.carouselRadius*a.carouselRadius?.18f:0;
+    }
     static Texture2D ArrowTexture(){
         const int n=96;
         var t=new Texture2D(n,n,TextureFormat.RGBA32,false){wrapMode=TextureWrapMode.Clamp};
@@ -255,6 +310,9 @@ public sealed partial class PartyTable {
             float a=(float)bearing*Mathf.Deg2Rad,n=(float)near;
             float size=Mathf.Lerp(62,120,n)*(reduce?1:1+.12f*n*Mathf.Sin(Time.time*(5+12*n)));
             var at=new Vector2(640+Mathf.Sin(a)*400,430-Mathf.Cos(a)*235);
+            // Never under the thumb.
+            var stick=new Vector2((float)bombTouch.baseX,(float)bombTouch.baseY);var off=at-stick;float clear=BombTouch.Radius+size*.72f;
+            if(off.magnitude<clear)at=stick+(off.sqrMagnitude>1?off.normalized:Vector2.up)*clear;
             var old=GUI.matrix;
             GUI.matrix=old*Matrix4x4.TRS(at,Quaternion.Euler(0,0,(float)bearing),Vector3.one);
             GUI.color=new Color(.08f,.03f,.1f,.9f);GUI.DrawTexture(new Rect(-size/2-9,-size/2-11,size+18,size+18),bombArrow);

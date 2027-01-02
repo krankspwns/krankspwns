@@ -55,7 +55,7 @@ The two Bomb.csproj runs matter here: the finger checks, the danger arrow checks
 2. Camera near the rim: in Joker Bomb practice (Last Laugh, then Joker Bomb (new), now the first option on the page), run along the ring wall on both arenas and turn the camera toward the wall. The view should stay inside the ring and never go blank.
 3. Name tags: tags now sit just above heads (above the Joker for a holder), nearest first. Check that they no longer overlap each other or the score box under Hide, and that runners behind a pillar or curtain show no tag.
 4. Standing together: get caught and stay pressed against the runner who passed you the Joker for more than three seconds. It must not go back to them until they have moved about two metres away.
-5. Controls: press on the on-screen stick, drag well outside its square and keep holding. The runner must keep going that way and stop on release. Drag elsewhere to turn. Get out, then choose Banana peel and Pie with the mouse: choosing must not throw anything or start the cooldown. Then click the arena to throw.
+5. Controls: drag the round joystick at the bottom left, slide well outside its ring and keep holding. The runner must keep going that way and stop on release. Press elsewhere on the lower left: the joystick should come to that spot, then go home. Drag on the right to turn, and hold the joystick sideways to see the camera follow. Get out, then choose Banana peel and Pie with the mouse: choosing must not throw anything or start the cooldown. Then click the arena to throw.
 6. Danger arrow: in the circus, turn away from the Joker. An arrow should point to the holder, growing and reddening as they come closer, and never cover the stick. With headphones, the ticking should come from that side. Right after you pass the Joker, its new holder should not set off the arrow.
 7. The Joker: it should read as a laughing jester from across the ring, with a different face for calm, angry and about to blow. While you hold it, three lamps and one line show its mood. Your own name tag should not cover it.
 8. The blast: get caught out on purpose. You should be thrown into the stands while the view follows you, then settles above the ring. Check that nothing jumps or goes blank, and that Reduced motion skips the flight and the shaking.
@@ -64,7 +64,8 @@ The two Bomb.csproj runs matter here: the finger checks, the danger arrow checks
 11. Results: finish a match with ten players and one with four. Every place should fit without scrolling, the winner should jump with raised paws under confetti that stops after about nine seconds, and the next match should start cleanly.
 12. Small ring: with four players the setup line says "Small ring" and with five it does not. Play both arenas with four. Trampolines should land inside the ring, runners should stop at the wall, and the view from the stands should sit closer.
 13. Stands: get out early in a ten-player match and keep throwing. "Next throw in" should start at 4 to 5 s and grow to about 9 s as more players go out.
-14. Note anything else that looks wrong.
+14. Running: characters should face the way they run, with legs and arms swinging, feet not sliding, and a shadow underneath. Try slow and fast on the joystick, a pie, a banana peel and Reduced motion. A trampoline should carry you across the ring, round the carousel's pole.
+15. Note anything else that looks wrong.
 
 Record the tested SHA, Unity version, pass or fail, issues and up to 12 screenshots under prototypes/arcade/Reports/004 on prototypes/unity6-arcade only. Keep BenchRuns, caches, players, full logs and credentials out of Git. Skip if a 004 report already exists.
 

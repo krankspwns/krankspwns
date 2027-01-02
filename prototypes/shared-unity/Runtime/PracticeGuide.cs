@@ -25,7 +25,7 @@ internal sealed class PracticeGuide {
             ("Find your partner","The declarer calls a card. Its holder plays on the declarer's side. Watch for the called card to reveal the partnership."),
             ("Play a trick","Follow the first suit if possible. The highest trump wins, otherwise the highest card of the first suit wins. The winner leads next.")),
         ["joker-bomb"]=new Page("Joker Bomb","Don't be holding the Joker when it explodes. The last player standing wins the round.",
-            ("Run","Move with WASD, the arrow keys or the stick at the bottom left. Drag or use Q and E to turn the camera."),
+            ("Run","Drag the joystick at the bottom left to run. Drag anywhere else to turn the camera."),
             ("Pass the Joker","When the Joker is over your head, touch another runner to pass it on. You can't pass it straight back to whoever gave it to you."),
             ("Throw from the stands","Once you're out, tap the arena to throw a pie that slows runners, or press 2 for a banana peel that makes them slide. Best of five rounds.")),
         ["museum-hide"]=new Page("Museum Hide and Seek","Steal treasure while disguised as part of the museum. Teams swap, and the most treasure wins.",

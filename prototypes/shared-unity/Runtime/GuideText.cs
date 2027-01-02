@@ -39,7 +39,7 @@ readonly partial struct TableLanguage {
             "Joker Bomb" => t?"小丑炸彈":"小丑炸弹",
             "Don't be holding the Joker when it explodes. The last player standing wins the round." => t?"小丑爆炸時別拿在手上。最後留在場上的人贏得本輪。":"小丑爆炸时别拿在手上。最后留在场上的人赢得本轮。",
             "Run" => t?"跑動":"跑动",
-            "Move with WASD, the arrow keys or the stick at the bottom left. Drag or use Q and E to turn the camera." => t?"用 WASD、方向鍵或左下角搖桿移動。拖動畫面或按 Q、E 轉動鏡頭。":"用 WASD、方向键或左下角摇杆移动。拖动画面或按 Q、E 转动镜头。",
+            "Drag the joystick at the bottom left to run. Drag anywhere else to turn the camera." => t?"拖動左下角的搖桿奔跑。拖動畫面其他地方可轉動鏡頭。":"拖动左下角的摇杆奔跑。拖动画面其他地方可转动镜头。",
             "Pass the Joker" => t?"傳出小丑":"传出小丑",
             "When the Joker is over your head, touch another runner to pass it on. You can't pass it straight back to whoever gave it to you." => t?"小丑在你頭上時，碰到其他玩家就能傳出去。不能立刻傳回給剛傳給你的人。":"小丑在你头上时，碰到其他玩家就能传出去。不能立刻传回给刚传给你的人。",
             "Throw from the stands" => t?"看台投擲":"看台投掷",
