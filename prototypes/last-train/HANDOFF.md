@@ -84,4 +84,4 @@ Record the tested SHA, pass or fail, issues, and one screenshot per phase beside
 
 [What was done, side-by-side pictures and what was not tested](Reports/Online15/README.md). `export-sounds.cjs` and `export-medals.cjs` make the sounds and pictures again from the web version.
 
-Latest: [Notebook, practice screens and joystick corridor, pictures and what was not tested](Reports/Online17/README.md). `export-notes.cjs` makes the notebook icons again from the web version.
+Latest: [Practice played on the scene by tapping travellers, pictures and what was not tested](Reports/Online18/README.md). `export-notes.cjs` makes the notebook icons again from the web version.
