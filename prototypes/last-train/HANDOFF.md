@@ -75,3 +75,7 @@ Record the tested SHA, pass or fail, issues, and one screenshot per phase beside
 ## Fixes from the Mac check · 2 January 2027
 
 [What was fixed, side-by-side pictures and what still differs](Reports/Online13/README.md).
+
+## After Online13 · remaining visual differences
+
+[What was fixed, side-by-side pictures and what still differs](Reports/Online14/README.md).
