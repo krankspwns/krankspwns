@@ -317,6 +317,9 @@ public sealed partial class PartyTable : MonoBehaviour {
        Time.realtimeSinceStartup-lastPoll>(state.map!=null&&state.map.Length>0?.1f:.5f))){refreshSoon=false;Send(-2);}
     if(waiting&&seat!=null)ReadSeat(line=>JsonUtility.FromJson<View>(line),Time.realtimeSinceStartup-sent>9);
     if(pending==null&&inbox.TryDequeue(out var line))pending=JsonUtility.FromJson<View>(line);
+#if UNITY_WEBGL && !UNITY_EDITOR
+    if(pending!=null&&!ModelsReady(pending.actors))return;
+#endif
     if(pending!=null){
        waiting=false;
        var next=pending;pending=null;

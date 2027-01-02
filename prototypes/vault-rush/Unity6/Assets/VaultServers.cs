@@ -41,10 +41,14 @@ public static class VaultServers
     // launch. Anything else plays live, except a phone test build, which only knows its test server.
     public static bool PickLive(string[] args)
     {
+#if UNITY_WEBGL && !UNITY_EDITOR
+        return false; // Browser comparison builds never contact live services.
+#else
         bool Has(string flag) => Array.IndexOf(args, flag) >= 0;
         if (Has("-pilot") || Has("-local")) return false;
         if (Has("-live")) return true;
         return TestHost == "127.0.0.1" && !Has("-room");
+#endif
     }
 
     // Small text for the entry card.

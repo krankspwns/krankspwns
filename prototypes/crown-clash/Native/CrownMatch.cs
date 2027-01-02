@@ -49,6 +49,9 @@ public sealed partial class CrownMatch {
 #if UNITY_5_3_OR_NEWER || ARCADE_TESTS
         chosen=avatar??actors[0];
         web=clock==null?RoomLink.Open?.Invoke("game"):null;
+#if UNITY_WEBGL && !UNITY_EDITOR
+        if(web?.seat!=null)online=new CrownWebRoom(web,RoomLink.SavedName(),chosen,now,()=>online=null);
+#endif
 #endif
         rng=random??new Random();ResetSession();
     }

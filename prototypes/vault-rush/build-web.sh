@@ -1,0 +1,18 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+: "${VAULT_WEB_LAB:?Set VAULT_WEB_LAB to a new absolute staging path outside the checkout}"
+: "${VAULT_BUILD:?Set VAULT_BUILD to a new absolute output path outside the checkout}"
+editor=${UNITY:-/Applications/Unity/Hub/Editor/6000.0.62f1/Unity.app/Contents/MacOS/Unity}
+lock="$HOME/Library/Caches/krankspwns-unity.lock"
+until mkdir "$lock" 2>/dev/null;do sleep 4;done
+trap 'rmdir "$lock"' EXIT
+while pgrep -x 'Unity|VaultRush|crown-clash|last-train|bridge|joker-bomb|museum-hide|arcade' >/dev/null;do sleep 5;done
+p="$VAULT_WEB_LAB"
+[[ "$p" = /* && "$VAULT_BUILD" = /* && ! -e "$p" && ! -e "$VAULT_BUILD" ]] || exit 1
+cp -cR Unity6 "$p"
+mkdir -p "$p/Assets/WebLighting"
+mv "$p"/Assets/Resources/HD/*-{a,b,l}.jpg{,.meta} "$p/Assets/WebLighting/"
+"$editor" -batchmode -quit -projectPath "$p" -buildTarget WebGL -executeMethod VaultSetup.BuildWeb -logFile "$p/build.log"
+sed -i '' -e '/<head>/r ../shared-unity/Web/viewport.html' -e 's/arguments: \[\]/arguments: ["-room","-local"]/' "$VAULT_BUILD/index.html"
+sed -i '' '/<head>/r portrait.html' "$VAULT_BUILD/index.html"

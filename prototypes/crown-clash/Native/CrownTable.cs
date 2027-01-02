@@ -482,7 +482,7 @@ public sealed partial class PartyTable {
     void HallStage(int[] order,int[] points,Func<int,int> prizeOf,Func<int,int> winsOf,Func<int,int> lostOf){
         var b=(seats:order,points);
         if(order.Length>3){FullHall(order,points,prizeOf,winsOf,lostOf);return;}
-        var rank=Enumerable.Range(0,b.seats.Length).OrderBy(i=>b.points[i]).ToArray();
+        var rank=Enumerable.Range(0,b.seats.Length).OrderBy(i=>b.points[i]).ThenBy(i=>lostOf(order[i])).ThenBy(i=>state.names[order[i]],StringComparer.InvariantCultureIgnoreCase).ToArray();
         int place=1;
         bool draw=b.points.Length>1&&b.points.All(p=>p==b.points[0]);
         if(draw)Words(new Rect(172,112,500,18),"Everyone tied, so nobody earns a round win.",12,0xc9c6c0);
@@ -569,7 +569,7 @@ public sealed partial class PartyTable {
     }
     // Four or more: the first three on the podium and everyone else in one list that scrolls.
     void FullHall(int[] order,int[] points,Func<int,int> prizeOf,Func<int,int> winsOf,Func<int,int> lostOf){
-        var rank=Enumerable.Range(0,order.Length).OrderBy(i=>points[i]).ThenBy(i=>lostOf(order[i])).ToArray();
+        var rank=Enumerable.Range(0,order.Length).OrderBy(i=>points[i]).ThenBy(i=>lostOf(order[i])).ThenBy(i=>state.names[order[i]],StringComparer.InvariantCultureIgnoreCase).ToArray();
         int Place(int j)=>1+points.Count(p=>p<points[j]);
         bool draw=points.All(p=>p==points[0]);
         string[] metal={"Gold","Silver","Bronze"};

@@ -48,6 +48,9 @@ public sealed partial class TrainMatch {
         rng=random??new Random();
 #if UNITY_5_3_OR_NEWER || ARCADE_TESTS
         web=random==null?RoomLink.Open?.Invoke("last-train"):null;
+#if UNITY_WEBGL && !UNITY_EDITOR
+        if(web?.seat!=null)online=new TrainWebRoom(web,RoomLink.SavedName(),actors[0],()=>online=null);
+#endif
 #endif
     }
 #if UNITY_5_3_OR_NEWER || ARCADE_TESTS

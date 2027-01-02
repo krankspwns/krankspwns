@@ -68,7 +68,12 @@ Shader "Hidden/TrainDisplay" {
     float3 c=finished(i.uv);
     #ifndef UNITY_COLORSPACE_GAMMA
     // IMGUI brightens a texture once as it draws and the screen does it again, so step back twice.
+    #if defined(TRAIN_WEB_CANVAS)
+    // The browser canvas only applies a single display conversion.
+    c=dark(c);
+    #else
     c=dark(dark(c));
+    #endif
     #endif
     return float4(c,1);
  }

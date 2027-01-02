@@ -10,6 +10,9 @@ const listen=(s,p)=>new Promise(resolve=>s.listen(p,local,resolve));
 process.env.NO_PROXY="127.0.0.1,localhost";
 const secret=crypto.randomBytes(32).toString('hex');
 const root=path.resolve(__dirname,'../../../../public');
+// Optional, loopback-only WebGL build beside the classic browser game.
+const web=process.env.UNITY_WEB_DIR&&fs.realpathSync(process.env.UNITY_WEB_DIR);
+if(web&&(lan||!fs.existsSync(path.join(web,'index.html'))))throw Error('Supply a WebGL player directory without --lan');
 async function boot(){
  const live=require('../../../../server/vault').createServer({secret,origins:[origin,wide].filter(Boolean)});
  await listen(live,3194);
@@ -28,6 +31,17 @@ async function boot(){
       res.status=n=>{res.statusCode=n;return res};
       res.json=data=>{res.setHeader('Content-Type','application/json');const text=JSON.stringify(data);res.end(outside?text.replaceAll('ws://127.0.0.1:3194','ws://'+lan+':3194'):text)};
       return await api(req,res);
+    }
+    if(web&&u.pathname.startsWith('/unity/')){
+      const name=u.pathname.slice(7)||'index.html';
+      if(!/^(index\.html|lighting|(?:Build|TemplateData|StreamingAssets)\/[a-z0-9_.-]+)$/i.test(name))throw Error();
+      const file=fs.realpathSync(path.join(web,name));
+      if(!file.startsWith(web+path.sep)||!fs.statSync(file).isFile())throw Error();
+      if(name.endsWith('.gz'))res.setHeader('Content-Encoding','gzip');
+      const ext=path.extname(name.replace(/\.gz$/,''));
+      res.setHeader('Content-Type',({'.wasm':'application/wasm','.js':'text/javascript','.html':'text/html','.css':'text/css','.png':'image/png'})[ext]||'application/octet-stream');
+      fs.createReadStream(file).pipe(res);
+      return;
     }
     const file=fs.realpathSync(path.join(root,u.pathname==='/'?'/vault.html':u.pathname));
     if(!file.startsWith(root+path.sep)||!fs.statSync(file).isFile())throw Error();

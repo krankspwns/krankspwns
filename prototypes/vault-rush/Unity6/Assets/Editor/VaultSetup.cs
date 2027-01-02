@@ -14,10 +14,20 @@ static class VaultSetup
     public static void BuildWeb()
     {
         Setup();
+        const string source="Assets/WebLighting";
+        if(!AssetDatabase.IsValidFolder(source))throw new System.Exception("Use the isolated build-web.sh staging script");
+        var textures=System.IO.Directory.GetFiles(source,"*.jpg");
+        const string bundles="Temp/WebLighting";
+        System.IO.Directory.CreateDirectory(bundles);
+        var manifest=BuildPipeline.BuildAssetBundles(bundles,new[]{new AssetBundleBuild{assetBundleName="lighting",assetNames=textures}},
+            BuildAssetBundleOptions.ChunkBasedCompression,BuildTarget.WebGL);
+        if(!manifest)throw new System.Exception("Lighting bundle failed");
         PlayerSettings.WebGL.compressionFormat=WebGLCompressionFormat.Gzip;
         var report=BuildPipeline.BuildPlayer(new[]{Scene},System.Environment.GetEnvironmentVariable("VAULT_BUILD"),BuildTarget.WebGL,BuildOptions.None);
         if(report.summary.result!=UnityEditor.Build.Reporting.BuildResult.Succeeded)
             throw new System.Exception("Vault WebGL build failed");
+        var output=System.Environment.GetEnvironmentVariable("VAULT_BUILD");
+        System.IO.File.Copy(bundles+"/lighting",output+"/lighting",true);
     }
 
     public static void Build()

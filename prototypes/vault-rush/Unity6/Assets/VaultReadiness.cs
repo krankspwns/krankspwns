@@ -1,3 +1,8 @@
+#if UNITY_WEBGL && !UNITY_EDITOR
+using VaultJobs=VaultBrowser;
+#else
+using VaultJobs=System.Threading.Tasks.Task;
+#endif
 using System;
 using System.Diagnostics;
 using System.Net.Http;
@@ -36,7 +41,7 @@ public sealed class VaultReadiness : IDisposable
         this.wake = wake; this.routeOk = routeOk;
         // No cookie: the web sends this check with credentials omitted.
         http = new HttpClient(handler ?? new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false }) { Timeout = Timeout.InfiniteTimeSpan };
-        _ = Task.Run(Loop);
+        _ = VaultJobs.Run(Loop);
     }
     public static VaultReadiness For(bool live) => live
         ? new VaultReadiness(new Uri(VaultServers.Live), VaultServers.Wake, u => VaultServers.LiveSocket(u, "/latency"))
@@ -88,7 +93,7 @@ public sealed class VaultReadiness : IDisposable
                 shown = visible;
                 long delay = state == State.Ready ? 30000 : state == State.Offline ? 15000 : 5000;
                 if (visible && (force || Now - Interlocked.Read(ref checkedAt) >= delay)) { force = false; await Probe(); }
-                else await Task.Delay(100, stop.Token);
+                else await VaultJobs.Delay(100, stop.Token);
             }
         }
         catch (OperationCanceledException) { }
@@ -103,12 +108,18 @@ public sealed class VaultReadiness : IDisposable
         JObject result = null;
         using (var wait = CancellationTokenSource.CreateLinkedTokenSource(stop.Token))
         {
+#if !UNITY_WEBGL || UNITY_EDITOR
             wait.CancelAfter(9000);
             // Render's sleeping proxy can hold a signed probe. Wake it alongside a slow one.
-            var slow = Task.Delay(1500, wait.Token).ContinueWith(t => { if (!t.IsCanceled) Wake(); }, TaskScheduler.Default);
+            var slow = VaultJobs.Delay(1500, wait.Token).ContinueWith(t => { if (!t.IsCanceled) Wake(); }, TaskScheduler.Default);
+#endif
             try
             {
+#if UNITY_WEBGL && !UNITY_EDITOR
+                using var r = await VaultBrowser.Request(health,null,wait.Token);
+#else
                 using var r = await http.GetAsync(health, wait.Token);
+#endif
                 result = r.IsSuccessStatusCode ? JObject.Parse(await r.Content.ReadAsStringAsync()) : new JObject { ["status"] = "server-" + (int)r.StatusCode };
             }
             catch (Exception) when (!stop.IsCancellationRequested) { result = null; }
@@ -140,7 +151,7 @@ public sealed class VaultReadiness : IDisposable
     {
         if (wake == null || stop.IsCancellationRequested || Now - Interlocked.Read(ref lastWake) < 60000) return;
         Interlocked.Exchange(ref lastWake, Now);
-        _ = Task.Run(async () =>
+        _ = VaultJobs.Run(async () =>
         {
             try
             {
@@ -167,12 +178,12 @@ public sealed class VaultReadiness : IDisposable
         if (c != null && Now - c.at < 20000 && c.key == key) return;
         var entry = new Choice { key = key, at = Now };
         current = entry;
-        entry.result = Task.Run(async () =>
+        entry.result = VaultJobs.Run(async () =>
         {
             try
             {
                 var first = Measure(mac);
-                var early = await Task.WhenAny(first, Task.Delay(500, stop.Token));
+                var early = await Task.WhenAny(first, VaultJobs.Delay(500, stop.Token));
                 if ((early == first && first.Result < 85) || current != entry) return false;
                 double other = await Measure(backup);
                 return PreferBackup(await first, other);

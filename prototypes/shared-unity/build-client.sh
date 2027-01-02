@@ -29,13 +29,29 @@ if [[ -n "${PARTY_WITH:-}" ]];then
   case "$other" in crown-clash|last-train) ;; *) exit 2;;esac
   cp -R "$PARTY_WITH" "$p/Assets/$other"
 fi
+if [[ "$target" == WebGL ]]; then
+  mkdir -p "$p/Assets/StreamingAssets"
+  mv "$p/Assets/Runtime/Resources/Roster" "$p/Assets/StreamingAssets/"
+  cp Web/PartyCJK.ttf "$p/Assets/Runtime/Resources/"
+  # Only the WebGL canvas needs the single display conversion.
+  if [[ -f "$p/Assets/last-train/Resources/TrainDisplay.shader" ]]; then
+    sed -i '' '/^ CGINCLUDE$/a\
+    #define TRAIN_WEB_CANVAS 1
+' "$p/Assets/last-train/Resources/TrainDisplay.shader"
+  fi
+  cp Web/link.xml "$p/Assets/"
+fi
 cp manifest.json "$p/Packages/"
 echo "m_EditorVersion: 6000.0.62f1" >"$p/ProjectSettings/ProjectVersion.txt"
 if [[ -n "${LIVEKIT_UNITY:-}" ]];then
   bash voice.sh "$p"
 fi
 PARTY_GAME="$game" "${UNITY:-/Applications/Unity/Hub/Editor/6000.0.62f1/Unity.app/Contents/MacOS/Unity}" -batchmode -quit -projectPath "$p" -buildTarget "$target" -executeMethod BuildParty.Build -logFile "$p/build.log"
-grep 'Party build ' "$p/build.log"
+if [[ "$target" == WebGL ]]; then
+  cp Web/OFL.txt "$p/Output/$game/"
+  sed -i '' '/<head>/r Web/viewport.html' "$p/Output/$game/index.html"
+fi
+grep 'Party build '  "$p/build.log"
 if [[ -n "${LIVEKIT_UNITY:-}" ]];then
  case "$target" in
   StandaloneOSX)

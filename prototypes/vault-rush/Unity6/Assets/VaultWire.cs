@@ -1,3 +1,8 @@
+#if UNITY_WEBGL && !UNITY_EDITOR
+using VaultJobs=VaultBrowser;
+#else
+using VaultJobs=System.Threading.Tasks.Task;
+#endif
 using System;
 using System.IO;
 using System.Text;
@@ -104,8 +109,12 @@ public sealed class VaultLink:IDisposable {
         stop.Cancel();
         if(id==null||token==null){http.Dispose();return;}
         var data=new JObject{["action"]="leave",["code"]=code,["pid"]=id,["tok"]=token}.ToString(Formatting.None);
-        Task.Run(async()=>{
+        VaultJobs.Run(async()=>{
+#if UNITY_WEBGL && !UNITY_EDITOR
+            try{using var reply=await VaultBrowser.Request(gateway,data,CancellationToken.None);}
+#else
             try{using var wait=new CancellationTokenSource(2500);using var reply=await http.PostAsync(gateway,new StringContent(data,Encoding.UTF8,"application/json"),wait.Token);}
+#endif
             catch(Exception){}
             finally{http.Dispose();}
         });
@@ -133,8 +142,13 @@ public sealed class VaultLink:IDisposable {
         if(extra!=null)foreach(var f in new[]{"team","easy","target","side","remove","preferRender"})if(extra[f]!=null)data[f]=extra[f];
         if(run!=null)foreach(var f in new[]{"input","start"})if(run[f]!=null)data[f]=run[f];
         long before=Now;
+#if UNITY_WEBGL && !UNITY_EDITOR
+        using var response=op=="health"?await VaultBrowser.Request(new Uri(gateway+"?health=1"),null,cancel):
+            await VaultBrowser.Request(gateway,data.ToString(Formatting.None),cancel);
+#else
         using var response=op=="health"?await http.GetAsync(gateway+"?health=1",cancel):
             await http.PostAsync(gateway,new StringContent(data.ToString(Formatting.None),Encoding.UTF8,"application/json"),cancel);
+#endif
         int statusCode=(int)response.StatusCode;
         if(statusCode>=500||statusCode==408||statusCode==425||statusCode==429)throw new IOException();
         var body=await response.Content.ReadAsStringAsync();
@@ -157,14 +171,14 @@ public sealed class VaultLink:IDisposable {
         while(frames.Count>=16)frames.TryDequeue(out _);
         frames.Enqueue(room);
     }
-    public Task Enter(string join,string name)=>Task.Run(async()=>{
+    public Task Enter(string join,string name)=>VaultJobs.Run(async()=>{
         if(token==null)code=join.Trim().ToUpperInvariant(); // a kept seat keeps its own room
         try{
             // The lobby lives on the gateway, so a sleeping or updating game server keeps no one out, as on the web:
             // VaultReadiness gates Start. Only a newer map turns this build away, since it can't play that run.
             // A cold server can hold the check for seconds, so the room opens after 3 s regardless.
             var check=Request("health");
-            if(await Task.WhenAny(check,Task.Delay(3000,cancel))!=check)_=check.ContinueWith(t=>t.Exception,TaskContinuationOptions.OnlyOnFaulted);
+            if(await Task.WhenAny(check,VaultJobs.Delay(3000,cancel))!=check)_=check.ContinueWith(t=>t.Exception,TaskContinuationOptions.OnlyOnFaulted);
             else{
                 JObject health=null;
                 try{health=await check;}catch(Exception)when(!cancel.IsCancellationRequested){}
@@ -186,7 +200,7 @@ public sealed class VaultLink:IDisposable {
                     Offer(room);
                     if(phase=="results"){
                         // Stay for the next run. Only the host can open the lobby again.
-                        status="Results";for(int i=0;i<10&&!again;i++)await Task.Delay(100,cancel);
+                        status="Results";for(int i=0;i<10&&!again;i++)await VaultJobs.Delay(100,cancel);
                         bool reopen=again;again=false;
                         // A lost reply can leave the lobby already open. A second reset is then refused, so just look again.
                         if(reopen)try{room=await Request("reset");failures=0;continue;}catch(Denied){}
@@ -195,7 +209,7 @@ public sealed class VaultLink:IDisposable {
                     if(phase=="lobby"){
                         status="Lobby";
                         // Answer a press within a tenth of a second, and otherwise look every 400 ms.
-                        for(int i=0;i<4&&orders.IsEmpty&&!launch;i++)await Task.Delay(100,cancel);
+                        for(int i=0;i<4&&orders.IsEmpty&&!launch;i++)await VaultJobs.Delay(100,cancel);
                         JObject order=null;bool start=false;
                         if(launch){launch=false;start=true;order=new JObject{["team"]=teamMode,["easy"]=easyBots,["preferRender"]=preferRender};}
                         else orders.TryDequeue(out order);
@@ -212,11 +226,11 @@ public sealed class VaultLink:IDisposable {
                         finally{if(packets-before>15)failures=0;lastMove=null;}
                         room=await Request("state");
                     }else if(phase=="run"){room=await Fallback(room);failures=0;}
-                    else{await Task.Delay(160,cancel);room=await Request("state");}
+                    else{await VaultJobs.Delay(160,cancel);room=await Request("state");}
                 }catch(Denied){throw;}
                 catch(Exception)when(!cancel.IsCancellationRequested){
                     retries++;status="Reconnecting";
-                    await Task.Delay(Math.Min(4000,200<<Math.Min(5,failures++)),cancel);
+                    await VaultJobs.Delay(Math.Min(4000,200<<Math.Min(5,failures++)),cancel);
                     // Invalidate the grant. A ticket can be used only once.
                     room=new JObject{["phase"]="recover"};
                 }
@@ -231,7 +245,7 @@ public sealed class VaultLink:IDisposable {
             try{return await Request("state");}
             catch(Exception e)when(!(e is Denied)&&!cancel.IsCancellationRequested){
                 retries++;status="Reconnecting";
-                await Task.Delay(Math.Min(4000,200<<Math.Min(5,failures)),cancel);
+                await VaultJobs.Delay(Math.Min(4000,200<<Math.Min(5,failures)),cancel);
             }
         }
     }
@@ -267,13 +281,13 @@ public sealed class VaultLink:IDisposable {
         if(next["retryLive"] is JValue{Value:true}&&!retrying){
             retrying=true;var ask=new JObject{["start"]=next["start"]};
             // Keep input polling independent of a sleeping server's answer time.
-            _=Task.Run(async()=>{try{await Request("retryLive",null,null,ask);}catch(Exception){}finally{retrying=false;}});
+            _=VaultJobs.Run(async()=>{try{await Request("retryLive",null,null,ask);}catch(Exception){}finally{retrying=false;}});
         }
         next.Remove("retryLive");
         // The web polls again at once when the input changed, and otherwise 165 ms after the last poll began.
         if(next["live"]==null&&(string)next["phase"]=="run"){
             long wait=Math.Max(12,165-(Now-began));
-            for(long until=Now+wait;Now<until&&start+"/"+MoveKey(ParseMove(input))==key;)await Task.Delay(10,cancel);
+            for(long until=Now+wait;Now<until&&start+"/"+MoveKey(ParseMove(input))==key;)await VaultJobs.Delay(10,cancel);
         }
         return next;
     }
@@ -281,6 +295,15 @@ public sealed class VaultLink:IDisposable {
         var uri=new Uri((string)grant["url"]);
         if(!trusted(uri)||(uri.Scheme!="wss"&&!(uri.Scheme=="ws"&&(uri.IsLoopback||VaultServers.TestSocket(uri)))))throw new Denied("Untrusted socket");
         server=((string)grant["url"]).Contains(".onrender.com/")?"Render":"Mac";
+#if UNITY_WEBGL && !UNITY_EDITOR
+        using var ws=new VaultBrowser.Socket(uri);
+        using var life=CancellationTokenSource.CreateLinkedTokenSource(cancel);
+        var ct=life.Token;
+        await ws.Connect(ct);
+        Task Send(string text)=>ws.Send(text);
+        await Send(new JObject{["ticket"]=grant["ticket"],["compact"]=1,["delta"]=1,["metrics"]=1}.ToString(Formatting.None));
+        Task<JObject> Receive()=>ws.Read(ct);
+#else
         using var ws=new ClientWebSocket();
         ws.Options.SetRequestHeader("Origin",gateway.GetLeftPart(UriPartial.Authority));
         using var life=CancellationTokenSource.CreateLinkedTokenSource(cancel);
@@ -300,17 +323,18 @@ public sealed class VaultLink:IDisposable {
             }
             throw new InvalidDataException();
         }
+#endif
         var read=Receive();
         long last=0,sent=0,checkpoint=Now;
         JObject previous=null;
         var pending=new System.Collections.Generic.Queue<(long due,JObject data)>();
-        var timer=Task.Delay(10,ct);
+        var timer=VaultJobs.Delay(10,ct);
         Task<JObject> poll=null;
         try{
             while(true){
                 await Task.WhenAny(read,timer);
                 ct.ThrowIfCancellationRequested();
-                if(timer.IsCompleted)timer=Task.Delay(10,ct);
+                if(timer.IsCompleted)timer=VaultJobs.Delay(10,ct);
                 if(disconnect){disconnect=false;throw new IOException();}
                 if(read.IsCompleted){
                     var packet=await read;
@@ -320,7 +344,11 @@ public sealed class VaultLink:IDisposable {
                         if(previous==null||previous.Value<long>("start")!=start)throw new InvalidDataException();
                         if(previous.Value<bool>("done"))return;
                         if(last!=0)gap=(int)(Now-last);
-                        last=Now;life.CancelAfter(Math.Max(1000,3*ping));packets++;status="Live";
+                        last=Now;
+#if !UNITY_WEBGL || UNITY_EDITOR
+                        life.CancelAfter(Math.Max(1000,3*ping));
+#endif
+                        packets++;status="Live";
                         // Loss acts on decoded snapshots, like skipped presentation frames on TCP.
                         if(random.Next(100)>=loss)pending.Enqueue((Now+delay+random.Next(-jitter,jitter+1),previous));
                     }

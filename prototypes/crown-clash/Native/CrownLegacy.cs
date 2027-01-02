@@ -202,7 +202,9 @@ public sealed partial class PartyTable {
         bool interrupted=waiting||Input.touchCount>1||e.rawType==EventType.Ignore;
         if(Input.touchCount==1){
             var touch=Input.GetTouch(0);
+#if !UNITY_WEBGL || UNITY_EDITOR
             finger=touch.fingerId;
+#endif
             interrupted|=touch.phase==TouchPhase.Canceled;
         }
         int control=GUIUtility.GetControlID(FocusType.Passive);

@@ -124,9 +124,9 @@ public sealed partial class PartyTable {
             if(Toolbar())return;
             Tile(new Rect(12,65,820,311),0x0c1a32,0x26677f,18,.93f);
             Words(new Rect(26,78,183,36),"LAST TRAIN",27,Cream,TextAnchor.MiddleLeft,true);
-            Words(new Rect(27,112,220,19),"Choose your role",14,Mint,TextAnchor.MiddleLeft);
-            if(Choice(new Rect(441,85,174,43),"Shared night","Shared night",0x2d5f9d))return;
-            if(FindChoice("Online room")>=0)Choice(new Rect(629,85,176,43),"Online room","Online room",Ice,Navy);
+            Words(new Rect(27,112,220,19),language.Pick("Choose your role","选择角色","選擇角色"),14,Mint,TextAnchor.MiddleLeft);
+            if(Choice(new Rect(441,85,174,43),"Shared night",language.Pick("Shared night","多人之夜","多人之夜"),0x2d5f9d))return;
+            if(FindChoice("Online room")>=0)Choice(new Rect(629,85,176,43),"Online room",language.Pick("Online room","在线房间","線上房間"),Ice,Navy);
             else Words(new Rect(629,85,176,43),"Offline practice",14,Soft);
             var choices=state.options.Where(s=>s!="Shared night"&&s!="Online room").ToArray();
             for(int i=0;i<choices.Length;i++){

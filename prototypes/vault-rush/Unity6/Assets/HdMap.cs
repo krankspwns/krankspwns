@@ -40,6 +40,13 @@ public sealed class HdMap : IDisposable
     Shader Look(string name)=>Resources.Load<Shader>("HD/"+name)??throw new InvalidOperationException("Missing shader "+name);
     internal Material Make(string shader){var m=new Material(Look(shader)){enableInstancing=false};owned.Add(m);return m;}
     internal Texture2D Picture(string name){
+#if UNITY_WEBGL && !UNITY_EDITOR
+        if(Encounter.WebLighting && (name.EndsWith("-a")||name.EndsWith("-b")||name.EndsWith("-l"))){
+            if(!pictures.TryGetValue(name,out var tile))
+                pictures[name]=tile=Encounter.WebLighting.LoadAsset<Texture2D>("Assets/WebLighting/"+name+".jpg");
+            if(tile)return tile;
+        }
+#endif
         if(!pictures.TryGetValue(name,out var t))pictures[name]=t=Resources.Load<Texture2D>("HD/"+name)??throw new InvalidOperationException("Missing picture "+name);
         return t;
     }
@@ -209,12 +216,31 @@ public sealed class HdMap : IDisposable
                 sunny=fir?185u*0x01010101u:p.look[b+4]|(uint)p.look[b+5]<<8|(uint)p.look[b+6]<<16|(uint)p.look[b+7]<<24};
             var at=new Vector3(x,y,-z);low=Vector3.Min(low,at);high=Vector3.Max(high,at);
         }
+#if UNITY_WEBGL && !UNITY_EDITOR
+        var m=Make("WebPlant");
+#else
         var m=Make("HdPlant");
+#endif
         if(spec.up)m.EnableKeyword("UP");if(spec.loose)m.EnableKeyword("LOOSE");
         if(spec.card!=null){m.EnableKeyword("PICTURE");m.SetTexture("_Map",Picture(spec.card));}
         m.SetFloat("_Sway",spec.sway);m.SetFloat("_Near",spec.near);m.SetFloat("_Back",spec.back);m.SetFloat("_Shine",spec.shine);
+#if UNITY_WEBGL && !UNITY_EDITOR
+        // WebGL2 supports vertex texture fetch, but not structured buffers.
+        // Each row carries four RGBA texels per plant, with the original
+        // position, orientation, tint and baked lighting.
+        var data=new Texture2D(1024,(p.count+255)/256,TextureFormat.RGBAFloat,false,true){filterMode=FilterMode.Point};
+        var pixels=new Color[data.width*data.height];
+        Color Decode(uint v)=>new Color32((byte)v,(byte)(v>>8),(byte)(v>>16),(byte)(v>>24));
+        for(int j=0;j<p.count;j++){
+            pixels[j*4]=all[j].at;pixels[j*4+1]=all[j].nose;
+            pixels[j*4+2]=Decode(all[j].hue);pixels[j*4+3]=Decode(all[j].sunny);
+        }
+        data.SetPixels(pixels);data.Apply(false,true);owned.Add(data);m.SetTexture("_LeafMap",data);
+        GraphicsBuffer buffer=null;
+#else
         var buffer=new GraphicsBuffer(GraphicsBuffer.Target.Structured,p.count,Marshal.SizeOf<Leaf>());
         buffer.SetData(all);m.SetBuffer("_Leaves",buffer);
+#endif
         if(garden>=0)picks[garden].Add(m);
         fields.Add(new Field{mesh=Shape(spec.shape),look=m,buffer=buffer,garden=garden,count=p.count,shown=p.count,near=spec.near,all=spec.near>0?all:null,
             box=new Bounds((low+high)*.5f,high-low+Vector3.one*3)});
@@ -549,7 +575,7 @@ public sealed class HdMap : IDisposable
         if(!Inside(local,f.box))return;
         int corner=f.garden<0?0:corners[f.garden];
         // Grass and petals vanish with distance, so only the ones near the camera are handed over.
-        if(f.all!=null&&(corner!=f.corner||(f.from-from).sqrMagnitude>2.2f)){
+        if(f.buffer!=null&&f.all!=null&&(corner!=f.corner||(f.from-from).sqrMagnitude>2.2f)){
             f.corner=corner;f.from=from;var p=at.inverse.MultiplyPoint3x4(from);float reach=(f.near+2)*(f.near+2);int n=0;
             if(sift.Length<f.count)sift=new Leaf[f.count];
             foreach(var l in f.all){float x=l.at.x-p.x,y=l.at.y-p.y,z=l.at.z+p.z;if(x*x+y*y+z*z<=reach)sift[n++]=l;}
@@ -573,7 +599,7 @@ public sealed class HdMap : IDisposable
 
     public void Dispose()
     {
-        foreach(var f in fields)f.buffer.Dispose();
+        foreach(var f in fields)f.buffer?.Dispose();
         foreach(var o in owned)if(o)UnityEngine.Object.Destroy(o);
         fields.Clear();bodies.Clear();extras.Clear();owned.Clear();
     }

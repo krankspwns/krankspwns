@@ -104,6 +104,11 @@ public sealed partial class PartyTable {
     string Caption(string key)=>language.Caption(key);
     void SetLanguage(int value,bool save){
         language=new TableLanguage(value);
+#if UNITY_WEBGL && !UNITY_EDITOR
+        // The language selector itself needs CJK glyphs even in English.
+        tableFont=Resources.Load<Font>("PartyCJK");
+        if(!tableFont)language=default;
+#else
         if(tableFont)Destroy(tableFont);
         tableFont=null;
         if(language.index!=0){
@@ -115,6 +120,7 @@ public sealed partial class PartyTable {
             tableFont=Font.CreateDynamicFontFromOSFont(families,22);
             if(!tableFont||!tableFont.HasCharacter('王'))language=default;
         }
+#endif
         if(save&&!checkingOptions){
             try{
                 PlayerPrefs.SetInt(LanguageKey,language.index);

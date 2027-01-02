@@ -30,6 +30,10 @@ public sealed partial class BridgeMatch {
         rng=random;
         var watch=System.Diagnostics.Stopwatch.StartNew();
         now=clock??(()=>watch.ElapsedMilliseconds);
+#if UNITY_WEBGL && !UNITY_EDITOR
+        if(web?.seat!=null)online=new BridgeRoom(web,RoomLink.SavedName(),chosen??actors[0],now,()=>online=null);
+#endif
+
     }
     void Add(string label,Action act)=>buttons.Add((label,act));
     void Shuffle(){

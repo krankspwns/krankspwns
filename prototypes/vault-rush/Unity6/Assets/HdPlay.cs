@@ -16,12 +16,37 @@ public partial class Encounter
     static bool MapForced=>MapFlag!=null||automation!=""||LabMode;
     static bool? hdChoice;
     static bool HdWanted=>MapFlag!=null?MapFlag=="hd":automation!=""||LabMode||(hdChoice??=PlayerPrefs.GetString("vr-map","classic")=="hd");
+#if UNITY_WEBGL && !UNITY_EDITOR
+    public static AssetBundle WebLighting;
+    bool downloading;
+    string loadError;
+    public static bool HdOn=>Refined&&HdWanted&&WebLighting;
+    System.Collections.IEnumerator GetLighting(){
+        downloading=true;
+        var location=new Uri(new Uri(Application.absoluteURL),"lighting");
+        using var req=UnityEngine.Networking.UnityWebRequestAssetBundle.GetAssetBundle(location);
+        req.timeout=90;
+        yield return req.SendWebRequest();
+        if(req.result==UnityEngine.Networking.UnityWebRequest.Result.Success)
+            WebLighting=UnityEngine.Networking.DownloadHandlerAssetBundle.GetContent(req);
+        downloading=false;
+        if(WebLighting)SwitchMap(true);
+        else loadError="HD unavailable. Tap to retry";
+    }
+#else
     public static bool HdOn=>Refined&&HdWanted;
+#endif
     // The room link and entry fields, kept across the reload a map switch needs.
     static VaultLink carried; static string carriedGuest,carriedCode;
 
     // Each look is built once, so switching reloads the scene. A seat in a room is kept, as on the web.
     void SwitchMap(bool toHd){
+#if UNITY_WEBGL && !UNITY_EDITOR
+        if(toHd&&!WebLighting){
+            if(!downloading)StartCoroutine(GetLighting());
+            return;
+        }
+#endif
         hdChoice=toHd;PlayerPrefs.SetString("vr-map",toHd?"hd":"classic");PlayerPrefs.Save();
         carried=link;link=null;carriedGuest=guest;carriedCode=joinCode;
         Cursor.lockState=CursorLockMode.None;
@@ -31,6 +56,12 @@ public partial class Encounter
     // True when it switched: the room link has gone to the next scene, so the caller draws nothing more (hd-play-005 M2).
     bool MapButton(float x,float y,float w,float h,float size=13){
         bool fixedMap=MapForced||!Refined;
+#if UNITY_WEBGL && !UNITY_EDITOR
+        if(downloading||loadError!=null){
+            if(Press("glass",downloading?"HD loading…":loadError,x,y,w,h,size,downloading)&&!downloading)SwitchMap(true);
+            return false;
+        }
+#endif
         if(!Press("glass",(HdOn?"Map · HD":"Map · Classic")+(fixedMap?"":"  ↔"),x,y,w,h,size,fixedMap))return false;
         SwitchMap(!HdOn);return true;
     }
