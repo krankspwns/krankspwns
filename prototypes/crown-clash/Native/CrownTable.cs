@@ -458,19 +458,17 @@ public sealed partial class PartyTable {
         string tally=ready+"/"+b.seats.Length+" Ready";
         Words(new Rect(40,47,90,18),tally,12,0x8fe0ae,TextAnchor.MiddleLeft);
         Words(new Rect(46+Wide(tally,12),47,230,18),"·  Deals When Everyone Is Ready",12,Soft,TextAnchor.MiddleLeft);
-        float step=Mathf.Min(30,150f/b.seats.Length);
+        float step=Mathf.Min(30,244f/Mathf.Max(1,b.seats.Length-1));
         for(int i=0;i<b.seats.Length;i++){
-            float x=430+(i-(b.seats.Length-1)*.5f)*step;
+            float x=512+(i-(b.seats.Length-1)*.5f)*step;
             bool set=Again(b.seats[i]);
             if(set)Fill(new Rect(x-15,32,30,30),0x6fcf97,15);
             Portrait(x,47,26,b.seats[i]);
             if(!set)Fill(new Rect(x-13,34,26,26),0x22283a,13,.55f);
         }
-        if(WebButton(new Rect(515,31,32,31),"•••",0x282d3e,Cream,11))openTools=LegacyKey;
-        Choice(new Rect(553,31,82,31),"Deal again","Deal now",0x282d3e,Ice,11);
         int again=FindChoice("Ready again");
-        if(again>=0){if(Press("Again",new Rect(651,20,113,48))&&!waiting){Send(again);return;}}
-        else Choice(new Rect(655,25,105,38),"Cancel ready","Ready  ✓",0x3f9c6b,0xffffff,14);
+        if(again>=0){if(Press("Again",new Rect(695,20,113,48))&&!waiting){Send(again);return;}}
+        else Choice(new Rect(699,25,105,38),"Cancel ready","Ready  ✓",0x3f9c6b,0xffffff,14);
         Pic("Trophy",new Rect(27,88,22,22));
         Words(new Rect(54,82,130,34),"Hall of Fame",18,0xf4ead2,TextAnchor.MiddleLeft);
         Words(new Rect(178,83,300,32),"ROUND "+Mathf.Max(1,s.Int("round"))+"  ·  LOWEST PENALTY WINS",10,0xe8d3a2,TextAnchor.MiddleLeft);
@@ -526,7 +524,7 @@ public sealed partial class PartyTable {
         Fill(new Rect(27,19,790,56),0x6a5f4a,13,.7f);Fill(new Rect(28,20,788,54),0x2a2d36,12);
         Fill(new Rect(27,123,403,248),0x4b4a45,16,.8f);Fill(new Rect(28,124,401,246),0x141a30,15);
         if(!beamShape)beamShape=Baked(128,(x,y)=>.3f+.35f*(y+1)-Mathf.Abs(x));
-        Stamped(beamShape,new Rect(134,124,190,246),0xffe9b0,.3f);
+        Stamped(beamShape,new Rect(134,124,190,246),0xfff0cf,.11f);
         Glow(new Vector2(229,360),190,0xffc655,.16f);
     }
     void HallChips(float right,float y,bool win,int wins,int prize){
@@ -550,7 +548,7 @@ public sealed partial class PartyTable {
             Pic(metal[place-1],new Rect(x-63,top,126,370.5f-top));
             Words(new Rect(x-63,top,126,370-top),place.ToString(),18,0x1a1407);
             if(k==0&&!reduce)for(int q=0;q<5;q++)Fill(new Rect(x-46+q*23,170+q*37%60,3,3),0xffe9ae,1.5f,.9f*Mathf.Max(0,Mathf.Sin(Time.unscaledTime*1.7f+q*2.1f)));
-            FeltFigure(seat,x,top-82,place==1?102:88);
+            FeltFigure(seat,x,top-82,place==1?128:110);
             Words(new Rect(x-64,top-79,128,17),state.names[seat]+(seat==0&&state.names[seat]!="You"?" (You)":""),14,seat==0?0xe8d3a2:0xf4ead2);
             Words(new Rect(x-64,top-61,128,16),points[j]+(points[j]==1?" Pt":" Pts"),12,0xe8d3a2);
             int prize=prizeOf(seat),wins=place==1&&!draw?winsOf(seat):0;
@@ -574,8 +572,8 @@ public sealed partial class PartyTable {
             if(y>view.height||y<-57)continue;
             bool top=place==1,own=seat==0;
             Fill(new Rect(0,y,345,57),top?0xe2c98e:own?0xa88f55:0x3b4568,12);Fill(new Rect(1,y+1,343,55),top?0x4d4536:0x29314d,11);
-            Fill(new Rect(10,y+15.5f,26,26),top?0xffcf40:0x3c4562,13);
-            if(top)Pic("Trophy",new Rect(16,y+21.5f,14,14));else Words(new Rect(10,y+15.5f,26,26),place.ToString(),13,0xf4ead2);
+            Fill(new Rect(10,y+15.5f,26,26),top?0xffcf40:place==2?0xc9ced8:place==3?0xd39a62:0x3c4562,13);
+            if(top)Pic("Trophy",new Rect(16,y+21.5f,14,14));else Words(new Rect(10,y+15.5f,26,26),place.ToString(),13,place<4?0x1a1407:0xf4ead2);
             FeltFigure(seat,65,y+51,46);
             int lost=lostOf(seat);
             Words(new Rect(92,y+(lost<0?0:9),110,lost<0?57:21),state.names[seat]+(own&&state.names[seat]!="You"?" (You)":""),14,own?0xe8d3a2:0xf4ead2,TextAnchor.MiddleLeft);

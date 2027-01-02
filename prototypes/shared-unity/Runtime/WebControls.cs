@@ -95,7 +95,8 @@ public sealed partial class PartyTable {
         if(train)Badge(new Rect(112,18,30,28),2);
         if(config){ShowSheet("Settings");return true;}
         var soundBox=new Rect(train?611:659,train?12:15,57,train?40:36);
-        if(muted?WebButton(soundBox,"Off"):Face("Sound",soundBox)){ShowSheet("Sound");return true;}
+        bool ownSound=false,soundHit=false;SoundFace(soundBox,ref ownSound,ref soundHit);
+        if(ownSound?soundHit:muted?WebButton(soundBox,"Off"):Face("Sound",soundBox)){ShowSheet("Sound");return true;}
         if(Face("EN",new Rect(train?676:724,train?12:15,58,train?40:36))){ShowSheet("Language");return true;}
         bool shop=false,opened=false;HeaderShop(ref shop,ref opened);
         if(shop)return opened;
@@ -132,19 +133,26 @@ public sealed partial class PartyTable {
             Portrait(422,172,110,viewedSeat);
             var names=state.names;
             Words(new Rect(178,237,488,34),names!=null&&viewedSeat<names.Length?names[viewedSeat]:"Player",21);
-            if(state.localRoom&&WebButton(new Rect(310,286,224,41),"Players"))ShowSheet("Players");
+            if(state.localRoom&&WebButton(new Rect(190,286,224,41),"Players"))ShowSheet("Players");
+            if(state.localRoom&&WebButton(new Rect(430,286,224,41),"Settings"))ShowSheet("Settings");
             if(!state.localRoom&&state.options!=null)foreach(var opt in state.options)if(opt.StartsWith("Name: ")&&Choice(new Rect(310,286,224,41),opt)){sheet=null;return;}
         }else if(current=="Invite"){
             Words(new Rect(176,124,492,37),"Share this code with players on the same room service",15,Soft);
             Words(new Rect(176,163,492,68),link?.seat?.code,47,Cream);
             if(WebButton(new Rect(303,260,238,48),Time.unscaledTime<copiedUntil?"Copied":"Copy room code",0x345582))InviteRoom();
         }else if(current=="Sound"){
-            if(Pick(0,muted?"Effects off":"Effects on",!muted)){muted=!muted;SaveOptions();}
-            if(Pick(1,reduce?"Motion off":"Motion on",!reduce)){reduce=!reduce;SaveOptions();}
+            if(state.train){
+                // The web's three choices.
+                int mode=muted?0:effectsOnly?1:2;
+                for(int i=0;i<3;i++)if(WebButton(new Rect(179+i*165,117,156,45),new[]{"Sound off","Effects","Effects + music"}[i],mode==i?0x345582:0x29344a,Ice,14)){
+                    muted=i==0;effectsOnly=i==1;SaveOptions();if(!muted)Tap();
+                }
+            }else if(Pick(0,muted?"Effects off":"Effects on",!muted)){muted=!muted;SaveOptions();}
+            if(Pick(state.train?2:1,reduce?"Motion off":"Motion on",!reduce)){reduce=!reduce;SaveOptions();}
 #if PARTY_VOICE
             if(VoiceControls){
                 var prev=GUI.matrix;
-                GUI.matrix=prev*Matrix4x4.Translate(new Vector3(280,196,0));
+                GUI.matrix=prev*Matrix4x4.Translate(new Vector3(280,state.train?222:196,0));
                 DrawVoice();GUI.matrix=prev;
             }
 #endif
@@ -167,6 +175,7 @@ public sealed partial class PartyTable {
             if(Pick(4,"All controls")){sheet=null;openTools=LegacyKey;return;}
             if(state.localRoom&&Pick(5,"Leave"))ShowSheet("Leave");
             if(FindChoice("Settings")>=0&&Pick(6,"Edit rules")){sheet=null;Send(FindChoice("Settings"));return;}
+            if(FindChoice("Deal again")>=0&&Pick(7,"Deal now")){sheet=null;Send(FindChoice("Deal again"));return;}
         }else if(state.train)DrawTrainSheet(current);else DrawGameSheet(current);
     }
     partial void DrawGameSheet(string current);
@@ -174,6 +183,8 @@ public sealed partial class PartyTable {
     // A sheet with its own frame, and the web's shop button in place of the portrait.
     partial void DrawOwnSheet(string current,ref bool drawn);
     partial void DrawTrainPage(string current,ref bool drawn);
+    // A game with its own sound icons draws them here.
+    partial void SoundFace(Rect r,ref bool drawn,ref bool hit);
     partial void HeaderShop(ref bool shown,ref bool opened);
 }
 #endif
