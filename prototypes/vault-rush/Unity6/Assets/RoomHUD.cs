@@ -53,6 +53,9 @@ public partial class Encounter {
         if(Input.GetKeyDown(KeyCode.F9))link.disconnect=true;
         if(pausedControls||Screen.width<Screen.height){Cursor.lockState=CursorLockMode.None;ClearTouch();return Vector2.zero;}
         Vector2 delta=Vector2.zero;
+        // play.js swipe()/turn(): normalized by viewport width, independent of pixel ratio.
+        float swipe=180f/Max(300f,paint.W*.53f);
+        Vector2 TurnTouch(Vector2 raw)=>new Vector2(raw.x,raw.y*.72f)*swipe;
         for(int k=0;k<Input.touchCount;k++){
             var t=Input.GetTouch(k);int id=t.fingerId;var at=ScreenUI(t.position);
             if(t.phase==TouchPhase.Began){
@@ -75,9 +78,9 @@ public partial class Encounter {
             }else if(aimFingers.TryGetValue(id,out var held)){
                 // The wobble of a plain tap does not turn (play.js:749).
                 var moved=at-new Vector2(held.x,held.y);
-                if(held.z>0||moved.magnitude>=9){if(held.z>0)delta+=new Vector2(moved.x,-moved.y)*(.14f*2.3f);aimFingers[id]=new Vector3(at.x,at.y,1);}
+                if(held.z>0||moved.magnitude>=9){if(held.z>0)delta+=TurnTouch(new Vector2(moved.x,-moved.y));aimFingers[id]=new Vector3(at.x,at.y,1);}
             }else if(id==moveFinger)touchAxis=Vector2.ClampMagnitude(Vector2.Scale(at-originStick,new Vector2(1,-1))/42,1);
-            else if(id==lookFinger)delta+=t.deltaPosition*(.14f*2.3f/paint.Scale);
+            else if(id==lookFinger)delta+=TurnTouch(t.deltaPosition/paint.Scale);
         }
         if(Input.touchCount==0){
             if(Input.GetMouseButtonDown(0)&&Cursor.lockState!=CursorLockMode.Locked)Cursor.lockState=CursorLockMode.Locked;

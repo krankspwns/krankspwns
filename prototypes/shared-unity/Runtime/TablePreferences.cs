@@ -79,6 +79,7 @@ public sealed partial class PartyTable {
         if(state?.game!=next.game){paperSource.Stop();return;}
         var cue=new TablePreferences(reduce,muted).Cards(state,next,privacy.Hidden||privateOpen||guide.Open||leave.Open);
         if(cue==TablePreferences.CardSound.None)return;
+        if(BrowserCue(cue==TablePreferences.CardSound.Deal?"deal":"play"))return;
         paperSource.clip=cue==TablePreferences.CardSound.Deal?dealClip:slideClip;
         paperSource.Play();
     }
@@ -105,6 +106,9 @@ public sealed partial class PartyTable {
         if(!tapSource)return; // Focus events can precede Start and the original volume snapshot.
         var options=new TablePreferences(reduce,muted);
         bool audible=options.Audible(privacy.Hidden);
+#if UNITY_WEBGL && !UNITY_EDITOR
+        PartyAudible(audible?1:0);
+#endif
         AudioListener.volume=audible?originalVolume:0;
         if(!audible){tapSource.Stop();paperSource.Stop();}
     }
@@ -118,8 +122,15 @@ public sealed partial class PartyTable {
             UnityEngine.Debug.LogWarning("Table options apply for this session only.");
         }
     }
+#if UNITY_WEBGL && !UNITY_EDITOR
+    [System.Runtime.InteropServices.DllImport("__Internal")] static extern int PartyEffect(string key);
+    [System.Runtime.InteropServices.DllImport("__Internal")] static extern void PartyAudible(int on);
+    static bool BrowserCue(string key)=>PartyEffect(key)!=0;
+#else
+    static bool BrowserCue(string key)=>false;
+#endif
     void Tap(){
-        if(tapSource&&!muted&&!privacy.Hidden&&!checkingOptions)tapSource.Play();
+        if(tapSource&&!muted&&!privacy.Hidden&&!checkingOptions&&!BrowserCue("tap"))tapSource.Play();
     }
     void DrawOptions(){
         if(Button(new Rect(12,10,128,42),Caption(reduce?"Motion off":"Motion on"))){

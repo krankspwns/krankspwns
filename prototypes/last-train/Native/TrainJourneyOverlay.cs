@@ -54,9 +54,10 @@ public sealed partial class PartyTable {
         // A taller window gives its spare height to the room.
         float tallBy=cabin?0:Spill;var seen=area;
         if(end)area.height+=2*tallBy;else area=new Rect(area.x,area.y-tallBy,area.width,area.height+2*tallBy);
+        if(!end&&!cabin){area.xMin-=Wing;area.xMax+=Wing;}
         var live=TrainLive(area);
         if(!live)return false;
-        wholePage=Spill>0;Fill(FullView,0x0b1420);
+        wholePage=Spill>0||Wing>0;Fill(FullView,0x0b1420);
         if(!end&&!cabin&&!night)Stamp(FullView,p is "voting" or "revoteInfo" or "voteResult"?"floor-vote":"floor-day");
         if(end){
             Edge(-1);

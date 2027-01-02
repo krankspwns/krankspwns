@@ -108,7 +108,8 @@ public sealed partial class PartyTable {
         if(Event.current.type!=EventType.Repaint)return;
         var art=Web(key);
         if(!art){Backdrop();return;}
-        var area=new Rect(0,0,844,390);
+        wholePage=Wing>0;
+        var area=new Rect(-Wing,0,844+2*Wing,390);
         if(GuiTone.Plain||QualitySettings.activeColorSpace!=ColorSpace.Linear){
             GUI.DrawTexture(area,art,ScaleMode.StretchToFill);return;
         }

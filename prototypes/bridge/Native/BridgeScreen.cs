@@ -120,7 +120,13 @@ public sealed partial class PartyTable {
             }else{ClubPrivate();return;}
         }else openBridgeReview=null;
         bool calling=choice?.phase=="calling";
-        var felt=new Rect(12,62,calling?352:560,224);
+        float extra=Wing;
+        if(extra>0){
+            wholePage=true;
+            Fill(new Rect(-extra,0,extra,390),0x101122);
+            Fill(new Rect(844,0,extra,390),0x101122);
+        }
+        var felt=new Rect(12-extra,62,(calling?352:560)+2*extra,224);
         Tile(felt,0x35261d,0xa37939,16);
         var art=Art("Club/table");
         if(art)GUI.DrawTexture(new Rect(felt.x+5,felt.y+5,felt.width-10,felt.height-10),art,ScaleMode.StretchToFill);
@@ -133,6 +139,9 @@ public sealed partial class PartyTable {
             TrickCards(table,time);
             Bubbles(table,time);
         }
+        var original=GUI.matrix;
+        GUI.matrix=original*Matrix4x4.Translate(new Vector3(extra,0,0));
+        try{
         if(calling)CallPanel(table,choice);
         else{
             Tile(new Rect(584,62,248,224),0x191b31,Rim,16);
@@ -140,6 +149,7 @@ public sealed partial class PartyTable {
             else if(table.auction!=null)WaitPanel(table);
             else PlayPanel(table,choice);
         }
+        }finally{GUI.matrix=original;}
         HandCards(table,choice,time);
     }
     void TrickCards(BridgeTable table,long time){
@@ -301,7 +311,7 @@ public sealed partial class PartyTable {
     void HandCards(BridgeTable table,BridgeChoice choice,long time){
         int n=table.hand.Length;
         if(n==0)return;
-        float pitch=Mathf.Min(63,(820f-58)/Mathf.Max(1,n-1)),left=422-(pitch*(n-1)+58)*.5f;
+        float pitch=Mathf.Min(63+Wing/6,(820f+2*Wing-58)/Mathf.Max(1,n-1)),left=422-(pitch*(n-1)+58)*.5f;
         for(int i=0;i<n;i++){
             string code=table.hand[i];
             int action=state.handActions==null||i>=state.handActions.Length?-1:state.handActions[i];

@@ -27,6 +27,7 @@ public partial class Encounter {
         if(data["tick"]==null||data["players"]==null)return;
         long start=data.Value<long>("start"),tick=data.Value<long>("tick");
         if(start!=roundStart){
+            orbit=0;lookPitch=StartPitch;lookBack=false;
             initialized=false;history.Clear();steering.Clear();pendingActions.Clear();
             sequence=previousTick=playhead=receivedAt=0;roundStart=start;residual=Vector3.zero;
         }

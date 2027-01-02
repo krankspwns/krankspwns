@@ -58,6 +58,20 @@ if [[ -n "${LIVEKIT_UNITY:-}" ]];then
 fi
 PARTY_GAME="$game" "${UNITY:-/Applications/Unity/Hub/Editor/6000.0.62f1/Unity.app/Contents/MacOS/Unity}" -batchmode -quit -projectPath "$p" -buildTarget "$target" -executeMethod BuildParty.Build -logFile "$p/build.log"
 if [[ "$target" == WebGL ]]; then
+  # Share the existing effect engines. Keep legacy preferences isolated and music under Unity control.
+  case "$game" in
+    crown-clash) effects=../../src/audio.js ;;
+    bridge) effects=../../public/game-audio.js ;;
+    *) effects= ;;
+  esac
+  if [[ -n "$effects" ]]; then
+    {
+      echo '(function(localStorage){'
+      cat "$effects"
+      echo '})({getItem:k=>k==="kp-audio"?JSON.stringify({music:false}):"1",setItem:()=>{}});'
+    } >"$p/Output/$game/Build/table-audio.js"
+    sed -i '' 's|<head>|<head><script src="Build/table-audio.js"></script>|' "$p/Output/$game/index.html"
+  fi
   cp Web/OFL.txt "$p/Output/$game/"
   sed -i '' '/<head>/r Web/viewport.html' "$p/Output/$game/index.html"
 fi

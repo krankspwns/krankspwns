@@ -62,7 +62,7 @@ public sealed partial class PartyTable {
         }
     }
     void StationView(string name){
-        wholePage=Spill>0;
+        wholePage=Spill>0||Wing>0;
         Fill(FullView,0x08101d);
         var live=TrainLive(FullView);
         liveStation=live!=null;
@@ -121,18 +121,21 @@ public sealed partial class PartyTable {
             used=true;StationBrief();return;
         }
         if(state.phase=="Choose your role"&&!state.localRoom){
-            used=true;Backdrop("platform");Fill(new Rect(0,0,844,390),0x020c21,0,.58f);
+            used=true;float wing=Wing;
+            if(wing>0){wholePage=true;GUI.DrawTexture(FullView,Art("platform"),ScaleMode.ScaleAndCrop);}
+            else Backdrop("platform");
+            Fill(FullView,0x020c21,0,.58f);
             if(Toolbar())return;
-            Tile(new Rect(12,65,820,311),0x0c1a32,0x26677f,18,.93f);
-            Words(new Rect(26,78,183,36),"LAST TRAIN",27,Cream,TextAnchor.MiddleLeft,true);
-            Words(new Rect(27,112,220,19),language.Pick("Choose your role","选择角色","選擇角色"),14,Mint,TextAnchor.MiddleLeft);
-            if(Choice(new Rect(441,85,174,43),"Shared night",language.Pick("Shared night","多人之夜","多人之夜"),0x2d5f9d))return;
-            if(FindChoice("Online room")>=0)Choice(new Rect(629,85,176,43),"Online room",language.Pick("Online room","在线房间","線上房間"),Ice,Navy);
-            else Words(new Rect(629,85,176,43),"Offline practice",14,Soft);
+            Tile(new Rect(12-wing,65,820+2*wing,311),0x0c1a32,0x26677f,18,.93f);
+            Words(new Rect(26-wing,78,183,36),"LAST TRAIN",27,Cream,TextAnchor.MiddleLeft,true);
+            Words(new Rect(27-wing,112,220,19),language.Pick("Choose your role","选择角色","選擇角色"),14,Mint,TextAnchor.MiddleLeft);
+            if(Choice(new Rect(441+wing,85,174,43),"Shared night",language.Pick("Shared night","多人之夜","多人之夜"),0x2d5f9d))return;
+            if(FindChoice("Online room")>=0)Choice(new Rect(629+wing,85,176,43),"Online room",language.Pick("Online room","在线房间","線上房間"),Ice,Navy);
+            else Words(new Rect(629+wing,85,176,43),"Offline practice",14,Soft);
             var choices=state.options.Where(s=>s!="Shared night"&&s!="Online room").ToArray();
             for(int i=0;i<choices.Length;i++){
                 string name=choices[i];
-                float x=28+(i%7)*113,y=145+(i/7)*110;
+                float x=28-wing+(i%7)*(113+wing/3),y=145+(i/7)*110;
                 Tile(new Rect(x,y,105,102),0x162742,0x584c40,10);
                 PaintRole(name.ToLowerInvariant(),new Rect(x+14,y+2,77,76));
                 Words(new Rect(x+1,y+77,103,23),name,13,Cream);
@@ -143,7 +146,7 @@ public sealed partial class PartyTable {
     void StationLobby(){
         var live=TrainLive(FullView);
         liveStation=live!=null;
-        if(live){wholePage=Spill>0;GUI.DrawTexture(FullView,live,ScaleMode.ScaleAndCrop);}
+        if(live){wholePage=Spill>0||Wing>0;GUI.DrawTexture(FullView,live,ScaleMode.ScaleAndCrop);}
         else Backdrop(state.names.Length>=5?"Six":"Lobby");
         if(!live)TrainSnow();
         var link=RoomWeb.Current;int n=state.names.Length;

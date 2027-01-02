@@ -31,12 +31,12 @@ public sealed partial class PartyTable {
         trainLegacyFrame=Time.frameCount;
         bool menu=p is "size" or "role",end=p=="end";
         Fill(new Rect(-800,-400,2444,1190),0x0b1420);
-        wholePage=Spill>0;
+        wholePage=Spill>0||Wing>0;
         var live=TrainLive(FullView);
         liveStation=live!=null;
         if(live)GUI.DrawTexture(FullView,live,ScaleMode.StretchToFill);
         else for(int i=0;i<10;i++)Fill(new Rect(0,i*39,844,39),0x1c2f4c,0,.5f-i*.045f);
-        for(int i=0;i<12;i++)Fill(new Rect(0,-Spill,844,70-i*5),0x060c1d,0,.07f);
+        for(int i=0;i<12;i++)Fill(new Rect(-Wing,-Spill,844+2*Wing,70-i*5),0x060c1d,0,.07f);
         if(menu||state.activity is TrainAwards||state.activity is TrainJourney.QuestBoard||p=="history")Fill(FullView,0x050d20,0,.66f);
         string key=LegacyKey+state.phase+state.options.Length;
         if(dockKey!=key){dockKey=key;dockScroll=Vector2.zero;}

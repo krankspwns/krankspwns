@@ -777,6 +777,7 @@ public sealed partial class PartyTable {
     }
     void CrownPlay(string name){
         if(muted||privacy.Hidden||checkingOptions)return;
+        if(BrowserCue(name))return;
         if(!crownClips.TryGetValue(name,out var clip))clip=CacheSound(name,CrownSound.Render(name));
         if(!clip)return;
         if(!crownVoice){crownVoice=gameObject.AddComponent<AudioSource>();crownVoice.playOnAwake=false;crownVoice.spatialBlend=0;}

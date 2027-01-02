@@ -82,6 +82,10 @@ public sealed partial class PartyTable {
         var ring=string.IsNullOrEmpty(border)?null:Art("Shop/bd-"+border);
         if(ring)GUI.DrawTexture(new Rect(r.x-size/6,r.y-size/6,size*4/3,size*4/3),ring);
         // .av: the face fills its circle, with a faint two-pixel rim outside it.
+        else if(state.game=="crown-clash" && who is ("phoenix" or "shadowphoenix" or "moonwolf" or "samurai" or "thundertiger" or "goldlion" or "reaper" or "princess" or "fairy" or "witch" or "popstar")){
+            // src/styles.css .av.legend:not(.bd), feathered outside the circular portrait.
+            for(int d=12;d>0;d-=2)Fill(new Rect(r.x-d,r.y-d,size+2*d,size+2*d),0xb77bff,size/2+d,.11f*(14-d)/12);
+        }
         else Fill(new Rect(r.x-2,r.y-2,size+4,size+4),0xffffff,size/2+2,.14f);
         float inset=ring?Mathf.Clamp(size*.075f,1.5f,10):0;
         var face=new Rect(r.x+inset,r.y+inset,size-2*inset,size-2*inset);
@@ -166,7 +170,8 @@ public sealed partial class PartyTable {
     // to the top of the window, Edge(1) to the bottom and Edge(0) keeps it in the middle.
     Matrix4x4 canvas=Matrix4x4.identity;
     float Spill=>state.arcade?0:Mathf.Max(0,-Window().y);
-    Rect FullView=>new Rect(0,-Spill,844,390+2*Spill);
+    float Wing=>state.arcade?0:Mathf.Max(0,(Window().width-844)*.5f);
+    Rect FullView=>new Rect(-Wing,-Spill,844+2*Wing,390+2*Spill);
     void Edge(int side)=>GUI.matrix=side==0?canvas:canvas*Matrix4x4.Translate(new Vector3(0,side*Spill,0));
     bool LegacyScreen(){
         bool ours=WebScreens;

@@ -25,7 +25,8 @@ public partial class Encounter {
     // vr-options are. First person is the web game's normal view; changing it saves, as the web's camera button does.
     bool firstPerson{get=>!VaultOptions.Chase;set{if(VaultOptions.Chase==value){VaultOptions.Chase=!value;VaultOptions.Save();}}}
     float sensitivity=>VaultOptions.LookScale;
-    float lookPitch=-.14f;
+    const float StartPitch=-.24f; // public/vault/play.js resets this on a fresh round
+    float lookPitch=StartPitch;
     int visibleFrames;
     void InitializeRoom(){
         roomStarted=true;
