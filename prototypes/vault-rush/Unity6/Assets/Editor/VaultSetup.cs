@@ -22,7 +22,7 @@ static class VaultSetup
         var jobs=System.Array.ConvertAll(textures,t=>new AssetBundleBuild{
             assetBundleName="tile-"+System.IO.Path.GetFileNameWithoutExtension(t),assetNames=new[]{t}});
         var manifest=BuildPipeline.BuildAssetBundles(bundles,jobs,
-            BuildAssetBundleOptions.ChunkBasedCompression,BuildTarget.WebGL);
+            BuildAssetBundleOptions.UncompressedAssetBundle,BuildTarget.WebGL);
         if(!manifest)throw new System.Exception("Lighting bundle failed");
         if(System.Environment.GetEnvironmentVariable("UNITY_WEB_LAN")=="1"){
             PlayerSettings.insecureHttpOption=InsecureHttpOption.AlwaysAllowed;

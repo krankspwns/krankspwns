@@ -24,6 +24,12 @@ async function main(){
     await p.addInitScript(()=>{
       let last=0
       window.intervals=[]
+      window.startupTasks=[]
+      if(PerformanceObserver.supportedEntryTypes.includes('longtask')){
+        new PerformanceObserver(list=>{
+          for(const task of list.getEntries())startupTasks.push([task.startTime,task.duration])
+        }).observe({type:'longtask',buffered:true})
+      }
       function frame(t){if(last)intervals.push([t,t-last]);last=t;requestAnimationFrame(frame)}
       requestAnimationFrame(frame)
       performance.setResourceTimingBufferSize(3000)
@@ -39,6 +45,8 @@ async function main(){
       const files=performance.getEntriesByType('resource').filter(r=>r.startTime>=start&&r.name.includes('/StreamingAssets/'))
       const deltas=intervals.filter(([t])=>t>start).map(([,ms])=>ms)
       return {count:files.length,lastTransferMs:Math.round(Math.max(start,...files.map(f=>f.responseEnd))-start),
+        encodedBodyBytes:files.reduce((n,f)=>n+f.encodedBodySize,0),
+        startupLongestTaskMs:Math.max(0,...startupTasks.filter(([t])=>t<start).map(([,ms])=>ms))||null,
         bytes:files.reduce((n,f)=>n+f.transferSize,0),worstMs:+Math.max(...deltas).toFixed(1),
         over50:deltas.filter(ms=>ms>50).length,frames:deltas.length,
         startupWorstMs:+Math.max(...intervals.filter(([t])=>t<=start).map(([,ms])=>ms)).toFixed(1)}
