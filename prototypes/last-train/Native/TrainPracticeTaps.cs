@@ -32,7 +32,8 @@ public sealed partial class PartyTable {
         if(state.phase=="Listen at the door"){
             DrawListen(state.trainCoin.flips,state.trainCoin.bonus,state.trainCoin.heads,state.balance!=null&&earAt.y>=1);return true;
         }
-        if(p=="lounge"&&state.phase=="Lounge"&&!state.phase.EndsWith("is speaking",StringComparison.Ordinal)&&state.options.Any(o=>OptionSeat(o)>=0)){PracticeAccuse();return true;}
+        // Single-role practice uses "talk" for the same 3D lounge as shared night.
+        if((p=="lounge"||p=="talk")&&state.phase=="Lounge"&&state.options.Any(o=>OptionSeat(o)>=0)){PracticeAccuse();return true;}
         if(state.options.Any(o=>OptionSeat(o)>=0)&&(Carriage||state.phase=="Signal reached"||state.phase.StartsWith("Ghost carriage",StringComparison.Ordinal))){PracticeChoose();return true;}
         if(p=="lounge"&&state.phase.EndsWith("is speaking",StringComparison.Ordinal)){
             if(TalkButton())return true;

@@ -111,6 +111,8 @@ public sealed partial class PartyTable {
         var vote=state.activity as TrainVote;var ballot=state.activity as TrainBallot;
         bool draft=state.draft!=null,flight=ballot?.departure!=null&&ballot.departure.Age<9&&!reduce;
         string text=PracticeText();
+        // The dock can also contain player messages. Translate only the fixed prompts.
+        if(text is "Everyone is still aboard." or "Name a suspect or pass.")text=Say(text);
         var wide=new Rect(106,0,632,0);
         // Measure: text, ballots, a writing box, then the choices wrapped into rows.
         var style=NoteText(14,0xe9e3d2,TextAnchor.UpperCenter,text);

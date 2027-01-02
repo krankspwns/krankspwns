@@ -175,6 +175,9 @@ sealed class TrainLook {
         eye.projectionMatrix=main.projectionMatrix;
         eye.projectionMatrix=eye.CalculateObliqueMatrix(new Vector4(up.x,up.y,up.z,-Vector3.Dot(on,up)));
         eye.cullingMask=main.cullingMask&~(1<<Airborne);
+        // WebGL validates bound samplers even when the reflection branch is off.
+        // Detach the previous frame before drawing into the same texture again.
+        Shader.SetGlobalTexture("_TrainMirrorMap",Texture2D.blackTexture);
         eye.targetTexture=mirror;
         GL.invertCulling=true;
         try{eye.Render();}

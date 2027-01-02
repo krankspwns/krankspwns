@@ -51,7 +51,7 @@ public sealed partial class CrownMatch {
         web=clock==null?RoomLink.Open?.Invoke("game"):null;
 #if UNITY_WEBGL && !UNITY_EDITOR
         // The website opens on its rooms. Practice is a button there.
-        if(web!=null)online=new CrownWebRoom(web,RoomLink.SavedName(),chosen,now,()=>online=null);
+        if(web!=null)online=new CrownWebRoom(web,RoomLink.SavedName(),chosen,now,()=>{online=null;if(seats==null)Deal();});
 #endif
 #endif
         rng=random??new Random();ResetSession();
