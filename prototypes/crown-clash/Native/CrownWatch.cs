@@ -67,14 +67,14 @@ public sealed partial class PartyTable {
         foreach(string id in owed.Keys)if(s.Map("drunk").Map(key).Flag(id)&&drank.Add(id))CrownPlay("gulp");
         string me=s.Text("meId");bool late=key=="late",mine=owed.ContainsKey(me),done=mine&&drank.Contains(me);
         int n=owed.Count,cols=n>4?2:1,rows=(n+cols-1)/cols;float h=Mathf.Min(376,186+rows*50),wide=cols==2?620:430;
-        Fill(CrownAll,0x070a16,0,.78f);var box=new Rect(422-wide/2,195-h/2,wide,h);Glow(box.center,wide*.6f,0xffa23a,.16f);Pane(box,0x1d1a30,0xe0a84a,20);
+        Fill(CrownAll,0x070a16,0,.78f);var box=new Rect(422-wide/2,195-h/2,wide,h);Glow(box.center,wide*.6f,0xffa23a,.16f);Pane(box,0x2f1f17,0xe0a84a,20);
         Words(new Rect(box.x,box.y+10,wide,18),late?"Last To Be Ready · Drink Up":"Row "+((int)row+1)+" · Drink Up",12,0xe8d3a2);
         Words(new Rect(box.x,box.y+25,wide,38),"Bottoms Up!",27,0xffe3a0,TextAnchor.MiddleCenter,true);
         var bar=new Rect(box.x+60,box.y+70,wide-210,8);Fill(bar,0x3a3550,4);Fill(new Rect(bar.x,bar.y,bar.width*drank.Count/n,8),0xffc04a,4);Words(new Rect(bar.xMax+8,bar.y-8,90,24),drank.Count+"/"+n+" Done",12,0xf4ead2,TextAnchor.MiddleLeft);
         int i=0;
         foreach(var kv in owed){
             var r=new Rect(box.x+14+i%cols*((wide-20)/cols),box.y+88+i/cols*50,(wide-20)/cols-8,46);i++;bool ok=drank.Contains(kv.Key);
-            Pane(r,ok?0x1c4237:0x2b2740,kv.Key==me?0xffd56b:ok?0x5fae86:0x4a4460,11);
+            Pane(r,ok?0x1c4237:0x3b2a20,kv.Key==me?0xffd56b:ok?0x5fae86:0x7a5a3a,11);
             var p=s.List("players").Find(q=>q.Text("id")==kv.Key);PersonFace(r.x+25,r.center.y,36,p);
             verbatim=true;Bold(new Rect(r.x+50,r.y+2,170,20),p.Text("name")+(kv.Key==me?" "+Say("(You)"):""),13,0xffffff,TextAnchor.MiddleLeft);verbatim=false;
             int glasses=Mathf.Min(8,kv.Value);for(int k=0;k<glasses;k++)CrownIcon(new Rect(r.x+48+k*17,r.y+21,20,22),ok?NOGLASS:FULLGLASS);
@@ -87,7 +87,7 @@ public sealed partial class PartyTable {
             string wait=string.Join(", ",owed.Keys.Where(id=>!drank.Contains(id)).Select(id=>link.NameOf(id)));
             Words(new Rect(box.x+10,foot,wide-20,40),mine?"Done! Waiting for the others…":"Waiting for "+wait,14,0xd6d3cb);
         }
-        if(TableHost&&WebButton(new Rect(box.x+80,box.yMax-40,wide-160,32),"Continue Without Waiting",0x2b2740,0xd6d3cb,12,0x4a4460)&&!link.busy)link.Act("drank",new J{["row"]=row,["all"]=true});
+        if(TableHost&&WebButton(new Rect(box.x+80,box.yMax-40,wide-160,32),"Continue Without Waiting",0x3b2a20,0xf4ead2,12,0x7a5a3a)&&!link.busy)link.Act("drank",new J{["row"]=row,["all"]=true});
     }
 }
 #endif

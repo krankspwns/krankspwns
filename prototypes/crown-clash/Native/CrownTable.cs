@@ -167,7 +167,7 @@ public sealed partial class PartyTable {
             Words(d,(r+1).ToString(),12,r<row||judging&&r==row?0x1a1407:r==row?0xffffff:0xcfe0d7);
         }
         CallsChip(new Rect(chip.xMax+8+4*29+2,19,0,24));
-        if(WebButton(new Rect(713,19,110,24),"      Classic view",0x1c4537,Ice,11,0x3b6354))openTools=LegacyKey;
+        if(WebButton(new Rect(713,19,110,24),"      Classic view",0x1c4537,Ice,11,0x3b6354))ShowSheet("Calls");
         Pic("Rows",new Rect(723,24,14,14));
     }
     bool Press(string art,Rect r){Pic(art,r);if(!GUI.Button(r,GUIContent.none,GUIStyle.none))return false;Tap();return true;}
