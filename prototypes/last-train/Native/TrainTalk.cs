@@ -146,7 +146,7 @@ public sealed partial class PartyTable {
     void PinStage(J s,bool may){
         string pinned=s.Map("me").Text("suspect");
         for(int i=state.names.Length-1;i>=0;i--){
-            if(state.names[i].EndsWith(" OUT")||!Standing(i,out var feet,out float tall)||state.trainIds==null)continue;
+            if(state.names[i].EndsWith(" OUT")||!StandingAt(i,out var feet,out float tall)||state.trainIds==null)continue;
             string id=state.trainIds[i];int flags=s.List("players")?.Find(q=>q.Text("id")==id).Int("pins")??0;
             NameTag(new Vector2(feet.x,feet.y+2),(i==0?"You":state.names[i])+(flags>0?"  ·  "+flags:""),12,i==0,false,1,96,id==pinned);
             if(may&&i>0&&Press(new Rect(feet.x-tall*.3f,feet.y-tall,tall*.6f,tall+20)))RoomWeb.Current.Act("suspect",new J{["targetId"]=id==pinned?null:id});

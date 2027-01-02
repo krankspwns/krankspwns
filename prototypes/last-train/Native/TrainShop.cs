@@ -133,7 +133,7 @@ public sealed partial class PartyTable {
         long now=RoomWeb.Current.ServerNow();
         Vector2 Spot(string id,bool head){
             int seat=PlaceOf(id);
-            if(seat>=0&&Standing(seat,out var f,out float tall))return new Vector2(f.x,f.y-tall*(head?1.05f:.6f));
+            if(seat>=0&&StandingAt(seat,out var f,out float tall))return new Vector2(f.x,f.y-tall*(head?1.05f:.6f));
             return new Vector2(seat==0?422:120+seat*55,head?300:330);
         }
         foreach(var m in s.List("emotes")??new List<object>()){

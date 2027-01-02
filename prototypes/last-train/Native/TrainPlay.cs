@@ -7,7 +7,7 @@ using UnityEngine;
 // traveller, speech bubbles, the corridor map and the walking compass. Sizes are in its 844 by 390 layout.
 public sealed partial class PartyTable {
     Texture2D arcadeArt,glassArt;
-    readonly Dictionary<string,Texture2D> shapes=new();
+    readonly Dictionary<string,Texture2D> trainShapes=new();
     Rect trainArea=new Rect(0,0,844,390);
     GUIStyle bubble;
     // Cells of the icon sheet, four across and twelve down.
@@ -93,7 +93,7 @@ public sealed partial class PartyTable {
         return r;
     }
     // Where a traveller stands on this screen: the floor point, and how tall they look.
-    bool Standing(int seat,out Vector2 foot,out float tall){
+    bool StandingAt(int seat,out Vector2 foot,out float tall){
         foot=default;tall=0;
         if(trainWorld==null||!trainWorld.Foot(seat,out var at,out float h))return false;
         foot=new Vector2(trainArea.x+at.x*trainArea.width,trainArea.y+at.y*trainArea.height);

@@ -163,7 +163,7 @@ public sealed partial class PartyTable {
         int perRow=(n+1)/2;float last=0;
         for(int i=0;i<n;i++){
             bool back=n>7&&i%2==1;
-            if(!Standing(i,out var feet,out float tall)){
+            if(!StandingAt(i,out var feet,out float tall)){
                 float pitch=584f/Mathf.Max(5,n);feet=new Vector2(20+(i+.5f)*pitch,304);tall=120;back=false;
                 Traveller(i,feet.x,304,Mathf.Min(193,pitch*1.79f));
             }
@@ -171,7 +171,7 @@ public sealed partial class PartyTable {
             if(Press(new Rect(feet.x-tall*.33f,feet.y-tall,tall*.66f,tall))){ShowSheet("Profile");viewedSeat=i;}
         }
         for(int i=0;i<n;i++){
-            if(!Standing(i,out var feet,out float tall))feet=new Vector2(20+(i+.5f)*584f/Mathf.Max(5,n),304);
+            if(!StandingAt(i,out var feet,out float tall))feet=new Vector2(20+(i+.5f)*584f/Mathf.Max(5,n),304);
             bool back=n>7&&i%2==1&&tall>0,mine=i==0,online=!state.names[i].EndsWith(" OUT");
             string id=state.trainIds!=null&&i<state.trainIds.Length?state.trainIds[i]:null;
             bool crown=id!=null&&id==link?.state.Text("hostId");

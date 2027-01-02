@@ -79,7 +79,7 @@ public sealed partial class PartyTable {
             Bold(new Rect(86,6,420,36),bad?"The Saboteurs win!":state.trainWinner=="good"?"The good team wins!":"Journey complete",27,bad?0xff9aa8:state.trainWinner=="good"?0x8ff5c4:0xffe3a0,TextAnchor.MiddleLeft,true);
             Bold(new Rect(86,41,420,24),s.Text("winReason")??"",14,0xffffff,TextAnchor.MiddleLeft,true);
             int won=state.trainWinners?.Count(w=>w)??0,step=0;
-            for(int i=0;i<state.names.Length;i++)if(Standing(i,out var feet,out float tall)&&feet.x<560){
+            for(int i=0;i<state.names.Length;i++)if(StandingAt(i,out var feet,out float tall)&&feet.x<560){
                 bool winner=state.trainWinners!=null&&i<state.trainWinners.Length&&state.trainWinners[i];
                 string role=s.List("players")?.Find(q=>state.trainIds!=null&&i<state.trainIds.Length&&q.Text("id")==state.trainIds[i]).Text("role");
                 string who=i==0?"You":state.names[i].Replace(" OUT",""),what=role==null?"":role is "careful" or "brave"?char.ToUpper(role[0])+role.Substring(1)+" Passenger":role=="porter"?"Night Porter":char.ToUpper(role[0])+role.Substring(1);
@@ -88,7 +88,7 @@ public sealed partial class PartyTable {
                 float y=feet.y+5;
                 if(winner&&won>5){
                     step=0;
-                    for(int k=0;k<state.names.Length;k++)if(k!=i&&state.trainWinners[k]&&Standing(k,out var other,out _)&&other.x<feet.x)step++;
+                    for(int k=0;k<state.names.Length;k++)if(k!=i&&state.trainWinners[k]&&StandingAt(k,out var other,out _)&&other.x<feet.x)step++;
                     if(step%2==0)y+=34;
                 }
                 var r=new Rect(Mathf.Clamp(feet.x-w/2,12,566-w),y,w,30);
@@ -238,7 +238,7 @@ public sealed partial class PartyTable {
                 // The signs walk you to that quarter.
                 if(Press(q)&&floorHere!=null)WalkTo(new Vector2((i%2==1?.77f:.23f),(i>1?.76f:.24f)));
             }
-            for(int i=state.names.Length-1;i>=0;i--)if(!state.names[i].EndsWith(" OUT")&&Standing(i,out var feet,out _))
+            for(int i=state.names.Length-1;i>=0;i--)if(!state.names[i].EndsWith(" OUT")&&StandingAt(i,out var feet,out _))
                 NameTag(new Vector2(feet.x,feet.y+2),i==0?"You":Who(i),11,false,i==0,1,62);
             if(floorHere!=null){Compass(new Rect(21,257,84,84));TapFloor(true);}
             var last=s.List("history")?.LastOrDefault();
@@ -257,7 +257,7 @@ public sealed partial class PartyTable {
             else if(ballotPick!=null)state.trainPick=System.Array.IndexOf(state.names,ballotPick);
             if(p!="voting")ballotPick=null;
             for(int i=0;i<state.names.Length;i++){
-                if(state.names[i].EndsWith(" OUT")||!Standing(i,out var feet,out float tall))continue;
+                if(state.names[i].EndsWith(" OUT")||!StandingAt(i,out var feet,out float tall))continue;
                 bool barred=state.trainBarred!=null&&i<state.trainBarred.Length&&state.trainBarred[i];
                 var tag=NameTag(new Vector2(feet.x,feet.y+6),state.names[i],13,i==0,open&&state.trainPick==i||voted!=null&&state.trainPick==i,barred?.5f:1,state.names.Length>8?72:110);
                 if(p=="revoteInfo"&&state.trainIds!=null&&totals.Int(state.trainIds[i])>0){
@@ -282,9 +282,9 @@ public sealed partial class PartyTable {
             long now=link.ServerNow();
             var messages=s.List("messages")??s.List("speeches");
             string pinned=s.Map("me").Text("suspect");
-            if(floorHere!=null&&Standing(0,out var spot,out float high))FloorRing(spot,high*.42f);
+            if(floorHere!=null&&StandingAt(0,out var spot,out float high))FloorRing(spot,high*.42f);
             for(int i=state.names.Length-1;i>=0;i--){
-                if(state.names[i].EndsWith(" OUT")||!Standing(i,out var feet,out float tall)||state.trainIds==null)continue;
+                if(state.names[i].EndsWith(" OUT")||!StandingAt(i,out var feet,out float tall)||state.trainIds==null)continue;
                 string id=state.trainIds[i];
                 int flags=s.List("players")?.Find(q=>q.Text("id")==id).Int("pins")??0;
                 var tag=NameTag(new Vector2(feet.x,feet.y+2),(i==0?"You":Who(i))+(flags>0?"  ·  "+flags:""),12,i==0,false,1,96,id==pinned);
@@ -293,7 +293,7 @@ public sealed partial class PartyTable {
                     link.Act("suspect",new System.Collections.Generic.Dictionary<string,object>{["targetId"]=id==pinned?null:id});
             }
             if(messages!=null)for(int i=0;i<state.names.Length;i++){
-                if(state.trainIds==null||i>=state.trainIds.Length||!Standing(i,out var feet,out float tall))continue;
+                if(state.trainIds==null||i>=state.trainIds.Length||!StandingAt(i,out var feet,out float tall))continue;
                 var said=messages.FindLast(q=>q.Text("id")==state.trainIds[i]);
                 if(!s.Flag("openFloor")&&said!=null&&said!=messages[messages.Count-1]&&state.trainIds[i]!=s.Text("speakerId"))continue;
                 if(said!=null&&(!said.Has("at")||now-said.Long("at")<6500)&&!string.IsNullOrEmpty(said.Text("text")))Speech(new Vector2(feet.x,feet.y-tall-5),said.Text("text"),who:i==0?"You":Who(i));

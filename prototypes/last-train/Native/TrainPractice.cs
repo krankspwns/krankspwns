@@ -51,7 +51,7 @@ public sealed partial class PartyTable {
         if(live&&!Carriage&&state.trainPhase is "gathering" or "morning" or "lounge"&&state.draft==null)
         {
             var taken=new List<Rect>();
-            for(int i=0;i<state.names.Length;i++)if(!state.names[i].EndsWith(" OUT")&&Standing(i,out var feet,out _)&&feet.y<dockTop-20){
+            for(int i=0;i<state.names.Length;i++)if(!state.names[i].EndsWith(" OUT")&&StandingAt(i,out var feet,out _)&&feet.y<dockTop-20){
                 float w=BoldWidth(PersonName(i),12)+18;var tag=new Rect(feet.x-w/2,feet.y+2,w,21);
                 if(taken.Any(t=>t.Overlaps(tag)))continue;taken.Add(tag);
                 NameTag(new Vector2(feet.x,feet.y+2),PersonName(i),12,i==0,i==state.active&&i>0&&state.phase.EndsWith("is speaking"),1,96);

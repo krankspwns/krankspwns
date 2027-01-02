@@ -64,7 +64,7 @@ public sealed partial class PartyTable {
     bool FootButton(Rect r,string text,int face,int ink,bool on=true)=>WebButton(r,text,face,ink,15)&&on&&!waiting;
     void Names(int chosen,Func<int,bool> may,Action<int> tap){
         for(int i=0;i<state.names.Length;i++){
-            if(state.names[i].EndsWith(" OUT")||!Standing(i,out var feet,out float tall))continue;
+            if(state.names[i].EndsWith(" OUT")||!StandingAt(i,out var feet,out float tall))continue;
             bool ok=may(i);
             var tag=NameTag(new Vector2(feet.x,feet.y+6),PersonName(i),13,i==0,chosen==i,ok?1:.5f,state.names.Length>8?72:110);
             if(!ok)continue;
@@ -74,7 +74,7 @@ public sealed partial class PartyTable {
     }
     void Bubble(int seat){
         string said=seat<0?null:Said(seat);
-        if(said!=null&&Standing(seat,out var feet,out float tall))Speech(new Vector2(feet.x,feet.y-tall-5),said,150,270,70,56);
+        if(said!=null&&StandingAt(seat,out var feet,out float tall))Speech(new Vector2(feet.x,feet.y-tall-5),said,150,270,70,56);
     }
     string TalkTitle=>state.phase=="Runoff"?"First vote":"What was said";
     bool TalkButton(){
@@ -97,7 +97,7 @@ public sealed partial class PartyTable {
         foreach(var row in ballot.rows??Array.Empty<(string voter,string target,int weight)>()){int to=SeatNamed(row.target);if(to>=0)totals[to]+=row.weight;}
         int top=totals.Max();
         Names(-1,i=>top==0||totals[i]==top,_=>{});
-        for(int i=0;i<totals.Length;i++)if(totals[i]>0&&!state.names[i].EndsWith(" OUT")&&Standing(i,out var feet,out float tall)){
+        for(int i=0;i<totals.Length;i++)if(totals[i]>0&&!state.names[i].EndsWith(" OUT")&&StandingAt(i,out var feet,out float tall)){
             var mark=new Rect(feet.x-15,Mathf.Max(62,feet.y-tall-32),30,25);Fill(mark,0xffdb88,12);Bold(mark,totals[i].ToString(),16,0x191321);
         }
         Fill(new Rect(176,329,284,35),0x140f1a,17,.86f);Bold(new Rect(176,329,284,35),"Only tied players enter the runoff",15,0xfff0c4);
@@ -168,7 +168,7 @@ public sealed partial class PartyTable {
     // Who gets the letter, the pin or the guess: the travellers in the room, or a line of them when they are elsewhere.
     void PracticeChoose(){
         var seats=Enumerable.Range(0,state.names.Length).Where(i=>Option(i)>=0).ToArray();
-        bool here=state.trainPhase is "gathering" or "morning" or "lounge" or "vote" or "tie"&&seats.All(i=>!state.names[i].EndsWith(" OUT")&&Standing(i,out _,out _));
+        bool here=state.trainPhase is "gathering" or "morning" or "lounge" or "vote" or "tie"&&seats.All(i=>!state.names[i].EndsWith(" OUT")&&StandingAt(i,out _,out _));
         if(here)Names(-1,i=>Option(i)>=0,i=>Send(Option(i)));
         else{Fill(new Rect(-800,58,2444,732),0x050d20,0,.66f);TravellerRow(seats,i=>Send(Option(i)));}
         string ask=state.phase.EndsWith("address",StringComparison.Ordinal)?"Tap a traveller to write to them":state.phase.EndsWith("pin",StringComparison.Ordinal)?"Tap a traveller to pin them":PracticeText();
