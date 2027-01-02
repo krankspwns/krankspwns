@@ -243,18 +243,14 @@ public sealed partial class PartyTable {
         Words(new Rect(inside,y,wide,28),BombSetup.Goal(setup.rounds),18,SetupSoft,TextAnchor.MiddleRight);
         int pick=Segments(new Rect(inside,y+34,wide,60),System.Array.ConvertAll(BombRules.Lengths,k=>k.ToString()),System.Array.IndexOf(BombRules.Lengths,setup.rounds),open);
         if(pick>=0){SendChoice(BombSetup.Rounds(BombRules.Lengths[pick]));return;}
-        y+=126;
-        Words(new Rect(inside,y,wide,28),"Arena",22,0xffffff,TextAnchor.MiddleLeft,true);
-        Words(new Rect(inside,y,wide,28),n>BombRules.SmallSeats?"Full size":"Small ring, up to "+BombRules.SmallSeats,18,SetupSoft,TextAnchor.MiddleRight);
-        pick=Segments(new Rect(inside,y+34,wide,60),new[]{BombArena.Title("circus"),BombArena.Title("ring")},setup.arena=="ring"?1:0,open);
-        if(pick>=0){SendChoice("Arena: "+BombArena.Title(setup.arena));return;}
-        y+=126;
+        y+=134;
         if(setup.host){
             Words(new Rect(inside,y+4,150,56),"Bots",22,0xffffff,TextAnchor.MiddleLeft,true);
             if(Candy(new Rect(inside+wide-206,y+2,62,60),"–",3,36,FindChoice("Remove bot")>=0)){SendChoice("Remove bot");return;}
             Words(new Rect(inside+wide-140,y+2,74,58),setup.Bots.ToString(),34,0xffffff,TextAnchor.MiddleCenter,true);
             if(Candy(new Rect(inside+wide-62,y+2,62,60),"+",3,36,FindChoice("Add bot")>=0)){SendChoice("Add bot");return;}
         }
+        Words(new Rect(inside,y+(setup.host?82:0),wide,28),n>BombRules.SmallSeats?"Full ring, with trampolines and modes":"Small ring for "+BombSetup.Min+" or "+BombRules.SmallSeats+" players",18,SetupSoft,TextAnchor.MiddleLeft);
         int missing=setup.Missing;
         var start=new Rect(inside,614,wide,86);
         if(!setup.host){Plate(start,0x12051f,SetupEdge,20,1);Words(new Rect(start.x+8,start.y,start.width-16,start.height),"Waiting for the host to start",25,0xffffff,TextAnchor.MiddleCenter,true);}

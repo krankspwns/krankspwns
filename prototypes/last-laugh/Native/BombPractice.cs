@@ -113,7 +113,7 @@ public static class BombStage {
             case "bomb-ring":
             case "bomb-circus":
                 Live();play.Hold();
-                return m.phase=="live"&&m.jokers.Count==BombRules.JokersFor(m.Alive)&&(sample=="bomb-ring")==(m.arena.id=="ring");
+                return m.phase=="live"&&m.jokers.Count==BombRules.JokersFor(m.Alive)&&(sample=="bomb-ring")==(m.players.Length<=BombRules.SmallSeats);
             case "bomb-holding":{
                 Live();
                 var j=m.jokers[0];long t=play.Now;
@@ -160,7 +160,6 @@ public sealed class BombPractice {
     readonly string chosen;
     readonly Random random=new();
     int count=6;
-    string arena="circus";
     int rounds=BombRules.Rounds;
     bool home=true;
     BombPlay play;
@@ -184,7 +183,7 @@ public sealed class BombPractice {
     void Start(){
         var names=Names(count);
         var bots=names.Select((_,i)=>i>0).ToArray();
-        var match=new BombMatch(BombArena.Named(arena,count),names,actors.Take(count).ToArray(),bots,(uint)random.Next(),clock(),rounds);
+        var match=new BombMatch(BombArena.Named("circus",count),names,actors.Take(count).ToArray(),bots,(uint)random.Next(),clock(),rounds);
         play=new BombPlay(match,clock);
         lastNames=names;
     }
@@ -236,14 +235,13 @@ public sealed class BombPractice {
             return view;
         }
         var seats=Names(count);
-        view.setup=new BombSetup{arena=arena,rounds=rounds,host=true,seats=seats.Select((n,i)=>new BombSetup.Seat{name=n,bot=i>0,host=i==0,me=i==0}).ToArray()};
+        view.setup=new BombSetup{rounds=rounds,host=true,seats=seats.Select((n,i)=>new BombSetup.Seat{name=n,bot=i>0,host=i==0,me=i==0}).ToArray()};
         view.names=seats;view.actors=actors.Take(count).ToArray();
-        view.phase="Joker Bomb practice   /   "+count+" players   /   "+BombArena.Title(arena,count);
+        view.phase="Joker Bomb practice   /   "+count+" players   /   "+BombArena.Size(count);
         view.detail=About+"\nDrag the joystick to run. Drag anywhere else to turn.";
         view.goldPlusOne=Add(labels,"Start",Start)+1;
         if(count<10)Add(labels,"Add bot",()=>count++);
         if(count>3)Add(labels,"Remove bot",()=>count--);
-        Add(labels,"Arena: "+BombArena.Title(arena),()=>arena=arena=="ring"?"circus":"ring");
         foreach(int n in BombRules.Lengths)Add(labels,BombSetup.Rounds(n),()=>rounds=n);
         Add(labels,"Back",Home);
         if(exit!=null)Add(labels,"Card game",exit);

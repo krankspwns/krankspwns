@@ -88,7 +88,7 @@ internal sealed class PracticeGuide {
             case "joker-bomb":
                 if(Has("Create room"))return "Create a room or join a friend's.";
                 if(Starts("Joker Bomb   /   3"))return "Practise against bots.";
-                if(Starts("Joker Bomb practice")||Starts("Room "))return "Add bots or pick an arena, then start.";
+                if(Starts("Joker Bomb practice")||Starts("Room "))return "Add bots and pick the rounds, then start.";
                 if(Has("Play again"))return "Check the standings or play again.";
                 if(phase!=null&&phase.Contains("You have the Joker"))return "Get close and press Pass.";
                 if(phase!=null&&phase.Contains("You're out"))return "Drag Throw to aim, then let go.";

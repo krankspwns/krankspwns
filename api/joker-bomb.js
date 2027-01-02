@@ -23,7 +23,7 @@ const api = createRoomApi({
   },
   settings(room, body) {
     if (body.arena !== undefined) {
-      need(["ring", "circus"].includes(body.arena), 400, "Choose the test ring or the circus.");
+      need(R.ARENAS.includes(body.arena), 400, "Choose one of the arenas.");
       room.settings = { ...room.settings, arena: body.arena };
     }
     if (body.rounds !== undefined) {

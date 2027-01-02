@@ -2,7 +2,7 @@
 using UnityEngine;
 using System.Collections.Generic;
 
-// Joker Bomb's 3D arena: the plain test ring or the circus, the runners, the
+// Joker Bomb's 3D arena: the circus, the runners, the
 // Joker, the stands and the pies. Included in the Last Laugh and arcade players.
 public sealed partial class PartyTable {
     BombScene bomb;
@@ -23,7 +23,7 @@ public sealed partial class PartyTable {
     AudioSource bombAudio;
     AudioClip bombTick,bombLaugh,bombBoom,bombPass,bombSplat,bombSlide,bombBoing,bombWhoosh,bombThump,bombBeep,bombGo;
     static readonly Color Tent1=new Color(.72f,.08f,.14f),Tent2=new Color(.96f,.92f,.82f),Sand=new Color(.82f,.66f,.42f),
-        Slate=new Color(.36f,.4f,.48f),Chalk=new Color(.86f,.88f,.9f),JokerPurple=new Color(.45f,.16f,.62f),JokerGreen=new Color(.32f,.82f,.32f);
+        JokerPurple=new Color(.45f,.16f,.62f),JokerGreen=new Color(.32f,.82f,.32f);
 
     Material BombPaint(Color tint){
         if(!bombPaint.TryGetValue(tint,out var paint)){
@@ -44,31 +44,22 @@ public sealed partial class PartyTable {
 
     void BuildBomb(){
         var a=bomb.match.arena;
-        bool circus=a.id=="circus";
         bombRoot=new GameObject("Joker Bomb arena").transform;
         bombRoot.position=new Vector3(0,2000,0);
         bombCam=new GameObject("Arena camera").AddComponent<Camera>();
         bombCam.transform.SetParent(bombRoot,false);
         bombCam.clearFlags=CameraClearFlags.SolidColor;bombCam.depth=cam.depth+1;
         bombCam.fieldOfView=60;bombCam.nearClipPlane=.1f;bombCam.farClipPlane=160;
-        bombCam.backgroundColor=circus?new Color(.09f,.04f,.12f):new Color(.16f,.19f,.25f);
+        bombCam.backgroundColor=new Color(.09f,.04f,.12f);
         float ring=(float)a.ring;
         // Everything that never moves, joined by colour once it is all in place.
         var set=BombGroup("Scenery",bombRoot);
         // Floor and ring wall.
-        BombShape(set,new Vector3(0,-.06f,0),new Vector3(ring*2+1,.06f,ring*2+1),circus?Sand:Slate,PrimitiveType.Cylinder);
-        BombShape(set,new Vector3(0,-.02f,0),new Vector3(ring*2-.2f,.03f,ring*2-.2f),circus?new Color(.88f,.74f,.5f):new Color(.44f,.48f,.56f),PrimitiveType.Cylinder);
+        BombShape(set,new Vector3(0,-.06f,0),new Vector3(ring*2+1,.06f,ring*2+1),Sand,PrimitiveType.Cylinder);
+        BombShape(set,new Vector3(0,-.02f,0),new Vector3(ring*2-.2f,.03f,ring*2-.2f),new Color(.88f,.74f,.5f),PrimitiveType.Cylinder);
         BombWall(set);
-        if(!circus){
-            // Plain test ring: chalk lines so distance is easy to judge.
-            for(int r=3;r<ring;r+=3)for(int i=0;i<48;i++){
-                float ang=i*Mathf.PI*2/48;
-                BombShape(set,new Vector3(Mathf.Cos(ang)*r,.005f,Mathf.Sin(ang)*r),new Vector3(.08f,.01f,r*2*Mathf.PI/48*.55f),Chalk)
-                    .localRotation=Quaternion.Euler(0,-ang*Mathf.Rad2Deg,0);
-            }
-        }
         foreach(var p in a.posts){
-            BombShape(set,ArenaPoint(p.x,p.z,1.3f),new Vector3((float)p.r*2,1.3f,(float)p.r*2),circus?new Color(.85f,.68f,.2f):Chalk,PrimitiveType.Cylinder);
+            BombShape(set,ArenaPoint(p.x,p.z,1.3f),new Vector3((float)p.r*2,1.3f,(float)p.r*2),new Color(.85f,.68f,.2f),PrimitiveType.Cylinder);
         }
         foreach(var c in a.curtains)
             BombShape(set,ArenaPoint(c.x,c.z,2.55f),new Vector3(3.1f,.08f,.08f),new Color(.9f,.72f,.25f)).localRotation=Quaternion.LookRotation(new Vector3((float)-c.dz,0,(float)c.dx));
@@ -96,19 +87,17 @@ public sealed partial class PartyTable {
             for(int i=0;i<72;i++){
                 float ang=i*Mathf.PI*2/72;
                 BombShape(set,new Vector3(Mathf.Cos(ang)*r,.4f+row*.55f,Mathf.Sin(ang)*r),new Vector3(1.3f,.8f+row*1.1f,r*2*Mathf.PI/72+.05f),
-                    circus?(row%2==0?new Color(.25f,.12f,.3f):new Color(.32f,.16f,.36f)):new Color(.24f,.27f,.33f)).localRotation=Quaternion.Euler(0,-ang*Mathf.Rad2Deg,0);
+                    row%2==0?new Color(.25f,.12f,.3f):new Color(.32f,.16f,.36f)).localRotation=Quaternion.Euler(0,-ang*Mathf.Rad2Deg,0);
             }
         }
-        if(circus){
-            // Tent poles. BuildCrowd hangs the lights between them.
-            for(int i=0;i<8;i++){
-                float ang=i*Mathf.PI/4+.2f;float r=ring+6;
-                BombShape(set,new Vector3(Mathf.Cos(ang)*r,6,Mathf.Sin(ang)*r),new Vector3(.5f,6,.5f),new Color(.9f,.72f,.25f),PrimitiveType.Cylinder);
-            }
+        // Tent poles. BuildCrowd hangs the lights between them.
+        for(int i=0;i<8;i++){
+            float ang=i*Mathf.PI/4+.2f;float r=ring+6;
+            BombShape(set,new Vector3(Mathf.Cos(ang)*r,6,Mathf.Sin(ang)*r),new Vector3(.5f,6,.5f),new Color(.9f,.72f,.25f),PrimitiveType.Cylinder);
         }
         BombMerge(set);BombMerge(bombPads);
         if(bombCarousel)BombMerge(bombCarousel);
-        if(circus){BuildCrowd(ring,bomb.match.players.Length);BuildDrapes();}
+        BuildCrowd(ring,bomb.match.players.Length);BuildDrapes();
         // The arena covers the whole screen, so the table behind it need not be drawn.
         cam.enabled=false;
         runners=new BombRunner[bomb.match.players.Length];

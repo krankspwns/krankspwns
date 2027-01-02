@@ -821,7 +821,7 @@ public sealed partial class PartyTable {
                         yield return FrameOnly;
                         capture(sample);
                     }
-                    // Joker Bomb, the new Last Laugh: the test ring with four runners, then the circus with ten.
+                    // Joker Bomb, the new Last Laugh: the small ring with four runners, then the full one with ten.
                     yield return -2;
                     yield return -3;
                     yield return Array.IndexOf(Read().routes,route);
@@ -832,9 +832,8 @@ public sealed partial class PartyTable {
                     yield return Choose("Remove bot");
                     yield return Choose("Remove bot");
                     capture("bomb-setup");
-                    yield return Choose("Arena: Circus");
                     yield return Choose("Start");
-                    Expect(Read().activity is BombScene ring&&ring.match.arena.id=="ring"&&ring.match.players.Length==4,"Missing test ring");
+                    Expect(Read().activity is BombScene ring&&ring.match.arena.ring<13&&ring.match.players.Length==4,"Missing small ring");
                     foreach(string sample in new[]{"bomb-ring","bomb-holding","bomb-stands","bomb-finish"}){
                         pose(sample);
                         yield return sample=="bomb-finish"?-2:FrameOnly;
@@ -842,10 +841,9 @@ public sealed partial class PartyTable {
                     }
                     Expect(Read().activity==null&&Read().detail.Split('\n').Length==4,"Missing Joker Bomb standings");
                     yield return Choose("Change setup");
-                    yield return Choose("Arena: Test ring");
                     foreach(int extra in Enumerable.Range(0,6))yield return Choose("Add bot");
                     yield return Choose("Start");
-                    Expect(Read().activity is BombScene tent&&tent.match.arena.id=="circus"&&tent.match.players.Length==10,"Missing circus");
+                    Expect(Read().activity is BombScene tent&&tent.match.arena.ring==13&&tent.match.players.Length==10,"Missing circus");
                     foreach(string sample in new[]{"bomb-circus","bomb-jump"}){
                         pose(sample);
                         yield return FrameOnly;

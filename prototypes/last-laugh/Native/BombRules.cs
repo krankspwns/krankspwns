@@ -34,7 +34,7 @@ public static class BombRules {
     public const double MissSlow=.4;
     // With two players left the wall waits, then closes in to this share of the ring.
     public const int CloseWait=1500,CloseTime=8000;
-    public const double CloseCircus=.55,CloseRing=.7;
+    public const double Close=.55;
     // Surprises, one a round from the second on. A quick fuse, a faster pace, how much speed ice keeps each
     // step, how far bots see in the dark (squared), and how often and how long pies fall from the roof.
     public static readonly string[] Twists={"dark","quick","turbo","ice","rain","tracks"};
@@ -86,9 +86,6 @@ public sealed class BombArena {
     public Post[] posts=Array.Empty<Post>();
     public Pad[] pads=Array.Empty<Pad>();
     public Curtain[] curtains=Array.Empty<Curtain>();
-    // A plain ring with four pillars: the test room the proposal asks for first.
-    public static BombArena Plain()=>new BombArena{id="ring",name="Test ring",posts=new[]{
-        new Post{x=4.6,z=4.6,r=.9},new Post{x=-4.6,z=4.6,r=.9},new Post{x=-4.6,z=-4.6,r=.9},new Post{x=4.6,z=-4.6,r=.9}}};
     // The circus: a spinning carousel in the middle, four trampolines that
     // throw you across the ring and three curtains you can slip through to
     // break a chase. Curtains only hide you, so they are not posts.
@@ -106,7 +103,7 @@ public sealed class BombArena {
     }
     // Everything moves in with the wall. Pillars, pads and curtains keep their own size.
     public static BombArena Named(string id,int seats){
-        var a=id=="circus"?Circus():Plain();
+        var a=Circus();
         const double k=BombRules.SmallScale;
         if(seats>BombRules.SmallSeats)return a;
         a.ring*=k;a.spawn*=k;a.carouselRadius*=k;
@@ -116,8 +113,7 @@ public sealed class BombArena {
         return a;
     }
     // What the setup screens call it.
-    public static string Title(string id)=>id=="circus"?"Circus":"Test ring";
-    public static string Title(string id,int seats)=>(seats>BombRules.SmallSeats?"":"Small ring   /   ")+Title(id);
+    public static string Size(int seats)=>seats>BombRules.SmallSeats?"Full ring":"Small ring";
 }
 
 public sealed class BombPlayer {
@@ -303,8 +299,8 @@ public sealed class BombMatch {
     // The wall stands still for a moment, then closes in on the last two.
     public double Closing(long t){
         if(duelAt==0)return arena.ring;
-        double u=Math.Max(0,Math.Min(1,(t-duelAt-BombRules.CloseWait)/(double)BombRules.CloseTime)),to=arena.id=="circus"?BombRules.CloseCircus:BombRules.CloseRing;
-        return arena.ring*(1-(1-to)*u);
+        double u=Math.Max(0,Math.Min(1,(t-duelAt-BombRules.CloseWait)/(double)BombRules.CloseTime));
+        return arena.ring*(1-(1-BombRules.Close)*u);
     }
     // Each extra player in the stands makes everyone there wait longer between throws.
     public int ThrowWait=>BombRules.ThrowCool+BombRules.ThrowMore*Math.Max(0,players.Length-Alive-1);

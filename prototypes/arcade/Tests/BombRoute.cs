@@ -20,10 +20,7 @@ public sealed partial class PartyTable {
         bomb=Press("Practice");
         Expect(bomb.names.Length==6&&bomb.setup is BombSetup{home:false,rounds:3},"Joker Bomb lobby");
         Expect(PracticeGuide.Hint("joker-bomb",bomb.phase,bomb.options,false,false,false)!=null,"Joker Bomb lobby hint");
-        Expect(bomb.phase.EndsWith("Circus",StringComparison.Ordinal)&&bomb.options[bomb.goldPlusOne-1]=="Start","Circus first, Start in gold");
-        Press("Arena: Circus");
-        Expect(table.pending.phase.EndsWith("Test ring",StringComparison.Ordinal),"Test ring");
-        Press("Arena: Test ring");
+        Expect(bomb.phase.EndsWith("Full ring",StringComparison.Ordinal)&&bomb.options[bomb.goldPlusOne-1]=="Start","Full ring, Start in gold");
         for(int i=0;i<4;i++)Press("Add bot");
         Expect(table.pending.names.Length==10&&!table.pending.options.Contains("Add bot"),"Ten seats at most");
         var live=Press("Start");
@@ -36,6 +33,6 @@ public sealed partial class PartyTable {
         var cards=Press("Card game");
         Expect(cards.game=="last-laugh"&&cards.options.Contains("Joker Bomb (new)"),"Back to the card game");
         Expect(table.Dispatch(cards,-3)&&table.pending==home,"Games menu");
-        Console.WriteLine("Joker Bomb opens from Last Laugh with its guide, both arenas and up to ten seats, and returns to the card game");
+        Console.WriteLine("Joker Bomb opens from Last Laugh with its guide and up to ten seats, and returns to the card game");
     }
 }

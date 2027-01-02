@@ -66,7 +66,6 @@ public sealed class BombRoom {
         net=null;
         var present=(S.List("players")??new List<object>()).Where(p=>!p.Flag("departed")).ToList();
         var seatIds=present.Select(p=>p.Text("id")).ToArray();
-        string arena=S.Map("settings").Text("arena")??"circus";
         bool host=link.IsHost;
         view.names=seatIds.Select(id=>link.NameOf(id)).ToArray();
         view.actors=seatIds.Select((id,i)=>link.Look(id,i,Fallback)).ToArray();
@@ -85,9 +84,9 @@ public sealed class BombRoom {
             // The winner lights up; your own row is marked in the list.
             if(view.standings.Length>0)view.active=view.standings[0].seat;
         }else{
-            view.setup=new BombSetup{online=true,host=host,code=S.Text("code"),recovery=S.Text("recoveryCode"),arena=arena,rounds=rounds,error=link.error,
+            view.setup=new BombSetup{online=true,host=host,code=S.Text("code"),recovery=S.Text("recoveryCode"),rounds=rounds,error=link.error,
                 seats=present.Select(p=>new BombSetup.Seat{name=link.NameOf(p.Text("id")),bot=p.Flag("bot"),host=p.Text("id")==S.Text("hostId"),me=p.Text("id")==link.seat.pid}).ToArray()};
-            view.phase="Room "+S.Text("code")+"   /   "+present.Count+" of 10 seats   /   "+BombArena.Title(arena,present.Count);
+            view.phase="Room "+S.Text("code")+"   /   "+present.Count+" of 10 seats   /   "+BombArena.Size(present.Count);
             view.detail=(host?"You are the host. Start when at least three players are seated.":"The host starts the game.")+
                 "\nShare room code "+S.Text("code")+". Your rejoin code is "+S.Text("recoveryCode")+".\n"+BombPractice.About;
         }
@@ -99,7 +98,6 @@ public sealed class BombRoom {
         else if(host){
             if(present.Count<10)Add(labels,"Add bot",()=>Ask("addBot"));
             if(present.Any(p=>p.Flag("bot")))Add(labels,"Remove bot",()=>Ask("removeBot"));
-            Add(labels,"Arena: "+BombArena.Title(arena),()=>Ask("settings",new Dictionary<string,object>{["arena"]=arena=="ring"?"circus":"ring"}));
             foreach(int n in BombRules.Lengths)Add(labels,BombSetup.Rounds(n),()=>Ask("settings",new Dictionary<string,object>{["rounds"]=(double)n}));
         }
         view.leavePlusOne=Add(labels,"Leave room",entry.Leave)+1;
@@ -122,6 +120,26 @@ sealed class BombNet : BombScene {
     // behind, by more on a slow connection, so an old spot of ours is no reason to jump back.
     readonly List<(long at,double x,double z)> sent=new();
     const int Remember=4000;
+    // A trampoline throws us at once, before the room has heard. Until it has,
+    // replies still show us on the ground: they must not pull us back.
+    BombPlayer.Hop leap;
+    long leapAt;
+    int leapSent;
+    bool leapHeard;
+    // The wall may shut a trampoline by the time the room hears of a jump. Leave those to the room.
+    const int LeapWait=2500,LeapEarly=1300;
+    bool Leaping(BombPlayer.Hop room){
+        if(leap==null)return false;
+        bool same=room!=null&&room.tx==leap.tx&&room.tz==leap.tz;
+        if(same)leapHeard=true;
+        if(same||room==null&&(leapHeard?Me.hop==leap&&Me.Airborne(Now):(leapSent<2||link.busy)&&clock()-leapAt<LeapWait))return true;
+        // The room has answered and did not throw us: back to where it has us.
+        if(!leapHeard)placed[me]=false;
+        // The room's trampolines rest from its own landing, which is later than ours.
+        Me.padReady=Math.Max(Me.padReady,Now+BombRules.PadCool);
+        leap=null;
+        return false;
+    }
     string tag,toss;
     bool dodge,miss;
     double tx,tz;
@@ -173,9 +191,19 @@ sealed class BombNet : BombScene {
             p.dodgeReady=Math.Max(now+o.Long("dodge"),early?p.dodgeReady:0);p.missUntil=Math.Max(now+o.Long("miss"),early?p.missUntil:0);
             if(reset){p.dodgeUntil=0;if(i==me)p.vx=p.vz=0;}
             var hop=o.Map("hop");
-            p.hop=hop==null?null:new BombPlayer.Hop{fx=D(hop,"fx"),fz=D(hop,"fz"),tx=D(hop,"tx"),tz=D(hop,"tz"),
+            var flight=hop==null?null:new BombPlayer.Hop{fx=D(hop,"fx"),fz=D(hop,"fz"),tx=D(hop,"tx"),tz=D(hop,"tz"),
                 end=now+hop.Long("left"),start=now+hop.Long("left")-hop.Long("of",BombRules.Flight)};
             double x=D(o,"x"),z=D(o,"z");
+            if(i==me&&(reset||!p.alive)){leap=null;p.padReady=0;}
+            if(i==me&&Leaping(flight))continue;
+            if(i==me&&!reset&&placed[i]&&p.alive&&wasAlive&&flight!=null&&Now<flight.end){
+                // The room threw us first. Take off from where we stand on this phone.
+                long t=Now;
+                leap=p.hop=new BombPlayer.Hop{fx=p.x,fz=p.z,tx=flight.tx,tz=flight.tz,start=t,end=Math.Max(flight.end,t+BombRules.Flight/2)};
+                leapHeard=true;leapAt=clock();
+                continue;
+            }
+            p.hop=flight;
             if(i==me){
                 double dx=x-p.x,dz=z-p.z;
                 if(reset||!placed[i]||p.hop!=null||!p.alive||!wasAlive||dx*dx+dz*dz>9&&!Known(x,z)){p.x=x;p.z=z;Moved(x,z);}
@@ -219,6 +247,8 @@ sealed class BombNet : BombScene {
         Read();
         long t=Now;
         var m=match;var p=Me;
+        // A late reply corrects the room's time. Our own flight keeps to this phone's clock.
+        if(leap!=null&&p.hop==leap){long length=leap.end-leap.start;leap.start=t-(wall-leapAt);leap.end=leap.start+length;}
         // Others: head for where the room last saw them, a little ahead.
         for(int i=0;i<m.players.Length;i++){
             if(i==me)continue;
@@ -253,9 +283,13 @@ sealed class BombNet : BombScene {
                 m.arena.carousel=carousel;
             }
             if(m.twist=="ice")m.Graze(p);
-            if(m.phase=="live")m.Bounce(p,me,t);
+            if(m.phase=="live"&&leap==null){
+                double edge=m.edge;m.edge=m.Closing(t+LeapEarly);
+                if(m.Bounce(p,me,t)){leap=p.hop;leapAt=wall;leapSent=0;leapHeard=false;}
+                m.edge=edge;
+            }
         }else if(p.hop!=null&&t<p.hop.end){
-            double u=Math.Max(0,Math.Min(1,(t-p.hop.start)/(double)BombRules.Flight));
+            double u=Math.Max(0,Math.Min(1,(t-p.hop.start)/(double)(p.hop.end-p.hop.start)));
             p.x=p.hop.fx+(p.hop.tx-p.hop.fx)*u;p.z=p.hop.fz+(p.hop.tz-p.hop.fz)*u;p.vx=p.vz=0;
         }
         // A dodge or a press goes out as soon as the line is free.
@@ -280,14 +314,19 @@ sealed class BombNet : BombScene {
     }
     void Report(long wall,long t){
         var p=Me;
-        var body=new Dictionary<string,object>{["x"]=Math.Round(p.x,3),["z"]=Math.Round(p.z,3),["vx"]=Math.Round(p.vx,3),["vz"]=Math.Round(p.vz,3)};
+        // Report the trampoline we left from until the room has thrown us too, then where we
+        // will land: a spot in mid-air would count if it arrived just after the landing.
+        bool away=leap!=null&&!leapHeard,flying=p.hop!=null;
+        double x=away?leap.fx:flying?p.hop.tx:p.x,z=away?leap.fz:flying?p.hop.tz:p.z;
+        var body=new Dictionary<string,object>{["x"]=Math.Round(x,3),["z"]=Math.Round(z,3),["vx"]=Math.Round(p.vx,3),["vz"]=Math.Round(p.vz,3)};
         if(tag!=null&&wall<=tagUntil){body["tag"]=tag;body["seen"]=tagSeen;body["press"]=true;}
         if(dodge)body["dodge"]=true;
         if(miss)body["miss"]=true;
         if(toss!=null){body["toss"]=toss;body["tx"]=Math.Round(tx,3);body["tz"]=Math.Round(tz,3);}
         if(link.Act("move",body)){
             lastReport=wall;tag=null;toss=null;dodge=miss=false;
-            sent.Add((wall,p.x,p.z));
+            if(away)leapSent++;
+            sent.Add((wall,x,z));
             while(sent.Count>1&&sent[0].at<wall-Remember)sent.RemoveAt(0);
         }
     }

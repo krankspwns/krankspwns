@@ -91,13 +91,13 @@ static class BombRoomChecks {
         a.Wait(v=>v.names.Length==2,"host sees the guest");
         a.Press("Add bot");a.Wait(v=>v.names.Length==3,"first bot");
         a.Press("Add bot");a.Wait(v=>v.names.Length==4,"second bot");
-        a.Press("Arena: Circus");a.Wait(v=>v.phase.EndsWith("Test ring",StringComparison.Ordinal),"test ring chosen");
         a.Press("Start");
         a.Wait(v=>v.activity is BombScene,"host in the arena");b.Wait(v=>v.activity is BombScene,"guest in the arena");
         var clients=new[]{a,b};
         foreach(var n in nets)n.delay=400;
-        int passes=0,frames=0;var seen=new int[2];
-        for(int k=0;k<1600;k++){
+        int passes=0,frames=0,jumps=0,open=0;var seen=new int[2];var flying=new BombPlayer.Hop[2];
+        // 80 s, or longer until both a jump and a pass have happened.
+        for(int k=0;k<1600||k<6000&&(passes==0||jumps==0&&open>=300);k++){
             fake+=50;host.Advance(50);
             for(int i=0;i<2;i++){
                 nets[i].Tick();
@@ -107,19 +107,24 @@ static class BombRoomChecks {
                 bool running=s.match.phase=="live"&&me.alive;
                 Act(s,dx,dz,k);s.Frame(dx,dz);
                 if(running&&s.match.phase=="live"&&me.alive&&s.match.round==round){
-                    frames++;
+                    frames++;if(s.match.twist!="tracks")open++;
+                    // A trampoline always carries us all the way over.
+                    if(flying[i]!=null&&me.hop==null){Need(Math.Abs(me.x-flying[i].tx)<1&&Math.Abs(me.z-flying[i].tz)<1,"a slow phone's jump is never cut short: "+s.match.twist+" edge "+s.match.edge.ToString("0.0")+" duel "+(s.match.duelAt==0?-1:s.Now-s.match.duelAt)+" flown "+(s.Now-flying[i].start)+" slip "+(me.slipUntil-s.Now)+" events "+string.Join(" ",s.match.events.Where(e=>e.a==s.me||e.b==s.me).Reverse().Take(4).Select(e=>e.kind+(e.t-s.Now))));jumps++;}
+                    Need(flying[i]==null||me.hop==null||me.hop==flying[i],"nor started again");
+                    flying[i]=me.hop;
                     double step=Math.Sqrt((me.x-x)*(me.x-x)+(me.z-z)*(me.z-z));
-                    Need(step<1.2,"a slow phone's own runner never jumps: "+step.ToString("0.0")+" m in one frame");
-                }
+                    Need(step<1.2,"a slow phone's own runner never jumps: "+step.ToString("0.0")+" m in one frame, "+(flying[i]!=null?"flying":"running")+" then "+(me.hop!=null?"flying":"running")+" "+s.match.twist+" edge "+s.match.edge.ToString("0.0")+" from "+x.ToString("0.0")+","+z.ToString("0.0")+" to "+me.x.ToString("0.0")+","+me.z.ToString("0.0")+" slip "+(me.slipUntil-s.Now)+" dodge "+(me.dodgeUntil-s.Now)+" safe "+(me.safeUntil-s.Now)+" events "+string.Join(" ",s.match.events.Where(e=>e.a==s.me||e.b==s.me).Reverse().Take(4).Select(e=>e.kind+(e.t-s.Now))));
+                }else flying[i]=null;
                 foreach(var e in s.match.events)if(e.seq>seen[i]){seen[i]=e.seq;if(e.kind=="pass"&&e.a==s.me)passes++;}
             }
             if(k%5==0)foreach(var c in clients)c.Step();
             if(clients.All(c=>c.view.activity==null))break;
         }
         Need(frames>300,"both slow phones ran ("+frames+" frames)");
+        Need(jumps>0||open<300,"slow phones used the trampolines");
         Need(passes>0,"a slow phone's press passes the Joker");
         Need(string.IsNullOrEmpty(a.link.error)&&string.IsNullOrEmpty(b.link.error),"no errors: "+a.link.error+" "+b.link.error);
-        Console.WriteLine("Joker Bomb on a 400 ms connection passed: "+frames+" frames without a jump, "+passes+" passes by the two phones");
+        Console.WriteLine("Joker Bomb on a 400 ms connection passed: "+frames+" frames without a jolt, "+jumps+" whole trampoline jumps, "+passes+" passes by the two phones");
     }
     public static void Run(){
         using var host=new RoomHost(RoomHost.Root(),testClock:true);
@@ -147,13 +152,11 @@ static class BombRoomChecks {
         a.Press("Add bot");a.Wait(v=>v.names.Length==3,"first bot");
         a.Press("Add bot");a.Wait(v=>v.names.Length==4,"second bot");
         Need(Option(b.Step(),"Start")<0&&Option(b.view,"Add bot")<0,"only the host sets up");
-        Need(a.view.phase.EndsWith("Circus",StringComparison.Ordinal)&&a.view.options[a.view.goldPlusOne-1]=="Start"&&b.Step().goldPlusOne<0,"circus first, and only the host's Start is gold");
-        a.Press("Arena: Circus");a.Wait(v=>v.phase.EndsWith("Test ring",StringComparison.Ordinal),"test ring chosen");
+        Need(a.view.phase.EndsWith("Small ring",StringComparison.Ordinal)&&a.view.options[a.view.goldPlusOne-1]=="Start"&&b.Step().goldPlusOne<0,"a small ring, and only the host's Start is gold");
         BombSetup Setup(Client c)=>c.view.setup as BombSetup;
         Need(Setup(a).rounds==3&&Setup(a).online&&Setup(a).host&&!Setup(b).host&&Setup(a).code==code&&Setup(a).recovery.Length>0&&Setup(a).Bots==2&&Setup(b).seats.Count(s=>s.me)==1&&Option(b.view,"5 rounds")<0,"lobby: code, seats and three rounds");
         a.Press("1 round");b.Wait(v=>Setup(b)?.rounds==1,"the guest sees one round");
         a.Press("5 rounds");a.Wait(v=>Setup(a)?.rounds==5,"five rounds");b.Wait(v=>Setup(b)?.rounds==5,"five rounds on both phones");
-        a.Press("Arena: Test ring");a.Wait(v=>v.phase.EndsWith("Circus",StringComparison.Ordinal),"circus chosen");
         a.Press("Start");
         a.Wait(v=>v.activity is BombScene,"host in the arena");
         b.Wait(v=>v.activity is BombScene,"guest in the arena");

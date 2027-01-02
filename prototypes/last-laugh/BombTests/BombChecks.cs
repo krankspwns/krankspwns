@@ -4,9 +4,11 @@ using System.Text;
 
 static class BombChecks {
     static void Need(bool ok,string what){if(!ok)throw new Exception("Check failed: "+what);}
-    static BombMatch Bots(int n,string arena,uint seed,int rounds=5){
+    // An empty ring, for moments set up by hand.
+    static BombArena Bare()=>new BombArena();
+    static BombMatch Bots(int n,uint seed,int rounds=5){
         var names=Enumerable.Range(0,n).Select(i=>"P"+i).ToArray();
-        return new BombMatch(BombArena.Named(arena,n),names,names.Select(_=>"cat").ToArray(),names.Select(_=>true).ToArray(),seed,0,rounds);
+        return new BombMatch(BombArena.Named("circus",n),names,names.Select(_=>"cat").ToArray(),names.Select(_=>true).ToArray(),seed,0,rounds);
     }
     // One line per event, the same text bomb-parity.cjs builds from the room's rules.
     static string Trace(BombMatch m){
@@ -21,16 +23,16 @@ static class BombChecks {
     }
     static int Main(string[] args){
         if(args.Length==1&&args[0]=="room"){BombRoomChecks.Run();BombRoomChecks.Slow();return 0;}
-        if(args.Length==4&&args[0]=="trace"){
-            Console.Write(Trace(Bots(int.Parse(args[1]),args[2],uint.Parse(args[3]))));
+        if(args.Length==3&&args[0]=="trace"){
+            Console.Write(Trace(Bots(int.Parse(args[1]),uint.Parse(args[2]))));
             return 0;
         }
         // Random numbers match the room's mulberry32.
         var r=new BombRng(1);
         Need(Math.Abs(r.Next()-0.6270739405881613)<1e-15,"mulberry32 first value");
         int matches=0,rounds=0,booms=0,passes=0,pies=0,slips=0,jumps=0,maxLen=0,two=0;
-        foreach(string arena in new[]{"ring","circus"})for(int n=3;n<=10;n++)for(uint seed=1;seed<=12;seed++){
-            var m=Bots(n,arena,seed*7919+(uint)n);
+        for(int n=3;n<=10;n++)for(uint seed=1;seed<=24;seed++){
+            var m=Bots(n,seed*7919+(uint)n);
             long t=0;int prevRound=1;long roundStart=0;
             while(m.phase!="finished"&&t<900000){
                 t+=BombRules.Step;m.Advance(t);
@@ -44,7 +46,7 @@ static class BombChecks {
                 }
                 if(m.round!=prevRound){maxLen=Math.Max(maxLen,(int)(t-roundStart));roundStart=t;prevRound=m.round;}
             }
-            Need(m.phase=="finished","match finishes ("+arena+" "+n+" "+seed+")");
+            Need(m.phase=="finished","match finishes ("+n+" "+seed+")");
             var wins=m.players.Sum(p=>p.wins);
             Need(wins==m.round,"one winner per round");
             Need(m.round<=5,"at most five rounds");
@@ -56,8 +58,8 @@ static class BombChecks {
             booms+=m.players.Sum(p=>0);
         }
         // Count events over a longer bot match with a full event log.
-        foreach(string arena in new[]{"ring","circus"}){
-            var m=Bots(10,arena,4242);
+        foreach(uint seed in new uint[]{4242,77}){
+            var m=Bots(10,seed);
             long t=0;int last=0;
             while(m.phase!="finished"){t+=BombRules.Step;m.Advance(t);
                 foreach(var e in m.events)if(e.seq>last){last=e.seq;
@@ -74,19 +76,19 @@ static class BombChecks {
         SmoothChecks();
         TouchChecks();
         LookChecks();
-        Console.WriteLine(matches+" bot matches finished across both arenas and 3–10 seats ("+rounds+" rounds, longest round "+maxLen/1000+" s)");
+        Console.WriteLine(matches+" bot matches finished with 3–10 seats ("+rounds+" rounds, longest round "+maxLen/1000+" s)");
         Console.WriteLine("10-seat matches: "+passes+" passes, "+booms+" blasts, "+pies+" pies, "+slips+" slips, "+jumps+" trampoline jumps");
         return 0;
     }
     // A match is 1, 3 or 5 rounds: three unless asked, over once more than half are won.
     static void LengthChecks(){
         foreach(int length in BombRules.Lengths)for(uint seed=1;seed<=6;seed++){
-            var m=Bots(4,"ring",seed,length);
+            var m=Bots(4,seed,length);
             for(long t=0;m.phase!="finished"&&t<2000000;){t+=BombRules.Step;m.Advance(t);}
             int most=m.players.Max(p=>p.wins);
             Need(m.phase=="finished"&&m.round<=length&&(most==m.WinAt||m.round==length),length+" rounds, ended after "+m.round+" with "+most);
         }
-        bool refused=false;try{Bots(4,"ring",1,2);}catch(ArgumentOutOfRangeException){refused=true;}
+        bool refused=false;try{Bots(4,1,2);}catch(ArgumentOutOfRangeException){refused=true;}
         Need(refused&&BombRules.Rounds==3,"only 1, 3 or 5 rounds");
         Console.WriteLine("Matches of 1, 3 and 5 rounds passed");
     }
@@ -135,7 +137,7 @@ static class BombChecks {
     // Pass reaches the nearest runner, but not across the ring, through the catch pause or straight back.
     static void PassChecks(){
         long fake=0;
-        var m=new BombMatch(BombArena.Named("ring",4),new[]{"You","A","B","C"},new[]{"cat","fox","owl","dog"},new bool[4],7,0);
+        var m=new BombMatch(Bare(),new[]{"You","A","B","C"},new[]{"cat","fox","owl","dog"},new bool[4],7,0);
         var s=new BombPlay(m,()=>fake);
         s.Skip(BombRules.Ready+BombRules.Step*2);s.Hold();
         var j=m.jokers[0];long t=s.Now;
@@ -154,7 +156,7 @@ static class BombChecks {
     static void TwistChecks(){
         var seen=new System.Collections.Generic.HashSet<string>();
         for(uint seed=1;seed<=12;seed++){
-            var m=Bots(4,seed%2==0?"ring":"circus",seed);var had=new System.Collections.Generic.List<string>();
+            var m=Bots(4,seed);var had=new System.Collections.Generic.List<string>();
             for(long t=0;m.phase!="finished"&&t<2000000;){int was=m.round;m.Advance(t+=BombRules.Step);if(m.round==1)Need(m.twist=="","the first round is plain");else if(m.round!=was)had.Add(m.twist);}
             Need(had.Distinct().Count()==had.Count&&had.Count==m.round-1,"no surprise comes twice");
             foreach(var k in had)seen.Add(k);
@@ -164,7 +166,7 @@ static class BombChecks {
         Need(BombLook.Twist("").name==null,"no card in a plain round");
         // Ice feels the same at any frame rate.
         double Slide(int step){
-            var m=new BombMatch(BombArena.Named("ring",5),new string[5],new string[5],new bool[5],1,0){twist="ice"};var p=m.players[0];p.vx=5;double x=0;
+            var m=new BombMatch(Bare(),new string[5],new string[5],new bool[5],1,0){twist="ice"};var p=m.players[0];p.vx=5;double x=0;
             for(int t=0;t<2000;t+=step){m.Stride(p,0,0,5,Math.Pow(BombRules.IceKeep,step/(double)BombRules.Step));x+=p.vx*step/1000;}
             return x;
         }
@@ -176,8 +178,8 @@ static class BombChecks {
             m.Advance(BombRules.Ready);p.x=-5;p.z=7;m.Advance(BombRules.Ready+1000);
             Need(Math.Abs(p.x-1)<.01&&p.z==7,"a track carries you 6 m a second: "+p.x+", "+p.z);
             Need(m.TrackWay(3,m.deadline+1900)==1&&m.TrackWay(3,m.deadline+2000)==-1&&m.TrackWay(2,m.deadline+2000)==1&&m.TrackWay(0,m.deadline+8000)==-1,"they turn round one after another");
-            foreach(string id in new[]{"ring","circus"})foreach(int n in new[]{4,5}){
-                var a=new BombMatch(BombArena.Named(id,n),new string[n],new string[n],new bool[n],1,0){twist="tracks"};a.Advance(BombRules.Ready);
+            foreach(int n in new[]{4,5}){
+                var a=new BombMatch(BombArena.Named("circus",n),new string[n],new string[n],new bool[n],1,0){twist="tracks"};a.Advance(BombRules.Ready);
                 for(double x=-12.5;x<=12.5;x+=.25)for(double z=-12.5;z<=12.5;z+=.25){var (cx,cz)=a.Carried(x,z,a.simAt);Need(cx==0||cz==0,"no two tracks cross");}
                 foreach(var pad in a.arena.pads){var q=a.players[0];q.x=pad.x;q.z=pad.z;Need(!a.Bounce(q,0,a.simAt),"no trampolines on a track round");}
                 foreach(var o in a.arena.posts)Need(a.Carried(o.x,o.z,a.simAt)==(0,0),"no track through a pillar");
@@ -192,8 +194,8 @@ static class BombChecks {
     // Dodging, stumbling, points from the stands and the closing ring.
     static void DodgeChecks(){
         var names=new[]{"A","B","C","D","E"};
-        BombMatch New(out long t,string arena="circus"){
-            var m=new BombMatch(BombArena.Named(arena,5),names,names,new bool[5],3,0);
+        BombMatch New(out long t){
+            var m=new BombMatch(BombArena.Named("circus",5),names,names,new bool[5],3,0);
             m.Advance(t=BombRules.Ready+BombRules.Step);
             var j=m.jokers[0];j.holder=0;j.from=-1;j.passedAt=t-1000;j.explodeAt=t+60000;
             for(int i=0;i<5;i++){var p=m.players[i];p.hop=null;p.padReady=t+999999;p.x=i==1?1.5:i==0?0:-9+i;p.z=-4;}
@@ -214,11 +216,11 @@ static class BombChecks {
         c.Pass(c.jokers[0],1,at+2000);Need(c.players[4].points==1&&c.players[4].assists==1&&c.events.Last().kind=="assist","a pie earns a point");
         c.Pass(c.jokers[0],2,at+2100);Need(c.players[4].points==1,"only for the runner it hit");
         // The last two.
-        foreach(string id in new[]{"circus","ring"}){
-            var d=New(out at,id);d.players[3].alive=d.players[4].alive=false;d.players[1].x=12.5;d.players[1].z=0;
+        {
+            var d=New(out at);d.players[3].alive=d.players[4].alive=false;d.players[1].x=12.5;d.players[1].z=0;
             d.jokers[0].explodeAt=at-BombRules.Grace;d.Advance(at+BombRules.Step);d.jokers[0].explodeAt=at+60000;
             Need(d.Alive==2&&d.duelAt>0&&d.edge==13,"two players left");
-            d.Advance(at+12000);double to=13*(id=="circus"?BombRules.CloseCircus:BombRules.CloseRing);
+            d.Advance(at+12000);double to=13*BombRules.Close;
             Need(Math.Abs(d.edge-to)<1e-9&&Math.Abs(d.players[1].x-(to-BombRules.Body))<1e-6,"the wall closes in and pushes");
         }
         Console.WriteLine("Dodging, stumbling, points from the stands and the closing ring passed");
@@ -226,7 +228,7 @@ static class BombChecks {
     // Runners glide between the rules' 50 ms steps, on the ground and through the air.
     static void SmoothChecks(){
         long fake=0;int frames=0,stalls=0,high=0;
-        var m=Bots(6,"circus",11);var scene=new BombPlay(m,()=>fake);
+        var m=Bots(6,11);var scene=new BombPlay(m,()=>fake);
         var last=Enumerable.Range(0,6).Select(scene.Place).ToArray();int round=m.round;
         for(int k=0;k<6000&&m.phase!="finished";k++){
             fake+=16;scene.Frame(0,0);
@@ -254,14 +256,14 @@ static class BombChecks {
         Need(BombLook.Danger(0,0,0,1,0).near==1&&BombLook.Danger(0,0,0,20,0).near==0&&BombLook.Danger(0,0,0,4,0).near>BombLook.Danger(0,0,0,9,0).near,"grows as the Joker comes near");
         Need(BombLook.Mood(0)==0&&BombLook.Mood(.44)==0&&BombLook.Mood(.45)==1&&BombLook.Mood(.8)==2&&BombLook.Mood(1)==2,"moods");
         Need(BombLook.Mood(.2)==0&&BombLook.Mood(.6)==1&&BombLook.Mood(.9)==2&&BombSounds.TickGap(2)<BombSounds.TickGap(1),"moods from the room");
-        var m=Bots(4,"ring",5);m.Advance(BombRules.Ready);
+        var m=Bots(4,5);m.Advance(BombRules.Ready);
         var j=m.jokers[0];int o=(j.holder+1)%4;long t=m.simAt;
         Need(BombLook.Threatens(m,j,o,t)&&!BombLook.Threatens(m,j,j.holder,t),"the holder is the danger");
         j.from=o;j.passedAt=t;j.apart=false;
         Need(!BombLook.Threatens(m,j,o,t),"no alarm from someone who cannot tag you back");
         // Curtains hide runners but never stop them.
         var runner=new BombPlayer();
-        foreach(var one in new[]{Bots(3,"circus",1),Bots(5,"circus",1)})foreach(var c in one.arena.curtains)for(double u=-1.5;u<=1.5;u+=.1){
+        foreach(var one in new[]{Bots(3,1),Bots(5,1)})foreach(var c in one.arena.curtains)for(double u=-1.5;u<=1.5;u+=.1){
             runner.x=c.x-c.dz*u;runner.z=c.z+c.dx*u;double x=runner.x,z=runner.z;
             if(Math.Sqrt(x*x+z*z)<one.arena.carouselRadius+.1)continue;
             one.Settle(runner,0);Need(runner.x==x&&runner.z==z,"slip through a curtain");
@@ -350,24 +352,24 @@ static class BombChecks {
     }
     // Small groups get a small ring, and a full stand throws slowly.
     static void SizeChecks(){
-        foreach(string id in new[]{"ring","circus"}){
-            var four=BombArena.Named(id,4);var five=BombArena.Named(id,5);
+        {
+            var four=BombArena.Named("circus",4);var five=BombArena.Named("circus",5);
             Need(four.ring==9.75&&five.ring==13&&four.posts.Length==five.posts.Length&&four.pads.Length==five.pads.Length,"three or four players share a smaller ring");
             foreach(var p in four.pads)Need(Math.Sqrt(p.x*p.x+p.z*p.z)+BombRules.PadRadius<four.ring-BombRules.Body&&Math.Sqrt((p.x-p.tx)*(p.x-p.tx)+(p.z-p.tz)*(p.z-p.tz))>four.ring,"trampolines still cross the small ring");
-            var m=Bots(4,id,1);
+            var m=Bots(4,1);
             foreach(var p in m.players)Need(Math.Abs(Math.Sqrt(p.x*p.x+p.z*p.z)-6)<1e-9,"runners start inside the small ring");
         }
-        var ten=Bots(10,"circus",1);
+        var ten=Bots(10,1);
         int[] waits=new int[9];
         for(int k=0;k<9;k++){ten.players[k].alive=false;waits[k]=ten.ThrowWait;}
         Need(waits[0]==3500&&waits[1]==4250&&waits[7]==8750,"throws slow down as the stands fill: "+string.Join(",",waits));
-        Need(BombArena.Title("circus",4)=="Small ring   /   Circus"&&BombArena.Title("circus",5)=="Circus","setup names a small ring");
+        Need(BombArena.Size(4)=="Small ring"&&BombArena.Size(5)=="Full ring","setup names a small ring");
         Console.WriteLine("Small ring for three or four players and slower throws from a full stand passed");
     }
     // Hand-built moments: tag range, no tag-back, catch freeze, grace, pies, peels.
     static void RuleChecks(){
         var names=new[]{"A","B","C","D"};
-        var m=new BombMatch(BombArena.Plain(),names,names,new[]{false,false,false,false},99,0);
+        var m=new BombMatch(Bare(),names,names,new[]{false,false,false,false},99,0);
         m.Advance(BombRules.Ready);
         Need(m.phase=="live"&&m.jokers.Count==1,"one Joker at four seats");
         var j=m.jokers[0];int h=j.holder,o=(h+1)%4;

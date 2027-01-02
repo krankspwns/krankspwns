@@ -383,11 +383,11 @@ public sealed partial class PartyTable {
     }
     // The ring wall, in sixty pieces.
     void BombWall(Transform parent){
-        float ring=(float)bomb.match.arena.ring;bool circus=bomb.match.arena.id=="circus";
+        float ring=(float)bomb.match.arena.ring;
         for(int i=0;i<60;i++){
             float ang=i*Mathf.PI*2/60;
             BombShape(parent,new Vector3(Mathf.Cos(ang)*(ring+.25f),.35f,Mathf.Sin(ang)*(ring+.25f)),new Vector3(.35f,.7f,ring*2*Mathf.PI/60+.05f),
-                circus?(i%2==0?Tent1:Tent2):Chalk).localRotation=Quaternion.Euler(0,-ang*Mathf.Rad2Deg,0);
+                i%2==0?Tent1:Tent2).localRotation=Quaternion.Euler(0,-ang*Mathf.Rad2Deg,0);
         }
     }
     // For the last two a second wall slides in from the first, and the floor behind it goes dark.

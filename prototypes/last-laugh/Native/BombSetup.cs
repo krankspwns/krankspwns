@@ -6,7 +6,7 @@ public sealed class BombSetup {
     public bool home;
     // The home screen can reach a room service. In the lobby: this is a room, and we lead it.
     public bool rooms,online,host,busy;
-    public string name,code,recovery,arena,error;
+    public string name,code,recovery,error;
     public int rounds=BombRules.Rounds;
     public Seat[] seats=System.Array.Empty<Seat>();
     public const int Min=3,Max=10;

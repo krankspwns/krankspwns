@@ -90,6 +90,20 @@ function rules() {
   assert.ok(!('explodeAt' in view.jokers[0]) && [0.2, 0.6, 0.9].includes(view.jokers[0].heat), 'fuse time stays hidden');
   const k = m.jokers[0], burned = (share) => R.publicView(m, Math.ceil(k.startAt + (k.explodeAt - k.startAt) * share)).jokers[0].heat;
   assert.deepEqual([0, 0.44, 0.45, 0.79, 0.8, 1].map(burned), [0.2, 0.2, 0.6, 0.6, 0.9, 0.9], 'only three moods ever leave the room');
+  // A jump that ends between two steps shows where it lands, never the trampoline it left.
+  {
+    const q = R.create({ names: Array(5).fill('A'), bots: Array(5).fill(false), seed: 3, start: 0 });
+    R.advance(q, R.C.READY);
+    const pad = R.arenaNamed('circus', 5).pads[0], at0 = q.simAt + 20, p = q.players[0];
+    Object.assign(p, { x: pad.x, z: pad.z, movedAt: at0, padReady: 0 });
+    q.jokers.forEach((j) => { j.explodeAt = at0 + 60000; });
+    R.report(q, 0, { x: pad.x, z: pad.z, vx: 0, vz: 0 }, at0);
+    for (const late of [-1, 0, 10, 60]) {
+      const t = at0 + R.C.FLIGHT + late; R.advance(q, t);
+      const v = R.publicView(q, t).players[0];
+      assert.ok(late < 0 ? v.hop : !v.hop && v.x === pad.tx && v.z === pad.tz, 'lands at ' + late + ' ms: ' + v.x + ',' + v.z);
+    }
+  }
   // Curtains hide a runner but never stop one; the carousel's pole still does.
   const tent = R.create({ names: ['A', 'B', 'C'], bots: [false, false, false], seed: 5, start: 0, arena: 'circus' });
   R.advance(tent, R.C.READY);
@@ -151,7 +165,7 @@ function extras() {
     assert.equal(m.players[3].points, points, `a pie ${late} ms before the pass earns ${points}`);
     assert.equal(!!last('assist'), points === 1);
   }
-  for (const [arena, to] of [['circus', 0.55], ['ring', 0.7]]) {
+  for (const [arena, to] of [['circus', 0.55]]) {
     const { m, t, j, last } = live(arena, 5);
     m.players[3].alive = m.players[4].alive = false; m.players.forEach((p) => { p.movedAt = t + 1e6; });
     j.explodeAt = t - R.C.GRACE; R.advance(m, t + R.C.STEP);
@@ -186,7 +200,7 @@ function lengths() {
 function surprises() {
   const seen = new Set();
   for (let seed = 1; seed <= 12; seed++) {
-    const m = R.create({ names: Array(4).fill('P'), bots: Array(4).fill(true), seed, start: 0, arena: seed % 2 ? 'circus' : 'ring', rounds: 5 }), had = [];
+    const m = R.create({ names: Array(4).fill('P'), bots: Array(4).fill(true), seed, start: 0, rounds: 5 }), had = [];
     for (let t = 0; m.phase !== 'finished' && t < 2e6;) { t += R.C.STEP; const was = m.round; R.advance(m, t); if (m.round !== was) { had.push(m.twist); assert.equal(m.deadline - t, R.C.READY + R.C.TWIST_READ, 'time to read the card'); } if (m.round === 1) assert.equal(m.twist, '', 'the first round is plain'); }
     assert.equal(new Set(had).size, had.length, 'no surprise comes twice: ' + had); assert.equal(had.length, m.round - 1);
     had.forEach((k) => { assert.ok(R.TWISTS.includes(k)); seen.add(k); });
@@ -237,7 +251,7 @@ function surprises() {
 function sizes() {
   const match = (n, arena) => R.create({ names: Array.from({ length: n }, (_, i) => 'P' + i), bots: Array(n).fill(false), seed: 5, start: 0, arena });
   const far = (m, seat) => { const p = m.players[seat]; p.x = 0; p.z = 0; p.movedAt = -5000; R.report(m, seat, { x: 0, z: 2, vx: 0, vz: 0 }, 0); for (let t = 100; t <= 3000; t += 100) R.report(m, seat, { x: 0, z: 40, vx: 0, vz: 0 }, t); return Math.hypot(p.x, p.z); };
-  for (const arena of ['ring', 'circus']) {
+  for (const arena of R.ARENAS) {
     for (const [n, edge, start] of [[3, 9.3, 6], [4, 9.3, 6], [5, 12.55, 8], [10, 12.55, 8]]) {
       const m = match(n, arena);
       for (const p of m.players) assert.ok(Math.abs(Math.hypot(p.x, p.z) - start) < 1e-9, `${n} players start ${start} m out`);
