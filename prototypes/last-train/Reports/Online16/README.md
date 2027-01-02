@@ -15,8 +15,11 @@ Tested code: `d0b8672c`, Unity 6000.0.62f1, macOS Metal, local room server. Web 
 - Measured output on the ending, where only music was playing: effects and music 0.139, effects only 0, off 0, music again 0.140.
 - Coin flip, lean-in game to the end, poison recorded, map, notebook and role buttons, corridor stick.
 
-## Seen once
-- On one ending the Settings menu closed by itself just after it opened. Four more openings on the same build stayed open. Cause not found.
+## Settings menu, fixed in `b695d764`
+- It never closed by itself: the tap that should have opened it was lost. Each room refresh made every button ignore taps for one frame.
+- Replayed taps on the lobby's Settings button: 5 of 80 lost before, 0 of 80 after. On the ending, 12 of 12 opened and stayed open.
+- With a real mouse, ordinary screens already avoided this. Night activities such as the corridor did not, and phone touches there refreshed most often.
+- The refresh now finishes before any button is checked. A full match, the cabin and the corridor ran again with no Unity errors.
 
 ## Different on purpose
 - The web shows the map icon twice. Unity uses the role cards for the roles button.
