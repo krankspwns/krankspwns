@@ -9,12 +9,23 @@ import {world} from './world.js';
 import {able,choice,whenLoaded} from './hd-choice.js';
 import {hud as sense,ITEM} from './hud.js';
 const $=id=>document.getElementById(id);
+const practice=window.vaultPractice;
+const pref=key=>practice?'prototype-'+key:key;
 let room,seat,clock=0,preview={id:'preview',name:'',av:'fox'},timer,notice,layout='',busy=false;
 const path=[],actions=[];
 const predict=vaultSimulation.createPrediction();
 // The way you look is the way you punch, throw and hook.
 const heading=()=>Math.atan2(Math.sin(view.yaw),-Math.cos(view.yaw));
-const scene=at=>predict(room,path,actions,at,heading(),view.pitch);
+const scene=at=>{
+  if(practice && room){
+    if(room.phase==='run'){
+      practice.advance(room,at,{...input,path,actions,face:heading(),pitch:view.pitch,at});
+      if(room.phase==='results'){effects.play.horn();render()}
+    }
+    return room;
+  }
+  return predict(room,path,actions,at,heading(),view.pitch);
+};
 let seq=Date.now(),input={x:0,z:0,seq,op:''},voice,voiceTimer,active;
 const now=()=>Date.now()+clock;
 const own=()=>room?.players.find(p=>p.id===room.meId);
@@ -30,7 +41,7 @@ finePointer.addEventListener('change',syncKeyHints);
 syncKeyHints();
 const view={yaw:0,pitch:-.24,chase:false,back:false,gentle:matchMedia('(prefers-reduced-motion: reduce)').matches};
 const options={monitor:false,look:100,buzz:true,gentle:view.gentle,graphics:'auto'};
-try{Object.assign(options,JSON.parse(localStorage.getItem('vr-options')))}catch{}
+try{Object.assign(options,JSON.parse(localStorage.getItem(pref('vr-options'))))}catch{}
 if(options.graphics==='high')options.graphics='ultra';
 if(options.graphics==='low')options.graphics='performance';
 if(!['auto','performance','balanced','ultra'].includes(options.graphics))options.graphics='auto';
@@ -54,7 +65,7 @@ function ask(title,body,yes,go){
   if(!d.open)d.showModal();
 }
 let axisX=0,axisZ=0,drag;
-try{view.chase=localStorage.getItem('vr-view')==='chase'}catch{}
+try{view.chase=localStorage.getItem(pref('vr-view'))==='chase'}catch{}
 function cameraButton(){
   const button=$('cameraMode');
   button.lastChild.textContent=view.chase?'3P':'1P';
@@ -65,17 +76,18 @@ cameraButton();
 $('cameraMode').onclick=()=>{
   view.chase=!view.chase;
   cameraButton();
-  try{localStorage.setItem('vr-view',view.chase?'chase':'first')}catch{}
+  try{localStorage.setItem(pref('vr-view'),view.chase?'chase':'first')}catch{}
 };
 const tell=msg=>{$('note').textContent=msg;clearTimeout(notice);notice=setTimeout(()=>$('note').textContent='',2300)};
 const setText=(id,value)=>{if($(id).textContent!==value)$(id).textContent=value};
 const save=()=>{
+  if(practice)return;
   try{
     if(seat){localStorage.setItem('vr-seat',JSON.stringify(seat));localStorage.setItem('arcade-last-game','vault')}
     else localStorage.removeItem('vr-seat');
   }catch{}
 };
-try{seat=JSON.parse(localStorage.getItem('vr-seat'))}catch{}
+if(!practice)try{seat=JSON.parse(localStorage.getItem('vr-seat'))}catch{}
 async function api(action,data={},owner=seat,signal){
   const started=Date.now();
   const res=await fetch('/api/vault',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...owner,...data,action}),signal:signal||AbortSignal.timeout(6500)});
@@ -166,6 +178,11 @@ async function poll(){
   }
 }
 async function action(name,data={}){
+  if(practice){
+    if(name==='leave')location.assign('/?games=1');
+    if(name==='reset')location.reload();
+    return;
+  }
   if(busy)return;
   busy=true;
   const owner=seat;
@@ -293,10 +310,10 @@ function hall(people,me){
 }
 // Only link the guest seat that initiated login, including after an OAuth redirect.
 let pendingLogin;
-try{pendingLogin=sessionStorage.getItem('vr-login')}catch{}
+try{pendingLogin=sessionStorage.getItem(pref('vr-login'))}catch{}
 function pending(id){
   pendingLogin=id;
-  try{if(id)sessionStorage.setItem('vr-login',id);else sessionStorage.removeItem('vr-login')}catch{}
+  try{if(id)sessionStorage.setItem(pref('vr-login'),id);else sessionStorage.removeItem(pref('vr-login'))}catch{}
 }
 function accountButton(account){
   const button=$('vaultAccount');
@@ -382,13 +399,13 @@ function roster(people,host){
   }
 }
 function render(){
-  window.Platform?.trackRoom?.(seat,room);
+  if(!practice)window.Platform?.trackRoom?.(seat,room);
   const p=own(),phase=room?.phase,run=phase==='run',host=room?.hostId===p?.id;
   const account=window.Platform?.account(),people=room?.players.filter(q=>!q.departed)||[];
   preview={id:'preview'+(account?.eq?.av||'fox')+(account?.eq?.acc||''),av:account?.eq?.av||'fox',acc:account?.eq?.acc,name:''};
   if(run!==$('app').classList.contains('run')&&$('drawer').open)$('drawer').close();
   $('cameraMode').hidden=$('liveNotice').hidden=!run||p.out;
-  $('back').hidden=!!room;$('leave').hidden=!room;$('voice').hidden=!room;
+  $('back').hidden=!!room;$('leave').hidden=!room;$('voice').hidden=!!practice||!room;
   if(!run&&locked())document.exitPointerLock();
   $('app').classList.toggle('run',run);$('panel').hidden=run;$('controls').hidden=!run||p.out;
   const waiting=!room||phase==='lobby';
@@ -416,6 +433,13 @@ function render(){
     $('sky').hidden=false;
   }
   if(phase!=='lobby')lobbyStatus(null);
+  if(practice&&!room){
+    practice.entry($('panel'),match=>{
+      adopt(match);
+      view.yaw=-2.46;view.pitch=-.11;
+    });
+    return;
+  }
   if(!room){
     const enteredCode=$('code')?.value??code;
     $('panel').innerHTML='<small>Sky vaults · 1–12 players</small><p>Five minutes. Bank treasure. Earn '+vaultSimulation.KO_GOLD+' gold per KO.</p>'+
@@ -489,7 +513,7 @@ function render(){
     };
     award('Biggest haul',q=>q.st?.best||0,' gold');award('Most punches landed',q=>q.st?.hits||0,'');
     if(people.length===1&&!$('awards').childElementCount)$('hallView').remove();
-    if(host){const b=document.createElement('button');b.className='primary';b.textContent='Back to lobby';b.onclick=()=>action('reset');($('panel').querySelector('.hallFoot')||$('panel')).append(b)}
+    if(host){const b=document.createElement('button');b.className='primary';b.textContent=practice?'Play again':'Back to lobby';b.onclick=()=>action('reset');($('panel').querySelector('.hallFoot')||$('panel')).append(b)}
   }
 }
 // The lobby buttons still use the illustrated atlas.
@@ -893,8 +917,8 @@ drawer.addEventListener('click',e=>{
   if(e.target.closest('button')||e.target===drawer&&e.clientX<drawer.getBoundingClientRect().left)drawer.close();
 },true);
 $('help').onclick=()=>{reset();openGuide(view.gentle,desktopControls())};
-$('leave').onclick=()=>ask('Leave Vault Rush?',room?.phase==='run'?'Your seat and any gold in your sack will be lost.':'You can come back with the room code.','Leave',()=>action('leave'));
-const store=()=>{try{localStorage.setItem('vr-options',JSON.stringify(options))}catch{}};
+$('leave').onclick=()=>ask('Leave Vault Rush?',practice?'This practice run will end.':room?.phase==='run'?'Your seat and any gold in your sack will be lost.':'You can come back with the room code.','Leave',()=>action('leave'));
+const store=()=>{try{localStorage.setItem(pref('vr-options'),JSON.stringify(options))}catch{}};
 $('settings').onclick=()=>{
   reset();
   const prefs=window.GameAudio?.prefs?.()||{sfx:true,music:true};
@@ -981,10 +1005,12 @@ function updateMicMeter(){
 addEventListener('platform-account-change',render);
 function init(){
   if(!window.Platform||!window.trainCall)return setTimeout(init,60);
-  setupVoice();render();
-  if(seat&&code&&code!==seat.code)seat=null;
+  if(!practice)setupVoice();
+  render();
+  if(practice){view.unarmed=practice.unarmed}
+  else if(seat&&code&&code!==seat.code)seat=null;
   if(seat)poll();
-  else if(code)Platform.joinAccepted((room,locked,nick)=>action('join',{code:room,name:nick}));
+  else if(!practice&&code)Platform.joinAccepted((room,locked,nick)=>action('join',{code:room,name:nick}));
   else if(!seat)render();
   setInterval(monitor,500);setInterval(hud,50);setInterval(updateMicMeter,180);
   // Paint the entry controls and court before allocating the WebGL scene.
