@@ -76,7 +76,7 @@ public sealed partial class PartyTable {
                 if(step>=0)Send(step);
                 else hallWalk.Reject();
             }
-            if(!waiting&&state.poll&&Input.touchCount>0&&Time.realtimeSinceStartup-lastPoll>.1f)Send(-2);
+            if(!waiting&&state.poll&&Input.touchCount>0&&Time.realtimeSinceStartup-lastPoll>.1f)refreshSoon=true;
         }
         stage.Patrol(patrol,seats,SeatScale,reduce,area,cam.depth,turn,hallWalk,confirmed,mutePatrol);
         stage.Departure(state.activity as TrainBallot,seats,SeatScale,reduce);

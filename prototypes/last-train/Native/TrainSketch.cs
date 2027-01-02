@@ -126,7 +126,7 @@ public sealed partial class PartyTable {
         if(e.type!=EventType.Repaint)return;
         // A held pen must not pause the clock while the normal mouse poll is suspended.
         if(openBook!=null&&privateOpen&&state.poll&&!waiting&&Input.GetMouseButton(0)&&
-            Time.realtimeSinceStartup-lastPoll>.5f)Send(-2);
+            Time.realtimeSinceStartup-lastPoll>.5f)refreshSoon=true;
         if(sketch.Drawing&&(!Input.GetMouseButton(0)||GUIUtility.hotControl!=id)){
             sketch.Finish();
             if(GUIUtility.hotControl==id)GUIUtility.hotControl=0;
