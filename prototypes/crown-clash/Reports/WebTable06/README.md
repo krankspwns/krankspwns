@@ -12,6 +12,9 @@ Tested code: `acd10c56`, Unity 6000.0.62f1, macOS Metal, local room server. Web 
 - "Deal now" from Settings starts the next round.
 - Shop: 15 of 15 checks pass when run alone. One throw check failed while two shop tests shared one test clock.
 
+## Lost taps, fixed in `6037f336`
+- A room refresh could swallow a tap. The shared table code now finishes the refresh before any button is checked. A 7-player match and the shop (15 of 15) ran again with no Unity errors.
+
 ## Small differences left
 - Unity writes "1 Pt"; the web writes "1 Pts".
 - Ready faces are brighter in Unity before players are ready, and the beam is slightly stronger.
