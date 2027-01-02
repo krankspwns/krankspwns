@@ -136,6 +136,13 @@ static class DisplayChecks {
             }
         }
         Translated(Hint("last-train","Morning roll call"));
+        const string joker="You have the Joker!   /   Pass it on, but not back to Nova";
+        Check(ClubWords.Banner(joker,new TableLanguage(0))==joker);
+        Check(ClubWords.Banner(joker,new TableLanguage(1))=="你拿到了小丑！   /   传给别人，不能传回 Nova");
+        Check(ClubWords.Banner("You're a thief   /   Find a good spot, guards come in 8",new TableLanguage(2))
+            =="你是盜賊   /   找地方隱藏，守衛 8 秒後出發");
+        Check(ClubWords.Banner("2:05   /   3 thieves left   /   You help the guards now",new TableLanguage(1))
+            =="2:05   /   剩 3 名盗贼   /   现在帮助守卫");
         Check(new TableLanguage(2).Guide("Museum Hide and Seek")=="博物館捉迷藏");
         Check(new TableLanguage(1).Guide("Museum Hide and Seek")=="博物馆捉迷藏");
         var guide=new PracticeGuide();

@@ -795,3 +795,13 @@
 =	Refresh	刷新	重新整理
 ~	EVOLVED · ×{0} FUSION	进化 · ×{0} 融合	進化 · ×{0} 融合
 =	Hall of Fame →	名人堂 →	名人堂 →
+=	Quick Join	快速加入	快速加入
+=	Create Room	创建房间	建立房間
+=	Join by code	输入房号	輸入房號
+=	No rooms waiting	暂无房间	暫無房間
+=	Create a room and invite your friends.	创建房间，邀请好友一起玩。	建立房間，邀請好友一起玩。
+=	Could not load rooms. Tap refresh to retry.	无法加载房间。点击刷新重试。	無法載入房間。點擊重新整理再試。
+=	Public	公开	公開
+=	Private	私人	私人
+=	Host	房主	房主
+=	Create	创建	建立

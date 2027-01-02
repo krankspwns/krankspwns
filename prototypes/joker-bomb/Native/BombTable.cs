@@ -358,16 +358,16 @@ public sealed partial class PartyTable {
         TopBar(72);
         if(state.arcade&&Button(new Rect(12,12,110,48),Caption(menu!=null&&menu.game!="arcade"?"Back":"Games"))&&!waiting){Send(-3);return;}
         if(state.leavePlusOne>0&&Button(new Rect(130,12,150,48),state.options[state.leavePlusOne-1])){Send(state.leavePlusOne-1);return;}
-        Label(new Rect(290,4,760,36),bomb.Banner(),21,bomb.Holding?new Color(.75f,1,.45f):Gold);
-        Label(new Rect(290,38,760,30),bomb.Me.alive?bombFingers?"Left stick to run   ·   Drag anywhere else to turn":"WASD or arrows to run   ·   Drag or Q / E to turn":
-            bombFingers?"Tap the arena to throw   ·   Drag to look around":"Tap the arena to throw   ·   1 pie, 2 banana peel   ·   Space aims at the middle",15,Color.white);
+        Label(new Rect(290,4,760,36),ClubWords.Banner(bomb.Banner(),language),21,bomb.Holding?new Color(.75f,1,.45f):Gold);
+        Label(new Rect(290,38,760,30),ClubWords.Say(bomb.Me.alive?bombFingers?"Left stick to run   ·   Drag anywhere else to turn":"WASD or arrows to run   ·   Drag or Q / E to turn":
+            bombFingers?"Tap the arena to throw   ·   Drag to look around":"Tap the arena to throw   ·   1 pie, 2 banana peel   ·   Space aims at the middle",language),15,Color.white);
         if(Button(new Rect(1160,12,108,48),Caption("Hide"))){CoverTable();return;}
         // Scores: round wins so far, in the top right under Hide.
         var top=m.Standings();
         Shade(new Rect(1060,80,210,102),new Color(0,0,0,.4f));
         for(int k=0;k<Mathf.Min(4,top.Length);k++){
             int s=top[k];
-            Label(new Rect(1060,82+k*24,210,24),(s==bomb.me?"You":m.players[s].name)+"   "+m.players[s].wins+" / "+BombRules.WinAt,15,s==bomb.me?Gold:Color.white);
+            Label(new Rect(1060,82+k*24,210,24),(s==bomb.me?Caption("You"):m.players[s].name)+"   "+m.players[s].wins+" / "+BombRules.WinAt,15,s==bomb.me?Gold:Color.white);
         }
         if(bomb.Holding)DrawBombMood(m.jokers[m.JokerOf(bomb.me)],now);
         else DrawBombDanger();
@@ -377,7 +377,7 @@ public sealed partial class PartyTable {
             int cool=bomb.ThrowCooldown;
             if(Button(new Rect(BombTouch.PieX,BombTouch.ButtonY,BombTouch.PieW,BombTouch.ButtonH),bombFingers?"Pie":"1   Pie",bombToss=="pie"))bombToss="pie";
             if(Button(new Rect(BombTouch.PeelX,BombTouch.ButtonY,BombTouch.PeelW,BombTouch.ButtonH),bombFingers?"Banana peel":"2   Banana peel",bombToss=="peel"))bombToss="peel";
-            Label(new Rect(470,652,500,40),cool>0?"Next throw in "+(cool+999)/1000+" s":"Ready to throw",18,cool>0?Color.white:Gold);
+            Label(new Rect(470,652,500,40),ClubWords.Say(cool>0?"Next throw in "+(cool+999)/1000+" s":"Ready to throw",language),18,cool>0?Color.white:Gold);
         }
     }
 }

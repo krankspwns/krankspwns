@@ -243,3 +243,19 @@
 =	Home	回舱	回艙
 ~	{0}s left	剩 {0} 秒	剩 {0} 秒
 ~	{0} is not the {1}.	{0} 不是{1}。	{0} 不是{1}。
+=	Quick Join	快速加入	快速加入
+=	Create	创建	建立
+=	Morning roll call	早晨点名	早晨點名
+=	Name a suspect or pass.	指出一名嫌疑人，或跳过。	指出一名嫌疑人，或跳過。
+=	Pass	跳过	跳過
+=	Vote to remove a suspect	投票选出嫌疑人	投票選出嫌疑人
+=	Watch vote	观看投票	觀看投票
+=	Stay in	留在房间	留在房間
+=	What was said	发言记录	發言記錄
+=	First vote	第一轮投票	第一輪投票
+=	Tap a traveller or skip	点击乘客或跳过	點擊乘客或跳過
+=	Confirm Skip	确认跳过	確認跳過
+=	Double Vote On	已开启双倍票	已開啟雙倍票
+=	Vote Out Yourself	投给自己	投給自己
+=	Skip vote	跳过投票	跳過投票
+=	Vote Again	再次投票	再次投票

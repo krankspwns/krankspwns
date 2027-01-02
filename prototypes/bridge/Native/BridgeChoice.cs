@@ -13,6 +13,10 @@ sealed class BridgeChoice {
     string pressed;
     public bool Pressing(string target)=>pressed!=null&&pressed==target;
     int? finger;
+#if UNITY_WEBGL && !UNITY_EDITOR
+    public int? PressedFinger=>finger;
+    public int PressedControl { get; set; }
+#endif
     float startX,startY;
     public void BeginPress(string target,int? contact,float x,float y){
         pressed=target;finger=contact;startX=x;startY=y;
@@ -125,13 +129,28 @@ public sealed partial class PartyTable {
                 var touch=Input.GetTouch(0);
                 finger=touch.fingerId;
                 cancel|=touch.phase==TouchPhase.Canceled;
+#if UNITY_WEBGL && !UNITY_EDITOR
+                // touchcancel can omit MouseUp. Release only this button's capture
+                // so the next tap doesn't have to clear a stale hotControl.
+                if(touch.phase==TouchPhase.Canceled&&choice.Pressing(target)&&
+                    choice.PressedFinger==finger&&GUIUtility.hotControl==choice.PressedControl)
+                    GUIUtility.hotControl=0;
+#endif
             }
+#if UNITY_WEBGL && !UNITY_EDITOR
+            // The browser may remove the ended contact before IMGUI emits MouseUp.
+            // Recover its id only on release. Cancel, drag and second-finger checks still apply.
+            if(e.type==EventType.MouseUp&&Input.touchCount==0)finger=choice.PressedFinger;
+#endif
             if(begin)choice.BeginPress(target,finger,p.x,p.y);
             // Layout and repaint events may have no pointer position.
             if(cancel||e.isMouse)choice.TrackPress(finger,cancel,p.x,p.y);
         }
         bool release=e.type==EventType.MouseUp&&e.button==0&&choice.Pressing(target);
         bool clicked=hand?GUI.Button(rect,GUIContent.none,GUIStyle.none):Button(rect,label,selected);
+#if UNITY_WEBGL && !UNITY_EDITOR
+        if(begin)choice.PressedControl=GUIUtility.hotControl;
+#endif
         return release&&choice.FinishPress(target)&&clicked;
     }
     bool BridgeOption(Rect rect,string label,bool enabled,bool selected=false,BridgeChoice choice=null){

@@ -504,15 +504,16 @@ public sealed partial class PartyTable {
         TopBar(72);
         if(state.arcade&&Button(new Rect(12,12,110,48),Caption(menu!=null&&menu.game!="arcade"?"Back":"Games"))&&!waiting){Send(-3);return;}
         if(state.leavePlusOne>0&&Button(new Rect(130,12,150,48),state.options[state.leavePlusOne-1])){Send(state.leavePlusOne-1);return;}
-        Label(new Rect(290,4,760,36),hunt.Banner(),21,me.thief?new Color(.85f,.72f,1):new Color(.6f,.85f,1));
-        Label(new Rect(290,38,760,30),"WASD or arrows to move   ·   Drag or Q / E to look   ·   Space for the gold button",15,Color.white);
+        Label(new Rect(290,4,760,36),ClubWords.Banner(hunt.Banner(),language),21,me.thief?new Color(.85f,.72f,1):new Color(.6f,.85f,1));
+        Label(new Rect(290,38,760,30),ClubWords.Say(Application.isMobilePlatform||Input.touchSupported?
+            "Left stick to move   ·   Drag to look   ·   Tap the gold button to act":"WASD or arrows to move   ·   Drag or Q / E to look   ·   Space for the gold button",language),15,Color.white);
         if(Button(new Rect(1160,12,108,48),Caption("Hide"))){CoverTable();return;}
         // Treasure so far.
         Shade(new Rect(12,78,250,92),new Color(.02f,.04f,.1f,.72f));
-        Label(new Rect(12,80,250,26),"Half "+m.half+" of 2",15,Color.white);
+        Label(new Rect(12,80,250,26),ClubWords.Say("Half "+m.half+" of 2",language),15,Color.white);
         for(int k=0;k<2;k++){
             int team=k==0?me.team:1-me.team;
-            Label(new Rect(20,104+k*30,234,30),hunt.TeamName(team)+"    "+m.score[team],20,k==0?Gold:Color.white);
+            Label(new Rect(20,104+k*30,234,30),ClubWords.Say(hunt.TeamName(team),language)+"    "+m.score[team],20,k==0?Gold:Color.white);
         }
         HuntMap(now);
         if(huntNews!=null&&Time.time-huntNewsAt<3.2f&&!blind){
@@ -522,22 +523,34 @@ public sealed partial class PartyTable {
         if(me.grab>0&&me.thief){
             Box(new Rect(440,600,400,24),new Color(0,0,0,.6f));
             Box(new Rect(442,602,396*Mathf.Clamp01(me.grab/(float)HuntRules.GrabTime),20),Gold);
-            Label(new Rect(440,624,400,30),"Taking the treasure",18,Color.white);
+            Label(new Rect(440,624,400,30),ClubWords.Say("Taking the treasure",language),18,Color.white);
         }
         if(now<me.frozenUntil||now<me.caughtUntil){
             Box(new Rect(0,72,1280,8),HuntGuard);Box(new Rect(0,792,1280,8),HuntGuard);
         }
         if(m.Over){
             Shade(new Rect(290,300,700,150),new Color(.02f,.04f,.1f,.86f));
-            Label(new Rect(300,312,680,56),m.Thieves==0?"Every thief was caught":"The thieves held out",32,Gold);
-            Label(new Rect(300,372,680,60),hunt.TeamName(me.team)+" "+m.score[me.team]+"   /   "+hunt.TeamName(1-me.team)+" "+m.score[1-me.team],26,Color.white);
+            Label(new Rect(300,312,680,56),ClubWords.Say(m.Thieves==0?"Every thief was caught":"The thieves held out",language),32,Gold);
+            Label(new Rect(300,372,680,60),ClubWords.Say(hunt.TeamName(me.team),language)+" "+m.score[me.team]+"   /   "+ClubWords.Say(hunt.TeamName(1-me.team),language)+" "+m.score[1-me.team],26,Color.white);
             return;
         }
         StickPad(huntStick);
         var (label,ready)=hunt.Action();
         if(label.Length==0)return;
+        if(language.index!=0)label=HuntCaption(label);
         if(ready){if(Button(HuntButton,label,true))HuntAct();}
         else{Shade(HuntButton,new Color(.02f,.06f,.14f,.7f));Label(HuntButton,label,18,Color.white);}
+    }
+    static readonly string[] HuntPropsCn={"雕像","花瓶","画","盔甲","地球仪"};
+    static readonly string[] HuntPropsTw={"雕像","花瓶","畫","盔甲","地球儀"};
+    string HuntCaption(string label){
+        if(label.StartsWith("Step out of the "))return ClubWords.Say("Step out",language);
+        bool copy=label.StartsWith("Hide as a ");
+        if(!copy&&!label.StartsWith("Check the "))return ClubWords.Say(label,language);
+        var props=language.index==1?HuntPropsCn:HuntPropsTw;
+        for(int i=0;i<props.Length;i++)if(label.EndsWith(" "+HuntScene.Called(i)))
+            return (copy?language.Pick("","变成","變成"):language.Pick("","检查","檢查"))+props[i];
+        return label;
     }
     // Names over the players you can see, and over a hidden friend's exhibit.
     void HuntNames(TableDisplay d,long now){
