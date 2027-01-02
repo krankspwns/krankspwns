@@ -32,7 +32,7 @@ public abstract class BombScene {
     public string Banner(){
         var m=match;long t=Now;
         switch(m.phase){
-            case "ready":return "Round "+m.round+" of "+BombRules.Rounds+"   /   Get ready";
+            case "ready":return "Round "+m.round+" of "+m.rounds+"   /   Get ready";
             case "roundEnd":return m.winner>=0?(m.winner==me?"You win the round":m.players[m.winner].name+" wins the round"):"Round over";
             case "finished":return "Match over";
         }
@@ -43,7 +43,7 @@ public abstract class BombScene {
             if(j.from>=0&&j.Blocks(j.from,t))return "You have the Joker!   /   Pass it on, but not back to "+m.players[j.from].name;
             return "You have the Joker!   /   Get close and press Pass";
         }
-        return "Round "+m.round+" of "+BombRules.Rounds+"   /   "+m.Alive+" left   /   Keep away from the Joker";
+        return "Round "+m.round+" of "+m.rounds+"   /   "+m.Alive+" left   /   Keep away from the Joker";
     }
 }
 
@@ -161,6 +161,8 @@ public sealed class BombPractice {
     readonly Random random=new();
     int count=6;
     string arena="circus";
+    int rounds=BombRules.Rounds;
+    bool home=true;
     BombPlay play;
     string[] lastNames;
     BombRoom online;
@@ -170,21 +172,31 @@ public sealed class BombPractice {
         PracticeSeats.Equip(actors,avatar);
         chosen=avatar;this.exit=exit;
         web=RoomLink.Open?.Invoke("joker-bomb");
+        Home();
+    }
+    // The first screen. With a room service it is the room's own, which can create and join.
+    void Home(){
+        home=true;
+        if(web!=null)online=new BombRoom(web,RoomLink.SavedName(),chosen??actors[0],()=>{online=null;home=false;},null,exit);
     }
     public BombScene Scene=>play;
     string[] Names(int n)=>new[]{"You"}.Concat(BotNames.Take(n-1)).ToArray();
     void Start(){
         var names=Names(count);
         var bots=names.Select((_,i)=>i>0).ToArray();
-        var match=new BombMatch(BombArena.Named(arena,count),names,actors.Take(count).ToArray(),bots,(uint)random.Next(),clock());
+        var match=new BombMatch(BombArena.Named(arena,count),names,actors.Take(count).ToArray(),bots,(uint)random.Next(),clock(),rounds);
         play=new BombPlay(match,clock);
         lastNames=names;
     }
     int Add(List<string> labels,string label,Action fn){labels.Add(label);actions.Add(fn);return actions.Count-1;}
     public const string About="Don't be holding the Joker when it explodes. Get close to someone and press Pass, but never straight back. Without it, press Dodge to roll clear. "+
-        "The last one standing wins the round. Best of five, with a different twist in every round after the first. Players who are out throw pies and peels from the stands.";
+        "The last one standing wins the round. Play 1, 3 or 5 rounds, with a different twist in every round after the first. Players who are out throw pies and peels from the stands.";
     public PartyTable.View Step(int index){
-        if(online!=null)return online.Step(index);
+        if(online!=null){
+            var room=online.Step(index);
+            // Practice was chosen: show it now.
+            return online!=null?room:Step(-1);
+        }
         if(index>=0&&index<actions.Count)actions[index]();
         if(online!=null)return online.Step(-1);
         actions.Clear();
@@ -214,7 +226,17 @@ public sealed class BombPractice {
             view.options=labels.ToArray();
             return view;
         }
+        if(home){
+            view.names=new[]{"You"};view.actors=new[]{chosen??actors[0]};
+            view.phase="Joker Bomb   /   3–10 players";view.detail=About;
+            view.setup=new BombSetup{home=true,name="You"};
+            view.goldPlusOne=Add(labels,"Practice",()=>home=false)+1;
+            if(exit!=null)Add(labels,"Card game",exit);
+            view.options=labels.ToArray();
+            return view;
+        }
         var seats=Names(count);
+        view.setup=new BombSetup{arena=arena,rounds=rounds,host=true,seats=seats.Select((n,i)=>new BombSetup.Seat{name=n,bot=i>0,host=i==0,me=i==0}).ToArray()};
         view.names=seats;view.actors=actors.Take(count).ToArray();
         view.phase="Joker Bomb practice   /   "+count+" players   /   "+BombArena.Title(arena,count);
         view.detail=About+"\nDrag the joystick to run. Drag anywhere else to turn.";
@@ -222,7 +244,8 @@ public sealed class BombPractice {
         if(count<10)Add(labels,"Add bot",()=>count++);
         if(count>3)Add(labels,"Remove bot",()=>count--);
         Add(labels,"Arena: "+BombArena.Title(arena),()=>arena=arena=="ring"?"circus":"ring");
-        if(web!=null)Add(labels,"Online room",()=>online=new BombRoom(web,RoomLink.SavedName(),chosen??actors[0],()=>online=null));
+        foreach(int n in BombRules.Lengths)Add(labels,BombSetup.Rounds(n),()=>rounds=n);
+        Add(labels,"Back",Home);
         if(exit!=null)Add(labels,"Card game",exit);
         view.options=labels.ToArray();
         return view;

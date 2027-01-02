@@ -827,6 +827,8 @@ public sealed partial class PartyTable {
                     yield return Array.IndexOf(Read().routes,route);
                     yield return Choose("Joker Bomb (new)");
                     Expect(Read().game=="joker-bomb"&&Read().actors[0]==avatar,"Missing Joker Bomb setup");
+                    Expect(Read().setup is BombSetup{home:true},"Missing Joker Bomb first screen");
+                    yield return Choose("Practice");
                     yield return Choose("Remove bot");
                     yield return Choose("Remove bot");
                     capture("bomb-setup");

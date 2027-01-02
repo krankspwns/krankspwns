@@ -19,12 +19,16 @@ const api = createRoomApi({
   min: 3,
   max: 10,
   init(room) {
-    room.settings = { arena: "circus" };
+    room.settings = { arena: "circus", rounds: R.C.ROUNDS };
   },
   settings(room, body) {
     if (body.arena !== undefined) {
       need(["ring", "circus"].includes(body.arena), 400, "Choose the test ring or the circus.");
       room.settings = { ...room.settings, arena: body.arena };
+    }
+    if (body.rounds !== undefined) {
+      need(R.LENGTHS.includes(body.rounds), 400, "Choose 1, 3 or 5 rounds.");
+      room.settings = { ...room.settings, rounds: body.rounds };
     }
   },
   start(room) {
@@ -33,7 +37,7 @@ const api = createRoomApi({
     room.phase = "playing";
     room.bomb = R.create({
       names: room.players.map((p) => p.name), bots: room.players.map((p) => !!p.bot),
-      seed: crypto.randomInt(2 ** 31), start: now - (now % R.C.STEP), arena: room.settings.arena,
+      seed: crypto.randomInt(2 ** 31), start: now - (now % R.C.STEP), arena: room.settings.arena, rounds: room.settings.rounds ?? R.C.ROUNDS,
     });
     room.bomb.ids = room.players.map((p) => p.id);
   },

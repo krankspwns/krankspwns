@@ -131,7 +131,8 @@ public sealed partial class PartyTable {
     }
     void ToggleBuzz(){still=!still;SaveOptions();Buzz(2);}
     void DrawOptions(){
-        if(PartyBuzz.Available&&openTools==null&&Button(new Rect(284,10,148,42),Caption(still?"Vibration off":"Vibration on")))ToggleBuzz();
+        // In the arcade a game's own way back sits here, so this one stays on the first screen.
+        if(PartyBuzz.Available&&openTools==null&&(HomeScreen||!state.arcade)&&Button(new Rect(284,10,148,42),Caption(still?"Vibration off":"Vibration on")))ToggleBuzz();
         if(Button(new Rect(12,10,128,42),Caption(reduce?"Motion off":"Motion on"))){
             reduce=!reduce;SaveOptions();
         }

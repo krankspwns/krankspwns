@@ -16,7 +16,9 @@ public static class BombRules {
     public const double Body=.45,Tag=1.25,Reach=2.2,TagSlack=.35,SpawnRing=8,Apart=.3;
     public const int Rewind=300,MaxRewind=800,NoTagBack=2500,CatchFreeze=400;
     public const int FuseMin=8000,FuseMax=13000,Grace=250;
-    public const int Ready=3000,RoundEnd=4000,Rounds=5,WinAt=3;
+    public const int Ready=3000,RoundEnd=4000,Rounds=3;
+    // How many rounds a match may have. Most wins takes it, so it ends once more than half are won.
+    public static readonly int[] Lengths={1,3,5};
     public const int Flight=1100,PadCool=800;
     public const double PadRadius=1.0;
     public const int PieFlight=700,Pied=1500,PeelLife=9000,Slip=900,ThrowCool=3500,ThrowMore=750,MaxPeels=6;
@@ -167,7 +169,8 @@ public sealed class BombMatch {
     public readonly List<BombEvent> events=new();
     public readonly BombRng rng;
     public string phase="ready";
-    public int round=1,seq;
+    public int round=1,rounds=BombRules.Rounds,seq;
+    public int WinAt=>(rounds+1)/2;
     public long deadline,simAt;
     public int winner=-1;
     // Where the wall is now, and when only two players were left (0 before that).
@@ -177,8 +180,10 @@ public sealed class BombMatch {
     public string twist="";
     readonly List<string> twists=new();
     long rainAt;
-    public BombMatch(BombArena arena,string[] names,string[] actors,bool[] bots,uint seed,long start){
+    public BombMatch(BombArena arena,string[] names,string[] actors,bool[] bots,uint seed,long start,int rounds=BombRules.Rounds){
         if(names.Length<3||names.Length>10)throw new ArgumentOutOfRangeException(nameof(names));
+        if(Array.IndexOf(BombRules.Lengths,rounds)<0)throw new ArgumentOutOfRangeException(nameof(rounds));
+        this.rounds=rounds;
         this.arena=arena;edge=arena.ring;
         rng=new BombRng(seed);
         players=names.Select((n,i)=>new BombPlayer{id="p"+i,name=n,actor=actors[i],bot=bots[i]}).ToArray();
@@ -326,7 +331,7 @@ public sealed class BombMatch {
         if(phase=="finished")return;
         if(phase=="roundEnd"){
             if(t>=deadline){
-                if(round>=BombRules.Rounds||players.Any(p=>p.wins>=BombRules.WinAt))Finish(t);
+                if(round>=rounds||players.Any(p=>p.wins>=WinAt))Finish(t);
                 else{round++;BeginRound(t);}
             }
             return;

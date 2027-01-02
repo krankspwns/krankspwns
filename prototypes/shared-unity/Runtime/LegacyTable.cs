@@ -7,9 +7,11 @@ using UnityEngine;
 // editor, leave confirmation, privacy cover and activity layers above it.
 public sealed partial class PartyTable {
     const int Cream=0xffe1a0,Ice=0xf4f6ff,Mint=0x75f6d0,Soft=0xc6cedf,Navy=0x101829;
+    static Color Tone(int rgb)=>new Color(((rgb>>16)&255)/255f,((rgb>>8)&255)/255f,(rgb&255)/255f);
     static Color Paint(int rgb,float alpha=1){
         var c=new Color(((rgb>>16)&255)/255f,((rgb>>8)&255)/255f,(rgb&255)/255f,alpha);
-        return QualitySettings.activeColorSpace==ColorSpace.Linear?c.linear:c;
+        // A built game encodes interface colours on their way to the screen. The editor shows them as they are.
+        return QualitySettings.activeColorSpace==ColorSpace.Linear&&!Application.isEditor?c.linear:c;
     }
     static void Fill(Rect r,int rgb,float radius=0,float alpha=1){
         if(Event.current.type!=EventType.Repaint)return;
@@ -35,7 +37,8 @@ public sealed partial class PartyTable {
         webText.font=title?displayFace:inter;
         for(int j=0;j<text.Length;j++)if(text[j]>0x2fff){webText.font=tableFont;break;}
         webText.alignment=align;webText.fontSize=size;
-        webText.normal.textColor=Paint(ink);
+        // Text is never encoded, in the editor or in a build.
+        webText.normal.textColor=state?.game=="joker-bomb"?Tone(ink):Paint(ink);
         var content=new GUIContent(text);
         float w=webText.CalcSize(content).x;
         if(w>r.width-4)webText.fontSize=Mathf.Max(Mathf.Min(10,size),Mathf.FloorToInt(size*(r.width-4)/w));
@@ -122,7 +125,7 @@ public sealed partial class PartyTable {
     partial void DrawCrownLegacy(ref bool used);
     partial void DrawTrainLegacy(ref bool used);
     bool LegacyScreen(){
-        if(language.index!=0||state.arcade||state.fitting>0||privateOpen||state.options==null){sheet=null;return false;}
+        if(state.setup!=null||language.index!=0||state.arcade||state.fitting>0||privateOpen||state.options==null){sheet=null;return false;}
         if(openTools!=LegacyKey)openTools=null;
         if(openTools!=null)return false;
         Rect area=Screen.safeArea;if(area.width<1||area.height<1)area=new Rect(0,0,Screen.width,Screen.height);

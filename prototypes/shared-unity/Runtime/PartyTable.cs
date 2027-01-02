@@ -379,7 +379,7 @@ public sealed partial class PartyTable : MonoBehaviour {
     AnimateTrain();
     UpdateMuseumView();
  }
- // Joker Bomb's results: a podium, and the other places beside it (last-laugh/Native/BombResults.cs).
+ // Joker Bomb's first screen, lobby and results (last-laugh/Native/BombLobby.cs and BombResults.cs).
  partial void CheerStandings();
  partial void DrawResults(ref bool drawn);
  partial void AnimateTrain();
@@ -392,7 +392,10 @@ public sealed partial class PartyTable : MonoBehaviour {
     if(tableFont)s.font=tableFont;
     s.normal.textColor=c;GUI.Label(rect,text,s);
  }
+ // A game can draw its own buttons. press: -1 if it did not, otherwise whether it was pressed.
+ partial void GameButton(Rect rect,string text,bool accent,ref int press);
  bool Button(Rect rect,string text,bool accent=false){
+    int press=-1;GameButton(rect,text,accent,ref press);if(press>=0)return press>0;
     if(state!=null&&(state.game=="crown-clash"||state.game=="last-train"))
         return WebButton(rect,text,accent?0xf7d78c:0x213451,accent?Navy:Ice,20,accent?0xffefbd:0x52688a);
     var fill=accent?Gold:new Color(.13f,.26f,.39f);
@@ -487,7 +490,9 @@ public sealed partial class PartyTable : MonoBehaviour {
     DrawHunt(ref playing);if(playing)return;
     if(LegacyScreen())return;
     FrameTable();
-    Box(new Rect(0,0,1280,63),Ink);
+    // A scene that fills a wide screen gets a header just as wide.
+    float beside=state.setup!=null||state.game=="joker-bomb"&&state.standings!=null?Mathf.Max(0,(Screen.width/display.scale-1280)*.5f):0;
+    Box(new Rect(-beside,0,1280+beside*2,63),Ink);
     if(openTools!=null&&Button(new Rect(284,10,108,42),"Back",true)){openTools=null;return;}
 #if PARTY_VOICE
     if(VoiceControls)DrawVoice();

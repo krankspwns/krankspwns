@@ -32,6 +32,8 @@ public sealed partial class PartyTable {
     public int goldPlusOne;
     // Final places, best first. Seat is the place in names, or -1 for someone who left.
     [NonSerialized] public Standing[] standings;
+    // A game's own setup screen. Joker Bomb's is a BombSetup.
+    [NonSerialized] public object setup;
     public void RestoreEditor(View previous){
         if(string.IsNullOrEmpty(editor)||submitPlusOne<=0||submitPlusOne>options.Length||
            textLimit<=0||textLimit>500)return;

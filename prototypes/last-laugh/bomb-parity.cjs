@@ -10,7 +10,7 @@ execFileSync('dotnet', ['build', project, '-nologo', '-v', 'q'], { stdio: 'ignor
 const dll = path.join(__dirname, 'BombTests/bin/Debug/net8.0/Bomb.dll');
 const f6 = (v) => (Object.is(v, -0) ? 0 : v).toFixed(6);
 function trace(n, arena, seed) {
-  const m = R.create({ names: Array.from({ length: n }, (_, i) => 'P' + i), bots: Array(n).fill(true), seed, start: 0, arena });
+  const m = R.create({ names: Array.from({ length: n }, (_, i) => 'P' + i), bots: Array(n).fill(true), seed, start: 0, arena, rounds: 5 });
   m.players.forEach((p) => { p.remote = false; });
   let out = '', last = 0, t = 0;
   while (m.phase !== 'finished' && t < 600000) {

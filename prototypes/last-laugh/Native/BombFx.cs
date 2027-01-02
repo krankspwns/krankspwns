@@ -46,8 +46,8 @@ public sealed partial class PartyTable {
     }
     // A jester: the face looks along -z, towards the camera. Calm, angry and
     // about to blow each have their own face under one hat.
-    JokerHead BuildJoker(){
-        var j=new JokerHead{root=BombGroup("Joker",bombRoot)};
+    JokerHead BuildJoker(Transform under=null){
+        var j=new JokerHead{root=BombGroup("Joker",under?under:bombRoot)};
         const PrimitiveType Ball=PrimitiveType.Sphere;
         for(int mood=0;mood<3;mood++){
             var f=j.faces[mood]=BombGroup("Face "+BombLook.Moods[mood],j.root);

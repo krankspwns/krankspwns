@@ -4,9 +4,9 @@ using System.Text;
 
 static class BombChecks {
     static void Need(bool ok,string what){if(!ok)throw new Exception("Check failed: "+what);}
-    static BombMatch Bots(int n,string arena,uint seed){
+    static BombMatch Bots(int n,string arena,uint seed,int rounds=5){
         var names=Enumerable.Range(0,n).Select(i=>"P"+i).ToArray();
-        return new BombMatch(BombArena.Named(arena,n),names,names.Select(_=>"cat").ToArray(),names.Select(_=>true).ToArray(),seed,0);
+        return new BombMatch(BombArena.Named(arena,n),names,names.Select(_=>"cat").ToArray(),names.Select(_=>true).ToArray(),seed,0,rounds);
     }
     // One line per event, the same text bomb-parity.cjs builds from the room's rules.
     static string Trace(BombMatch m){
@@ -47,8 +47,8 @@ static class BombChecks {
             Need(m.phase=="finished","match finishes ("+arena+" "+n+" "+seed+")");
             var wins=m.players.Sum(p=>p.wins);
             Need(wins==m.round,"one winner per round");
-            Need(m.round<=BombRules.Rounds,"at most five rounds");
-            Need(m.players.Max(p=>p.wins)>=BombRules.WinAt||m.round==BombRules.Rounds,"ends at three wins or five rounds");
+            Need(m.round<=5,"at most five rounds");
+            Need(m.players.Max(p=>p.wins)>=3||m.round==5,"ends at three wins or five rounds");
             var st=m.Standings();
             Need(m.players[st[0]].wins==m.players.Max(p=>p.wins),"winner has most wins");
             matches++;rounds+=m.round;
@@ -66,6 +66,7 @@ static class BombChecks {
         Need(passes>20,"bots pass the Joker");Need(pies>0,"the stands throw pies");Need(jumps>0,"trampolines launch players");
         Need(two>0,"big groups get two Jokers");
         RuleChecks();
+        LengthChecks();
         DodgeChecks();
         TwistChecks();
         SizeChecks();
@@ -77,17 +78,38 @@ static class BombChecks {
         Console.WriteLine("10-seat matches: "+passes+" passes, "+booms+" blasts, "+pies+" pies, "+slips+" slips, "+jumps+" trampoline jumps");
         return 0;
     }
+    // A match is 1, 3 or 5 rounds: three unless asked, over once more than half are won.
+    static void LengthChecks(){
+        foreach(int length in BombRules.Lengths)for(uint seed=1;seed<=6;seed++){
+            var m=Bots(4,"ring",seed,length);
+            for(long t=0;m.phase!="finished"&&t<2000000;){t+=BombRules.Step;m.Advance(t);}
+            int most=m.players.Max(p=>p.wins);
+            Need(m.phase=="finished"&&m.round<=length&&(most==m.WinAt||m.round==length),length+" rounds, ended after "+m.round+" with "+most);
+        }
+        bool refused=false;try{Bots(4,"ring",1,2);}catch(ArgumentOutOfRangeException){refused=true;}
+        Need(refused&&BombRules.Rounds==3,"only 1, 3 or 5 rounds");
+        Console.WriteLine("Matches of 1, 3 and 5 rounds passed");
+    }
     // A whole practice match from the local player's seat, steered like a person would.
     static void PracticeChecks(){
         long fake=0;bool left=false;
         var game=new BombPractice("fox",()=>fake,()=>left=true);
         var v=game.Step(-1);
         int Opt(string l)=>Array.IndexOf(v.options,l);
-        Need(v.game=="joker-bomb"&&v.actors[0]=="fox"&&Opt("Online room")<0,"practice lobby without a room service");
+        Need(v.game=="joker-bomb"&&v.actors[0]=="fox"&&Opt("Create room")<0&&v.setup is BombSetup first&&first.home&&!first.rooms,"first screen without a room service");
+        v=game.Step(Opt("Practice"));
+        BombSetup Setup()=>(BombSetup)v.setup;
+        Need(!Setup().home&&Setup().rounds==3&&Setup().seats.Length==6&&Setup().Bots==5&&Setup().host&&v.options[v.goldPlusOne-1]=="Start","practice lobby: three rounds, five bots");
+        v=game.Step(Opt("Back"));Need(Setup().home,"back to the first screen");v=game.Step(Opt("Practice"));
+        foreach(int length in new[]{5,1,3}){v=game.Step(Opt(BombSetup.Rounds(length)));Need(Setup().rounds==length,"pick "+length);}
+        v=game.Step(Opt("1 round"));
         v=game.Step(Opt("Remove bot"));v=game.Step(Opt("Remove bot"));v=game.Step(Opt("Remove bot"));
         Need(v.names.Length==3&&Opt("Remove bot")<0,"three seats at least");
         v=game.Step(Opt("Start"));
         var scene=(BombScene)v.activity;
+        Need(scene.match.rounds==1&&scene.match.WinAt==1,"the match has the rounds picked");
+        v=game.Step(v.leavePlusOne-1);v=game.Step(Opt("5 rounds"));v=game.Step(Opt("Start"));scene=(BombScene)v.activity;
+        Need(scene.match.rounds==5&&scene.match.WinAt==3&&v.setup==null,"five rounds, first to three");
         int held=0;
         for(int k=0;k<20000&&v.activity!=null;k++){
             fake+=50;

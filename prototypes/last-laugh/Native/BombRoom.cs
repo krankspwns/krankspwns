@@ -13,8 +13,14 @@ public sealed class BombRoom {
     readonly Func<long> clock;
     PartyTable.View last;
     BombNet net;
-    public BombRoom(RoomLink link,string name,string avatar,Action exit,Func<long> clock=null){
-        this.link=link;
+    // Leaves the game altogether. The result makes way for the lobby when someone asks for it.
+    readonly Action quit;
+    bool lobby;
+    // A press made while the room was still answering the last one. It is sent next.
+    Action next;
+    void Ask(string action,Dictionary<string,object> extra=null){next=link.Act(action,extra)?null:()=>link.Act(action,extra);}
+    public BombRoom(RoomLink link,string name,string avatar,Action exit,Func<long> clock=null,Action quit=null){
+        this.link=link;this.quit=quit;
         var watch=System.Diagnostics.Stopwatch.StartNew();
         this.clock=clock??(()=>watch.ElapsedMilliseconds);
         link.echo=new[]{"match"};
@@ -26,6 +32,8 @@ public sealed class BombRoom {
     public PartyTable.View Step(int index){
         if(index>=0&&index<actions.Count)actions[index]();
         link.Pump();
+        if(link.seat==null)next=null;
+        else if(next!=null&&!link.busy){var send=next;next=null;send();}
         actions.Clear();
         var labels=new List<string>();
         var view=new PartyTable.View{game="joker-bomb",title="JOKER BOMB",poll=true};
@@ -34,6 +42,7 @@ public sealed class BombRoom {
             var bomb=S.Map("bomb");
             var ids=bomb?.Strings("ids")??Array.Empty<string>();
             if(phase=="playing"&&bomb!=null&&Array.IndexOf(ids,link.seat.pid)>=0){
+                lobby=false;
                 if(net==null||net.match.players.Length!=ids.Length||net.Match!=S.Int("match"))net=new BombNet(link,clock);
                 net.Read();
                 view.activity=net;
@@ -43,6 +52,10 @@ public sealed class BombRoom {
                 view.detail="Room "+S.Text("code")+"   •   Rejoin code "+S.Text("recoveryCode");
                 view.leavePlusOne=Add(labels,"Leave room",entry.Leave)+1;
             }else Lobby(view,labels,phase,bomb,ids);
+        }else{
+            if(link.seat==null)view.leavePlusOne=0;
+            view.setup=new BombSetup{home=true,rooms=true,busy=link.busy||link.seat!=null,name=entry.name,error=link.error};
+            if(quit!=null&&link.seat==null&&!link.busy&&view.editor==null)Add(labels,"Card game",quit);
         }
         entry.Finish(view);
         view.options=labels.ToArray();
@@ -58,7 +71,9 @@ public sealed class BombRoom {
         view.names=seatIds.Select(id=>link.NameOf(id)).ToArray();
         view.actors=seatIds.Select((id,i)=>link.Look(id,i,Fallback)).ToArray();
         view.active=Array.IndexOf(seatIds,link.seat.pid);
-        if(phase=="finished"&&bomb!=null){
+        bool over=phase=="finished"&&bomb!=null&&!lobby;
+        int rounds=S.Map("settings").Int("rounds",BombRules.Rounds);
+        if(over){
             var order=bomb.List("standings")?.Select(o=>o is double d?(int)d:0).ToArray()??Array.Empty<int>();
             var players=bomb.List("players")??new List<object>();
             view.phase="Joker Bomb   /   "+(order.Length>0&&order[0]<ids.Length?link.NameOf(ids[order[0]])+" wins the match":"Match over");
@@ -70,16 +85,22 @@ public sealed class BombRoom {
             // The winner lights up; your own row is marked in the list.
             if(view.standings.Length>0)view.active=view.standings[0].seat;
         }else{
+            view.setup=new BombSetup{online=true,host=host,code=S.Text("code"),recovery=S.Text("recoveryCode"),arena=arena,rounds=rounds,error=link.error,
+                seats=present.Select(p=>new BombSetup.Seat{name=link.NameOf(p.Text("id")),bot=p.Flag("bot"),host=p.Text("id")==S.Text("hostId"),me=p.Text("id")==link.seat.pid}).ToArray()};
             view.phase="Room "+S.Text("code")+"   /   "+present.Count+" of 10 seats   /   "+BombArena.Title(arena,present.Count);
             view.detail=(host?"You are the host. Start when at least three players are seated.":"The host starts the game.")+
                 "\nShare room code "+S.Text("code")+". Your rejoin code is "+S.Text("recoveryCode")+".\n"+BombPractice.About;
         }
         view.goldPlusOne=-1;
         if(host){
-            if(present.Count>=3)view.goldPlusOne=Add(labels,phase=="finished"?"Play again":"Start",()=>link.Act("start"))+1;
-            if(present.Count<10)Add(labels,"Add bot",()=>link.Act("addBot"));
-            if(present.Any(p=>p.Flag("bot")))Add(labels,"Remove bot",()=>link.Act("removeBot"));
-            Add(labels,"Arena: "+BombArena.Title(arena),()=>link.Act("settings",new Dictionary<string,object>{["arena"]=arena=="ring"?"circus":"ring"}));
+            if(present.Count>=3)view.goldPlusOne=Add(labels,over?"Play again":"Start",()=>Ask("start"))+1;
+        }
+        if(over)Add(labels,"Change setup",()=>lobby=true);
+        else if(host){
+            if(present.Count<10)Add(labels,"Add bot",()=>Ask("addBot"));
+            if(present.Any(p=>p.Flag("bot")))Add(labels,"Remove bot",()=>Ask("removeBot"));
+            Add(labels,"Arena: "+BombArena.Title(arena),()=>Ask("settings",new Dictionary<string,object>{["arena"]=arena=="ring"?"circus":"ring"}));
+            foreach(int n in BombRules.Lengths)Add(labels,BombSetup.Rounds(n),()=>Ask("settings",new Dictionary<string,object>{["rounds"]=(double)n}));
         }
         view.leavePlusOne=Add(labels,"Leave room",entry.Leave)+1;
     }
@@ -137,7 +158,7 @@ sealed class BombNet : BombScene {
         int nextRound=bomb.Int("round");
         bool reset=nextRound!=round||nextPhase=="ready"&&phase!="ready";
         m.phase=nextPhase;m.round=nextRound;phase=nextPhase;round=nextRound;
-        m.twist=bomb.Text("twist")??"";
+        m.twist=bomb.Text("twist")??"";m.rounds=bomb.Int("rounds",m.rounds);
         m.deadline=bomb.Long("deadline");m.winner=bomb.Int("winner",-1);
         var list=bomb.List("players")??new List<object>();
         for(int i=0;i<m.players.Length&&i<list.Count;i++){

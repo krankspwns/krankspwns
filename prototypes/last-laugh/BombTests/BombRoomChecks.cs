@@ -124,10 +124,14 @@ static class BombRoomChecks {
     public static void Run(){
         using var host=new RoomHost(RoomHost.Root(),testClock:true);
         RoomLink.Open=game=>new RoomLink(host.url,game,new HttpRooms(),()=>fake);
-        // The practice lobby offers a room only when a service address exists.
-        var practice=new BombPractice("fox",()=>fake);
+        // With a service address, the first screen creates and joins rooms and still leads to practice.
+        bool cards=false;var practice=new BombPractice("fox",()=>fake,()=>cards=true);
         var menu=practice.Step(-1);
-        Need(Option(menu,"Online room")>=0&&Option(menu,"Start")>=0,"practice lobby offers rooms");
+        Need(menu.setup is BombSetup{home:true,rooms:true}&&Option(menu,"Create room")>=0&&Option(menu,"Join room")>=0&&menu.leavePlusOne==0,"the first screen offers rooms");
+        menu=practice.Step(Option(menu,"Practice"));
+        Need(menu.setup is BombSetup{home:false,online:false}&&Option(menu,"Start")>=0,"and practice");
+        menu=practice.Step(Option(menu,"Back"));Need(Option(menu,"Create room")>=0,"back from practice");
+        practice.Step(Option(menu,"Card game"));Need(cards,"card game from the first screen");
         RoomLink.Open=null;
         var a=new Client(host.url,"Jeremy","fox");
         var b=new Client(host.url,"Ana","owl");
@@ -145,12 +149,17 @@ static class BombRoomChecks {
         Need(Option(b.Step(),"Start")<0&&Option(b.view,"Add bot")<0,"only the host sets up");
         Need(a.view.phase.EndsWith("Circus",StringComparison.Ordinal)&&a.view.options[a.view.goldPlusOne-1]=="Start"&&b.Step().goldPlusOne<0,"circus first, and only the host's Start is gold");
         a.Press("Arena: Circus");a.Wait(v=>v.phase.EndsWith("Test ring",StringComparison.Ordinal),"test ring chosen");
+        BombSetup Setup(Client c)=>c.view.setup as BombSetup;
+        Need(Setup(a).rounds==3&&Setup(a).online&&Setup(a).host&&!Setup(b).host&&Setup(a).code==code&&Setup(a).recovery.Length>0&&Setup(a).Bots==2&&Setup(b).seats.Count(s=>s.me)==1&&Option(b.view,"5 rounds")<0,"lobby: code, seats and three rounds");
+        a.Press("1 round");b.Wait(v=>Setup(b)?.rounds==1,"the guest sees one round");
+        a.Press("5 rounds");a.Wait(v=>Setup(a)?.rounds==5,"five rounds");b.Wait(v=>Setup(b)?.rounds==5,"five rounds on both phones");
         a.Press("Arena: Test ring");a.Wait(v=>v.phase.EndsWith("Circus",StringComparison.Ordinal),"circus chosen");
         a.Press("Start");
         a.Wait(v=>v.activity is BombScene,"host in the arena");
         b.Wait(v=>v.activity is BombScene,"guest in the arena");
         var sa=(BombScene)a.view.activity;var sb=(BombScene)b.view.activity;
         Need(sa.match.arena.id=="circus"&&sa.match.players.Length==4&&sa.me!=sb.me,"both phones see the same four runners");
+        Need(sa.match.rounds==5&&sb.match.WinAt==3&&a.view.setup==null,"both phones play five rounds");
         int reports=0,heldByPhone=0,throwsOk=0,dodges=0,stumbles=0;var twists=new HashSet<string>();var kinds=new HashSet<string>();
         long start=fake;
         for(int k=0;k<8000;k++){
@@ -188,8 +197,11 @@ static class BombRoomChecks {
         Need(reports>500,"phones reported often ("+reports+")");
         Need(string.IsNullOrEmpty(a.link.error)&&string.IsNullOrEmpty(b.link.error),"no errors: "+a.link.error+" "+b.link.error);
         Need(Option(a.view,"Play again")>=0&&Option(b.view,"Play again")<0,"host plays again");
-        a.Press("Play again");
-        a.Wait(v=>v.activity is BombScene s2&&s2.match.round==1,"rematch");
+        b.Press("Change setup");Need(Setup(b)!=null&&b.view.standings==null&&Option(b.view,"Start")<0,"a guest can go back to the lobby");
+        a.Press("Change setup");Need(Setup(a).rounds==5&&Option(a.view,"Start")>=0,"the host changes the match");
+        a.Press("3 rounds");a.Wait(v=>Setup(a)?.rounds==3,"three rounds");
+        a.Press("Start");
+        a.Wait(v=>v.activity is BombScene s2&&s2.match.round==1&&s2.match.rounds==3,"rematch");
         b.Wait(v=>v.activity is BombScene,"guest in the rematch");
         b.Press("Leave room");
         b.Wait(v=>b.link.seat==null,"guest left");

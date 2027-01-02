@@ -44,6 +44,8 @@ readonly partial struct TableLanguage {
             "When the Joker is over your head, get close to someone and press Pass when it lights up. Press with nobody in reach and you stumble. You can't pass it straight back." => t?"小丑在你頭上時，靠近其他玩家，按鈕亮起時按「Pass」傳出去。附近沒人時按下會絆倒。不能立刻傳回去。":"小丑在你头上时，靠近其他玩家，按钮亮起时按“Pass”传出去。附近没人时按下会绊倒。不能立刻传回去。",
             "Throw from the stands" => t?"看台投擲":"看台投掷",
             "Once you're out, pick Pie to slow runners or Peel to make them slide. Drag Throw to aim, then let go. Hit someone just before they get caught and you earn a point." => t?"出局後選「Pie」讓跑者減速，或選「Peel」讓他們滑倒。拖動「Throw」瞄準，放開就投擲。在別人被抓到前擊中他們，可得一分。":"出局后选“Pie”让跑者减速，或选“Peel”让他们滑倒。拖动“Throw”瞄准，松开就投掷。在别人被抓到前击中他们，可得一分。",
+            "Create a room or join a friend's." => t?"建立房間或加入朋友的房間。":"创建房间或加入朋友的房间。",
+            "Practise against bots." => t?"與機器人練習。":"与机器人练习。",
             "Add bots or pick an arena, then start." => t?"加入機器人或選擇場地，然後開始。":"加入机器人或选择场地，然后开始。",
             "Check the standings or play again." => t?"查看排名或再玩一局。":"查看排名或再玩一局。",
             "Get close and press Pass." => t?"靠近別人，再按「Pass」。":"靠近别人，再按“Pass”。",

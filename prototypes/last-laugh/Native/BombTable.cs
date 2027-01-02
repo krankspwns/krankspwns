@@ -403,7 +403,7 @@ public sealed partial class PartyTable {
             if(sp.z<0)continue;
             var g=new Vector2((sp.x-d.x)/d.scale,(Screen.height-sp.y-d.y)/d.scale);
             if(g.x<0||g.x>1280||g.y<80||g.y>800)continue;
-            string tag=(i==bomb.me?"You":p.name)+(p.wins>0?"   "+p.wins+(p.wins==1?" win":" wins"):"");
+            string tag=i==bomb.me?"You":p.name;
             var box=new Rect(g.x-70,g.y-14,140,28);
             bool clash=false;
             foreach(var r in drawn)if(r.Overlaps(box)){clash=true;break;}
@@ -423,7 +423,7 @@ public sealed partial class PartyTable {
         Box(new Rect(1060,80,210,102),new Color(0,0,0,.4f));
         for(int k=0;k<Mathf.Min(4,top.Length);k++){
             int s=top[k];
-            Label(new Rect(1060,82+k*24,210,24),(s==bomb.me?"You":m.players[s].name)+"   "+m.players[s].wins+" / "+BombRules.WinAt,15,s==bomb.me?Gold:Color.white);
+            Label(new Rect(1060,82+k*24,210,24),(s==bomb.me?"You":m.players[s].name)+"   "+m.players[s].wins+" / "+m.WinAt,15,s==bomb.me?Gold:Color.white);
         }
         if(bomb.Holding)DrawBombMood(m.jokers[m.JokerOf(bomb.me)],now);
         else DrawBombDanger();

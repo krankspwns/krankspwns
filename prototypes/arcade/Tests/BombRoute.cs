@@ -15,8 +15,11 @@ public sealed partial class PartyTable {
         }
         Act(Array.IndexOf(home.routes,"last-laugh"));
         var bomb=Press("Joker Bomb (new)");
-        Expect(bomb.game=="joker-bomb"&&bomb.actors[0]=="panda"&&bomb.names.Length==6,"Joker Bomb lobby");
+        Expect(bomb.game=="joker-bomb"&&bomb.actors[0]=="panda"&&bomb.setup is BombSetup{home:true},"Joker Bomb first screen");
         Expect(PracticeGuide.Find("joker-bomb")!=null&&PracticeGuide.Hint("joker-bomb",bomb.phase,bomb.options,false,false,false)!=null,"Joker Bomb guide");
+        bomb=Press("Practice");
+        Expect(bomb.names.Length==6&&bomb.setup is BombSetup{home:false,rounds:3},"Joker Bomb lobby");
+        Expect(PracticeGuide.Hint("joker-bomb",bomb.phase,bomb.options,false,false,false)!=null,"Joker Bomb lobby hint");
         Expect(bomb.phase.EndsWith("Circus",StringComparison.Ordinal)&&bomb.options[bomb.goldPlusOne-1]=="Start","Circus first, Start in gold");
         Press("Arena: Circus");
         Expect(table.pending.phase.EndsWith("Test ring",StringComparison.Ordinal),"Test ring");

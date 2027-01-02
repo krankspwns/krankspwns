@@ -7,6 +7,6 @@
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="RoomChecks.cs;../Native/JokerRound.cs;../Native/LastLaugh.cs;../Native/JokerRoom.cs;../Native/BombRules.cs;../Native/BombPractice.cs;../Native/BombRoom.cs;../../shared-unity/Tests/Host.cs;../../shared-unity/RoomTests/RoomHost.cs;../../shared-unity/Runtime/PracticeSeats.cs;../../shared-unity/Runtime/RoomJson.cs;../../shared-unity/Runtime/RoomLink.cs;../../shared-unity/Runtime/RoomEntry.cs" />
+    <Compile Include="RoomChecks.cs;../Native/JokerRound.cs;../Native/LastLaugh.cs;../Native/JokerRoom.cs;../Native/BombRules.cs;../Native/BombSetup.cs;../Native/BombPractice.cs;../Native/BombRoom.cs;../../shared-unity/Tests/Host.cs;../../shared-unity/RoomTests/RoomHost.cs;../../shared-unity/Runtime/PracticeSeats.cs;../../shared-unity/Runtime/RoomJson.cs;../../shared-unity/Runtime/RoomLink.cs;../../shared-unity/Runtime/RoomEntry.cs" />
   </ItemGroup>
 </Project>

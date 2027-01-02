@@ -167,11 +167,26 @@ function extras() {
   }
 }
 
+// A match is 1, 3 or 5 rounds, and ends once nobody can be caught.
+function lengths() {
+  const names = ['A', 'B', 'C', 'D'], bots = Array(4).fill(true), ends = new Set();
+  assert.equal(R.publicView(R.create({ names, bots, seed: 1, start: 0 }), 0).rounds, 3, 'three rounds unless asked');
+  for (const rounds of [0, 2, 4, 7, '3']) assert.throws(() => R.create({ names, bots, seed: 1, start: 0, rounds }));
+  for (const rounds of R.LENGTHS) for (let seed = 1; seed <= 16; seed++) {
+    const m = R.create({ names, bots, seed, start: 0, rounds }), need = (rounds + 1) / 2;
+    for (let t = 0; m.phase !== 'finished' && t < 2e6;) R.advance(m, t += R.C.STEP);
+    const most = Math.max(...m.players.map((p) => p.wins));
+    assert.ok(m.phase === 'finished' && m.round <= rounds && (most === need || m.round === rounds), rounds + ' rounds, ended after ' + m.round + ' with ' + most);
+    ends.add(rounds + ':' + m.round);
+  }
+  assert.ok(ends.has('1:1') && ends.has('3:2') && ends.has('3:3'), 'some matches end early: ' + [...ends]);
+}
+
 // One surprise a round from the second on, never the same one twice in a match.
 function surprises() {
   const seen = new Set();
   for (let seed = 1; seed <= 12; seed++) {
-    const m = R.create({ names: Array(4).fill('P'), bots: Array(4).fill(true), seed, start: 0, arena: seed % 2 ? 'circus' : 'ring' }), had = [];
+    const m = R.create({ names: Array(4).fill('P'), bots: Array(4).fill(true), seed, start: 0, arena: seed % 2 ? 'circus' : 'ring', rounds: 5 }), had = [];
     for (let t = 0; m.phase !== 'finished' && t < 2e6;) { t += R.C.STEP; const was = m.round; R.advance(m, t); if (m.round !== was) { had.push(m.twist); assert.equal(m.deadline - t, R.C.READY + R.C.TWIST_READ, 'time to read the card'); } if (m.round === 1) assert.equal(m.twist, '', 'the first round is plain'); }
     assert.equal(new Set(had).size, had.length, 'no surprise comes twice: ' + had); assert.equal(had.length, m.round - 1);
     had.forEach((k) => { assert.ok(R.TWISTS.includes(k)); seen.add(k); });
@@ -249,10 +264,15 @@ async function room() {
   const you = { code: host.code, pid: guest.meId, tok: guest.tok };
   for (let i = 0; i < 4; i++) assert.equal((await post(me, { action: 'addBot', match: 0 })).s, 200);
   assert.equal((await post(me, { action: 'settings', match: 0, arena: 'circus' })).s, 200);
+  assert.equal((await state(me)).settings.rounds, 3, 'three rounds to begin with');
+  assert.equal((await post(you, { action: 'settings', match: 0, rounds: 5 })).s, 403, 'only the host picks the rounds');
+  for (const rounds of [0, 2, '5', null]) assert.equal((await post(me, { action: 'settings', match: 0, rounds })).s, 400);
+  assert.equal((await post(me, { action: 'settings', match: 0, rounds: 5 })).s, 200);
+  assert.deepEqual((await state(me)).settings, { arena: 'circus', rounds: 5 }, 'and the arena stays');
   assert.equal((await post(you, { action: 'start', match: 0 })).s, 403, 'only the host starts');
   assert.equal((await post(me, { action: 'start', match: 0 })).s, 200);
   let s = await state(me);
-  assert.equal(s.phase, 'playing'); assert.equal(s.bomb.arena, 'circus'); assert.equal(s.bomb.players.length, 6);
+  assert.equal(s.phase, 'playing'); assert.equal(s.bomb.arena, 'circus'); assert.equal(s.bomb.rounds, 5); assert.equal(s.bomb.winAt, 3); assert.equal(s.bomb.players.length, 6);
   // Both phones report every 100 ms while the bots play, until the match ends.
   const seats = [me, you].map((p) => ({ ...p, seat: s.bomb.ids.indexOf(p.pid) }));
   let reports = 0, refused = 0, passes = 0, pressed = 0, bumped = 0, dodged = 0, stumbled = 0, rounds = new Set();
@@ -337,7 +357,7 @@ function slowPhones() {
 
 rules();
 extras();
-surprises();
+lengths();surprises();
 sizes();
 slowPhones();
 room().then(() => { Date.now = real; }).catch((e) => { console.error(e); process.exit(1); });
