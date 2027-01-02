@@ -185,7 +185,7 @@ public sealed partial class TrainWebRoom {
         }
         v.detail=string.Join("   ",present.Select(p=>p.Text("name")+(p.Text("id")==S.Text("hostId")?" (host)":"")));
         bool calm=phase=="lobby"||phase=="finished";
-        if(!calm){
+        if(phase!="lobby"){
             var cabins=visible.Select(p=>{
                 if(!cabinIds.TryGetValue(p.Text("id"),out int k)){k=cabinIds.Count;cabinIds[p.Text("id")]=k;}
                 return k;
@@ -201,6 +201,11 @@ public sealed partial class TrainWebRoom {
         }
         if(box&&!S.Flag("paused")){Letterbox(v,letters,present,self);return;}
         if(calm){
+            if(phase=="finished"&&Me.Has("role")){
+                // Your notebook stays open to you after the journey, as on the web.
+                var kept=JournalReports();string top=CardHeader();
+                v.secret=Reports(kept,top);v.journal.enabled=true;v.journal.reports=kept;v.journal.cardStart=top.Length;v.journal.cardRole=Me.Text("role");
+            }
             if(phase=="finished")v.detail=S.Text("winReason")??S.Text("winningTeam")??S.Text("winner")??"Match complete";
             if(host){
                 if(visible.Count<12)DoIt(v,"Add bot","addBot");

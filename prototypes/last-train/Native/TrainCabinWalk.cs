@@ -110,7 +110,7 @@ public sealed partial class PartyTable {
     string foundText;
     static readonly int cabinHint="Train cabin".GetHashCode();
     bool InCabin=>state!=null&&state.trainPhase=="night"&&state.localRoom&&!(state.activity is TrainPatrol)&&state.trainCallAt<=0;
-    bool CabinOpen=>InCabin&&!privacy.Hidden&&!privateOpen&&!guide.Open&&!leave.Open&&sheet==null&&openTools==null;
+    bool CabinOpen=>InCabin&&state.phase==state.trainPhase&&!privacy.Hidden&&!privateOpen&&!guide.Open&&!leave.Open&&sheet==null&&openTools==null;
     void WalkCabin(float dt){
         if(state?.trainPhase!="night"){cabinNight=null;cabinAway=false;rummaging=-1;foundText=null;return;}
         var s=RoomWeb.Current?.state;
@@ -123,6 +123,7 @@ public sealed partial class PartyTable {
             stick.x=(Input.GetKey(KeyCode.D)||Input.GetKey(KeyCode.RightArrow)?1:0)-(Input.GetKey(KeyCode.A)||Input.GetKey(KeyCode.LeftArrow)?1:0);
             stick.y=(Input.GetKey(KeyCode.S)||Input.GetKey(KeyCode.DownArrow)?1:0)-(Input.GetKey(KeyCode.W)||Input.GetKey(KeyCode.UpArrow)?1:0);
         }
+        if(stickHeld&&CabinOpen)stick=stickMouse;
         bool walking=false,turning=GUIUtility.hotControl!=0&&cabinEye==-2;
         float unit=Mathf.Min(Screen.width/844f,Screen.height/390f);
         for(int i=0;i<Input.touchCount&&CabinOpen;i++){
@@ -147,10 +148,7 @@ public sealed partial class PartyTable {
     // Drawn with the cabin's own buttons. Returns the line shown under your name, when there is news.
     string CabinControls(){
         var e=Event.current;
-        if(Input.touchSupported){
-            var at=new Vector2(78,312);var push=new Vector2((float)cabinWalk.inputX,(float)cabinWalk.inputY)*22;
-            Glass(new Rect(at.x-36,at.y-36,72,72),4,.75f);Glass(new Rect(at.x-36+push.x,at.y-36+push.y,72,72),5,.9f);
-        }
+        NightStick(new Vector2(78,312),55,new Vector2((float)cabinWalk.inputX,(float)cabinWalk.inputY));
         int near=cabinWalk.near;
         string send="Search "+(near+1);
         bool receiver=Array.Exists(state.options,o=>o.StartsWith("Search "));

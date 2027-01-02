@@ -64,7 +64,7 @@ public sealed partial class PartyTable {
 public sealed partial class PartyTable {
     public partial class View { [System.NonSerialized] internal string personalRole; }
     TrainNotebook openBook;
-    int bookPage,bookSeat;
+    int bookPage,bookSeat,openAt;
     TrainNotebook.Entry selectedPerson;
     Vector2 bookScroll;
     void CloseBook(){
@@ -72,6 +72,7 @@ public sealed partial class PartyTable {
         ReleasePaper();openBook=null;selectedPerson=null;releaseInput=true;
     }
     void BookPage(int page){
+        if(openBook==null)openAt=page; // the page to start on once the book opens
         ReleasePaper();bookPage=page;bookScroll=Vector2.zero;GUI.FocusControl(null);
     }
     void DrawWideRole(string role){
@@ -111,13 +112,28 @@ public sealed partial class PartyTable {
             if(inter)style.font=inter;
             style.normal.textColor=Color.white;
             GUI.Label(new Rect(338,54,495,85),TrainJourney.RoleRule(role),style);
-            Tile(new Rect(338,146,495,204),0x1a2639,0x4a5870,13);
             var value=state.PrivateText(0)??"";
             if(value.StartsWith(role+"\n",StringComparison.OrdinalIgnoreCase))value=value.Substring(role.Length+1);
+            else if(value.Equals(role,StringComparison.OrdinalIgnoreCase))value="";
+            // The side quest has its own card, as on the web.
+            int split=value.IndexOf("Side quest    /    ",StringComparison.Ordinal);
+            var quest=split<0?null:value.Substring(split+19).Split('\n');
+            if(quest?.Length>=3){
+                value=(value.Substring(0,split).TrimEnd('\n')+"\n"+string.Join("\n",quest,3,quest.Length-3)).Trim('\n');
+                float top=value.Length>0?276:146;var named=quest[1].Split(new[]{"    /    "},StringSplitOptions.None);
+                Tile(new Rect(338,top,495,82),0x1a2234,0x6a6250,13);
+                Words(new Rect(352,top+8,400,18),"SIDE QUEST · "+quest[0],11,Cream,TextAnchor.MiddleLeft);
+                Bold(new Rect(352,top+26,360,24),named[0],16,0xffffff,TextAnchor.MiddleLeft);
+                Words(new Rect(352,top+51,470,24),quest[2],13,Soft,TextAnchor.MiddleLeft);
+                if(named.Length>1){float pill=BoldWidth(named[1],11)+20;Fill(new Rect(821-pill,top+28,pill,24),0x10182a,12);Bold(new Rect(821-pill,top+28,pill,24),named[1],11,Cream);}
+            }else quest=null;
+            if(value.Length==0)return;
+            float deep=quest==null?204:122;
+            Tile(new Rect(338,146,495,deep),0x1a2639,0x4a5870,13);
             Words(new Rect(352,153,460,24),"PRIVATE DETAILS",11,Cream,TextAnchor.MiddleLeft);
             style.alignment=TextAnchor.UpperLeft;
-            var textArea=new Rect(0,0,436,Mathf.Max(149,style.CalcHeight(new GUIContent(value),436)+12));
-            bookScroll=GUI.BeginScrollView(new Rect(351,185,470,150),bookScroll,textArea);
+            var textArea=new Rect(0,0,436,Mathf.Max(deep-55,style.CalcHeight(new GUIContent(value),436)+12));
+            bookScroll=GUI.BeginScrollView(new Rect(351,180,470,deep-44),bookScroll,textArea);
             GUI.Label(textArea,value,style);GUI.EndScrollView();
         }finally{GUI.matrix=old;}
     }
@@ -125,7 +141,7 @@ public sealed partial class PartyTable {
         bool team=HasTeam(state);
         if(bookPage==5&&!team)BookPage(0);
         if(openBook!=book){
-            openBook=book;bookSeat=1;BookPage(team&&state.phase=="Team chat"?5:0);
+            openBook=book;bookSeat=1;BookPage(team&&state.phase=="Team chat"?5:openAt);openAt=0;
         }
         if(book.Person(bookSeat)==null||selectedPerson!=null&&book.Person(bookSeat)!=selectedPerson){
             bookSeat=1;
@@ -133,13 +149,13 @@ public sealed partial class PartyTable {
             GUI.FocusControl(null);
         }
         selectedPerson=book.Person(bookSeat);
-        Fill(new Rect(-4096,-4096,9472,8992),0x170f20);
+        Fill(new Rect(-4096,-4096,9472,8992),0x0e192c);
         var key=state.journal?.cardRole??state.personalRole;
         if(language.index==0&&bookPage==0&&Screen.safeArea.width>Screen.safeArea.height*1.7f&&Array.IndexOf(rolesArt,key)>=0){
             DrawWideRole(key);return;
         }
         string T(string en,string zh,string tw)=>language.Pick(en,zh,tw);
-        Fill(new Rect(-4096,0,9472,169),0x371d30);
+        Fill(new Rect(-4096,0,9472,169),0x1b2d47);
         Label(new Rect(45,20,335,55),T("Private notebook","私人笔记","私人筆記"),28,Gold);
         Label(new Rect(385,20,507,55),state.notebookClock??state.phase,19,Color.white);
         if(Button(new Rect(920,22,130,50),Caption("Hide"))){CoverTable();return;}

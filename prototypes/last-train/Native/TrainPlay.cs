@@ -11,7 +11,7 @@ public sealed partial class PartyTable {
     Rect trainArea=new Rect(0,0,844,390);
     GUIStyle bold,bubble;
     // Cells of the icon sheet, four across and twelve down.
-    const int MAIL=0,ROLE=2,BOOK=4,MIC=5,LEAVE=6,LENS=7,BRUSH=8,BOMB=9,DAGGER=10,SHIELD=11,SCOPE=12,MASK=13,KIT=14,HOME=19,BOLT=24,TICKET=35,FIST=32,CROSS=44,BALLOT=47;
+    const int CHART=-1,FACE=20,MAIL=0,ROLE=2,BOOK=4,MIC=5,LEAVE=6,LENS=7,BRUSH=8,BOMB=9,DAGGER=10,SHIELD=11,SCOPE=12,MASK=13,KIT=14,HOME=19,BOLT=24,TICKET=35,FIST=32,CROSS=44,BALLOT=47;
     void Icon(Rect r,int cell){
         arcadeArt??=Resources.Load<Texture2D>("TrainArt/arcade");
         if(arcadeArt&&Event.current.type==EventType.Repaint)GUI.DrawTextureWithTexCoords(r,arcadeArt,new Rect(cell%4/4f,1-(cell/4+1)/12f,.25f,1/12f));
@@ -34,7 +34,7 @@ public sealed partial class PartyTable {
         Glass(r,brass&&on?3:2,on?1:.55f);
         float s=r.width*.74f;
         var old=GUI.color;if(!on)GUI.color=new Color(1,1,1,.55f);
-        Icon(new Rect(r.center.x-s/2,r.center.y-s/2,s,s),icon);
+        if(icon==CHART)Glass(r,1,on?1:.55f);else Icon(new Rect(r.center.x-s/2,r.center.y-s/2,s,s),icon); // the map is drawn on its own glass
         GUI.color=old;
         return Press(r)&&on;
     }

@@ -51,6 +51,7 @@ public sealed partial class PartyTable {
         ["smuggler"]=("Night · phase 1","Once","A silent attack: no footsteps, no walk seen.")};
 
     partial void DrawTrainPage(string current,ref bool drawn){
+        if(current==PowerSheet){drawn=true;DrawPowers();return;}
         if(current!=MapSheet&&current!=RolesSheet)return;
         drawn=true;
         var s=RoomWeb.Current?.state;

@@ -62,7 +62,7 @@ public sealed partial class PartyTable {
         }
         GUI.EndScrollView();
         Fill(new Rect(0,338,844,52),0x1d3048);
-        if(!string.IsNullOrEmpty(state.secret)){Bold(new Rect(322,346,200,34),"Show Role",15,0xffe3a0);if(Press(new Rect(0,338,844,52))){privateScroll=Vector2.zero;privateOpen=true;BookPage(0);return true;}}
+        if(!string.IsNullOrEmpty(state.secret)){Bold(new Rect(322,346,200,34),"Show Role",15,0xffe3a0);if(Press(new Rect(0,338,844,52))){BookPage(0);privateScroll=Vector2.zero;privateOpen=true;BookPage(0);return true;}}
         SideIcons(62);
         return true;
     }
@@ -70,14 +70,14 @@ public sealed partial class PartyTable {
     void SideIcons(float y){
         int mail=System.Array.FindIndex(state.options,o=>o.StartsWith("Letters")),react=FindChoice("Reactions");
         var s=RoomWeb.Current?.state;const float step=46;
-        if(s?.List("players")?.Any(p=>p.Int("seat")>0)==true){if(ControlButton(new Rect(789,y,40,40),MAP)){ShowSheet(MapSheet);return;}y+=step;}
-        if(s?.List("mix")?.Count>0){if(ControlButton(new Rect(789,y,40,40),MASKS)){pageScroll=Vector2.zero;openRule=null;ShowSheet(RolesSheet);return;}y+=step;}
-        if(!string.IsNullOrEmpty(state.secret)){
-            if(ControlButton(new Rect(789,y,40,40),NOTES)){privateScroll=Vector2.zero;privateOpen=true;BookPage(1);}
+        if(s?.List("players")?.Any(p=>p.Int("seat")>0)==true){if(RoundButton(new Rect(789,y,40,40),CHART)){ShowSheet(MapSheet);return;}y+=step;}
+        if(s?.List("mix")?.Count>0){if(RoundButton(new Rect(789,y,40,40),ROLE)){pageScroll=Vector2.zero;openRule=null;ShowSheet(RolesSheet);return;}y+=step;}
+        if(!string.IsNullOrEmpty(state.secret)||state.notebook!=null){
+            if(RoundButton(new Rect(789,y,40,40),BOOK)){privateScroll=Vector2.zero;privateOpen=true;BookPage(1);}
             y+=step;
         }
-        if(mail>=0){if(ControlButton(new Rect(789,y,40,40),LETTERS))Send(mail);y+=step;}
-        if(react>=0&&ControlButton(new Rect(789,y,40,40),SMILE))Send(react);
+        if(mail>=0){if(RoundButton(new Rect(789,y,40,40),MAIL))Send(mail);y+=step;}
+        if(react>=0&&RoundButton(new Rect(789,y,40,40),FACE))Send(react);
     }
 }
 #endif
