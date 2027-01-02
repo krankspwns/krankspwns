@@ -9,12 +9,14 @@ Unity 6000.0.62f1 on a Mac, 2 January 2027. Result: pass.
 | Check | Result |
 | --- | --- |
 | `ARCADE_CHECK=1`, all five games | Pass, 260 pictures |
-| Crown Clash practice, real taps, 1280x800 and 1688x780 | Pass: arrange, lock, calls, leave, menu |
-| Last Train practice, real taps and a stick drag, both sizes | Pass: boarding, night, corridor, vote, leave, menu |
+| Crown Clash practice, scripted, 1280x800 and 1688x780 | Pass: arrange, lock, calls, leave, menu |
+| Last Train practice, scripted, with a simulated stick drag, both sizes | Pass: boarding, night, corridor, vote, leave, menu |
 | Online rooms on a local test server | Pass: join Crown Clash, leave, menu, join Last Train, start |
 | Errors in the player log | None |
 
 The staged attack and ballot pictures in the automatic check still measure the older panel layout. Six `screen-*` pictures cover the new one. The Mac-only "Local rooms" keep the older layout.
+
+A script chose most actions directly. Only the Games and Leave buttons and the stick were pressed through simulated touches.
 
 Not tested: a real phone, sound by ear.
 
