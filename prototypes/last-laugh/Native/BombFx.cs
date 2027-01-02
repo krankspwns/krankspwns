@@ -1,0 +1,276 @@
+#if UNITY_5_3_OR_NEWER
+using UnityEngine;
+using System.Collections.Generic;
+
+// The Joker's head, its blast and the danger arrow in the Joker Bomb arena.
+public sealed partial class PartyTable {
+    static readonly Color JokerSkin=new Color(.97f,.94f,.88f),JokerAngry=new Color(1,.72f,.6f),JokerBlow=new Color(1,.36f,.26f),
+        JokerInk=new Color(.1f,.05f,.12f),JokerRed=new Color(.86f,.1f,.14f),JokerGold=new Color(1,.8f,.25f);
+    // Meshes made here, released with the arena.
+    readonly List<Mesh> bombMeshes=new();
+    readonly List<(Transform t,Renderer r,Color tint,float born,float life,float from,float to,Vector3 v)> bombFlashes=new();
+    Material bombGlowBall,bombGlowFlat;
+    Mesh bombRing,bombDisc;
+    MaterialPropertyBlock bombFade;
+    AudioSource bombTickAudio;
+    Texture2D bombArrow;
+    // Seconds since my own blast. Past the flight, the stands view is settled.
+    float bombOut=99;
+    const float OutFlight=1.45f,OutTurn=.7f;
+
+    sealed class JokerHead {
+        public Transform root,hat,spark;
+        public readonly Transform[] faces=new Transform[3];
+    }
+    // Join a head's pieces by colour, so each one costs a few draws and not fifty.
+    void BombMerge(Transform root){
+        var groups=new Dictionary<Material,List<CombineInstance>>();
+        var old=new List<GameObject>();
+        foreach(var f in root.GetComponentsInChildren<MeshFilter>()){
+            var paint=f.GetComponent<Renderer>().sharedMaterial;
+            if(!groups.TryGetValue(paint,out var list))groups.Add(paint,list=new());
+            list.Add(new CombineInstance{mesh=f.sharedMesh,transform=root.worldToLocalMatrix*f.transform.localToWorldMatrix});
+            old.Add(f.gameObject);
+        }
+        foreach(var o in old){o.SetActive(false);Destroy(o);}
+        foreach(var g in groups){
+            var mesh=new Mesh{name="Joker part",indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};
+            mesh.CombineMeshes(g.Value.ToArray());bombMeshes.Add(mesh);
+            var part=new GameObject("Part");part.transform.SetParent(root,false);
+            part.AddComponent<MeshFilter>().sharedMesh=mesh;
+            part.AddComponent<MeshRenderer>().sharedMaterial=g.Key;
+        }
+    }
+    Transform BombGroup(string name,Transform parent){
+        var g=new GameObject(name).transform;g.SetParent(parent,false);return g;
+    }
+    // A jester: the face looks along -z, towards the camera. Calm, angry and
+    // about to blow each have their own face under one hat.
+    JokerHead BuildJoker(){
+        var j=new JokerHead{root=BombGroup("Joker",bombRoot)};
+        const PrimitiveType Ball=PrimitiveType.Sphere;
+        for(int mood=0;mood<3;mood++){
+            var f=j.faces[mood]=BombGroup("Face "+BombLook.Moods[mood],j.root);
+            BombShape(f,Vector3.zero,new Vector3(.74f,.72f,.68f),mood==0?JokerSkin:mood==1?JokerAngry:JokerBlow,Ball);
+            foreach(int side in new[]{-1,1}){
+                float eye=mood==2?1.25f:1;
+                BombShape(f,new Vector3(side*.145f,.07f,-.285f),new Vector3(.19f,.25f,.1f)*eye,mood==2?JokerGold:JokerGreen,Ball);
+                BombShape(f,new Vector3(side*.14f,.065f,-.33f),new Vector3(.12f,.16f,.08f)*eye,Color.white,Ball);
+                BombShape(f,new Vector3(side*.125f,.055f,-.37f),Vector3.one*(mood==2?.045f:.07f),JokerInk,Ball);
+                // Brows: raised when calm, pulled down hard when angry.
+                BombShape(f,new Vector3(side*.15f,mood==0?.235f:.2f,-.33f),new Vector3(.18f,.04f,.05f),JokerInk)
+                    .localRotation=Quaternion.Euler(0,0,side*(mood==0?-12:mood==1?24:34));
+                BombShape(f,new Vector3(side*.26f,-.08f,-.23f),new Vector3(.13f,.11f,.06f),JokerRed,Ball);
+            }
+            BombShape(f,new Vector3(0,-.03f,-.38f),Vector3.one*.13f,JokerRed,Ball);
+            if(mood<2){
+                // A grin that widens with its temper.
+                int n=mood==0?9:11;float wide=mood==0?.17f:.22f;
+                for(int i=0;i<n;i++){
+                    float u=i/(n-1f)*2-1;
+                    float x=u*wide,y=-.2f+u*u*.09f;
+                    float z=-Mathf.Sqrt(Mathf.Max(.01f,.125f-x*x-y*y));
+                    BombShape(f,new Vector3(x,y,z),new Vector3(.065f,.07f+.03f*mood*(1-u*u),.05f),JokerInk,Ball);
+                    if(mood==1&&i>1&&i<n-2)BombShape(f,new Vector3(x,y+.012f,z-.025f),new Vector3(.036f,.045f,.02f),Color.white);
+                }
+            }else{
+                // Roaring with laughter.
+                BombShape(f,new Vector3(0,-.18f,-.27f),new Vector3(.38f,.27f,.16f),JokerInk,Ball);
+                BombShape(f,new Vector3(0,-.25f,-.32f),new Vector3(.2f,.09f,.08f),JokerRed,Ball);
+                for(int i=-2;i<=2;i++)BombShape(f,new Vector3(i*.058f,-.095f-.006f*i*i,-.335f+.008f*i*i),new Vector3(.046f,.055f,.03f),Color.white);
+            }
+            BombMerge(f);f.gameObject.SetActive(mood==0);
+        }
+        j.hat=BombGroup("Hat",j.root);
+        foreach(int side in new[]{-1,1}){
+            var tint=side<0?JokerPurple:JokerGreen;
+            BombShape(j.hat,new Vector3(side*.12f,.24f,.05f),new Vector3(.54f,.4f,.68f),tint,Ball);
+            // A floppy horn on each side, drooping to a gold bell.
+            for(int i=0;i<9;i++){
+                float u=i/8f,a=u*2.5f;
+                BombShape(j.hat,new Vector3(side*(.2f+.3f*Mathf.Sin(a*.75f)+.1f*u),.36f+.26f*Mathf.Sin(a)-.06f*u,.06f),Vector3.one*(.3f-.19f*u),tint,Ball);
+            }
+            BombShape(j.hat,new Vector3(side*.59f,.4f,.06f),Vector3.one*.14f,JokerGold,Ball);
+        }
+        for(int i=0;i<11;i++){
+            float ang=Mathf.PI*(i/10f);
+            BombShape(j.hat,new Vector3(-Mathf.Cos(ang)*.35f,.19f+.03f*Mathf.Sin(ang),-.02f-Mathf.Sin(ang)*.29f),Vector3.one*.095f,JokerGold,Ball);
+        }
+        BombShape(j.hat,new Vector3(0,.52f,.04f),new Vector3(.05f,.14f,.05f),JokerInk,PrimitiveType.Cylinder);
+        BombMerge(j.hat);
+        j.spark=BombShape(j.root,new Vector3(0,.72f,.04f),Vector3.one*.16f,new Color(1,.9f,.45f),Ball);
+        return j;
+    }
+    void PoseJoker(JokerHead j,Vector3 at,int mood,float t){
+        for(int i=0;i<3;i++)j.faces[i].gameObject.SetActive(i==mood);
+        // Always face the camera, so the mood reads from anywhere in the ring.
+        var away=at-bombCam.transform.localPosition;away.y=0;
+        var face=away.sqrMagnitude>.01f?Quaternion.LookRotation(away):Quaternion.identity;
+        float temper=mood==0?.2f:mood==1?.6f:1;
+        float rock=reduce?0:Mathf.Sin(t*(4+temper*16))*(3+temper*9);
+        j.root.localPosition=at;
+        j.root.localRotation=face*Quaternion.Euler(0,0,rock);
+        j.root.localScale=Vector3.one*((1+.3f*temper)*(reduce?1:1+.1f*temper*Mathf.Sin(t*(6+temper*18))));
+        j.spark.localScale=Vector3.one*(.13f+.1f*temper)*(reduce?1:.8f+.4f*Mathf.PerlinNoise(t*14,at.x));
+    }
+
+    // A flat mark with a radius of one metre: bright at one edge, gone at the other.
+    Mesh BombFlat(string name,float inner,float atInner,float atOuter){
+        const int n=48;
+        var v=new Vector3[n*2];var normal=new Vector3[n*2];var uv=new Vector2[n*2];var tri=new int[n*6];
+        for(int i=0;i<n;i++){
+            float a=i*Mathf.PI*2/n;var d=new Vector3(Mathf.Cos(a),0,Mathf.Sin(a));
+            v[i*2]=d;v[i*2+1]=d*inner;normal[i*2]=normal[i*2+1]=Vector3.up;
+            uv[i*2]=new Vector2(0,atOuter);uv[i*2+1]=new Vector2(0,atInner);
+            int p=i*2,q=(i+1)%n*2,k=i*6;
+            tri[k]=p;tri[k+1]=p+1;tri[k+2]=q;tri[k+3]=q;tri[k+4]=p+1;tri[k+5]=q+1;
+        }
+        var mesh=new Mesh{name=name,vertices=v,normals=normal,uv=uv,triangles=tri};bombMeshes.Add(mesh);return mesh;
+    }
+    void BombTint(Renderer r,Color tint){bombFade.SetColor("_Color",tint);r.SetPropertyBlock(bombFade);}
+    Renderer BombGlow(string name,Mesh flat,Vector3 at,Color tint){
+        if(!bombGlowBall){
+            var shader=Resources.Load<Shader>("BombGlow");
+            bombGlowBall=new Material(shader);bombGlowFlat=new Material(shader);bombGlowFlat.SetFloat("_Soft",0);
+            bombFade=new MaterialPropertyBlock();
+        }
+        Transform t;
+        if(flat){
+            t=BombGroup(name,bombRoot);t.localPosition=at;
+            t.gameObject.AddComponent<MeshFilter>().sharedMesh=flat;t.gameObject.AddComponent<MeshRenderer>();
+        }else t=BombShape(bombRoot,at,Vector3.one,Color.white,PrimitiveType.Sphere);
+        var r=t.GetComponent<Renderer>();r.sharedMaterial=flat?bombGlowFlat:bombGlowBall;
+        BombTint(r,tint);return r;
+    }
+    void BombGrow(Renderer r,Color tint,float life,float from,float to,Vector3 v=default){
+        r.transform.localScale=Vector3.one*from;bombFlashes.Add((r.transform,r,tint,Time.time,life,from,to,v));
+    }
+    // The blast: a flash, a shock ring, fire and smoke, confetti, a scorch mark
+    // and the holder thrown into the stands.
+    void BombBlast(int seat){
+        var at=runners[seat].Position;
+        bool mine=seat==bomb.me;
+        runners[seat].Launch(at);
+        if(mine)bombOut=0;
+        BombSound(bombBoom,1);
+        float d=mine?0:(at-bombCam.transform.localPosition).magnitude;
+        if(!reduce)bombShake=Mathf.Lerp(.85f,.25f,Mathf.Clamp01((d-4)/18));
+        // The scorch stays until the round ends, and turns with the carousel.
+        bool deck=bombCarousel&&at.x*at.x+at.z*at.z<bomb.match.arena.carouselRadius*bomb.match.arena.carouselRadius;
+        float floor=deck?.2f:.02f;
+        if(!bombRing){bombRing=BombFlat("Shock",.8f,0,1);bombDisc=BombFlat("Scorch",0,1,0);}
+        var scorch=BombGlow("Scorch",bombDisc,new Vector3(at.x,floor,at.z),new Color(.12f,.07f,.07f,.85f)).transform;
+        scorch.localScale=Vector3.one*1.9f;
+        if(deck)scorch.SetParent(bombCarousel,true);
+        bombSplats.Add(scorch);
+        var middle=new Vector3(at.x,at.y+1.5f,at.z);
+        if(reduce){BombBurst(middle,24,new[]{JokerPurple,JokerGreen,JokerGold});return;}
+        var light=new Color(1,.97f,.82f,1);
+        BombGrow(BombGlow("Flash",null,middle,light),light,.3f,2,7);
+        var shock=new Color(1,.97f,.85f,.9f);
+        BombGrow(BombGlow("Shock",bombRing,new Vector3(at.x,floor+.03f,at.z),shock),shock,.55f,.5f,7.5f);
+        // Fire first, then smoke that outlives it.
+        Color[] fire={new Color(1,.86f,.35f,1),new Color(1,.55f,.12f,1),new Color(.95f,.27f,.1f,1)};
+        Color[] smoke={new Color(.3f,.2f,.34f,.8f),new Color(.42f,.2f,.55f,.8f),new Color(.24f,.2f,.24f,.8f)};
+        for(int i=0;i<26;i++){
+            bool hot=i>=10;
+            var tint=hot?fire[i%3]:smoke[i%3];
+            var way=Random.onUnitSphere;way.y=Mathf.Abs(way.y);
+            BombGrow(BombGlow(hot?"Fire":"Smoke",null,middle+way*.5f,tint),tint,hot?Random.Range(.35f,.65f):Random.Range(.8f,1.3f),
+                hot?1.1f:.9f,hot?Random.Range(2,3.2f):Random.Range(2.6f,3.8f),way*(hot?Random.Range(3,6f):Random.Range(1.5f,3))+Vector3.up*(hot?1:1.6f));
+        }
+        BombBurst(middle,60,new[]{JokerPurple,JokerGreen,JokerGold,JokerRed,Color.white});
+    }
+    void TickBombFx(float dt){
+        for(int k=bombFlashes.Count-1;k>=0;k--){
+            var f=bombFlashes[k];float u=(Time.time-f.born)/f.life;
+            if(u>=1){Destroy(f.t.gameObject);bombFlashes.RemoveAt(k);continue;}
+            f.t.localScale=Vector3.one*Mathf.Lerp(f.from,f.to,1-(1-u)*(1-u));
+            f.t.localPosition+=f.v*((1-u)*dt);
+            var tint=f.tint;tint.a*=1-u*u;BombTint(f.r,tint);
+        }
+        for(int k=bombBits.Count-1;k>=0;k--){
+            var b=bombBits[k];float age=Time.time-b.born;
+            if(age>b.life||!b.t){if(b.t)Destroy(b.t.gameObject);bombBits.RemoveAt(k);continue;}
+            b.t.localPosition+=(b.v+Vector3.down*9.8f*age)*dt;
+            b.t.localScale=Vector3.one*b.size*(1-age/b.life);
+        }
+        bombOut+=dt;
+    }
+    void ClearScorch(){foreach(var s in bombSplats)if(s)Destroy(s.gameObject);bombSplats.Clear();}
+    // From your own blast: hold still and watch yourself fly, then rise to the stands view.
+    void BombStandsView(Transform view){
+        var turn=Quaternion.Euler(44,bombYaw,0);
+        // High enough to see the whole ring, closer when the ring is small.
+        var eye=Vector3.zero-turn*Vector3.forward*(float)(bomb.match.arena.ring*24/13);
+        if(reduce||bombOut>=OutFlight+OutTurn){view.localRotation=turn;view.localPosition=eye;return;}
+        if(bombOut<OutFlight){
+            var watch=runners[bomb.me].Position+Vector3.up-bombEye;
+            if(watch.sqrMagnitude>.01f)bombLook=Quaternion.Slerp(bombLook,Quaternion.LookRotation(watch),1-Mathf.Exp(-Time.unscaledDeltaTime*7));
+            view.localRotation=bombLook;view.localPosition=bombEye;return;
+        }
+        float u=Mathf.SmoothStep(0,1,(bombOut-OutFlight)/OutTurn);
+        view.localRotation=Quaternion.Slerp(bombLook,turn,u);view.localPosition=Vector3.Lerp(bombEye,eye,u);
+    }
+    // Where the camera was while I was still in, before any shake.
+    Vector3 bombEye;
+    Quaternion bombLook;
+
+    // The nearest Joker that could be passed to you, for the ticking's side and loudness.
+    bool NearestThreat(out double bearing,out double near){
+        bearing=0;near=-1;
+        var m=bomb.match;var me=bomb.Place(bomb.me);
+        foreach(var j in m.jokers){
+            if(!BombLook.Threatens(m,j,bomb.me,bomb.Now))continue;
+            var (x,z)=bomb.Place(j.holder);
+            var d=BombLook.Danger(me.x,me.z,x,z,bombYaw);
+            if(d.near>near){near=d.near;bearing=d.bearing;}
+        }
+        return near>=0;
+    }
+    static Texture2D ArrowTexture(){
+        const int n=96;
+        var t=new Texture2D(n,n,TextureFormat.RGBA32,false){wrapMode=TextureWrapMode.Clamp};
+        var px=new Color[n*n];
+        for(int y=0;y<n;y++)for(int x=0;x<n;x++){
+            // A broad arrowhead pointing up, with a shallow notch below.
+            float u=Mathf.Abs((x+.5f)/n-.5f)*2,v=(y+.5f)/n;
+            float outer=(1-v)*.95f-u,notch=(.24f-v)*2.4f-u;
+            float a=Mathf.Clamp01(outer*n*.35f)*(1-Mathf.Clamp01(notch*n*.35f));
+            px[y*n+x]=new Color(1,1,1,a);
+        }
+        t.SetPixels(px);t.Apply(false,true);return t;
+    }
+    // An arrow towards each Joker you cannot see, growing as it closes in.
+    void DrawBombDanger(){
+        var m=bomb.match;
+        if(!bomb.Me.alive)return;
+        var me=bomb.Place(bomb.me);
+        foreach(var j in m.jokers){
+            if(!BombLook.Threatens(m,j,bomb.me,bomb.Now))continue;
+            var (x,z)=bomb.Place(j.holder);
+            var seen=bombCam.WorldToViewportPoint(bombRoot.TransformPoint(ArenaPoint(x,z,1.6f)));
+            if(seen.z>0&&seen.x>.02f&&seen.x<.98f&&seen.y>.02f&&seen.y<.9f)continue;
+            var (bearing,near)=BombLook.Danger(me.x,me.z,x,z,bombYaw);
+            float a=(float)bearing*Mathf.Deg2Rad,n=(float)near;
+            float size=Mathf.Lerp(62,120,n)*(reduce?1:1+.12f*n*Mathf.Sin(Time.time*(5+12*n)));
+            var at=new Vector2(640+Mathf.Sin(a)*400,430-Mathf.Cos(a)*235);
+            var old=GUI.matrix;
+            GUI.matrix=old*Matrix4x4.TRS(at,Quaternion.Euler(0,0,(float)bearing),Vector3.one);
+            GUI.color=new Color(.08f,.03f,.1f,.9f);GUI.DrawTexture(new Rect(-size/2-9,-size/2-11,size+18,size+18),bombArrow);
+            GUI.color=Color.Lerp(new Color(1,.82f,.25f,1),new Color(1,.2f,.14f,1),n);GUI.DrawTexture(new Rect(-size/2,-size/2,size,size),bombArrow);
+            GUI.color=Color.white;GUI.matrix=old;
+        }
+    }
+    // The holder's fuse: three lamps and a word, never a countdown.
+    void DrawBombMood(BombJoker j,long now){
+        int mood=BombLook.Mood(j.Heat(now));
+        bool caught=now<j.passedAt+BombRules.CatchFreeze;
+        Color[] lamp={JokerGreen,new Color(1,.68f,.2f),new Color(1,.25f,.15f)};
+        bool blink=mood==2&&!reduce&&Mathf.Repeat(Time.time*5,1)>.55f;
+        Box(new Rect(446,80,388,58),new Color(0,0,0,.5f));
+        for(int i=0;i<3;i++)Box(new Rect(454+i*126,86,120,16),i<=mood?blink?Color.white:lamp[mood]:new Color(1,1,1,.16f));
+        Label(new Rect(446,104,388,32),caught?"Caught! Hold on…":BombLook.Moods[mood],20,caught?Color.white:lamp[mood]);
+    }
+}
+#endif

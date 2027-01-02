@@ -1,0 +1,92 @@
+# Arcade • Mac verification 002
+
+Status OPEN. Functional and visual checks only. Do not measure performance. Do not use the Vault queue or the ArcadePerformance watcher. Use a clean separate clone of the current prototypes/unity6-arcade tip, on an idle Mac with no other Unity build or player running. The launcher lock serializes Unity jobs.
+
+With Node 22.18+ and licensed Unity 6000.0.62f1 with Mac support, from the repository root run
+
+```sh
+npm ci --ignore-scripts --no-audit --no-fund
+node test_rules.js
+ARCADE_CHECK=1 bash prototypes/shared-unity/play.sh arcade
+WEB_ROOMS=1 LOCAL_SEATS=2 bash prototypes/shared-unity/play.sh arcade
+```
+
+1. Functional check: record whether ARCADE_CHECK_PASS appears and the ARCADE_MAGENTA lines for crown-clash and last-train. Inspect the Crown Clash and Last Train captures and confirm the seat bases are gold or wood, not magenta.
+2. Web rooms, two windows: in Last Laugh choose Online room, create a room in one window and join with its code in the other. Add a bot, start, draw, drag a card in your hand, play to the end and deal again. Repeat in Hidden Alliance with two bots through one deal, including a bid, the partner call, a played card and the results screen. In Crown Clash (Settings, then Online room) play one deal with a bot, including a drag in the hand, a call and the reveals. In Last Train (Online room) ride one journey with four bots in quick play. Confirm each window shows only its own hand and private card.
+3. Note any build errors, shader warnings in the player log, unreadable text, misplaced buttons or input that did not respond.
+
+Record the tested SHA, Unity version, pass or fail, issues and up to 12 screenshots under prototypes/arcade/Reports/002 on prototypes/unity6-arcade only. Keep BenchRuns, caches, players, full logs and credentials out of Git. Skip if a 002 report already exists.
+
+# Arcade • Mac verification 003: Joker Bomb
+
+Status DONE. Report in Reports/003. First Unity build of Joker Bomb, the new Last Laugh (see prototypes/last-laugh/JOKER-BOMB.md). Functional and visual checks only, no performance measurements. Same setup as 002: a clean separate clone of the current prototypes/unity6-arcade tip on an idle Mac, Node 22.18+, Unity 6000.0.62f1.
+
+```sh
+npm ci --ignore-scripts --no-audit --no-fund
+dotnet run --project prototypes/last-laugh/BombTests/Bomb.csproj
+ARCADE_CHECK=1 bash prototypes/shared-unity/play.sh arcade
+bash prototypes/shared-unity/play.sh arcade
+WEB_ROOMS=1 LOCAL_SEATS=2 bash prototypes/shared-unity/play.sh arcade
+```
+
+1. Build and functional check: record any compile errors in the player build log, especially from last-laugh/Native/BombTable.cs (it has never been compiled by Unity), and shader warnings in the player log. Record whether ARCADE_CHECK_PASS appears. The functional check now saves seven Joker Bomb frames: bomb-setup, bomb-ring, bomb-holding, bomb-stands, bomb-result, bomb-circus and bomb-jump. Put all seven in the report; they count toward its 12 screenshots.
+2. Practice, test ring: open Last Laugh, choose Joker Bomb (new), keep six players and Start. Run with WASD and the on-screen stick, turn with drag and Q / E. Catch and pass the Joker, lose a round on purpose, then throw a pie and a banana peel from the stands. Play one match to the result screen, then Play again and End match.
+3. Practice, circus: choose Arena: Circus with ten players. Ride the carousel, use a trampoline, run behind a curtain, and confirm two Jokers appear while six or more players remain.
+4. Web rooms, two windows: in Joker Bomb choose Online room, create a room in one window and join with its code in the other. Add two bots, switch to the circus, Start, and pass the Joker between the two windows at least once. Check that each window moves its own runner smoothly, the other window's runner follows without jumps, and passes feel fair at the moment of touch. Play to the result and play again.
+5. Note unreadable text, name tags that collide or float off, camera clipping through walls or stands, missing sounds (tick, laugh, blast, pass, pie, peel, trampoline), the Hide and Games buttons, and the Rules guide (F1) for Joker Bomb.
+
+Record the tested SHA, Unity version, pass or fail, issues and up to 12 screenshots under prototypes/arcade/Reports/003 on prototypes/unity6-arcade only. Keep BenchRuns, caches, players, full logs and credentials out of Git. Skip if a 003 report already exists.
+
+# Arcade • Mac verification 004: Joker Bomb fixes and the Last Train patrol check
+
+Status OPEN. Follows the 003 report. Same setup: a clean separate clone of the current prototypes/unity6-arcade tip on an idle Mac, Node 22.18+, Unity 6000.0.62f1. Functional and visual checks only.
+
+```sh
+npm ci --ignore-scripts --no-audit --no-fund
+dotnet run --project prototypes/last-laugh/BombTests/Bomb.csproj
+dotnet run --project prototypes/last-laugh/BombTests/Bomb.csproj -- room
+ARCADE_CHECK=1 bash prototypes/shared-unity/play.sh arcade
+bash prototypes/shared-unity/play.sh arcade
+```
+
+The two Bomb.csproj runs matter here: the finger checks, the danger arrow checks and the 400 ms connection check compile but have never run. Copy any failure exactly.
+
+1. Functional check: record whether ARCADE_CHECK_PASS appears. If it stops at train-aisle or train-cabin again, the error now ends with the failing condition (for example "hall camera inactive" or "corridor wall scenery not visible"). Copy that exact line into the report. If it gets past Last Train, put the seven bomb-*.png frames in the report.
+2. Camera near the rim: in Joker Bomb practice (Last Laugh, then Joker Bomb (new), now the first option on the page), run along the ring wall on both arenas and turn the camera toward the wall. The view should stay inside the ring and never go blank.
+3. Name tags: tags now sit just above heads (above the Joker for a holder), nearest first. Check that they no longer overlap each other or the score box under Hide, and that runners behind a pillar or curtain show no tag.
+4. Standing together: get caught and stay pressed against the runner who passed you the Joker for more than three seconds. It must not go back to them until they have moved about two metres away.
+5. Controls: press on the on-screen stick, drag well outside its square and keep holding. The runner must keep going that way and stop on release. Drag elsewhere to turn. Get out, then choose Banana peel and Pie with the mouse: choosing must not throw anything or start the cooldown. Then click the arena to throw.
+6. Danger arrow: in the circus, turn away from the Joker. An arrow should point to the holder, growing and reddening as they come closer, and never cover the stick. With headphones, the ticking should come from that side. Right after you pass the Joker, its new holder should not set off the arrow.
+7. The Joker: it should read as a laughing jester from across the ring, with a different face for calm, angry and about to blow. While you hold it, three lamps and one line show its mood. Your own name tag should not cover it.
+8. The blast: get caught out on purpose. You should be thrown into the stands while the view follows you, then settles above the ring. Check that nothing jumps or goes blank, and that Reduced motion skips the flight and the shaking.
+9. Setup opens on Circus, and only Start or Play again is gold.
+10. Curtains and crowd: run through each circus curtain from both sides. It should push out, swing back, hide runners behind it and turn see-through when it hangs between you and the camera. The crowd should hop, and leap at a blast. Nothing should stutter with ten players.
+11. Results: finish a match with ten players and one with four. Every place should fit without scrolling, the winner should jump with raised paws under confetti that stops after about nine seconds, and the next match should start cleanly.
+12. Small ring: with four players the setup line says "Small ring" and with five it does not. Play both arenas with four. Trampolines should land inside the ring, runners should stop at the wall, and the view from the stands should sit closer.
+13. Stands: get out early in a ten-player match and keep throwing. "Next throw in" should start at 4 to 5 s and grow to about 9 s as more players go out.
+14. Note anything else that looks wrong.
+
+Record the tested SHA, Unity version, pass or fail, issues and up to 12 screenshots under prototypes/arcade/Reports/004 on prototypes/unity6-arcade only. Keep BenchRuns, caches, players, full logs and credentials out of Git. Skip if a 004 report already exists.
+
+# Arcade • Mac verification 005: Museum Hide and Seek
+
+Status OPEN. First Unity build of Museum Hide and Seek, the new Grand Con (see prototypes/grand-con/MUSEUM-HIDE-AND-SEEK.md). Independent of 004. Same setup: a clean separate clone of the current prototypes/unity6-arcade tip on an idle Mac, Node 22.18+, Unity 6000.0.62f1. Functional and visual checks only.
+
+```sh
+npm ci --ignore-scripts --no-audit --no-fund
+dotnet run --project prototypes/grand-con/HuntTests/Hunt.csproj
+ARCADE_ONLY=grand-con ARCADE_CHECK=1 bash prototypes/shared-unity/play.sh arcade
+bash prototypes/shared-unity/play.sh arcade
+WEB_ROOMS=1 LOCAL_SEATS=2 bash prototypes/shared-unity/play.sh arcade
+```
+
+ARCADE_ONLY=grand-con runs the automatic check for The Grand Con alone, so it does not depend on Last Train.
+
+1. Build and automatic check: copy any compile error exactly, above all from grand-con/Native/HuntTable.cs (Unity has never compiled it), and any shader error or warning naming HuntStone, HuntVisitor or HuntBeam. Record whether ARCADE_CHECK_PASS appears, and the exact error if not. The check saves hunt-setup, hunt-rooms, hunt-hidden, hunt-steal, hunt-torch, hunt-alarm, hunt-result, hunt-museum and hunt-laser. Put all nine in the report; they count toward its 12 screenshots.
+2. Practice, test rooms: open The Grand Con and choose Museum Hide and Seek (new). The button should fit beside Practice tasks. Start as a thief. Hide beside each kind of exhibit, creep, step out, and steal a treasure. Get caught once and play on as a guard. After the teams swap, catch a thief by running into them, and check a real exhibit so the alarm freezes you. Play to the result, then Play again and End match.
+3. Practice, museum: choose Museum: Museum at night with 12 players. Walk every room and the Grand Hall, and cross a doorway while its laser is on.
+4. Look for: the camera going through walls or blank when you back into one, torch beams shining through walls, name tags overlapping each other or a panel, exhibits or players floating or sinking, a picture, plinth or treasure drawn as a solid square, magenta surfaces, missing sounds, unreadable text, and the Hide and Games buttons. Open the Rules guide (F1) from a running match.
+5. Web room, two windows: choose Online room, create a room in one window and join with its code in the other, then Start. Hide in the thief's window while the guard's window looks at the same spot after the 12 seconds. The guard must see only an ordinary exhibit, with no name tag or mark, and must not see unlit thieves on the map. Then check it from the guard's window to catch the thief.
+6. Say in a line or two whether hiding and searching feel fair, and how long each half lasted.
+
+Record the tested SHA, Unity version, pass or fail, issues and up to 12 screenshots under prototypes/arcade/Reports/005 on prototypes/unity6-arcade only. Keep BenchRuns, caches, players, full logs and credentials out of Git. Skip if a 005 report already exists.

@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <LangVersion>9</LangVersion>
+    <Nullable>disable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="BombChecks.cs;BombRoomChecks.cs;../Native/BombRules.cs;../Native/BombPractice.cs;../Native/BombRoom.cs;../Native/BombTouch.cs;../Native/BombLook.cs;../Native/BombSounds.cs;../../shared-unity/Tests/Host.cs;../../shared-unity/RoomTests/RoomHost.cs;../../shared-unity/Runtime/PracticeSeats.cs;../../shared-unity/Runtime/RoomJson.cs;../../shared-unity/Runtime/RoomLink.cs;../../shared-unity/Runtime/RoomEntry.cs" />
+  </ItemGroup>
+</Project>

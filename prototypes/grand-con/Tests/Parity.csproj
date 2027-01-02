@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <LangVersion>9</LangVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Native/*.cs;../../shared-unity/Tests/Host.cs;../../shared-unity/Runtime/PracticeSeats.cs;../../shared-unity/Runtime/PartyText.cs;../../shared-unity/Runtime/RoomJson.cs;../../shared-unity/Runtime/RoomLink.cs;../../shared-unity/Runtime/RoomEntry.cs" />
+  </ItemGroup>
+</Project>

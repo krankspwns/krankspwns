@@ -1,0 +1,1 @@
+{"cabin": ["furn", "move", "pattern", "room"], "exit": ["floor", "move", "wall"], "hall": ["deck", "move", "wall"], "inner": ["wall"], "lounge": ["floor", "rug", "wall"], "station": ["deck", "move", "train"]}

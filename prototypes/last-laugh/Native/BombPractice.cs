@@ -1,0 +1,184 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+// What the 3D arena draws each frame, in practice or in a web room. The
+// match holds everyone's place; the scene moves the local runner.
+public abstract class BombScene {
+    public BombMatch match;
+    public int me;
+    public bool online;
+    public abstract long Now {get;}
+    // Called every frame with the stick or keys, -1..1 on each axis.
+    public abstract void Frame(double dx,double dz);
+    // A pie or peel from the stands, aimed at an arena point.
+    public abstract bool Throw(string kind,double x,double z);
+    public BombPlayer Me=>match.players[me];
+    public bool Holding=>match.JokerOf(me)>=0;
+    public int ThrowCooldown=>Math.Max(0,(int)(Me.throwReady-Now));
+    // Where to draw each runner this frame. Practice draws the match itself.
+    public virtual (double x,double z) Place(int seat)=>(match.players[seat].x,match.players[seat].z);
+    // A line for the top of the screen.
+    public string Banner(){
+        var m=match;long t=Now;
+        switch(m.phase){
+            case "ready":return "Round "+m.round+" of "+BombRules.Rounds+"   /   Get ready   "+Math.Max(1,(m.deadline-t+999)/1000);
+            case "roundEnd":return m.winner>=0?(m.winner==me?"You win the round":m.players[m.winner].name+" wins the round"):"Round over";
+            case "finished":return "Match over";
+        }
+        if(!Me.alive)return "You're out   /   Throw pies and peels from the stands";
+        int mine=m.JokerOf(me);
+        if(mine>=0){
+            var j=m.jokers[mine];
+            if(j.from>=0&&j.Blocks(j.from,t))return "You have the Joker!   /   Pass it on, but not back to "+m.players[j.from].name;
+            return "You have the Joker!   /   Touch someone to pass it on";
+        }
+        return "Round "+m.round+" of "+BombRules.Rounds+"   /   "+m.Alive+" left   /   Keep away from the Joker";
+    }
+}
+
+sealed class BombPlay : BombScene {
+    readonly Func<long> clock;
+    long offset;
+    long? held;
+    public BombPlay(BombMatch match,Func<long> clock){this.match=match;this.clock=clock;me=0;}
+    public override long Now=>held??clock()+offset;
+    public override void Frame(double dx,double dz){
+        if(held!=null)return;
+        match.Steer(me,dx,dz);
+        match.Advance(Now);
+    }
+    public override bool Throw(string kind,double x,double z)=>match.Throw(me,kind,x,z,Now);
+    // The functional check moves practice time on and can hold a moment still
+    // for a screenshot. Players never reach these.
+    internal void Skip(long ms){Release();offset+=ms;match.Advance(Now);}
+    internal void Hold(){held=Now;}
+    internal void Release(){if(held!=null){offset=held.Value-clock();held=null;}}
+}
+
+// Staged moments for the functional check's screenshots.
+public static class BombStage {
+    public static readonly string[] Samples={"bomb-ring","bomb-holding","bomb-stands","bomb-circus","bomb-jump","bomb-finish"};
+    public static bool Apply(BombScene scene,string sample){
+        if(!(scene is BombPlay play))return false;
+        var m=play.match;
+        void Live(){if(m.phase=="ready")play.Skip(Math.Max(0,m.deadline-play.Now)+BombRules.Step*2);}
+        switch(sample){
+            case "bomb-ring":
+            case "bomb-circus":
+                Live();play.Hold();
+                return m.phase=="live"&&m.jokers.Count==BombRules.JokersFor(m.Alive)&&(sample=="bomb-ring")==(m.arena.id=="ring");
+            case "bomb-holding":{
+                Live();
+                var j=m.jokers[0];long t=play.Now;
+                if(j.holder!=0){int other=m.JokerOf(0);if(other>=0)m.jokers[other].holder=j.holder;j.holder=0;}
+                j.from=-1;j.apart=true;j.passedAt=t-BombRules.NoTagBack;j.startAt=t-7000;j.explodeAt=t+5000;
+                play.Hold();
+                return play.Holding&&j.Heat(play.Now)>=.5;
+            }
+            case "bomb-stands":{
+                Live();
+                var me=play.Me;long t=play.Now;
+                int mine=m.JokerOf(0);
+                if(mine>=0){int to=Array.FindIndex(m.players,p=>p!=me&&p.alive&&m.JokerOf(Array.IndexOf(m.players,p))<0);m.jokers[mine].holder=to;}
+                me.alive=false;me.throwReady=t;
+                var target=m.players.First(p=>p.alive);
+                play.Throw("pie",target.x,target.z);
+                play.Skip(BombRules.PieFlight/2);play.Hold();
+                return !play.Me.alive&&m.pies.Count>0;
+            }
+            case "bomb-jump":{
+                Live();
+                var me=play.Me;var pad=m.arena.pads[0];
+                me.x=pad.x;me.z=pad.z;me.padReady=0;
+                play.Skip(BombRules.Step);
+                play.Skip(BombRules.Flight/2-BombRules.Step);play.Hold();
+                return me.Airborne(play.Now)&&me.Height(play.Now)>2;
+            }
+            case "bomb-finish":
+                for(int i=0;i<900&&m.phase!="finished";i++)play.Skip(1000);
+                return m.phase=="finished";
+        }
+        return false;
+    }
+}
+
+// Local practice against bots. The web room (BombRoom) plays by the same rules.
+public sealed class BombPractice {
+    static readonly string[] BotNames={"Maple","Pip","Luna","Teddy","Mochi","Ray","Wren","Sage","Lou"};
+    readonly string[] actors={"cat","fox","rabbit","owl","bear","panda","frog","dog","lion","koala"};
+    readonly List<Action> actions=new();
+    readonly Func<long> clock;
+    readonly Action exit;
+    readonly RoomLink web;
+    readonly string chosen;
+    readonly Random random=new();
+    int count=6;
+    string arena="circus";
+    BombPlay play;
+    string[] lastNames;
+    BombRoom online;
+    public BombPractice(string avatar,Func<long> now=null,Action exit=null){
+        var watch=System.Diagnostics.Stopwatch.StartNew();
+        clock=now??(()=>watch.ElapsedMilliseconds);
+        PracticeSeats.Equip(actors,avatar);
+        chosen=avatar;this.exit=exit;
+        web=RoomLink.Open?.Invoke("joker-bomb");
+    }
+    public BombScene Scene=>play;
+    string[] Names(int n)=>new[]{"You"}.Concat(BotNames.Take(n-1)).ToArray();
+    void Start(){
+        var names=Names(count);
+        var bots=names.Select((_,i)=>i>0).ToArray();
+        var match=new BombMatch(BombArena.Named(arena,count),names,actors.Take(count).ToArray(),bots,(uint)random.Next(),clock());
+        play=new BombPlay(match,clock);
+        lastNames=names;
+    }
+    int Add(List<string> labels,string label,Action fn){labels.Add(label);actions.Add(fn);return actions.Count-1;}
+    public const string About="Don't be holding the Joker when it explodes. Touch someone to pass it on, but never straight back. "+
+        "The last one standing wins the round. Best of five. Players who are out throw pies and banana peels from the stands.";
+    public PartyTable.View Step(int index){
+        if(online!=null)return online.Step(index);
+        if(index>=0&&index<actions.Count)actions[index]();
+        if(online!=null)return online.Step(-1);
+        actions.Clear();
+        var labels=new List<string>();
+        var view=new PartyTable.View{game="joker-bomb",title="JOKER BOMB"};
+        if(play!=null){
+            var m=play.match;
+            m.Advance(play.Now);
+            view.names=m.players.Select(p=>p.name).ToArray();
+            view.actors=m.players.Select(p=>p.actor).ToArray();
+            if(m.phase=="finished"){
+                var order=m.Standings();
+                view.phase="Joker Bomb   /   "+(order[0]==0?"You win the match!":m.players[order[0]].name+" wins the match");
+                view.detail=string.Join("\n",order.Select((s,i)=>(i+1)+"    "+m.players[s].name+"    Rounds won "+m.players[s].wins+"    Players outlasted "+m.players[s].points));
+                view.active=order[0];
+                view.standings=order.Select(s=>new PartyTable.Standing{seat=s,name=m.players[s].name,wins=m.players[s].wins,points=m.players[s].points,me=s==0}).ToArray();
+                view.goldPlusOne=Add(labels,"Play again",Start)+1;
+                Add(labels,"Change setup",()=>play=null);
+                if(exit!=null)Add(labels,"Card game",exit);
+            }else{
+                view.activity=play;
+                view.poll=true;
+                view.phase=play.Banner();
+                view.detail=About;
+                view.leavePlusOne=Add(labels,"End match",()=>play=null)+1;
+            }
+            view.options=labels.ToArray();
+            return view;
+        }
+        var seats=Names(count);
+        view.names=seats;view.actors=actors.Take(count).ToArray();
+        view.phase="Joker Bomb practice   /   "+count+" players   /   "+BombArena.Title(arena,count);
+        view.detail=About+"\nMove with WASD or the arrow keys, or drag on the left of the screen. Drag on the right or use Q and E to turn.";
+        view.goldPlusOne=Add(labels,"Start",Start)+1;
+        if(count<10)Add(labels,"Add bot",()=>count++);
+        if(count>3)Add(labels,"Remove bot",()=>count--);
+        Add(labels,"Arena: "+BombArena.Title(arena),()=>arena=arena=="ring"?"circus":"ring");
+        if(web!=null)Add(labels,"Online room",()=>online=new BombRoom(web,RoomLink.SavedName(),chosen??actors[0],()=>online=null));
+        if(exit!=null)Add(labels,"Card game",exit);
+        view.options=labels.ToArray();
+        return view;
+    }
+}
