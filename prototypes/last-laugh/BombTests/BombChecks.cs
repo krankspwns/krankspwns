@@ -292,8 +292,8 @@ static class BombChecks {
         t=m.simAt+BombRules.ThrowCool;m.Advance(t);
         var runner=m.players.First(p=>p.alive&&m.JokerOf(Array.IndexOf(m.players,p))<0);
         Need(m.Throw(third,"peel",runner.x,runner.z,t),"out players drop peels");
-        m.Steer(Array.IndexOf(m.players,runner),1,0);
-        m.Advance(t+50);Need(runner.slipUntil>t,"a peel makes the runner slide");
+        m.Advance(t+50);Need(runner.slipUntil<=t,"a peel in the air trips nobody");
+        m.Advance(t+BombRules.PieFlight+50);Need(runner.slipUntil>t,"a peel makes the runner slide");
         Console.WriteLine("Tag reach, catch freeze, no tag-back until apart, fuse grace, new Joker, pies, peels and cooldowns passed");
     }
 }

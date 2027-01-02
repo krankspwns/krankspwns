@@ -163,7 +163,7 @@ sealed class BombNet : BombScene {
                 apart=!(o is Dictionary<string,object> jm&&jm.TryGetValue("apart",out var ap)&&ap is bool b&&!b)});
         }
         m.peels.Clear();
-        foreach(var o in bomb.List("peels")??new List<object>())m.peels.Add((D(o,"x"),D(o,"z"),now+o.Long("left")));
+        foreach(var o in bomb.List("peels")??new List<object>())m.peels.Add((D(o,"x"),D(o,"z"),now+o.Long("land"),now+o.Long("left"),o.Int("by",-1)));
         m.pies.Clear();
         foreach(var o in bomb.List("pies")??new List<object>()){long land=now+o.Long("land");m.pies.Add((D(o,"x"),D(o,"z"),land-BombRules.PieFlight,land,o.Int("by")));}
         foreach(var o in bomb.List("events")??new List<object>()){

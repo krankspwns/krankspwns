@@ -56,6 +56,17 @@ function rules() {
     assert.ok(!R.claimTag(q, 1, 0, at0 + 1000, at0 + 1000, true), 'no press straight back');
     stand(2.6); assert.ok(!R.claimTag(q, 0, 1, at0, at0, true), 'too far even for a press');
   }
+  // A peel flies for as long as a pie, and trips nobody until it lands.
+  {
+    const q = R.create({ names: ['A', 'B', 'C', 'D'], bots: Array(4).fill(false), seed: 3, start: 0 });
+    let at0 = R.C.READY + R.C.STEP; R.advance(q, at0);
+    const out = q.players.findIndex((_, i) => q.jokers[0].holder !== i), i = q.players.findIndex((_, k) => k !== out && q.jokers[0].holder !== k), p = q.players[i];
+    Object.assign(q.players[out], { alive: false, throwReady: at0 });
+    assert.ok(R.throwAt(q, out, 'peel', p.x, p.z, at0));
+    assert.deepEqual([R.publicView(q, at0).peels[0].land, R.publicView(q, at0).peels[0].by], [R.C.PIE_FLIGHT, out]);
+    R.advance(q, at0 + R.C.PIE_FLIGHT - R.C.STEP); assert.ok(p.slipUntil <= at0, 'not while it is in the air');
+    R.advance(q, at0 + R.C.PIE_FLIGHT); assert.ok(p.slipUntil > at0, 'once it lands');
+  }
   // A claim far from anything the target did in the last 300 ms fails.
   const third = [0, 1, 2, 3].find((i) => i !== h && i !== o);
   assert.ok(!R.claimTag(m, o, third, t + 600), 'out of reach');

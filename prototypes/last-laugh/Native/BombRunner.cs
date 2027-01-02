@@ -1,5 +1,6 @@
 #if UNITY_5_3_OR_NEWER
 using UnityEngine;
+using Array=System.Array;
 
 // One runner: a roster character that runs, jumps, cheers and sits in the stands.
 sealed class BombRunner {
@@ -18,6 +19,25 @@ sealed class BombRunner {
     public bool Flying=>fly>=0;
     public void Launch(Vector3 from){fly=0;flyFrom=from;}
     public Vector3 Position=>root.localPosition;
+    // A throw from the stands: Wind seconds to pull the arm back, then it whips over.
+    public const float Wind=.24f,Toss=.8f;
+    readonly Transform arm;
+    readonly Vector3 palm;
+    float toss=-1,waited,aim;
+    bool sure;
+    // Wound up, until the room says the throw counts.
+    public bool Waiting=>toss>=0&&!sure;
+    // Stands ready with something in hand, instead of cheering.
+    public bool Armed;
+    // Where the throwing hand is, and where it let go last time.
+    public Vector3 Hand=>arm?root.parent.InverseTransformPoint(arm.TransformPoint(palm)):Position+Vector3.up;
+    public Vector3 Release {get;private set;}
+    public Quaternion Facing=>root.localRotation;
+    public void Throw(Vector3 at,float age,bool sure){
+        var way=at-Position;aim=Mathf.Atan2(way.x,way.z)*Mathf.Rad2Deg;
+        toss=age;waited=0;this.sure=sure;
+        if(age>=Wind)Release=Hand;
+    }
     public BombRunner(string id,Transform parent,Transform shade){
         root=new GameObject("Runner "+id).transform;
         root.SetParent(parent,false);
@@ -29,6 +49,7 @@ sealed class BombRunner {
         rig.root.localPosition=Vector3.zero;rig.root.localRotation=Quaternion.Euler(0,180,0);
         rig.root.localScale=Vector3.one*Size;
         leg=Mathf.Clamp(rig.LegLength,.2f,.45f)*Size;
+        arm=rig.Joint("Arm_R");palm=rig.Palm(arm);
     }
     void Pose(int next,float dt,bool calm,float speed=1){
         if(next!=clip){clip=next;clock=0;}
@@ -38,7 +59,7 @@ sealed class BombRunner {
     // at is on the arena floor plus any jump. floor is what the runner stands
     // on there: the carousel's deck and the trampolines are a little higher.
     public void Run(Vector3 at,float floor,float dt,bool air,bool cheer,bool calm,bool pied,bool slip){
-        root.gameObject.SetActive(true);
+        root.gameObject.SetActive(true);toss=-1;
         if(fly>=0){fly=-1;placed=false;}
         if(!placed){last=at;ground=floor;pace=bank=slide=0;placed=true;}
         var step=at-last;step.y=0;last=at;
@@ -98,7 +119,26 @@ sealed class BombRunner {
         }
         root.localPosition=at;last=at;
         root.localRotation=Quaternion.LookRotation(new Vector3(-at.x,0,-at.z));
-        Pose(2,dt,calm,.5f);
+        int rest=Armed?0:2;
+        if(toss<0){Pose(rest,dt,calm,Armed?1:.5f);return;}
+        bool held=toss<Wind;
+        toss+=dt;
+        if(!sure&&toss>=Wind){toss=Wind-.001f;if((waited+=dt)>1.5f)toss=-1;}
+        if(toss<0||toss>=Toss||calm){
+            Pose(rest,dt,calm,.5f);
+            if(calm&&held)Release=Hand;
+            if(toss>=Toss)toss=-1;
+            return;
+        }
+        float home=Mathf.Atan2(-at.x,-at.z)*Mathf.Rad2Deg;
+        float turn=Mathf.SmoothStep(0,1,toss/.12f)*Mathf.SmoothStep(0,1,(Toss-toss)/.25f);
+        root.localRotation=Quaternion.Euler(0,Mathf.LerpAngle(home,aim,turn),0);
+        // Up on the toes, and a small hop as the arm comes over.
+        root.localPosition=at+Vector3.up*(.28f*Mathf.Sin(Mathf.Clamp01((toss-.1f)/.4f)*Mathf.PI));
+        if(clip<0)clip=rest;
+        clock+=Mathf.Clamp(dt,0,.1f)*.5f;
+        rig.ArenaThrow(clip,clock,toss,Wind,Toss);
+        if(held&&toss>=Wind)Release=Hand;
     }
     public void Dispose(){rig.Dispose();if(root)Object.Destroy(root.gameObject);}
 }
@@ -109,6 +149,42 @@ public partial class AvatarRig {
     float arenaSwing;
     internal float LegLength{get{var hip=Joint("Leg_L");return hip?root.InverseTransformPoint(hip.position).y:.35f;}}
 
+    // The middle of the paw at the end of an arm, in the arm's own space.
+    internal Vector3 Palm(Transform arm){
+        if(!arm)return Vector3.zero;
+        var skin=arm.GetComponentInChildren<MeshRenderer>();
+        if(!skin)return new Vector3(Mathf.Sign(root.InverseTransformPoint(arm.position).x)*.1f,-.26f,0);
+        var mid=arm.InverseTransformPoint(skin.bounds.center);
+        return mid*1.9f;
+    }
+    Vector3[] tossAt;Quaternion[] tossTurn;
+    // An overarm throw. Whatever they were doing settles first, then the arm goes up and back, the
+    // body winds against it, then everything whips forward and settles.
+    internal void ArenaThrow(int from,float clock,float t,float wind,float end){
+        if(motion==null)return;
+        if(arenaSwing==0)FindRun();
+        float hold=Mathf.SmoothStep(0,1,t/.09f)*Mathf.SmoothStep(0,1,(end-t)/.24f);
+        ArenaPose(from,clock);
+        if(from!=0){
+            tossAt??=new Vector3[pivots.Length];tossTurn??=new Quaternion[pivots.Length];
+            for(int i=0;i<pivots.Length;i++)if(pivots[i]!=null){tossAt[i]=pivots[i].localPosition;tossTurn[i]=pivots[i].localRotation;}
+            ArenaPose(0,clock);
+            for(int i=0;i<pivots.Length;i++)if(pivots[i]!=null){
+                pivots[i].localPosition=Vector3.Lerp(tossAt[i],pivots[i].localPosition,hold);
+                pivots[i].localRotation=Quaternion.Slerp(tossTurn[i],pivots[i].localRotation,hold);
+            }
+        }
+        float back=Mathf.SmoothStep(0,1,t/(wind*.85f)),whip=Mathf.SmoothStep(0,1,(t-wind*.9f)/.15f);
+        int right=Array.FindIndex(bones,b=>b.name=="Arm_R"),left=Array.FindIndex(bones,b=>b.name=="Arm_L");
+        float side=right<0?1:Mathf.Sign(root.InverseTransformPoint(bones[right].position).x);
+        void Turn(int i,Quaternion q){if(i>=0&&pivots[i]!=null)pivots[i].localRotation=Quaternion.Slerp(pivots[i].localRotation,q*axes[i],hold);}
+        float twist=side*(-34*back+62*whip);
+        Turn(arenaTorso,Quaternion.Euler(14*back-38*whip,0,0)*Quaternion.Euler(0,twist,0));
+        Turn(arenaHead,Quaternion.Euler(-8*back+20*whip,0,0)*Quaternion.Euler(0,-twist*.8f,0));
+        Turn(right,Quaternion.Euler(Mathf.Lerp(215*back,40,whip),0,0));
+        Turn(left,Quaternion.Euler(Mathf.Lerp(85*back,-35,whip),0,0));
+        lastClip=-1;
+    }
     void RestAll(){
         for(int i=0;i<pivots.Length;i++)if(pivots[i]!=null){
             pivots[i].localPosition=rest[i];pivots[i].localRotation=axes[i];pivots[i].localScale=Vector3.one;

@@ -151,7 +151,8 @@ public sealed partial class PartyTable {
         var at=runners[seat].Position;
         bool mine=seat==bomb.me;
         runners[seat].Launch(at);
-        if(mine)bombOut=0;
+        // Look from where your own place in the stands is in view, so you see yourself throw.
+        if(mine){bombOut=0;bombYaw=90-OutSeat(bomb.me,runners.Length)*Mathf.Rad2Deg-OutView;}
         BombSound(bombBoom,1);
         float d=mine?0:(at-bombCam.transform.localPosition).magnitude;
         if(!reduce)bombShake=Mathf.Lerp(.85f,.25f,Mathf.Clamp01((d-4)/18));
@@ -200,9 +201,11 @@ public sealed partial class PartyTable {
     void ClearScorch(){foreach(var s in bombSplats)if(s)Destroy(s.gameObject);bombSplats.Clear();}
     // From your own blast: hold still and watch yourself fly, then rise to the stands view.
     void BombStandsView(Transform view){
-        var turn=Quaternion.Euler(44,bombYaw,0);
-        // High enough to see the whole ring, closer when the ring is small.
-        var eye=Vector3.zero-turn*Vector3.forward*(float)(bomb.match.arena.ring*24/13);
+        var turn=Quaternion.Euler(41,bombYaw,0);
+        // Over the front row: high enough to aim across the whole ring, near enough to see yourself throw,
+        // and inside the tent poles, which stand 6 m out.
+        float ring=(float)bomb.match.arena.ring;
+        var eye=Quaternion.Euler(0,bombYaw,0)*new Vector3(0,4.2f+ring*.5f,-ring-5.4f);
         if(reduce||bombOut>=OutFlight+OutTurn){view.localRotation=turn;view.localPosition=eye;return;}
         if(bombOut<OutFlight){
             var watch=runners[bomb.me].Position+Vector3.up-bombEye;
@@ -227,6 +230,57 @@ public sealed partial class PartyTable {
             if(d.near>near){near=d.near;bearing=d.bearing;}
         }
         return near>=0;
+    }
+    const float OutView=164;
+    // What you throw from the stands. In the hand until the arm comes over, then through the air.
+    Transform BombPie(){
+        var pie=BombGroup("Pie",bombRoot);
+        BombShape(pie,Vector3.zero,new Vector3(.68f,.07f,.68f),new Color(.86f,.62f,.34f),PrimitiveType.Cylinder);
+        BombShape(pie,new Vector3(0,.1f,0),new Vector3(.6f,.3f,.6f),Color.white,PrimitiveType.Sphere);
+        BombShape(pie,new Vector3(0,.27f,0),Vector3.one*.14f,Tent1,PrimitiveType.Sphere);
+        BombMerge(pie);return pie;
+    }
+    Transform BombPeel(){
+        var peel=BombGroup("Peel",bombRoot);
+        var skin=new Color(1,.85f,.15f);
+        for(int i=0;i<4;i++){
+            var turn=Quaternion.Euler(0,i*90+20,0);
+            var strip=BombShape(peel,turn*new Vector3(0,.13f,.2f),new Vector3(.2f,.07f,.46f),skin,PrimitiveType.Sphere);
+            strip.localRotation=turn*Quaternion.Euler(32,0,0);
+        }
+        BombShape(peel,new Vector3(0,.28f,0),new Vector3(.15f,.26f,.15f),skin,PrimitiveType.Sphere);
+        BombShape(peel,new Vector3(0,.42f,0),new Vector3(.07f,.1f,.07f),new Color(.35f,.22f,.08f),PrimitiveType.Sphere);
+        BombMerge(peel);return peel;
+    }
+    // Where a thrown thing is now. Lands at "at" when its flight ends.
+    void BombToss(Transform thing,int by,Vector3 at,long land,long now){
+        float gone=(now-(land-BombRules.PieFlight))/1000f,air=BombRules.PieFlight/1000f-BombRunner.Wind;
+        if(now>=land||by<0||by>=runners.Length){thing.localPosition=at;thing.localRotation=Quaternion.Euler(0,at.x*97,0);return;}
+        if(gone<BombRunner.Wind){BombInHand(thing,by);return;}
+        float u=Mathf.Clamp01((gone-BombRunner.Wind)/air);
+        var from=runners[by].Release;
+        thing.localPosition=Vector3.Lerp(from,at,u)+Vector3.up*(Mathf.Sin(u*Mathf.PI)*3.2f);
+        var way=at-from;way.y=0;
+        thing.localRotation=way.sqrMagnitude<.01f?Quaternion.identity:Quaternion.LookRotation(way)*Quaternion.Euler(u*720,0,0);
+    }
+    void BombInHand(Transform thing,int by){
+        thing.localPosition=runners[by].Hand;thing.localRotation=runners[by].Facing;
+    }
+    // My own pie or peel, ready in my hand, or wound up until the room answers.
+    Transform bombMyPie,bombMyPeel;
+    string bombThrown;
+    void HoldThrow(){
+        var m=bomb.match;var me=runners[bomb.me];
+        bool waiting=me.Waiting,ready=!bomb.Me.alive&&m.phase=="live"&&!me.Flying&&(waiting||bomb.ThrowCooldown==0);
+        string kind=!ready?null:waiting?bombThrown:bombToss;
+        void Show(ref Transform thing,bool on,System.Func<Transform> make){
+            if(on&&!thing)thing=make();
+            if(!thing)return;
+            thing.gameObject.SetActive(on);
+            if(on)BombInHand(thing,bomb.me);
+        }
+        me.Armed=ready;
+        Show(ref bombMyPie,kind=="pie",BombPie);Show(ref bombMyPeel,kind=="peel",BombPeel);
     }
     // The joystick: a round pad with four arrows, and the gold button the thumb drags.
     Texture2D bombStickRing,bombStickKnob;
@@ -266,9 +320,9 @@ public sealed partial class PartyTable {
         GUI.color=new Color(0,0,0,.3f);GUI.DrawTexture(new Rect(x-size,y-size+6,size*2,size*2),bombStickKnob);
         GUI.color=Color.white;GUI.DrawTexture(new Rect(x-size,y-size,size*2,size*2),bombStickKnob);
     }
-    // Pass: faint while nobody is close, gold with a name when it would reach them.
+    // Pass: faint while nobody is close, lit when a press would pass it.
     void DrawBombPass(){
-        int to=bomb.PassTo;bool on=to>=0;
+        bool on=bomb.PassTo>=0;
         float x=(float)bombTouch.right-BombTouch.PassX,y=BombTouch.PassY;
         float size=BombTouch.PassR*(on?reduce?1.04f:1.04f+.04f*Mathf.Sin(Time.time*11):.9f);
         if(Time.unscaledTime-bombPassHit<.12f)size*=.92f;
@@ -277,8 +331,7 @@ public sealed partial class PartyTable {
         GUI.color=on?Color.white:new Color(.25f,.3f,.45f,.55f);GUI.DrawTexture(spot,bombStickKnob);
         GUI.color=Color.white;
         var ink=on?new Color(.16f,.07f,.02f):new Color(1,1,1,.6f);
-        Label(new Rect(x-90,y-(on?36:22),180,44),"Pass",on?32:26,ink);
-        if(on)Label(new Rect(x-76,y+6,152,30),"to "+bomb.match.players[to].name,18,ink);
+        Label(new Rect(x-90,y-24,180,48),"Pass",on?34:27,ink);
     }
     // One soft shadow per runner. Drawn right after the solid scenery: a
     // see-through pass of their own would cost more than the shadows do.

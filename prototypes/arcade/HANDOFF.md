@@ -65,8 +65,9 @@ The two Bomb.csproj runs matter here: the finger checks, the danger arrow checks
 12. Small ring: with four players the setup line says "Small ring" and with five it does not. Play both arenas with four. Trampolines should land inside the ring, runners should stop at the wall, and the view from the stands should sit closer.
 13. Stands: get out early in a ten-player match and keep throwing. "Next throw in" should start at 4 to 5 s and grow to about 9 s as more players go out.
 14. Running: characters should face the way they run, with legs and arms swinging, feet not sliding, and a shadow underneath. Try slow and fast on the joystick, a pie, a banana peel and Reduced motion. A trampoline should carry you across the ring, round the carousel's pole.
-15. Pass: with the Joker, a faint Pass button waits at the bottom right. Get close to someone: it should turn gold with their name, and pressing it should send the Joker across to them. On a phone, press it while the other thumb holds the joystick.
-16. Note anything else that looks wrong.
+15. Pass: with the Joker, a faint Pass button waits at the bottom right. Get close to someone: it should turn gold, and pressing it should send the Joker across to them. On a phone, press it while the other thumb holds the joystick.
+16. Throwing: get out. Your character should be near the bottom right of the view, holding the pie or the peel you chose. Tap the arena: they should turn, wind up and throw it, and it should fly from the hand to that spot. A peel should trip nobody until it lands. In an online room the throw should not stall or happen twice.
+17. Note anything else that looks wrong.
 
 Record the tested SHA, Unity version, pass or fail, issues and up to 12 screenshots under prototypes/arcade/Reports/004 on prototypes/unity6-arcade only. Keep BenchRuns, caches, players, full logs and credentials out of Git. Skip if a 004 report already exists.
 

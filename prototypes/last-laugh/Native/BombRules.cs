@@ -137,7 +137,7 @@ public sealed class BombMatch {
     public readonly BombArena arena;
     public readonly BombPlayer[] players;
     public readonly List<BombJoker> jokers=new();
-    public readonly List<(double x,double z,long until)> peels=new();
+    public readonly List<(double x,double z,long land,long until,int by)> peels=new();
     public readonly List<(double x,double z,long at,long land,int by)> pies=new();
     public readonly List<BombEvent> events=new();
     public readonly BombRng rng;
@@ -206,7 +206,7 @@ public sealed class BombMatch {
         if(kind=="pie"){pies.Add((x,z,t,t+BombRules.PieFlight,seat));Note(t,"pie",seat,-1,x,z);}
         else{
             if(peels.Count>=BombRules.MaxPeels)peels.RemoveAt(0);
-            peels.Add((x,z,t+BombRules.PeelLife));Note(t,"peel",seat,-1,x,z);
+            peels.Add((x,z,t+BombRules.PieFlight,t+BombRules.PieFlight+BombRules.PeelLife,seat));Note(t,"peel",seat,-1,x,z);
         }
         return true;
     }
@@ -344,6 +344,7 @@ public sealed class BombMatch {
             var p=players[i];
             if(!p.alive||p.Airborne(t)||t<p.slipUntil)continue;
             for(int k=0;k<peels.Count;k++){
+                if(peels[k].land>t)continue;
                 double dx=p.x-peels[k].x,dz=p.z-peels[k].z;
                 if(dx*dx+dz*dz>=BombRules.PeelRadius*BombRules.PeelRadius)continue;
                 double vx=p.vx,vz=p.vz,l=Math.Sqrt(vx*vx+vz*vz);
@@ -426,7 +427,7 @@ public sealed class BombMatch {
             if(p.alive||!p.bot||t<p.throwReady||alive.Count==0)continue;
             var target=players[alive[rng.Int(alive.Count)]];
             if(rng.Next()<.65)Throw(i,"pie",target.x+target.vx*.7,target.z+target.vz*.7,t);
-            else Throw(i,"peel",target.x+target.vx*.5,target.z+target.vz*.5,t);
+            else Throw(i,"peel",target.x+target.vx*.7,target.z+target.vz*.7,t);
             p.throwReady+=rng.Int(2500);
         }
     }
