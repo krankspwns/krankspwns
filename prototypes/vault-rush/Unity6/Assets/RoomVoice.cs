@@ -56,6 +56,9 @@ public sealed class VaultVoice : MonoBehaviour
             yield break;
         }
         if(Microphone.devices.Length==0){
+#elif UNITY_WEBGL && !UNITY_EDITOR
+        // WebGL has no Unity Microphone API. Use the existing unavailable path.
+        if(Application.platform==RuntimePlatform.WebGLPlayer){
 #else
         if(!Application.HasUserAuthorization(UserAuthorization.Microphone))
             yield return Application.RequestUserAuthorization(UserAuthorization.Microphone);

@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 game=${1:?crown-clash or last-train}
 target=${2:?StandaloneOSX, iOS, Android or WebGL}
-case "$game" in crown-clash|last-train);;*) exit 2;;esac
+case "$game:$target" in crown-clash:*|last-train:*|bridge:WebGL|joker-bomb:WebGL|museum-hide:WebGL);;*) exit 2;;esac
 case "$target" in StandaloneOSX|iOS|Android|WebGL);;*) exit 2;;esac
 source_dir="${GAME_SOURCE:-$PWD/../$game/Native}"
 test -d "$source_dir"

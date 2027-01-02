@@ -11,6 +11,15 @@ static class VaultSetup
 
     static VaultSetup() { if (!Application.isBatchMode) EditorApplication.delayCall += Setup; }
 
+    public static void BuildWeb()
+    {
+        Setup();
+        PlayerSettings.WebGL.compressionFormat=WebGLCompressionFormat.Gzip;
+        var report=BuildPipeline.BuildPlayer(new[]{Scene},System.Environment.GetEnvironmentVariable("VAULT_BUILD"),BuildTarget.WebGL,BuildOptions.None);
+        if(report.summary.result!=UnityEditor.Build.Reporting.BuildResult.Succeeded)
+            throw new System.Exception("Vault WebGL build failed");
+    }
+
     public static void Build()
     {
         Setup();
