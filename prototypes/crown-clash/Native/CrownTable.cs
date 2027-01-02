@@ -464,7 +464,7 @@ public sealed partial class PartyTable {
             bool set=Again(b.seats[i]);
             if(set)Fill(new Rect(x-15,32,30,30),0x6fcf97,15);
             Portrait(x,47,26,b.seats[i]);
-            if(!set)Fill(new Rect(x-13,34,26,26),0x22283a,13,.55f);
+            if(!set)Fill(new Rect(x-13,34,26,26),0x3a3b42,13,.58f);
         }
         int again=FindChoice("Ready again");
         if(again>=0){if(Press("Again",new Rect(695,20,113,48))&&!waiting){Send(again);return;}}
@@ -521,11 +521,42 @@ public sealed partial class PartyTable {
         if(count<=3){CrownSurface("Hall");return;}
         CrownSurface("Room");
         Fill(new Rect(14,8,816,390),0x4a4d5c,14,.5f);Fill(new Rect(15,9,814,390),0x1a2136,13,.55f);
-        Fill(new Rect(27,19,790,56),0x6a5f4a,13,.7f);Fill(new Rect(28,20,788,54),0x2a2d36,12);
-        Fill(new Rect(27,123,403,248),0x4b4a45,16,.8f);Fill(new Rect(28,124,401,246),0x141a30,15);
-        if(!beamShape)beamShape=Baked(128,(x,y)=>.3f+.35f*(y+1)-Mathf.Abs(x));
-        Stamped(beamShape,new Rect(134,124,190,246),0xfff0cf,.11f);
-        Glow(new Vector2(229,360),190,0xffc655,.16f);
+        Fill(new Rect(27,19,790,56),0x6a5f4a,13,.7f);Fill(new Rect(28,20,788,54),0x2a2c36,12);
+        HallSheen(new Rect(29,21,620,52));
+        Fill(new Rect(27,123,403,248),0x4b4a45,16,.8f);Fill(new Rect(28,124,401,246),0x1b2034,15);
+        HallBeam(new Rect(134,124,190,246));
+        Glow(new Vector2(229,360),190,0xffc655,.07f);
+    }
+    Texture2D sheenShape;
+    // The bar is a little lighter towards its left end.
+    void HallSheen(Rect r){
+        if(!sheenShape){
+            sheenShape=new Texture2D(64,1,TextureFormat.RGBA32,false,true){wrapMode=TextureWrapMode.Clamp,hideFlags=HideFlags.HideAndDontSave};
+            for(int i=0;i<64;i++)sheenShape.SetPixel(i,0,new Color(1,1,1,1-i/63f));
+            sheenShape.Apply();
+        }
+        Stamped(sheenShape,r,0xffe8d0,.022f);
+    }
+    // The web's light: strong at the top, gone at the floor, breathing slowly, with soft bands falling through it.
+    void HallBeam(Rect r){
+        if(!beamShape){
+            beamShape=new Texture2D(128,128,TextureFormat.RGBA32,false,true){wrapMode=TextureWrapMode.Clamp,hideFlags=HideFlags.HideAndDontSave};
+            var dots=new Color32[128*128];
+            for(int i=0;i<dots.Length;i++){
+                float x=Mathf.Abs((i%128+.5f)/64-1),down=1-(i/128+.5f)/128;
+                float side=Mathf.Clamp01((.18f+.82f*down-x)*22),fall=down<.75f?Mathf.Lerp(.29f,.045f,down/.75f):Mathf.Lerp(.045f,0,(down-.75f)*4);
+                dots[i]=new Color32(255,255,255,(byte)(255*side*fall));
+            }
+            beamShape.SetPixels32(dots);beamShape.Apply();
+        }
+        float pulse=reduce?.9f:.825f+.175f*Mathf.Sin(Time.unscaledTime*Mathf.PI/3.2f);
+        Stamped(beamShape,r,0xffe8a0,pulse);
+        if(reduce)return;
+        for(float y=Mathf.Repeat(Time.unscaledTime/1.6f,1)*56-56;y<r.height;y+=56)for(int k=0;k<5;k++){
+            float at=y+18+k*2.4f;if(at<0||at>r.height-3)continue;
+            float half=r.width/2*(.18f+.82f*at/r.height)-3,glow=1-Mathf.Abs(k-2)/3f;
+            Fill(new Rect(r.center.x-half,r.y+at,half*2,2.4f),0xfff5d2,0,.07f*glow*pulse*(1-at/r.height));
+        }
     }
     void HallChips(float right,float y,bool win,int wins,int prize){
         if(prize>0){
@@ -538,7 +569,7 @@ public sealed partial class PartyTable {
     }
     // Four or more: the first three on the podium and everyone else in one list that scrolls.
     void FullHall(int[] order,int[] points,Func<int,int> prizeOf,Func<int,int> winsOf,Func<int,int> lostOf){
-        var rank=Enumerable.Range(0,order.Length).OrderBy(i=>points[i]).ToArray();
+        var rank=Enumerable.Range(0,order.Length).OrderBy(i=>points[i]).ThenBy(i=>lostOf(order[i])).ToArray();
         int Place(int j)=>1+points.Count(p=>p<points[j]);
         bool draw=points.All(p=>p==points[0]);
         string[] metal={"Gold","Silver","Bronze"};
@@ -557,7 +588,7 @@ public sealed partial class PartyTable {
         }
         if(draw)Words(new Rect(28,126,401,18),"Everyone tied, so nobody earns a round win.",11,0xc9c6c0);
         var view=new Rect(443,123,345,248);int rest=order.Length-3;
-        float length=rest*62.5f-5.5f,far=Mathf.Max(0,length-view.height);
+        float length=rest*57-6f,far=Mathf.Max(0,length-view.height);
         var e=Event.current;
         if(sheet==null){
             if(e.type==EventType.ScrollWheel&&view.Contains(e.mousePosition)){hallScroll+=e.delta.y*9;e.Use();}
@@ -568,19 +599,19 @@ public sealed partial class PartyTable {
         hallScroll=Mathf.Clamp(hallScroll,0,far);
         GUI.BeginGroup(view);quietSeats=true;
         for(int k=3;k<order.Length;k++){
-            int j=rank[k],seat=order[j],place=Place(j);float y=(k-3)*62.5f-hallScroll;
-            if(y>view.height||y<-57)continue;
+            int j=rank[k],seat=order[j],place=Place(j);float y=(k-3)*57-hallScroll;
+            if(y>view.height||y<-51)continue;
             bool top=place==1,own=seat==0;
-            Fill(new Rect(0,y,345,57),top?0xe2c98e:own?0xa88f55:0x3b4568,12);Fill(new Rect(1,y+1,343,55),top?0x4d4536:0x29314d,11);
-            Fill(new Rect(10,y+15.5f,26,26),top?0xffcf40:place==2?0xc9ced8:place==3?0xd39a62:0x3c4562,13);
-            if(top)Pic("Trophy",new Rect(16,y+21.5f,14,14));else Words(new Rect(10,y+15.5f,26,26),place.ToString(),13,place<4?0x1a1407:0xf4ead2);
-            FeltFigure(seat,65,y+51,46);
+            Fill(new Rect(0,y,345,51),top?0xe2c98e:own?0xa88f55:0x3b4568,12);Fill(new Rect(1,y+1,343,49),top?0x4d4536:0x272e43,11);
+            Fill(new Rect(10,y+12.5f,26,26),top?0xffcf40:place==2?0xc9ced8:place==3?0xd39a62:0x3c4562,13);
+            if(top)Pic("Trophy",new Rect(16,y+18.5f,14,14));else Words(new Rect(10,y+12.5f,26,26),place.ToString(),13,place<4?0x1a1407:0xf4ead2);
+            FeltFigure(seat,65,y+47,44);
             int lost=lostOf(seat);
-            Words(new Rect(92,y+(lost<0?0:9),110,lost<0?57:21),state.names[seat]+(own&&state.names[seat]!="You"?" (You)":""),14,own?0xe8d3a2:0xf4ead2,TextAnchor.MiddleLeft);
-            if(lost>=0)Words(new Rect(92,y+29,110,17),lost==1?"1 Row Lost":lost+" Rows Lost",11,0xa9b0c4,TextAnchor.MiddleLeft);
+            Words(new Rect(92,y+(lost<0?0:8),110,lost<0?51:21),state.names[seat]+(own&&state.names[seat]!="You"?" (You)":""),14,own?0xe8d3a2:0xf4ead2,TextAnchor.MiddleLeft);
+            if(lost>=0)Words(new Rect(92,y+25,top&&!draw?64:110,17),lost==1?"1 Row Lost":lost+" Rows Lost",11,0xa9b0c4,TextAnchor.MiddleLeft);
             string worth=points[j]+(points[j]==1?" Pt":" Pts");
-            Words(new Rect(235,y,100,57),worth,15,0xe8d3a2,TextAnchor.MiddleRight);
-            HallChips(327-Wide(worth,15),y+19.5f,top&&!draw,top&&!draw?winsOf(seat):0,prizeOf(seat));
+            Words(new Rect(235,y,100,51),worth,15,0xe8d3a2,TextAnchor.MiddleRight);
+            HallChips(327-Wide(worth,15),y+16.5f,top&&!draw,top&&!draw?winsOf(seat):0,prizeOf(seat));
         }
         GUI.EndGroup();quietSeats=false;
         if(far>0)Fill(new Rect(790,123+(248-248*248/length)*hallScroll/far,3,248*248/length),0xddbc6d,1.5f,.6f);

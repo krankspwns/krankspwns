@@ -83,11 +83,18 @@ public sealed partial class PartyTable {
         if(feltStrip){feltStrip.Release();Destroy(feltStrip);feltStrip=null;}
         if(travellerLight){travellerLight.Release();Destroy(travellerLight);travellerLight=null;}
     }
+    Texture2D footShade;
+    // A soft shadow under the feet.
     void FeltFigure(int i,float x,float foot,float size){
         if(!feltStrip||feltSeats!=seats)return;
         float n=seats.Length;
         SeatAt(i,new Vector2(x,foot-size*.45f),size);
-        Fill(new Rect(x-size*.32f,foot-size*.07f,size*.64f,size*.105f),0x090617,size*.06f,.55f);
+        if(!footShade){
+            footShade=new Texture2D(64,64,TextureFormat.RGBA32,false,true){wrapMode=TextureWrapMode.Clamp,hideFlags=HideFlags.HideAndDontSave};
+            for(int q=0;q<4096;q++){float dx=(q%64-31.5f)/32,dy=(q/64-31.5f)/32,d=Mathf.Clamp01(1-Mathf.Sqrt(dx*dx+dy*dy));footShade.SetPixel(q%64,q/64,new Color(1,1,1,Mathf.Min(1,d*1.7f)));}
+            footShade.Apply();
+        }
+        Stamped(footShade,new Rect(x-size*.42f,foot-size*.1f,size*.84f,size*.17f),0x05040c,.62f);
         GUI.DrawTextureWithTexCoords(new Rect(x-size*.43f,foot-.94f*size,size*.86f,size),feltStrip,new Rect(i/n,0,1/n,1));
     }
     // Never look up another player's private board. Opponent faces come exclusively

@@ -176,7 +176,7 @@ public sealed partial class PartyTable {
         bool used=false;
         try{
             GUI.matrix=Matrix4x4.TRS(new Vector3(area.center.x-422*scale,Screen.height-area.center.y-195*scale,0),Quaternion.identity,Vector3.one*scale);
-            if(state.draft!=null&&!(state.train&&state.localRoom&&state.phase=="discussion")){
+            if(state.draft!=null&&!(state.train&&(state.localRoom?state.phase=="discussion":state.editor==null))){
                 if(state.editor==null||(!state.editor.StartsWith("crown-")&&!state.editor.StartsWith("train-")))return false;
                 sheet=null;EntryForm();return true;
             }
