@@ -49,10 +49,15 @@ public partial class Encounter : MonoBehaviour
             fx=new Feedback();
         }
 #if UNITY_WEBGL && !UNITY_EDITOR
+        int originalMask=view.cullingMask;
         if(Online&&Classic){
             building=true;
             view.enabled=false;
             VaultBootStep(1);
+            yield return null;
+            // Warm the render pipeline separately from the first player update.
+            view.cullingMask=0;
+            view.enabled=true;
             yield return null;
             classicMap=VaultModel.EmptyCourt();
             yield return classicMap.BuildCourt();
@@ -66,7 +71,16 @@ public partial class Encounter : MonoBehaviour
             new VaultModel("court").root.position = Vector3.zero;
             new VaultModel("vault").root.position = new Vector3(0,2.15f,34.5f);
         }
-        if(building)yield return null;
+#if UNITY_WEBGL && !UNITY_EDITOR
+        if(building){
+            yield return null; // sky
+            view.transform.position=new Vector3(0,2,-7);
+            view.transform.LookAt(new Vector3(0,1,0));
+            view.cullingMask=originalMask;
+            yield return null; // court and shadow passes
+            view.enabled=false;
+        }
+#endif
         boss = new VaultModel("golden");
         for (int i=0; i<party.Length; i++){
             if(building)yield return null;
@@ -90,7 +104,15 @@ public partial class Encounter : MonoBehaviour
                 yield return null;
                 if(items==null&&Presentation!=null)
                     foreach(var step in ItemSteps())yield return null;
-                if(link==null)LobbyStage(null);
+                if(link==null){
+                    if(!podiumReady&&Presentation!=null){
+                        HdStage.Prepare(Presentation);
+                        podiumReady=true;
+                        yield return null;
+                    }
+                    LobbyStage(null);
+                    yield return null;
+                }
                 view.enabled=true;
                 yield return null;
                 building=false;

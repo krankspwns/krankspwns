@@ -40,10 +40,19 @@ const server=http.createServer((req,res)=>{
       if(!/^(index\.html|OFL\.txt|(?:Build|TemplateData|StreamingAssets(?:\/Roster)?)\/[a-z0-9_.-]+)$/i.test(asset))return fail(404);
       file=game+'/'+asset;
     }else return fail(404);
-    const absolute=fs.realpathSync(path.join(root,file)),stat=fs.statSync(absolute);
+    let encoding=file.endsWith('.gz')?'gzip':null;
+    if(/^vault\/StreamingAssets\/tile-[a-z0-9-]+\.gz$/.test(file)){
+      res.setHeader('Vary','Accept-Encoding');
+      const acceptsBr=(req.headers['accept-encoding']||'').split(',').some(token=>{
+        const match=token.trim().match(/^br(?:\s*;\s*q=([01](?:\.\d{0,3})?))?$/i);
+        return match && (match[1]===undefined||Number(match[1])>0);
+      });
+      if(acceptsBr&&fs.existsSync(path.join(root,file+'.br')))encoding='br';
+    }
+    const absolute=fs.realpathSync(path.join(root,encoding==='br'?file+'.br':file)),stat=fs.statSync(absolute);
     if(!absolute.startsWith(root+path.sep)||!stat.isFile())return fail(404);
     const ext=path.extname(file.replace(/\.gz$/,''));
-    if(file.endsWith('.gz'))res.setHeader('Content-Encoding','gzip');
+    if(encoding)res.setHeader('Content-Encoding',encoding);
     const etag='"'+stat.mtimeMs+'-'+stat.size+'"';
     res.setHeader('Cache-Control','private, no-cache');
     res.setHeader('ETag',etag);
