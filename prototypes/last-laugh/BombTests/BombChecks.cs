@@ -193,7 +193,7 @@ static class BombChecks {
         Frame(true,(2,200,600,false,false));
         Need(pad.x==0&&pad.y==0&&pad.turn==-730,"lifting the run thumb stops, and the look thumb never takes the stick");
         Frame(true);
-        Need(pad.turn==0&&!pad.tapped,"all fingers up");
+        Need(pad.turn==0&&!pad.looking&&!pad.running,"all fingers up");
         // A thumb that lands beside the joystick brings it along, and it goes home afterwards.
         Frame(true,(1,400,420,true,false));
         Need(pad.baseX==400&&pad.baseY==420&&pad.x==0&&pad.y==0,"the joystick comes to the thumb");
@@ -221,24 +221,29 @@ static class BombChecks {
         Frame(true,(1,pad.right-BombTouch.PassX,BombTouch.PassY,true,false));
         Need(!pad.passed&&pad.looking,"without the Joker that corner looks around");
         Frame(true);
-        // In the stands a button press never reaches the arena.
-        foreach(var (bx,by) in new[]{(BombTouch.PieX+5,BombTouch.ButtonY+5),(BombTouch.PeelX+BombTouch.PeelW-5,BombTouch.ButtonY+BombTouch.ButtonH-5)}){
-            Frame(false,(1,bx,by,true,false));Frame(false,(1,bx,by,false,true));
-            Need(!pad.tapped,"Pie and Banana peel only choose");
-        }
-        Frame(false,(1,600,400,true,false));Frame(false,(1,606,404,false,false));Need(!pad.tapped,"not before the finger lifts");
-        Frame(false,(1,607,404,false,true));
-        Need(pad.tapped&&pad.tapX==607&&pad.tapY==404,"a slightly shaky tap still throws");
-        Frame(false,(1,600,400,true,true));Need(pad.tapped,"a tap inside one frame throws");
-        Frame(false,(1,600,400,true,false));Frame(false,(1,700,400,false,false));Frame(false,(1,601,400,false,true));
-        Need(!pad.tapped,"looking around and back is not a throw");
-        Frame(false,(1,600,400,true,false));Frame(false);Need(!pad.tapped,"a cancelled touch throws nothing");
-        Frame(true,(1,600,400,true,false));Frame(false,(1,600,400,false,true));Need(!pad.tapped,"a touch from before you were out throws nothing");
+        // In the stands the joystick aims, and the other thumb throws and chooses.
+        pad.canPass=true;
+        Frame(false,(1,BombTouch.X+110,BombTouch.Y,true,false));
+        Frame(false,(1,BombTouch.X+110,BombTouch.Y,false,false),(2,pad.right-BombTouch.PassX,BombTouch.PassY,true,false));
+        Need(pad.x==1&&pad.passed&&pad.picked==0&&!pad.looking,"aim and throw with two thumbs");
+        Frame(false,(1,BombTouch.X+110,BombTouch.Y,false,false),(2,pad.right-BombTouch.PickX,BombTouch.PieY,true,false));
+        Need(pad.picked==1&&!pad.passed&&pad.x==1,"Pie only chooses");
+        Frame(false,(2,pad.right-BombTouch.PickX,BombTouch.PeelY,true,false));
+        Need(pad.picked==2&&!pad.passed&&!pad.looking,"Peel only chooses");
+        Frame(false);Need(pad.picked==0,"one choice each press");
+        Frame(false,(1,640,300,true,false));Need(pad.looking&&pad.lookBegan&&pad.lastX==640&&pad.lastY==300,"a finger on the arena aims there");
+        Frame(false,(1,660,310,false,false));Need(pad.looking&&!pad.lookBegan&&pad.lastX==660&&pad.turn==20,"and drags");
+        Frame(false);Need(!pad.looking,"until it lifts");
+        pad.canPass=false;Frame(false,(1,pad.right-BombTouch.PassX,BombTouch.PassY,true,false));Need(!pad.passed,"no throws between rounds");
+        Frame(false);
+        Frame(true,(1,pad.right-BombTouch.PickX,BombTouch.PeelY,true,false));Need(pad.picked==0&&pad.looking,"runners have no pies");
+        Frame(true);
         Frame(true,(1,BombTouch.X+110,BombTouch.Y,true,false));Need(pad.x==1,"stick held");
-        Frame(false,(1,BombTouch.X+110,BombTouch.Y,false,false));Need(pad.x==0,"the stick lets go when you are out");
+        Frame(false,(1,BombTouch.X+110,BombTouch.Y,false,false));Need(pad.x==0&&!pad.running,"the stick lets go when you are out");
+        Frame(false);
         Frame(true,(1,600,40,true,false));Frame(true,(1,600,300,false,false));Need(pad.turn==0&&pad.tilt==0,"the top bar never turns the view");
         Frame(true,(1,BombTouch.X+110,BombTouch.Y,true,false));pad.Clear();Need(pad.x==0,"opening a menu lets go");
-        Console.WriteLine("Joystick dead zone, floating and wide screens, two-thumb run and look, sliding off the joystick, stand buttons, taps and cancelled touches passed");
+        Console.WriteLine("Joystick dead zone, floating and wide screens, two-thumb run and look, sliding off the joystick, Pass, aiming, Throw, Pie and Peel passed");
     }
     // Small groups get a small ring, and a full stand throws slowly.
     static void SizeChecks(){

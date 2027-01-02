@@ -152,7 +152,11 @@ public sealed partial class PartyTable {
         bool mine=seat==bomb.me;
         runners[seat].Launch(at);
         // Look from where your own place in the stands is in view, so you see yourself throw.
-        if(mine){bombOut=0;bombYaw=90-OutSeat(bomb.me,runners.Length)*Mathf.Rad2Deg-OutView;}
+        if(mine){
+            bombOut=0;
+            // Aim a little in front of your own place to begin with.
+            float place=OutSeat(bomb.me,runners.Length);bombAim=ArenaPoint(Mathf.Cos(place),Mathf.Sin(place))*(float)(bomb.match.arena.ring*.5);
+            bombYaw=90-OutSeat(bomb.me,runners.Length)*Mathf.Rad2Deg-OutView;}
         BombSound(bombBoom,1);
         float d=mine?0:(at-bombCam.transform.localPosition).magnitude;
         if(!reduce)bombShake=Mathf.Lerp(.85f,.25f,Mathf.Clamp01((d-4)/18));
@@ -259,7 +263,7 @@ public sealed partial class PartyTable {
         if(gone<BombRunner.Wind){BombInHand(thing,by);return;}
         float u=Mathf.Clamp01((gone-BombRunner.Wind)/air);
         var from=runners[by].Release;
-        thing.localPosition=Vector3.Lerp(from,at,u)+Vector3.up*(Mathf.Sin(u*Mathf.PI)*3.2f);
+        thing.localPosition=BombArc(from,at,u);
         var way=at-from;way.y=0;
         thing.localRotation=way.sqrMagnitude<.01f?Quaternion.identity:Quaternion.LookRotation(way)*Quaternion.Euler(u*720,0,0);
     }
@@ -320,18 +324,82 @@ public sealed partial class PartyTable {
         GUI.color=new Color(0,0,0,.3f);GUI.DrawTexture(new Rect(x-size,y-size+6,size*2,size*2),bombStickKnob);
         GUI.color=Color.white;GUI.DrawTexture(new Rect(x-size,y-size,size*2,size*2),bombStickKnob);
     }
+    // A round button: lit and raised when a press counts, faint when it would not.
+    void BombButton(float x,float y,float r,bool on,bool pulse,string label,int font,string under=null){
+        float size=r*(on?pulse&&!reduce?1.04f+.04f*Mathf.Sin(Time.time*11):1.04f:.9f);
+        var spot=new Rect(x-size,y-size,size*2,size*2);
+        if(on){GUI.color=new Color(0,0,0,.3f);GUI.DrawTexture(new Rect(spot.x,spot.y+7,spot.width,spot.height),bombStickKnob);}
+        GUI.color=on?Color.white:new Color(.22f,.28f,.45f,.72f);GUI.DrawTexture(spot,bombStickKnob);
+        GUI.color=Color.white;
+        var ink=on?new Color(.16f,.07f,.02f):new Color(1,1,1,.8f);
+        Label(new Rect(x-90,y-(under==null?24:38),180,48),label,font,ink);
+        if(under!=null)Label(new Rect(x-90,y+2,180,40),under,24,Color.white);
+    }
+    float BombHit(float r)=>Time.unscaledTime-bombPassHit<.12f?r*.92f:r;
     // Pass: faint while nobody is close, lit when a press would pass it.
     void DrawBombPass(){
         bool on=bomb.PassTo>=0;
-        float x=(float)bombTouch.right-BombTouch.PassX,y=BombTouch.PassY;
-        float size=BombTouch.PassR*(on?reduce?1.04f:1.04f+.04f*Mathf.Sin(Time.time*11):.9f);
-        if(Time.unscaledTime-bombPassHit<.12f)size*=.92f;
-        var spot=new Rect(x-size,y-size,size*2,size*2);
-        if(on){GUI.color=new Color(0,0,0,.3f);GUI.DrawTexture(new Rect(spot.x,spot.y+7,spot.width,spot.height),bombStickKnob);}
-        GUI.color=on?Color.white:new Color(.25f,.3f,.45f,.55f);GUI.DrawTexture(spot,bombStickKnob);
-        GUI.color=Color.white;
-        var ink=on?new Color(.16f,.07f,.02f):new Color(1,1,1,.6f);
-        Label(new Rect(x-90,y-24,180,48),"Pass",on?34:27,ink);
+        BombButton((float)bombTouch.right-BombTouch.PassX,BombTouch.PassY,BombHit(BombTouch.PassR),on,true,"Pass",on?34:27);
+    }
+    // Throw, with the seconds left until the next one, and the choice of pie or peel above it.
+    void DrawBombThrow(){
+        int cool=bomb.ThrowCooldown;bool on=cool==0;float right=(float)bombTouch.right;
+        BombButton(right-BombTouch.PassX,BombTouch.PassY,BombHit(BombTouch.PassR),on,true,"Throw",on?34:26,on?null:(cool+999)/1000+" s");
+        BombButton(right-BombTouch.PickX,BombTouch.PieY,BombTouch.PickR,bombToss=="pie",false,"Pie",23);
+        BombButton(right-BombTouch.PickX,BombTouch.PeelY,BombTouch.PickR,bombToss=="peel",false,"Peel",23);
+    }
+    // The path of a throw: higher the further it goes.
+    static Vector3 BombArc(Vector3 from,Vector3 to,float u){
+        var flat=to-from;flat.y=0;
+        return Vector3.Lerp(from,to,u)+Vector3.up*(Mathf.Sin(u*Mathf.PI)*(1.2f+.15f*flat.magnitude));
+    }
+    // Before you throw: a dotted path from your hand to a ring as wide as what it will hit.
+    const int AimDots=18,DotSides=12,DotPoints=DotSides+1;
+    Material bombAimPaint;
+    Transform bombAimRing;
+    Renderer bombAimEdge,bombAimFill,bombAimPath;
+    Mesh bombAimMesh;
+    Vector3[] bombAimAt;
+    void DrawAim(){
+        var me=runners[bomb.me];
+        bool on=!bomb.Me.alive&&bomb.match.phase=="live"&&!me.Flying&&bombOut>=OutFlight;
+        me.Look=on?bombAim:(Vector3?)null;
+        if(on&&!bombAimRing)BuildAim();
+        if(!bombAimRing)return;
+        bombAimRing.gameObject.SetActive(on);bombAimPath.gameObject.SetActive(on);
+        if(!on)return;
+        bool ready=bomb.ThrowCooldown==0;
+        var tint=ready?AimRed:new Color(.25f,.2f,.3f,.55f);
+        float wide=(float)(bombToss=="pie"?BombRules.PieRadius:BombRules.PeelRadius);
+        bombAimRing.localPosition=bombAim+Vector3.up*(BombFloor(bombAim.x,bombAim.z)+.05f);
+        bombAimRing.localScale=Vector3.one*(wide*(ready&&!reduce?1+.05f*Mathf.Sin(Time.time*6):1));
+        BombTint(bombAimEdge,tint);BombTint(bombAimFill,new Color(tint.r,tint.g,tint.b,tint.a*.3f));BombTint(bombAimPath,tint);
+        // Dots face the camera and march towards the target.
+        var from=me.Position+Vector3.up*1.7f;var view=bombCam.transform.localRotation;
+        float march=ready&&!reduce?Mathf.Repeat(Time.time*1.6f,1):0;
+        for(int i=0;i<AimDots;i++){
+            float u=(i+march)/AimDots,size=.13f*Mathf.Clamp01(u*8);
+            var at=BombArc(from,bombAimRing.localPosition,u);
+            bombAimAt[i*DotPoints]=at;
+            for(int k=0;k<DotSides;k++){float a=k*Mathf.PI*2/DotSides;bombAimAt[i*DotPoints+k+1]=at+view*new Vector3(Mathf.Cos(a)*size,Mathf.Sin(a)*size,0);}
+        }
+        bombAimMesh.vertices=bombAimAt;
+    }
+    static readonly Color AimRed=new Color(.93f,.07f,.25f,.95f);
+    void BuildAim(){
+        bombAimRing=BombGroup("Aim",bombRoot);
+        bombAimEdge=BombGlow("Edge",BombFlat("Aim edge",.84f,1,1),Vector3.zero,AimRed);bombAimEdge.transform.SetParent(bombAimRing,false);
+        bombAimFill=BombGlow("Fill",BombFlat("Aim fill",0,1,1),Vector3.zero,AimRed);bombAimFill.transform.SetParent(bombAimRing,false);
+        bombAimAt=new Vector3[AimDots*DotPoints];
+        var up=new Vector3[bombAimAt.Length];var uv=new Vector2[bombAimAt.Length];var tri=new int[AimDots*DotSides*3];
+        for(int i=0;i<up.Length;i++){up[i]=Vector3.up;uv[i]=Vector2.up;}
+        for(int i=0;i<AimDots;i++)for(int k=0;k<DotSides;k++){int p=(i*DotSides+k)*3,c=i*DotPoints;tri[p]=c;tri[p+1]=c+1+(k+1)%DotSides;tri[p+2]=c+1+k;}
+        bombAimMesh=new Mesh{name="Aim path",vertices=bombAimAt,normals=up,uv=uv,triangles=tri,bounds=new Bounds(Vector3.zero,Vector3.one*99)};
+        bombAimMesh.MarkDynamic();bombMeshes.Add(bombAimMesh);
+        bombAimPath=BombGlow("Path",bombAimMesh,Vector3.zero,AimRed);
+        // Shows through curtains and the pole, so you never lose your aim.
+        if(!bombAimPaint){bombAimPaint=new Material(bombGlowFlat){renderQueue=3010};bombAimPaint.SetFloat("_Test",(float)UnityEngine.Rendering.CompareFunction.Always);}
+        bombAimEdge.sharedMaterial=bombAimFill.sharedMaterial=bombAimPath.sharedMaterial=bombAimPaint;
     }
     // One soft shadow per runner. Drawn right after the solid scenery: a
     // see-through pass of their own would cost more than the shadows do.

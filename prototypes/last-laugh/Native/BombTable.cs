@@ -137,9 +137,9 @@ public sealed partial class PartyTable {
         bombPaint.Clear();bombJokers.Clear();bombPeels.Clear();bombPies.Clear();bombSplats.Clear();bombBits.Clear();bombFlashes.Clear();
         foreach(var mesh in bombMeshes)Destroy(mesh);
         bombMeshes.Clear();
-        Destroy(bombGlowBall);Destroy(bombGlowFlat);Destroy(bombShade);bombShade=null;bombShadeMesh=null;
+        Destroy(bombGlowBall);Destroy(bombGlowFlat);Destroy(bombShade);Destroy(bombAimPaint);bombShade=bombAimPaint=null;bombShadeMesh=null;
         ClearCrowd();if(cam)cam.enabled=true;
-        bombCarousel=bombRoof=bombMyPie=bombMyPeel=null;bombOut=99;bombShake=0;
+        bombAimRing=bombCarousel=bombRoof=bombMyPie=bombMyPeel=null;bombOut=99;bombShake=0;
     }
     // Fingers or the mouse, in table units. Cancelled touches are left out, so they let go without a tap.
     void ReadBombPointers(bool alive){
@@ -153,12 +153,25 @@ public sealed partial class PartyTable {
         }else if(Input.GetMouseButton(0)||Input.GetMouseButtonUp(0))
             Read(-1,Input.mousePosition,Input.GetMouseButtonDown(0),Input.GetMouseButtonUp(0));
     }
-    // A tap from the stands throws at that spot.
-    void BombTap(){
-        var d=Display();
-        var ray=bombCam.ScreenPointToRay(new Vector3((float)bombTouch.tapX*d.scale+d.x,Screen.height-(float)bombTouch.tapY*d.scale-d.y));
-        var plane=new Plane(Vector3.up,bombRoot.position);
-        if(plane.Raycast(ray,out float hit)){var spot=ray.GetPoint(hit)-bombRoot.position;BombThrow(spot.x,spot.z);}
+    // The arena floor under a point on the screen.
+    bool BombGround(double x,double y,out Vector3 spot){
+        var d=Display();spot=Vector3.zero;
+        var ray=bombCam.ScreenPointToRay(new Vector3((float)x*d.scale+d.x,Screen.height-(float)y*d.scale-d.y));
+        if(!new Plane(Vector3.up,bombRoot.position).Raycast(ray,out float hit))return false;
+        spot=ray.GetPoint(hit)-bombRoot.position;return true;
+    }
+    // Aiming from the stands. The joystick slides the target across the ring, or a
+    // finger drags it there. A finger that starts outside the ring turns the view.
+    Vector3 bombAim;
+    bool bombAiming;
+    void AimBomb(float dt){
+        float edge=(float)(bomb.match.arena.ring-BombRules.Body);
+        if(bombTouch.lookBegan)bombAiming=BombGround(bombTouch.lastX,bombTouch.lastY,out var at)&&at.magnitude<edge+1;
+        if(bombTouch.looking&&bombAiming&&BombGround(bombTouch.lastX,bombTouch.lastY,out var spot))bombAim=spot;
+        // Gentle near the middle of the stick, so small corrections are easy.
+        var push=Vector2.ClampMagnitude(bombStick,1);push*=push.magnitude;
+        bombAim+=Quaternion.Euler(0,bombYaw,0)*new Vector3(push.x,0,push.y)*(dt*11);
+        bombAim=Vector3.ClampMagnitude(new Vector3(bombAim.x,0,bombAim.z),edge);
     }
     void BombThrow(double x,double z){
         if(!bomb.Throw(bombToss,x,z))return;
@@ -179,13 +192,15 @@ public sealed partial class PartyTable {
         else{
             // Keep the joystick by the real edge of a wide screen, clear of any notch.
             {var d=Display();bombTouch.left=(Screen.safeArea.x-d.x)/d.scale;bombTouch.right=(Screen.safeArea.xMax-d.x)/d.scale;}
-            bombTouch.canPass=me.alive&&bomb.Holding;
+            bombTouch.canPass=me.alive?bomb.Holding:bomb.match.phase=="live";
             bombTouch.BeginFrame();
             ReadBombPointers(me.alive);
             bombTouch.EndFrame();
-            bombYaw+=(float)bombTouch.turn*.18f;
-            bombPitch=Mathf.Clamp(bombPitch+(float)bombTouch.tilt*.1f,8,60);
-            if(bombTouch.tapped)BombTap();
+            if(me.alive||bombTouch.looking&&!bombTouch.lookBegan&&!bombAiming){
+                bombYaw+=(float)bombTouch.turn*.18f;
+                if(me.alive)bombPitch=Mathf.Clamp(bombPitch+(float)bombTouch.tilt*.1f,8,60);
+            }
+            if(bombTouch.picked>0){bombToss=bombTouch.picked==1?"pie":"peel";Tap();}
             if(bombTouch.passed||bombTouch.canPass&&Input.GetKeyDown(KeyCode.Space)){bombPassAsk=Time.unscaledTime+.3f;bombPassHit=Time.unscaledTime;}
             // Keys still work at a desk, but the game is played with the joystick.
             if(Input.GetKey(KeyCode.Q)){bombYaw-=dt*115;bombLooked=Time.unscaledTime;}
@@ -197,12 +212,6 @@ public sealed partial class PartyTable {
             bombStick+=new Vector2((float)bombTouch.x,(float)bombTouch.y);
             if(!me.alive&&Input.GetKeyDown(KeyCode.Alpha1))bombToss="pie";
             if(!me.alive&&Input.GetKeyDown(KeyCode.Alpha2))bombToss="peel";
-            if(!me.alive&&Input.GetKeyDown(KeyCode.Space)){
-                // Aim at the nearest runner to the middle of the view.
-                var aim=bombCam.ScreenPointToRay(new Vector3(Screen.width/2f,Screen.height/2f));
-                var plane=new Plane(Vector3.up,bombRoot.position);
-                if(plane.Raycast(aim,out float hit)){var spot=aim.GetPoint(hit)-bombRoot.position;BombThrow(spot.x,spot.z);}
-            }
         }
         // The camera swings round after you, so one thumb is enough to play.
         // It waits while the other thumb is looking around.
@@ -211,8 +220,10 @@ public sealed partial class PartyTable {
         var stick=Vector3.ClampMagnitude(new Vector3(bombStick.x,0,bombStick.y),1);
         var motion=Quaternion.Euler(0,bombYaw,0)*stick;
         bomb.Frame(motion.x,motion.z);
-        // A press a moment too early still counts when they come within reach.
-        if(!bomb.Holding)bombPassAsk=0;
+        if(!me.alive&&interactive)AimBomb(dt);
+        // A press a moment too early still counts when they come within reach, or the arm is ready.
+        if(!me.alive){if(Time.unscaledTime<bombPassAsk&&bomb.ThrowCooldown==0){bombPassAsk=0;BombThrow(bombAim.x,bombAim.z);}}
+        else if(!bomb.Holding)bombPassAsk=0;
         else if(Time.unscaledTime<bombPassAsk&&bomb.Pass()){bombPassAsk=0;Tap();}
         DrawBombWorld(dt);
     }
@@ -279,7 +290,7 @@ public sealed partial class PartyTable {
         for(int k=0;k<m.peels.Count;k++)BombToss(bombPeels[k],m.peels[k].by,ArenaPoint(m.peels[k].x,m.peels[k].z,BombFloor(m.peels[k].x,m.peels[k].z)+.02f),m.peels[k].land,now);
         BombSync(bombPies,m.pies.Count,BombPie);
         for(int k=0;k<m.pies.Count;k++)BombToss(bombPies[k],m.pies[k].by,ArenaPoint(m.pies[k].x,m.pies[k].z,.1f),m.pies[k].land,now);
-        HoldThrow();
+        HoldThrow();DrawAim();
         TickBombFx(dt);
         // Camera: behind your runner, or high over the ring from the stands.
         var view=bombCam.transform;
@@ -372,7 +383,7 @@ public sealed partial class PartyTable {
         if(state.arcade&&Button(new Rect(12,12,110,48),Caption(menu!=null&&menu.game!="arcade"?"Back":"Games"))&&!waiting){Send(-3);return;}
         if(state.leavePlusOne>0&&Button(new Rect(130,12,150,48),state.options[state.leavePlusOne-1])){Send(state.leavePlusOne-1);return;}
         Label(new Rect(290,4,760,36),bomb.Banner(),21,bomb.Holding?new Color(.75f,1,.45f):Gold);
-        Label(new Rect(290,38,760,30),bomb.Holding?"The Pass button lights up when someone is close":bomb.Me.alive?"Joystick to run   ·   Drag anywhere else to turn":"Tap the arena to throw   ·   Drag to look around",15,Color.white);
+        Label(new Rect(290,38,760,30),bomb.Holding?"The Pass button lights up when someone is close":bomb.Me.alive?"Joystick to run   ·   Drag anywhere else to turn":"Aim with the joystick, or drag on the arena   ·   Press Throw",15,Color.white);
         if(Button(new Rect(1160,12,108,48),Caption("Hide"))){CoverTable();return;}
         // Scores: round wins so far, in the top right under Hide.
         var top=m.Standings();
@@ -384,13 +395,7 @@ public sealed partial class PartyTable {
         if(bomb.Holding)DrawBombMood(m.jokers[m.JokerOf(bomb.me)],now);
         else DrawBombDanger();
         if(bomb.Me.alive){DrawBombStick();if(bomb.Holding&&m.phase=="live")DrawBombPass();}
-        else if(m.phase=="live"){
-            int cool=bomb.ThrowCooldown;
-            if(Button(new Rect(BombTouch.PieX,BombTouch.ButtonY,BombTouch.PieW,BombTouch.ButtonH),"Pie",bombToss=="pie"))bombToss="pie";
-            if(Button(new Rect(BombTouch.PeelX,BombTouch.ButtonY,BombTouch.PeelW,BombTouch.ButtonH),"Banana peel",bombToss=="peel"))bombToss="peel";
-            Box(new Rect(590,BombTouch.ButtonY+(BombTouch.ButtonH-40)/2,220,40),new Color(0,0,0,.5f));
-            Label(new Rect(500,BombTouch.ButtonY+(BombTouch.ButtonH-40)/2,400,40),cool>0?"Next throw in "+(cool+999)/1000+" s":"Ready to throw",18,cool>0?Color.white:Gold);
-        }
+        else if(m.phase=="live"){DrawBombStick();DrawBombThrow();}
     }
 }
 #endif

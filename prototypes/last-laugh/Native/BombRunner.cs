@@ -29,6 +29,8 @@ sealed class BombRunner {
     public bool Waiting=>toss>=0&&!sure;
     // Stands ready with something in hand, instead of cheering.
     public bool Armed;
+    // What they face from the stands, if not the middle of the ring.
+    public Vector3? Look;
     // Where the throwing hand is, and where it let go last time.
     public Vector3 Hand=>arm?root.parent.InverseTransformPoint(arm.TransformPoint(palm)):Position+Vector3.up;
     public Vector3 Release {get;private set;}
@@ -118,7 +120,9 @@ sealed class BombRunner {
             fly=-1;root.localScale=Vector3.one;
         }
         root.localPosition=at;last=at;
-        root.localRotation=Quaternion.LookRotation(new Vector3(-at.x,0,-at.z));
+        var ahead=(Look??Vector3.zero)-at;
+        float home=Mathf.Atan2(ahead.x,ahead.z)*Mathf.Rad2Deg;
+        root.localRotation=Quaternion.Euler(0,home,0);
         int rest=Armed?0:2;
         if(toss<0){Pose(rest,dt,calm,Armed?1:.5f);return;}
         bool held=toss<Wind;
@@ -130,7 +134,6 @@ sealed class BombRunner {
             if(toss>=Toss)toss=-1;
             return;
         }
-        float home=Mathf.Atan2(-at.x,-at.z)*Mathf.Rad2Deg;
         float turn=Mathf.SmoothStep(0,1,toss/.12f)*Mathf.SmoothStep(0,1,(Toss-toss)/.25f);
         root.localRotation=Quaternion.Euler(0,Mathf.LerpAngle(home,aim,turn),0);
         // Up on the toes, and a small hop as the arm comes over.

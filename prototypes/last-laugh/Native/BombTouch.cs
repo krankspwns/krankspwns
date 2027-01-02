@@ -1,8 +1,9 @@
 using System;
 
 // Fingers on the Joker Bomb arena. Each finger keeps the job it started with:
-// run, look around or press a button. So a thumb may slide off the joystick, and a
-// button in the stands never throws at the arena behind it.
+// move the joystick, drag the view or press a button. So a thumb may slide off the
+// joystick, and a button never touches the arena behind it. Players who are out aim
+// with the same joystick and throw with the same big button.
 // Points use the table's 1280 x 800 space, from the top left.
 public sealed class BombTouch {
     // The joystick's home, measured from the left edge of the screen. About 10 mm across its radius on a phone.
@@ -11,18 +12,20 @@ public sealed class BombTouch {
     const double Dead=.12,Full=.8;
     // The screen's left edge. Below 0 where a wide screen shows more than the table.
     public double left;
-    // The two buttons under the stands, shared with the drawing code.
-    public const int PieX=40,PieW=190,PeelX=246,PeelW=230,ButtonY=676,ButtonH=92;
-    // The Pass button, measured from the right edge, under the other thumb.
+    // Pie over Peel, above the big button in the stands. Also measured from the right edge,
+    // and close to it, so they never cover the ring.
+    public const int PickX=88,PieY=306,PeelY=444,PickR=60;
+    // The big button: Pass in the ring, Throw in the stands. Measured from the right edge, under the other thumb.
     public const int PassX=160,PassY=630,PassR=96;
     // The screen's right edge, and whether the button is there to press.
     public double right=1280;
     public bool canPass;
-    // A finger landed on Pass this frame. It counts at once, while the other thumb runs.
+    // 1 when Pie was pressed this frame, 2 for Peel.
+    public int picked {get;private set;}
+    // A finger landed on the big button this frame. It counts at once, while the other thumb runs.
     public bool passed {get;private set;}
     public bool OnPass(double x,double y)=>(x-right+PassX)*(x-right+PassX)+(y-PassY)*(y-PassY)<=(PassR+14)*(PassR+14);
-    // A tap may wobble this far before it counts as a look around.
-    const double Wobble=14;
+    bool OnPick(double x,double y,int from)=>(x-right+PickX)*(x-right+PickX)+(y-from)*(y-from)<=(PickR+8)*(PickR+8);
     // Where the joystick is now: at home, or under the thumb that started elsewhere.
     public double baseX=>running?fromX:left+X;
     public double baseY=>running?fromY:Y;
@@ -36,24 +39,25 @@ public sealed class BombTouch {
     public double y {get;private set;}
     public double turn {get;private set;}
     public double tilt {get;private set;}
-    // A tap from the stands that ended this frame.
-    public bool tapped {get;private set;}
-    public double tapX {get;private set;}
-    public double tapY {get;private set;}
+    // Where the dragging finger is, and whether it landed this frame.
+    public bool lookBegan {get;private set;}
+    public double lastX {get;private set;}
+    public double lastY {get;private set;}
     int? runner,looker;
-    double fromX,fromY,lastX,lastY,startX,startY;
-    bool dragged,stands,sawRun,sawLook;
+    double fromX,fromY;
+    bool ranAlive,sawRun,sawLook;
     // The lower left of the screen belongs to the running thumb.
     bool InStick(double x,double y)=>x<left+470&&y>340;
-    static bool OnButton(double x,double y)=>y>=ButtonY&&y<ButtonY+ButtonH&&(x>=PieX&&x<PieX+PieW||x>=PeelX&&x<PeelX+PeelW);
-    public void BeginFrame(){turn=tilt=0;tapped=passed=sawRun=sawLook=false;}
+    public void BeginFrame(){turn=tilt=0;picked=0;passed=lookBegan=sawRun=sawLook=false;}
     public void Pointer(int id,double px,double py,bool began,bool ended,bool alive){
         if(began){
-            if(py<Top||!alive&&OnButton(px,py))return;
-            if(alive&&canPass&&OnPass(px,py)){passed=true;return;}
-            if(alive&&InStick(px,py)){
+            if(py<Top)return;
+            if(canPass&&OnPass(px,py)){passed=true;return;}
+            if(!alive&&OnPick(px,py,PieY)){picked=1;return;}
+            if(!alive&&OnPick(px,py,PeelY)){picked=2;return;}
+            if(InStick(px,py)){
                 if(running)return;
-                runner=id;
+                runner=id;ranAlive=alive;
                 // A thumb that lands off the joystick brings it along, whole and on the screen.
                 double hx=px-left-X,hy=py-Y;
                 bool home=hx*hx+hy*hy<=Radius*Radius;
@@ -61,23 +65,20 @@ public sealed class BombTouch {
                 fromY=home?Y:Math.Min(800-Radius-12,py);
             }else{
                 if(looking)return;
-                looker=id;lastX=startX=px;lastY=startY=py;dragged=false;stands=!alive;
+                looker=id;lastX=px;lastY=py;lookBegan=true;
             }
         }
         if(runner==id){
-            // Out players have no stick. Lifting the finger lets go of it.
-            if(!alive||ended)return;
+            // Lifting the finger lets go, and so does being blown out of the ring.
+            if(ended||alive!=ranAlive)return;
             sawRun=true;
             double dx=(px-fromX)/Radius,dy=(fromY-py)/Radius,far=Math.Sqrt(dx*dx+dy*dy),l=Math.Max(1,far);
             knobX=dx/l;knobY=dy/l;
             double push=Math.Max(0,Math.Min(1,(far-Dead)/(Full-Dead)));
             x=push>0?dx/far*push:0;y=push>0?dy/far*push:0;
         }else if(looker==id){
-            if((px-startX)*(px-startX)+(py-startY)*(py-startY)>Wobble*Wobble)dragged=true;
             turn+=px-lastX;tilt+=py-lastY;lastX=px;lastY=py;
-            if(ended){
-                if(!dragged&&stands&&!alive){tapped=true;tapX=px;tapY=py;}
-            }else sawLook=true;
+            if(!ended)sawLook=true;
         }
     }
     // A finger not seen this frame has lifted or was cancelled.
