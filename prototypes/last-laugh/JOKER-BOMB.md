@@ -24,7 +24,7 @@ In bot matches rounds last as long as before. Passes drop by about a quarter wit
 
 | Surprise | What changes |
 | --- | --- |
-| Lights out | You see about 6.5 m around you, and every Joker lights up its holder. Names in the dark are hidden. Bots see less far too. The stands see the whole ring, dimly |
+| Lights out | You see about 6.5 m around you. Beyond that the Joker is invisible too, with no name tag or danger arrow for its holder. You can still hear it tick from its side. Bots see less far too. The stands see the whole ring, dimly |
 | Quick fuse | Fuses run 6–9 s |
 | Extra Joker | One more Joker than usual, as long as someone is left to catch it |
 | Turbo | Everyone runs 25% faster, with a wider view |

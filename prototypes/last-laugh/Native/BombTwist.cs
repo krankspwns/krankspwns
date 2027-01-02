@@ -6,8 +6,7 @@ using System.Collections.Generic;
 // a wider view at speed, and the card that announces it.
 public sealed partial class PartyTable {
     const float Sight=6.5f,DropFrom=13;
-    static readonly int NightSpots=Shader.PropertyToID("_NightSpots"),NightFloor=Shader.PropertyToID("_NightFloor");
-    readonly Vector4[] bombSpots=new Vector4[4];
+    static readonly int NightSpot=Shader.PropertyToID("_NightSpot"),NightFloor=Shader.PropertyToID("_NightFloor");
     readonly List<Renderer> bombShadows=new();
     Material bombIcePaint;
     Transform bombIce;
@@ -20,15 +19,10 @@ public sealed partial class PartyTable {
         if(bombNight==0)bombSky=bombCam.backgroundColor;
         bombNight=reduce?dark?1:0:Mathf.MoveTowards(bombNight,dark?1:0,dt*1.2f);
         if(bombNight>0){
-            // You, and every Joker. From the stands the whole ring is dim but never black.
+            // Only what is near you is lit. From the stands the whole ring is dim but never black.
             float floor=Mathf.Lerp(1,bomb.Me.alive?.02f:.16f,bombNight);
-            void Spot(int k,Vector3 at,float reach){var w=bombRoot.TransformPoint(at);bombSpots[k]=new Vector4(w.x,w.y,w.z,reach);}
-            Spot(0,runners[bomb.me].Position,bomb.Me.alive?Sight:3);
-            for(int k=0;k<3;k++){
-                bool on=k<m.jokers.Count&&k<bombJokers.Count;
-                Spot(k+1,on?bombJokers[k].root.localPosition+Vector3.down*.6f:Vector3.down*999,on?3.1f:.01f);
-            }
-            Shader.SetGlobalVectorArray(NightSpots,bombSpots);Shader.SetGlobalFloat(NightFloor,floor);
+            var w=bombRoot.TransformPoint(runners[bomb.me].Position);
+            Shader.SetGlobalVector(NightSpot,new Vector4(w.x,w.y,w.z,bomb.Me.alive?Sight:3));Shader.SetGlobalFloat(NightFloor,floor);
             Shader.EnableKeyword("PARTY_NIGHT");
             bombCam.backgroundColor=Color.Lerp(bombSky,bombSky*.25f,bombNight);
         }else if(Shader.IsKeywordEnabled("PARTY_NIGHT")){Shader.DisableKeyword("PARTY_NIGHT");bombCam.backgroundColor=bombSky;}
@@ -77,11 +71,10 @@ public sealed partial class PartyTable {
         pie.localPosition=at+Vector3.up*(DropFrom*(1-done*done));
         pie.localRotation=Quaternion.Euler(0,reduce?0:done*260+at.x*97,0);
     }
-    // In the dark a name would give away someone you cannot see.
-    bool Unlit(int seat){
-        if(bombNight<.5f||!bomb.Me.alive||bomb.match.JokerOf(seat)>=0)return false;
-        return (runners[seat].Position-runners[bomb.me].Position).sqrMagnitude>Sight*Sight*.7f;
-    }
+    // Whether the dark hides this spot from you. The light is gone at Sight, and already faint a little before.
+    bool InDark(Vector3 at,float share=1)=>bombNight>=.5f&&bomb.Me.alive&&(at-runners[bomb.me].Position).sqrMagnitude>Sight*Sight*share;
+    // A name or an arrow would give away someone you cannot see, above all a holder. You can still hear the Joker.
+    bool Unlit(int seat)=>InDark(runners[seat].Position,.7f);
     void ClearTwist(){
         Shader.DisableKeyword("PARTY_NIGHT");
         bombNight=0;bombIce=null;bombShadows.Clear();

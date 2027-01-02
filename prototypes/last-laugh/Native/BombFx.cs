@@ -509,7 +509,7 @@ public sealed partial class PartyTable {
         if(!bomb.Me.alive)return;
         var me=bomb.Place(bomb.me);
         foreach(var j in m.jokers){
-            if(!BombLook.Threatens(m,j,bomb.me,bomb.Now))continue;
+            if(!BombLook.Threatens(m,j,bomb.me,bomb.Now)||Unlit(j.holder))continue;
             var (x,z)=bomb.Place(j.holder);
             var seen=bombCam.WorldToViewportPoint(bombRoot.TransformPoint(ArenaPoint(x,z,1.6f)));
             if(seen.z>0&&seen.x>.02f&&seen.x<.98f&&seen.y>.02f&&seen.y<.9f)continue;

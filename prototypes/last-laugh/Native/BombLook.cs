@@ -17,7 +17,7 @@ public static class BombLook {
     }
     // What each surprise is called, and what to do about it.
     public static (string name,string line) Twist(string id)=>id switch{
-        "dark"=>("Lights out","You only see what is near you. The Joker glows."),
+        "dark"=>("Lights out","You only see what is near you. Listen for the Joker."),
         "quick"=>("Quick fuse","Every Joker blows much sooner."),
         "extra"=>("Extra Joker","There is one more Joker than usual."),
         "turbo"=>("Turbo","Everyone runs faster."),

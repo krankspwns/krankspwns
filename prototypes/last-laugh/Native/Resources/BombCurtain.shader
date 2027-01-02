@@ -14,13 +14,12 @@ Shader "Party/BombCurtain" {
  #include "UnityCG.cginc"
  #pragma multi_compile _ PARTY_NIGHT
  #ifdef PARTY_NIGHT
- // Lights out: what is left of the light far away, and up to four pools of it (place, reach).
- float4 _NightSpots[4];
+ // Lights out: what is left of the light far away, and one pool of it (place, reach).
+ float4 _NightSpot;
  float _NightFloor;
  float3 Night(float3 c,float3 at){
-    float lit=0;
-    for(int k=0;k<4;k++){float3 d=at-_NightSpots[k].xyz;lit=max(lit,1-smoothstep(.45,1,dot(d,d)/max(.01,_NightSpots[k].w*_NightSpots[k].w)));}
-    return c*lerp(_NightFloor*float3(.8,.85,1.25),1,lit);
+    float3 d=at-_NightSpot.xyz;
+    return c*lerp(_NightFloor*float3(.8,.85,1.25),1,1-smoothstep(.45,1,dot(d,d)/(_NightSpot.w*_NightSpot.w)));
  }
  #endif
  float4 _Push;

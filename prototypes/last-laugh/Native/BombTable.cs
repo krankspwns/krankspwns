@@ -282,14 +282,14 @@ public sealed partial class PartyTable {
         int wildest=0;
         for(int k=0;k<bombJokers.Count;k++){
             bool on=k<m.jokers.Count;
-            bombJokers[k].root.gameObject.SetActive(on);
-            if(!on)continue;
+            if(!on){bombJokers[k].root.gameObject.SetActive(false);continue;}
             var j=m.jokers[k];
             int mood=BombLook.Mood(j.Heat(now));wildest=Mathf.Max(wildest,mood);
             // It hops across to whoever just got it.
             var over=runners[j.holder].Position;
             float leap=j.from<0||reduce?1:Mathf.Clamp01((now-j.passedAt)/240f);
             if(leap<1)over=Vector3.Lerp(runners[j.from].Position,over,leap)+Vector3.up*(.7f*Mathf.Sin(leap*Mathf.PI));
+            bombJokers[k].root.gameObject.SetActive(!InDark(over));
             PoseJoker(bombJokers[k],over+Vector3.up*(2.05f+(reduce?0:.08f*Mathf.Sin(t*5))),mood,t);
         }
         // Tick faster and laugh louder as the fuse burns, from the side the danger is on.
